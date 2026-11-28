@@ -211,8 +211,6 @@ function PhotoSlot({ label, ratio }: { label: string; ratio?: string }) {
 const CATEGORIES = [
     { to: '/academic', icon: 'books', title: 'Academic', text: 'Lectures, sections, study materials, schedules and more.' },
     { to: '/research', icon: 'microscope', title: 'Research', text: 'Discover research opportunities, projects and scientific resources.' },
-    { to: '/opportunities', icon: 'briefcase', title: 'Opportunities', text: 'Internships, scholarships, competitions and scientific events.' },
-    { to: '/news', icon: 'megaphone', title: 'News', text: 'Latest announcements, faculty news and upcoming events.' },
     { to: '/tools', icon: 'calc', title: 'Tools', text: 'Academic calculator, scientific software hub and smart student services.' },
 ];
 
@@ -654,7 +652,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     const track = tracks[trackIdx];
     const base = termBase(faculty, dept, year, tracks, ti);
     const prefix = `${base}/${term}/course/`;
-    const path = window.location.pathname.replace(/^\/website/, '');
+    const path = window.location.hash.replace(/^#/, '').split('?')[0];
     const rest = path.startsWith(prefix) ? path.slice(prefix.length).replace(/\/$/, '') : '';
     const ci = Number(rest);
     const course = track && Number.isInteger(ci) ? (term === 1 ? track.t1 : track.t2)[ci] : undefined;

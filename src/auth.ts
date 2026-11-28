@@ -110,7 +110,7 @@ function arError(code: string, msg: string, status = 0): string {
     if (has('invalid login', 'invalid_credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد منهما وحاول مرة أخرى.';
     if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return 'هذا البريد مسجل بالفعل. جرّب تسجيل الدخول، أو استخدم بريدًا آخر.';
     if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return 'البريد الإلكتروني غير صالح. تأكد من كتابته بشكل صحيح.';
-    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return 'كلمة المرور ضعيفة. استخدم ٦ أحرف على الأقل.';
+    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return 'كلمة المرور ضعيفة. استخدم ٨ أحرف على الأقل.';
     if (has('same_password')) return 'كلمة المرور الجديدة لازم تكون مختلفة عن القديمة.';
     if (has('email_not_confirmed', 'not confirmed')) return 'حسابك لم يُؤكَّد بعد. اكتب كود التأكيد المرسل إلى بريدك.';
     if (has('otp_expired', 'token has expired', 'expired')) return 'انتهت صلاحية الكود. اطلب كودًا جديدًا وأدخله بسرعة.';

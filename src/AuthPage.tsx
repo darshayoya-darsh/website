@@ -128,7 +128,7 @@ function AccountDetails() {
         setFaculty(''); setDept(''); setYear(''); setTrack('');
     }, 'تم مسح بياناتك الدراسية.');
     const savePw = () => {
-        if (pw.length < 6) { setMsg({ k: 'pw', ok: false, t: 'كلمة المرور ٦ أحرف على الأقل.' }); return; }
+        if (pw.length < 8) { setMsg({ k: 'pw', ok: false, t: 'كلمة المرور ٨ أحرف على الأقل.' }); return; }
         if (pw !== pw2) { setMsg({ k: 'pw', ok: false, t: 'كلمتا المرور غير متطابقتين.' }); return; }
         run('pw', async () => { await changePassword(pw); setPw(''); setPw2(''); }, 'تم تغيير كلمة المرور.');
     };
@@ -188,10 +188,10 @@ function AccountDetails() {
         <div className="azu-account-block">
             <h3 className="azu-account-h">كلمة المرور</h3>
             <label className="azu-field">كلمة المرور الجديدة
-                <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} minLength={6} />
+                <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} />
             </label>
             <label className="azu-field">تأكيد كلمة المرور الجديدة
-                <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} minLength={6} />
+                <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} minLength={8} />
             </label>
             {note('pw')}
             <button type="button" className="azu-btn azu-btn-outline" disabled={!!busy || !pw} onClick={savePw}>{busy === 'pw' ? 'لحظات…' : 'تغيير كلمة المرور'}</button>
@@ -278,7 +278,7 @@ export function AuthPage() {
         if (!pw) { setErr('اكتب كلمة المرور.'); return; }
         if (mode === 'up') {
             if (name.trim().length < 3) { setErr('اكتب اسمك الكامل.'); return; }
-            if (pw.length < 6) { setErr('كلمة المرور ٦ أحرف على الأقل.'); return; }
+            if (pw.length < 8) { setErr('كلمة المرور ٨ أحرف على الأقل.'); return; }
             if (pw !== pw2) { setErr('كلمتا المرور غير متطابقتين.'); return; }
         }
         setBusy(true);
@@ -313,10 +313,10 @@ export function AuthPage() {
                     <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onEnter} placeholder="name@example.com" required />
                 </label>
                 <label className="azu-field">كلمة المرور
-                    <input className="azu-input" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={onEnter} required minLength={6} />
+                    <input className="azu-input" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={onEnter} required minLength={8} />
                 </label>
                 {mode === 'up' && <label className="azu-field">تأكيد كلمة المرور
-                    <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={onEnter} required minLength={6} />
+                    <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={onEnter} required minLength={8} />
                 </label>}
                 {err && <div className="azu-auth-err" role="alert">{err}</div>}
                 {unconfirmed && !resent && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}

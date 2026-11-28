@@ -184,7 +184,7 @@ export function AgentChat() {
                             </div>
                         </>}
                     </div>)}
-                    {busy && <div className="azu-agent-msg assistant"><div className="azu-agent-bubble azu-agent-typing"><span /><span /><span /></div></div>}
+                    {busy && <div className="azu-agent-msg assistant"><div className="azu-agent-bubble azu-agent-typing" role="status"><span /><span /><span /><em className="azu-agent-thinking">المساعد بيفكر...</em></div></div>}
                 </div>
                 <div className="azu-agent-input">
                     <button type="button" className="azu-agent-clip" title="إرفاق ملف — قريبًا" aria-label="إرفاق ملف — قريبًا" disabled>

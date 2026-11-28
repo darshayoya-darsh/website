@@ -1347,3 +1347,20 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-account-block { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; border-top: 1px solid #e6ddc9; }
 .azu-account-h { margin: 0; font-size: 16px; font-weight: 800; color: #0c3a34; }
 .azu-account-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+.azu-agent-thinking { font-style: normal; font-size: 13px; color: #0c3a34; opacity: .75; margin-inline-start: 8px; }
+
+/* Touch targets: at least 44px on touch screens. */
+@media (pointer: coarse) {
+    .azu-topbar button, .azu-topbar a.azu-signin, .azu-agent-x, .azu-agent-actions button, .azu-agent-send, .azu-agent-chip,
+    .azu-footer-col a, .azu-admin-tab, .azu-termbtn, .azu-input, select.azu-input, button.azu-btn, a.azu-btn { min-height: 44px; }
+    .azu-topbar button, .azu-agent-x, .azu-agent-actions button, .azu-agent-send { min-width: 44px; }
+    .azu-footer-col a { display: inline-flex; align-items: center; }
+}
+@media (pointer: coarse) {
+    .azu-brand, .azu-signin, .azu-auth-tab, .azu-social-link { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+    .azu-brand { justify-content: flex-start; }
+}
+@media (pointer: coarse) {
+    .azu-crumb a, .azu-auth-back a { display: inline-flex; align-items: center; min-height: 44px; }
+}

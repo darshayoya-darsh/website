@@ -272,7 +272,7 @@ async function verifyUser(env, token) {
 }
 
 /* Scope check against the database's own rule (admin_grants + super admins). */
-async function canManage(env, token, faculty, track, year, fn = 'can_manage') {
+async function canManage(env, token, faculty, track, year, fn = 'can_manage_cat', category = 'basic') {
     const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/${fn}`, {
         method: 'POST',
         headers: {
@@ -280,7 +280,7 @@ async function canManage(env, token, faculty, track, year, fn = 'can_manage') {
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ p_faculty: faculty, p_track: track, p_year: year }),
+        body: JSON.stringify({ p_faculty: faculty, p_category: category || 'basic', p_track: track, p_year: year }),
     });
     if (!r.ok) return false;
     return (await r.json()) === true;
@@ -397,7 +397,7 @@ async function handleUpload(request, env) {
         return json({ error: 'أكمل كل الحقول المطلوبة.' }, 400);
     }
 
-    if (!(await canManage(env, token, faculty, department, year))) {
+    if (!(await canManage(env, token, faculty, department, year, 'can_manage_cat', category))) {
         return json({ error: 'ليس لديك صلاحية على هذا النطاق.' }, 403);
     }
 
@@ -443,11 +443,11 @@ async function handleDelete(request, env) {
     const id = Number(body?.id);
     if (!id) return json({ error: 'معرّف غير صالح.' }, 400);
 
-    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,b2_key`);
+    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,category,b2_key`);
     const rows = got.ok ? await got.json() : [];
     const row = rows[0];
     if (!row) return json({ error: 'الملف غير موجود.' }, 404);
-    if (!(await canManage(env, token, row.faculty, row.department, row.year, 'can_manage_full'))) {
+    if (!(await canManage(env, token, row.faculty, row.department, row.year, 'can_manage_full_cat', row.category))) {
         return json({ error: 'ليس لديك صلاحية حذف على هذا النطاق.' }, 403);
     }
 
@@ -470,11 +470,11 @@ async function handleFileUrl(request, env, url) {
 
     const id = Number(url.searchParams.get('id'));
     if (!id) return json({ error: 'معرّف غير صالح.' }, 400);
-    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,b2_key,status`);
+    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,category,b2_key,status`);
     const rows = got.ok ? await got.json() : [];
     const row = rows[0];
     if (!row) return json({ error: 'الملف غير موجود.' }, 404);
-    if (row.status !== 'live' && !(await canManage(env, token, row.faculty, row.department, row.year))) {
+    if (row.status !== 'live' && !(await canManage(env, token, row.faculty, row.department, row.year, 'can_manage_cat', row.category))) {
         return json({ error: 'الملف غير متاح.' }, 403);
     }
 
