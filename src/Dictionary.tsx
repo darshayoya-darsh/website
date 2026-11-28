@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@instinct/files';
 import { Crumb } from './ui';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
-import { TERMS, SUBJECTS, AREAS, verifyFor } from './dictData';
+import { SUBJECTS, AREAS, verifyFor, loadSubject } from './dictData';
 import type { Term, Subject } from './dictData';
 
 /* "القاموس العلمي": bilingual term cards. Built-in terms are written for this site.
@@ -204,10 +204,21 @@ export function DictionaryPage() {
         call('/rpc/can_review_terms', { method: 'POST', body: '{}' }, true).then((r) => r.json()).then((v) => setReviewer(v === true)).catch(() => setReviewer(false));
     }, [session?.user.id]);
 
+    const [base, setBase] = React.useState<Term[]>([]);
+    const [loadErr, setLoadErr] = React.useState(false);
+    const [loading, setLoading] = React.useState(true);
+    React.useEffect(() => {
+        let dead = false;
+        setLoading(true); setLoadErr(false);
+        const ids = subject === 'all' ? SUBJECTS.map((s) => s.id) : [subject];
+        Promise.all(ids.map(loadSubject)).then((r) => { if (!dead) { setBase((prev) => { const keep = prev.filter((t) => !ids.includes(t.subject)); return [...keep, ...r.flat()]; }); setLoading(false); } })
+            .catch(() => { if (!dead) { setLoadErr(true); setLoading(false); } });
+        return () => { dead = true; };
+    }, [subject]);
     const loggedRef = React.useRef<Set<string>>(new Set());
     const extraTerms: Term[] = extra.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject, area: r.area }));
     const extraEn = new Set(extraTerms.map((t) => t.en));
-    const all = [...TERMS, ...extraTerms].sort((a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }));
+    const all = [...base, ...extraTerms].sort((a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }));
     const nq = normAr(q.trim());
     const list = all.filter((t) =>
         (subject === 'all' || t.subject === subject) && (area === 'all' || t.area === area) &&
@@ -215,13 +226,13 @@ export function DictionaryPage() {
         (!nq || normAr(t.en).includes(nq) || normAr(t.ar).includes(nq) || normAr(t.def).includes(nq)));
     React.useEffect(() => {
         const k = q.trim().toLowerCase();
-        if (k.length < 2 || list.length > 0 || loggedRef.current.has(k)) return;
+        if (loading || loadErr || k.length < 2 || list.length > 0 || loggedRef.current.has(k)) return;
         const h = setTimeout(() => {
             loggedRef.current.add(k);
             fetch(`${SUPA_URL}/rest/v1/rpc/log_term_miss`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_q: k }) }).catch(() => { /* best effort */ });
         }, 1500);
         return () => clearTimeout(h);
-    }, [q, list.length]);
+    }, [q, list.length, loading, loadErr]);
     const letters = [...new Set(all.filter((t) => subject === 'all' || t.subject === subject).map((t) => t.en[0].toUpperCase()))].sort();
     const areas = subject === 'all' ? [] : AREAS[subject];
     const chip = (on: boolean, label: React.ReactNode, onClick: () => void, key: string) =>
@@ -249,11 +260,11 @@ export function DictionaryPage() {
                 <button type="button" className={`azu-dict-letter${letter === 'all' ? ' is-on' : ''}`} onClick={() => { setLetter('all'); setLimit(PAGE); }}>All</button>
                 {letters.map((l) => <button key={l} type="button" className={`azu-dict-letter${letter === l ? ' is-on' : ''}`} onClick={() => { setLetter(l); setLimit(PAGE); }}>{l}</button>)}
             </div>
-            <p className="azu-admin-note">{list.length} مصطلح من {all.length}. لو بحثت عن مصطلح مش موجود، بيتسجل نص البحث بس (بدون أي بيانات عنك) عشان نعرف نضيف إيه.</p>
+            <p className="azu-admin-note" role="status">{loading ? 'جاري تحميل المصطلحات...' : loadErr ? 'تعذر تحميل المصطلحات، حدّث الصفحة.' : `${list.length} مصطلح من ${all.length}.`} لو بحثت عن مصطلح مش موجود، بيتسجل نص البحث بس (بدون أي بيانات عنك) عشان نعرف نضيف إيه.</p>
         </div>
 
         <div className="azu-dict-list" dir="rtl">
-            {list.length === 0 && <p className="azu-sched-empty">مفيش مصطلح بالاسم ده. تقدر تقترحه تحت.</p>}
+            {!loading && !loadErr && list.length === 0 && <p className="azu-sched-empty">مفيش مصطلح بالاسم ده. تقدر تقترحه تحت.</p>}
             {list.slice(0, limit).map((t) => <Card key={t.subject + t.en} t={t} all={all} signedIn={!!session} tag={extraEn.has(t.en) ? 'مقترح ومراجَع' : undefined}
                 onRel={(en) => { setQ(en); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
         </div>
