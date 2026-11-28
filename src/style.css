@@ -1427,3 +1427,10 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-dict-src { font-size: .8em; color: #5b6f69; line-height: 1.7; }
 .azu-dict-actions { display: flex; }
 .azu-dict-reportbtn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; background: none; border: 0; color: #0f5a4e; text-decoration: underline; font: inherit; font-size: .85em; cursor: pointer; }
+
+.azu-agent-new { background: none; border: 1px solid #5b7a72; color: #f5f0e6; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer; min-height: 32px; }
+.azu-agent-new:disabled { opacity: .5; cursor: default; }
+.azu-agent-toolrow { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 8px; padding-top: 12px; border-top: 1px solid #e6dfcc; }
+.azu-agent-toolrow > span { width: 100%; text-align: center; font-size: 12px; color: #6b6a5f; }
+.azu-agent-toolchip { background: #faf3e0; }
+.azu-agent-privacy { width: 100%; margin: 8px 0 0; text-align: center; font-size: 11.5px; color: #6b6a5f; }

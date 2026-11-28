@@ -48,11 +48,33 @@ function ReplyText({ text }: { text: string }) {
 
 export const AGENT_OPEN_EVENT = 'azu-agent-open';
 
+const STORE_KEY = 'azu-agent-chat-v1';
+const loadSaved = (): AgentMessage[] => {
+    try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (!raw) return [];
+        const j = JSON.parse(raw);
+        if (!Array.isArray(j)) return [];
+        return j.filter((m: any) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && typeof m.id === 'string').slice(-20);
+    } catch { return []; }
+};
+
+/* Site tools the student can open from inside the chat. */
+const TOOL_LINKS: { label: string; to: string }[] = [
+    { label: 'القاموس العلمي', to: '/tools/dictionary' },
+    { label: 'الحاسبة الأكاديمية', to: '/tools/calculator' },
+    { label: 'الجداول', to: '/tools/schedule' },
+    { label: 'المعمل الافتراضي', to: '/tools/lab' },
+    { label: 'مكتبة البرامج', to: '/tools/software' },
+];
+
 const SUGGESTIONS = [
     'اشرح لي مقررًا علميًا',
     'ابحث عن محاضرة',
     'أنشئ خطة مذاكرة',
     'وضح لي المسارات المهنية لتخصصي',
+    'إيه مواد فرقتي في اللائحة؟',
+    'عرّفني بمصطلح علمي',
 ];
 
 function AgentIcon({ name, size = 20 }: { name: string; size?: number }) {
@@ -75,7 +97,7 @@ const nextId = (p: string) => `${p}${Date.now()}-${msgSeq++}`;
 
 export function AgentChat() {
     const [open, setOpen] = React.useState(false);
-    const [messages, setMessages] = React.useState<AgentMessage[]>([]);
+    const [messages, setMessages] = React.useState<AgentMessage[]>(loadSaved);
     const [draft, setDraft] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const auth = useAuth();
@@ -96,6 +118,16 @@ export function AgentChat() {
         if (open && !dlg.open) dlg.showModal();
         if (!open && dlg.open) dlg.close();
     }, [open]);
+
+    React.useEffect(() => {
+        try {
+            if (messages.length) localStorage.setItem(STORE_KEY, JSON.stringify(messages.slice(-20)));
+            else localStorage.removeItem(STORE_KEY);
+        } catch { /* storage full or blocked: chat still works */ }
+    }, [messages]);
+
+    const newChat = () => { if (busy) return; setMessages([]); setRated({}); setReported({}); setDraft(''); };
+    const openTool = (to: string) => { setOpen(false); window.location.hash = '#' + to; };
 
     React.useEffect(() => {
         const el = bodyRef.current;
@@ -153,11 +185,17 @@ export function AgentChat() {
                         <div className="azu-agent-title" dir="rtl">مساعد AZU Science</div>
                         <div className="azu-agent-sub">AI ASSISTANT</div>
                     </div>
+                    {messages.length > 0 && <button type="button" className="azu-agent-new" onClick={newChat} disabled={busy}>محادثة جديدة</button>}
                     <button type="button" className="azu-agent-x" aria-label="إغلاق" onClick={() => setOpen(false)}><AgentIcon name="close" size={16} /></button>
                 </div>
                 <div className="azu-agent-body" ref={bodyRef}>
                     {messages.length === 0 && <div className="azu-agent-chips" dir="rtl">
                         {SUGGESTIONS.map(s => <button key={s} type="button" className="azu-agent-chip" onClick={() => send(s)}>{s}</button>)}
+                        <div className="azu-agent-toolrow">
+                            <span>افتح أداة من الموقع</span>
+                            {TOOL_LINKS.map(t => <button key={t.to} type="button" className="azu-agent-chip azu-agent-toolchip" onClick={() => openTool(t.to)}>{t.label}</button>)}
+                        </div>
+                        <p className="azu-agent-privacy">المحادثة بتتحفظ على جهازك بس عشان تكمل منها، وتتمسح بزرار "محادثة جديدة".</p>
                     </div>}
                     {messages.map((m: AgentMessage) => <div key={m.id} className={`azu-agent-msg ${m.role}`}>
                         <div className="azu-agent-bubble" dir="auto">{m.role === 'assistant' ? <ReplyText text={m.text} /> : m.text}</div>
