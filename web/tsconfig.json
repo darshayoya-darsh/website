@@ -14,6 +14,7 @@
     "baseUrl": ".",
     "paths": {
       "@instinct/files": ["src/platform-shim.tsx"],
+      "pdf-lib": ["node_modules/pdf-lib/cjs/index.d.ts"],
       "react": ["node_modules/@types/react"],
       "react/jsx-runtime": ["node_modules/@types/react/jsx-runtime"],
       "react-dom/client": ["node_modules/@types/react-dom/client"],

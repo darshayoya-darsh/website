@@ -99,6 +99,8 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         }
         return out;
     }, [category, department, year, faculty]);
+    const [compress, setCompress] = React.useState(true);
+    const [prog, setProg] = React.useState('');
     const pickList = category === 'basic' && courseOpts.length > 0;
     const ready = faculty && department && year && course.trim() && kind && file && !busy;
 
@@ -109,16 +111,25 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         if (bad) { setErr(bad); return; }
         setBusy(true);
         try {
+            let toSend = file; let note = '';
+            if (compress && /\.pdf$/i.test(file.name)) {
+                setProg('جارٍ ضغط الـPDF…');
+                const { compressPdf } = await import('./pdfCompress');
+                const r = await compressPdf(file, (p) => setProg(`جارٍ ضغط الـPDF… ${Math.round(p * 100)}٪`));
+                if (r.changed) { toSend = r.file; note = ` (اتضغط من ${fmtSize(r.before)} إلى ${fmtSize(r.after)})`; }
+                else if (r.note) note = ` (${r.note})`;
+                setProg('');
+            }
             const row = await uploadCourseFile({
                 faculty, category, department, year: Number(year),
                 course_code: course.trim(), title: title.trim() || file.name, kind,
-            }, file);
-            setOk(`تم رفع «${row.title}» وأصبح متاحًا للطلاب.`);
+            }, toSend);
+            setOk(`تم رفع «${row.title}» وأصبح متاحًا للطلاب.${note}`);
             setFile(null); setTitle(''); setCourse(''); setKind('');
             onUploaded(row);
         } catch (ex) {
             setErr(ex instanceof Error ? ex.message : 'تعذر رفع الملف. أعد المحاولة.');
-        } finally { setBusy(false); }
+        } finally { setBusy(false); setProg(''); }
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') upload(); };
 
@@ -168,11 +179,15 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             </button>
             {file && <span className="azu-admin-filename">{file.name} ({fmtSize(file.size)})</span>}
         </div>
-        <p className="azu-admin-note">PDF أو ملفات Office أو صور، بحد أقصى ٧٠ ميجابايت. يظهر الملف للطلاب فور رفعه.</p>
+        <p className="azu-admin-note">PDF أو ملفات Office أو صور. يظهر الملف للطلاب فور رفعه.</p>
+        {file && /\.pdf$/i.test(file.name) && <label className="azu-field azu-admin-check">
+            <span><input type="checkbox" checked={compress} onChange={(e) => setCompress(e.target.checked)} /> ضغط الـPDF قبل الرفع (موصى به)</span>
+            <small>بيصغّر الصور الكبيرة جوه الملف بس (أقصى 1600 بكسل وجودة JPEG 72٪)، والنص والخطوط بيفضلوا زي ما هم. لو الضغط ما وفّرش 5٪ أو فشل بيترفع الملف الأصلي. الأصل ما بيتحفظش على الموقع لو اتضغط، فاحتفظ بنسخته عندك.</small>
+        </label>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready} onClick={upload}>
-            <Icon name="upload" size={15} /> {busy ? 'جارٍ الرفع…' : 'رفع الملف'}
+            <Icon name="upload" size={15} /> {busy ? (prog || 'جارٍ الرفع…') : 'رفع الملف'}
         </button>
     </div>;
 }

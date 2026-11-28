@@ -1434,3 +1434,5 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-agent-toolrow > span { width: 100%; text-align: center; font-size: 12px; color: #6b6a5f; }
 .azu-agent-toolchip { background: #faf3e0; }
 .azu-agent-privacy { width: 100%; margin: 8px 0 0; text-align: center; font-size: 11.5px; color: #6b6a5f; }
+.azu-admin-check small { display: block; color: #6b6a5f; font-size: 12px; line-height: 1.6; margin-top: 4px; }
+.azu-admin-check input { margin-inline-end: 6px; }
