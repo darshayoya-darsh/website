@@ -23,7 +23,7 @@ export const SOURCES: { key: string; name: string; license: string; url: string;
     { key: 'ray', name: 'Ray Optics Simulation', license: 'Apache 2.0', url: 'https://phydemo.app/ray-optics/', mode: 'تشغيل داخل الصفحة' },
     { key: 'vlab', name: 'Virtual Labs (وزارة التعليم الهندية)', license: 'CC BY-NC-SA 3.0', url: 'https://vlab.co.in/', mode: 'رابط فقط (الموقع كان واقعا وقت الفحص)' },
     { key: 'chemcollective', name: 'ChemCollective, Carnegie Mellon University', license: 'CC BY-NC-ND 3.0', url: 'https://chemcollective.org/vlabs', mode: 'رابط فقط' },
-    { key: 'others', name: 'باقي الروابط (NAAP, UCAR, VIBL, VisuAlgo, CircuitVerse, IRIS, USGS, Macrostrat, GeoGebra, Desmos, oPhysics, Falstad, Tinkercad, ChemReaX, 3Dmol/NGL/Mol*, LabXchange, eSkeletons, DigiMorph, Sketchfab/MorphoSource, معامل الأنسجة، BioDigital، Radiopaedia، NetLogo، Stellarium، NASA، Fast Plants وغيرها)', license: 'لكل موقع شروطه، وبعضها يتطلب حسابا مجانيا', url: '', mode: 'رابط فقط، بيفتح عند صاحبه' },
+    { key: 'others', name: 'باقي الروابط (NAAP, UCAR, VIBL, VisuAlgo, CircuitVerse, IRIS, USGS, Macrostrat, Otterbein, AMCSD, EarthChem, GEOROC, Simulations4All, GeoGebra, Desmos, oPhysics, Falstad, Tinkercad, ChemReaX, 3Dmol/NGL/Mol*, LabXchange, eSkeletons, DigiMorph, Sketchfab/MorphoSource, معامل الأنسجة، BioDigital، Radiopaedia، NetLogo، Stellarium، NASA، Fast Plants وغيرها)', license: 'لكل موقع شروطه، وبعضها يتطلب حسابا مجانيا', url: '', mode: 'رابط فقط، بيفتح عند صاحبه' },
 ];
 
 const BASE: Base[] = [
@@ -291,8 +291,19 @@ export const SECTIONS: Section[] = [
             { id: 'strat', ar: 'الطبقات والحفريات', courses: 'استراتيجرافيا، حفريات',
               rows: [R('الطبقات الأرضية عبر العالم', L('Macrostrat', 'https://www.macrostrat.org/', U))],
               missing: 'الحفريات بمحاكاة تفاعلية.' },
+            { id: 'cryst', ar: 'البلورات', courses: 'علم البلورات، معادن',
+              rows: [R('تصور البنى البلورية والمجموعات الفراغية والحيود', L('Otterbein Crystallographic Resources', 'https://crystals.symotter.org/', U)),
+                R('قاعدة بيانات البنى البلورية للمعادن', L('AMCSD (RRUFF)', 'https://rruff.geo.arizona.edu/AMS/amcsd.php', U))],
+              missing: 'معمل بلورات تفاعلي بالعربي.' },
+            { id: 'hydro', ar: 'المياه الجوفية', courses: 'هيدروجيولوجيا',
+              rows: [R('شرح الخزانات والمياه الجوفية', L('USGS Water Science School', 'https://www.usgs.gov/water-science-school/science/aquifers-and-groundwater', 'USGS')),
+                R('محاكاة قانون دارسي والخزان الجوفي (نموذج تعليمي)', L('Simulations4All', 'https://simulations4all.com/simulations/groundwater-aquifer-simulator', U))],
+              missing: 'نمذجة المياه الجوفية الاحترافية (مثل MODFLOW) برامج سطح مكتب ومش مغطاة هنا.' },
+            { id: 'geochem', ar: 'الجيوكيمياء', courses: 'جيوكيمياء، صخور',
+              rows: [R('قواعد بيانات التركيب الكيميائي للصخور', L('EarthChem PetDB', 'https://earthchem.org/petdb', 'EarthChem'), L('GEOROC', 'https://georoc.eu/georoc/', U + ' (الموقع رد بخطأ وقت الفحص)'))],
+              missing: 'محاكاة جيوكيميائية تفاعلية: مفيش أداة مجانية موثقة.' },
         ],
-        missing: 'الجيولوجيا الاقتصادية والتعدين والمياه الجوفية ونظم المعلومات الجغرافية والاستشعار عن بعد: مفيش محاكاة مجانية موثقة.',
+        missing: 'الجيولوجيا الاقتصادية والتعدين ونظم المعلومات الجغرافية والاستشعار عن بعد: مفيش محاكاة مجانية موثقة.',
     },
     {
         id: 'mathcs', ar: 'الرياضيات وعلوم الحاسب',
