@@ -20,6 +20,7 @@ import { Icon, BrandIcon } from './Icon';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
+import { ExperiencesPage } from './Experiences';
 import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
 import { fileUrl, FILE_KINDS, fmtSize, COURSE_BUTTONS, courseLabel } from './admin';
@@ -1112,6 +1113,7 @@ export function App() {
                     </Reveal>
                     
                 </section>} />
+                <Route path="/experiences" element={<ExperiencesPage />} />
                 <Route path="/community" element={<SimplePage kicker="COMMUNITY" title="Community" icon="users"><p>قريبًا.</p></SimplePage>} />
                 <Route path="/about" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: 'Home', to: '/' }, { label: 'About' }]} />

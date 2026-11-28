@@ -30,6 +30,7 @@ const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
     { to: '/academic', label: 'Academic' },
     { to: '/tools', label: 'Tools' },
     { to: '/research', label: 'Research' },
+    { to: '/experiences', label: 'Experiences' },
     { to: '/opportunities', label: 'Opportunities' },
     { to: '/news', label: 'News' },
     { to: '/community', label: 'Community' },

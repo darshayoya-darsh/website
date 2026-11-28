@@ -1436,3 +1436,12 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-agent-privacy { width: 100%; margin: 8px 0 0; text-align: center; font-size: 11.5px; color: #6b6a5f; }
 .azu-admin-check small { display: block; color: #6b6a5f; font-size: 12px; line-height: 1.6; margin-top: 4px; }
 .azu-admin-check input { margin-inline-end: 6px; }
+
+.azu-exp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; margin: 18px 0; }
+.azu-exp { background: #fff; border: 1px solid #e6dfcc; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.azu-exp-tags { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.azu-exp-place { font-size: 12.5px; color: #6b6a5f; }
+.azu-exp-title { margin: 0; font-size: 17px; color: #0c3a34; }
+.azu-exp-body { margin: 0; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; }
+.azu-exp-more { align-self: flex-start; background: none; border: none; color: #0c3a34; text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; padding: 6px 0; min-height: 36px; }
+.azu-exp-by { font-size: 12.5px; color: #6b6a5f; margin-top: auto; }
