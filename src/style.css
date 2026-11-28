@@ -1380,3 +1380,19 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-sched-ok { color: #0f5a4e; margin-top: 10px; }
 .azu-sched-del { min-height: 44px; padding: 6px 14px; }
 @media (max-width: 560px) { .azu-sched-actions .azu-btn { width: 100%; justify-content: center; } }
+
+/* Lab */
+.azu-lab-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.azu-lab-tabs .azu-admin-tab { min-height: 44px; }
+.azu-lab-sims { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 10px 0 14px; }
+.azu-lab-sim { text-align: right; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-height: 44px; border: 1.5px solid #d9e6e1; border-radius: 12px; background: #fff; cursor: pointer; font: inherit; color: inherit; }
+.azu-lab-sim small { color: #5b6f69; direction: ltr; text-align: right; }
+.azu-lab-sim span { font-size: .85em; color: #5b6f69; }
+.azu-lab-sim:hover, .azu-lab-sim.is-on { border-color: #177a68; background: #f2fbf7; }
+.azu-lab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0; }
+.azu-lab-bar strong { flex: 1 1 160px; }
+.azu-lab-lang { min-height: 44px; padding: 6px 14px; }
+.azu-lab-frame { position: relative; width: 100%; aspect-ratio: 834 / 504; background: #0c3a34; border-radius: 12px; overflow: hidden; }
+.azu-lab-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (max-width: 560px) { .azu-lab-frame { aspect-ratio: 4 / 3.4; } }
+.azu-lab-credit { display: block; font-size: .8em; color: #5b6f69; margin-top: 8px; }
