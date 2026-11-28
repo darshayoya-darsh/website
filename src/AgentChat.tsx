@@ -13,7 +13,14 @@ const isFileEnv = () => typeof window !== 'undefined' && (window as any).__AZU_F
 /* Plain-text reply -> short lines, bullets and clean links. React elements
    only (no innerHTML). Raw URLs show as a short label, emails as mailto. */
 const TOKEN = /(https?:\/\/[^\s)،]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
+const SITE_BASE = 'https://darshayoya-darsh.github.io/website/#';
+const SITE_LABELS: Record<string, string> = {
+    '/tools/dictionary': 'القاموس العلمي', '/tools/calculator': 'الحاسبة الأكاديمية', '/tools/schedule': 'الجداول',
+    '/tools/lab': 'المعمل الافتراضي', '/tools/software': 'مكتبة البرامج', '/academic': 'الأكاديمي',
+};
+export const AGENT_CLOSE_EVENT = 'azu-agent-close';
 function linkLabel(u: string): string {
+    if (u.startsWith(SITE_BASE)) return SITE_LABELS[u.slice(SITE_BASE.length)] || 'صفحة في الموقع';
     if (/wa\.me\//.test(u)) return 'واتساب';
     if (/facebook\.com/.test(u)) return 'فيسبوك';
     if (/instagram\.com/.test(u)) return 'إنستجرام';
@@ -26,6 +33,9 @@ function Inline({ text }: { text: string }) {
         const trail = /[.,:؛؟!]+$/.exec(t)?.[0] || '';
         const core = trail ? t.slice(0, -trail.length) : t;
         const isMail = !/^https?:/.test(core);
+        if (core.startsWith(SITE_BASE)) return <React.Fragment key={i}>
+            <a className="azu-agent-link" href={core} onClick={() => window.dispatchEvent(new Event(AGENT_CLOSE_EVENT))}>{linkLabel(core)}</a>{trail}
+        </React.Fragment>;
         return <React.Fragment key={i}>
             <a className="azu-agent-link" dir="ltr" href={isMail ? `mailto:${core}` : core} target={isMail ? undefined : '_blank'} rel="noreferrer">{isMail ? core : linkLabel(core)}</a>{trail}
         </React.Fragment>;
@@ -108,8 +118,10 @@ export function AgentChat() {
 
     React.useEffect(() => {
         const onOpen = () => setOpen(true);
+        const onClose = () => setOpen(false);
         window.addEventListener(AGENT_OPEN_EVENT, onOpen);
-        return () => window.removeEventListener(AGENT_OPEN_EVENT, onOpen);
+        window.addEventListener(AGENT_CLOSE_EVENT, onClose);
+        return () => { window.removeEventListener(AGENT_OPEN_EVENT, onOpen); window.removeEventListener(AGENT_CLOSE_EVENT, onClose); };
     }, []);
 
     React.useEffect(() => {
@@ -142,6 +154,13 @@ export function AgentChat() {
             const q = i > 0 ? messages[i - 1].text : '';
             agentProvider.feedback?.({ rating: r, question: q, answer: m.text });
         }
+    };
+
+    const report = (m: AgentMessage) => {
+        if (reported[m.id]) return;
+        setReported((r: Record<string, boolean>) => ({ ...r, [m.id]: true }));
+        const i = messages.findIndex((x: AgentMessage) => x.id === m.id);
+        agentProvider.feedback?.({ rating: 'down', question: i > 0 ? messages[i - 1].text : '', answer: m.text, comment: 'بلاغ: معلومة غير دقيقة' });
     };
 
     const send = async (text: string) => {
@@ -195,7 +214,7 @@ export function AgentChat() {
                             <span>افتح أداة من الموقع</span>
                             {TOOL_LINKS.map(t => <button key={t.to} type="button" className="azu-agent-chip azu-agent-toolchip" onClick={() => openTool(t.to)}>{t.label}</button>)}
                         </div>
-                        <p className="azu-agent-privacy">المحادثة بتتحفظ على جهازك بس عشان تكمل منها، وتتمسح بزرار "محادثة جديدة".</p>
+                        <p className="azu-agent-privacy">المحادثة بتتحفظ على جهازك بس عشان تكمل منها، وتتمسح بزرار "محادثة جديدة". لو قيّمت رد أو بلّغت عنه، بيتبعت السؤال والرد بدون اسمك أو حسابك.</p>
                     </div>}
                     {messages.map((m: AgentMessage) => <div key={m.id} className={`azu-agent-msg ${m.role}`}>
                         <div className="azu-agent-bubble" dir="auto">{m.role === 'assistant' ? <ReplyText text={m.text} /> : m.text}</div>
@@ -216,7 +235,7 @@ export function AgentChat() {
                                     <AgentIcon name="down" size={14} />
                                 </button>
                                 <button type="button" title="الإبلاغ عن معلومة غير دقيقة" aria-label="الإبلاغ عن معلومة غير دقيقة" className={reported[m.id] ? 'on' : ''}
-                                    onClick={() => setReported((r: Record<string, boolean>) => ({ ...r, [m.id]: !r[m.id] }))}>
+                                    onClick={() => report(m)}>
                                     <AgentIcon name="flag" size={14} />
                                 </button>
                             </div>

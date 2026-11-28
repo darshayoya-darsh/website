@@ -8,6 +8,8 @@
    Secrets (wrangler secret put): GEMINI_API_KEY, GROQ_API_KEY, B2_KEY_ID, B2_APPLICATION_KEY.
    Everything else lives in wrangler.toml [vars]. */
 
+import TERMS from './terms.json';
+
 const SYSTEM_PROMPT = `أنت "مساعد AZU Science"، المساعد الذكي لمنصة AZU Science الطلابية لكليات العلوم بجامعة الأزهر.
 
 هويتك ومن صنعك:
@@ -23,6 +25,9 @@ const SYSTEM_PROMPT = `أنت "مساعد AZU Science"، المساعد الذك
 - معلومات موثقة من مصادر الكلية الرسمية (بروشورات وإعلانات معتمدة)؛ التزم بها حرفيًا عند السؤال عنها ولا تضف إليها: {KNOWLEDGE}
 - هذه المعلومات الموثقة قد لا تكون معروضة على صفحات المنصة نفسها؛ عند الإجابة منها قل إنها من البروشور الرسمي للكلية عبر المنصة، ولا تطلب من الطالب البحث عنها في صفحة البرنامج.
 - الأدوات (من تبويب «أدوات»): حاسبة التقدير، وهي محوّل استرشادي بين النسبة المئوية والتقدير ونقاط الـ GPA وفق هذا المقياس: ممتاز A (4.0) من 90٪، A- (3.7) من 85، جيد جدًا B+ (3.3) من 80، B (3.0) من 75، B- (2.7) من 70، جيد C+ (2.3) من 65، C (2.0) من 60، مقبول C- (1.7) من 57، D+ (1.3) من 55، D (1.0) من 50، وأقل من 50 راسب F. نتائجها استرشادية مبنية على نموذج لوائح الساعات المعتمدة وليست بديلًا عن النتائج الرسمية. وهناك أيضًا مكتبة برامج علمية مقترحة لكل تخصص، وبحث شامل في محتوى المنصة.
+- القاموس العلمي في المنصة (صفحة https://darshayoya-darsh.github.io/website/#/tools/dictionary): مصطلحات لتسعة أقسام. المصطلحات المطابقة لسؤال الطالب الآن: {TERMS}
+- تعريفات القاموس كتبها فريق المنصة ولم يراجعها متخصص بعد؛ عند الإجابة منها قل ذلك صراحة، ولا تضف عليها معلومات من خارجها، وضع رابط صفحة القاموس في سطر مستقل. إن لم تجد المصطلح في القائمة أعلاه فلا تخمّن تعريفه: قل إنه غير موجود في قاموس المنصة حاليًا، وإن اقترح الطالب إضافته من صفحة القاموس.
+- صفحات الأدوات (اكتب الرابط كاملًا في سطر مستقل عند الإحالة إليها): القاموس https://darshayoya-darsh.github.io/website/#/tools/dictionary ، حاسبة التقدير https://darshayoya-darsh.github.io/website/#/tools/calculator ، الجداول https://darshayoya-darsh.github.io/website/#/tools/schedule ، المعمل الافتراضي https://darshayoya-darsh.github.io/website/#/tools/lab ، مكتبة البرامج https://darshayoya-darsh.github.io/website/#/tools/software ، الأكاديمي https://darshayoya-darsh.github.io/website/#/academic
 - بيانات الطالب المسجّلة في حسابه: {PROFILE}
 - المصادر: كل معلومة موثقة أخذتها من المعلومات الموثقة أعلاه تقع داخل وسم [slug]. في آخر إجابتك، إن استخدمت أيًا منها، أضف سطرًا أخيرًا منفصلًا بالشكل: SRC: slug1,slug2 (بأسماء الـ slug فقط، حتى ثلاثة). إن لم تستخدم أيًا منها لا تكتب السطر. لا تذكر الـ slug داخل نص الإجابة.
 - الصفحات: فرص (تدريبات ومنح ومسابقات)، أخبار، مجتمع، عن المنصة، أسئلة شائعة، تواصل معنا، الإبلاغ عن مشكلة.
@@ -69,6 +74,26 @@ const DEPT_AR = {
 };
 const KIND_AR = { exam: 'امتحان سابق', lecture: 'محاضرة', slides: 'سلايدات الدكتور', book: 'كتاب الكلية', other: 'أخرى' };
 const YEAR_AR = { 1: 'السنة الأولى', 2: 'السنة الثانية', 3: 'السنة الثالثة', 4: 'السنة الرابعة' };
+
+const norm = (x) => String(x || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/\bال/g, '');
+const TERM_IDX = TERMS.map((t) => ({ t, e: norm(t.e), a: norm(t.a) }));
+/* Dictionary terms whose name appears in the question; capped to keep the prompt small. */
+function relevantTerms(q, limit = 6) {
+    const nq = ' ' + norm(q).replace(/[^\p{L}\p{N}\s]/gu, ' ') + ' ';
+    const scored = [];
+    for (const x of TERM_IDX) {
+        let sc = 0;
+        if (x.e.length >= 3 && nq.includes(' ' + x.e + ' ')) sc = 10 + x.e.length;
+        else {
+            const ar = x.a.replace(/\(.*?\)/g, '').trim();
+            if (ar.length >= 3 && nq.includes(' ' + ar + ' ')) sc = 10 + ar.length;
+        }
+        if (sc) scored.push([sc, x.t]);
+    }
+    scored.sort((a, b) => b[0] - a[0]);
+    const top = scored.slice(0, limit).map(([, t]) => `- ${t.e} (${t.a}): ${t.d}`);
+    return top.length ? '\n' + top.join('\n') : 'لا يوجد مصطلح مطابق في القاموس لهذا السؤال.';
+}
 
 let catalogCache = { at: 0, text: '' };
 async function fileCatalog(env) {
@@ -600,14 +625,17 @@ async function handleAgent(request, env) {
     const lastQ = history[history.length - 1].content;
     const docs = selectKnowledge(allDocs, lastQ + ' ' + (history.length > 1 ? history[history.length - 2].content : ''), profile);
     const knowledge = docs.map((d) => `[${d.slug}] ${d.title}:\n${d.body}`).join('\n\n');
+    const termsText = relevantTerms(lastQ);
     const systemPrompt = SYSTEM_PROMPT
         .replace('{CATALOG}', catalog || 'تعذر تحميل قائمة الملفات الآن.')
         .replace('{KNOWLEDGE}', knowledge || 'لا توجد معلومات إضافية موثقة حتى الآن.')
+        .replace('{TERMS}', termsText)
         .replace('{PROFILE}', profileText(profile));
     const wantsStream = body?.stream === true;
     const groqPrompt = SYSTEM_PROMPT
         .replace('{CATALOG}', (catalog || '').slice(0, 1500))
         .replace('{KNOWLEDGE}', trimKnowledge(docs, lastQ, 6500).map((d) => `[${d.slug}] ${d.title}:\n${d.body}`).join('\n\n') || 'لا توجد معلومات إضافية موثقة حتى الآن.')
+        .replace('{TERMS}', termsText.slice(0, 1500))
         .replace('{PROFILE}', profileText(profile));
 
     /* Primary brain: Gemini (free tier). Falls back to the Groq chain when the

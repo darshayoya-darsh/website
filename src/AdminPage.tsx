@@ -9,7 +9,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, listFiles, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, fileUrl, validateUpload, fmtSize,
+    uploadCourseFile, deleteFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow,
 } from './admin';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
@@ -612,7 +612,33 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'upload' | 'files' | 'admins' | 'l-super' | 'l-faculty' | 'l-dept' | 'l-cohort' | 'approvals' | 'accounts';
+function FeedbackPanel() {
+    const [rows, setRows] = React.useState<AgentFeedbackRow[] | null>(null);
+    const [counts, setCounts] = React.useState<{ up: number; down: number } | null>(null);
+    const [flt, setFlt] = React.useState<'down' | 'up' | null>('down');
+    const [err, setErr] = React.useState('');
+    React.useEffect(() => { agentFeedbackCounts().then(setCounts).catch(() => setErr('تعذر تحميل التقييمات.')); }, []);
+    React.useEffect(() => { setRows(null); listAgentFeedback(flt, 50).then(setRows).catch(() => setErr('تعذر تحميل التقييمات.')); }, [flt]);
+    return <div className="azu-admin-card" dir="rtl">
+        <h3 className="azu-admin-h">تقييمات المساعد</h3>
+        <p className="azu-admin-note">التقييمات مجهولة (بدون اسم أو حساب). نص السؤال والرد بيتحفظ مع التقييم عشان نحسّن الإجابات.</p>
+        {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>مفيدة</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>غير مفيدة أو بلاغ</span></div></div>}
+        <div className="azu-admin-row-actions">
+            <button type="button" className={`azu-btn ${flt === 'down' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('down')}>غير مفيدة</button>
+            <button type="button" className={`azu-btn ${flt === 'up' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('up')}>مفيدة</button>
+        </div>
+        {err && <p className="azu-admin-note" role="alert">{err}</p>}
+        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">لا توجد تقييمات هنا بعد.</p>}
+        {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #e6dfcc', padding: '10px 0' }}>
+            <div className="azu-admin-note">{new Date(r.created_at).toLocaleString('ar-EG')}{r.comment ? ` · ${r.comment}` : ''}</div>
+            <div><strong>السؤال:</strong> {r.question}</div>
+            <div style={{ whiteSpace: 'pre-wrap' }}><strong>الرد:</strong> {r.answer.slice(0, 600)}</div>
+        </div>)}
+    </div>;
+}
+
+type Tab = 'overview' | 'schedule' | 'upload' | 'files' | 'admins' | 'l-super' | 'l-faculty' | 'l-dept' | 'l-cohort' | 'approvals' | 'accounts' | 'feedback';
 
 export function AdminPage() {
     const session = useAuth();
@@ -673,7 +699,7 @@ export function AdminPage() {
         ...(isSuper || isFacultyAdmin ? [{ id: 'l-dept' as Tab, ar: 'مشرفو الأقسام', icon: 'user' }] : []),
         ...(isSuper || isFacultyAdmin || isDeptAdmin ? [{ id: 'l-cohort' as Tab, ar: 'مشرفو الدفعات', icon: 'user' }] : []),
         ...(isSuper || isFacultyAdmin || isDeptAdmin ? [{ id: 'approvals' as Tab, ar: isSuper ? 'الموافقات' : 'طلباتي', icon: 'shield', badge: isSuper ? pending : 0 }] : []),
-        ...(isSuper ? [{ id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' }] : []),
+        ...(isSuper ? [{ id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' }, { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' }] : []),
     ];
 
     return <section className="azu-section azu-flow">
@@ -707,6 +733,7 @@ export function AdminPage() {
                 {tab.startsWith('l-') && <TierList tier={tab.slice(2) as Tier} grants={g} requests={requests} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reload} />}
                 {tab === 'approvals' && (isSuper || isFacultyAdmin || isDeptAdmin) && <RequestsPanel requests={requests} isSuper={!!isSuper} reloadAll={reload} />}
                 {tab === 'accounts' && isSuper && <AccountsSection grants={g} />}
+                {tab === 'feedback' && isSuper && <FeedbackPanel />}
             </div>
         </div>
     </section>;

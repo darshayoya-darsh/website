@@ -257,3 +257,18 @@ export async function isRoot(): Promise<boolean> {
 export async function setSuper(email: string, on: boolean): Promise<void> {
     await rest('/rpc/set_super', { method: 'POST', body: JSON.stringify({ p_email: email, p_on: on }) });
 }
+
+/* Assistant ratings review. Super admin only (the database checks). */
+export type AgentFeedbackRow = { id: number; created_at: string; rating: 'up' | 'down'; question: string; answer: string; comment: string | null };
+export async function listAgentFeedback(rating: 'up' | 'down' | null, limit = 50): Promise<AgentFeedbackRow[]> {
+    const r = await rest('/rpc/list_agent_feedback', { method: 'POST', body: JSON.stringify({ p_rating: rating, p_limit: limit }) });
+    if (!r.ok) throw new Error('feedback');
+    return r.json();
+}
+export async function agentFeedbackCounts(): Promise<{ up: number; down: number }> {
+    const r = await rest('/rpc/agent_feedback_counts', { method: 'POST', body: '{}' });
+    if (!r.ok) throw new Error('feedback');
+    const j = await r.json();
+    const row = Array.isArray(j) ? j[0] : j;
+    return { up: Number(row?.up || 0), down: Number(row?.down || 0) };
+}

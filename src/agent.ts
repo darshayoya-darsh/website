@@ -9,7 +9,7 @@ export type AgentReply = { text: string; sources?: AgentSource[] };
 export interface AgentProvider {
     name: string;
     send(history: AgentMessage[], signal?: AbortSignal, opts?: SendOpts): Promise<AgentReply>;
-    feedback?(f: { rating: 'up' | 'down'; question: string; answer: string }): void;
+    feedback?(f: { rating: 'up' | 'down'; question: string; answer: string; comment?: string }): void;
 }
 export type SendOpts = { profile?: Record<string, unknown>; onDelta?: (t: string) => void };
 
@@ -27,7 +27,7 @@ class SoonProvider implements AgentProvider {
 class HttpProvider implements AgentProvider {
     name = 'http';
     constructor(private endpoint: string) {}
-    feedback(f: { rating: 'up' | 'down'; question: string; answer: string }) {
+    feedback(f: { rating: 'up' | 'down'; question: string; answer: string; comment?: string }) {
         fetch(this.endpoint.replace(/\/?$/, '/feedback'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(f) }).catch(() => {});
     }
     async send(history: AgentMessage[], signal?: AbortSignal, opts?: SendOpts): Promise<AgentReply> {
