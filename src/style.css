@@ -1407,3 +1407,19 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 
 .azu-lab-subs{margin-top:-4px}
 .azu-lab-subs .azu-admin-tab{font-size:.9em;opacity:.9}
+
+/* Dictionary */
+.azu-dict-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; margin: 10px 0 18px; }
+.azu-dict-card { background: #fff; border: 1px solid #d9e6e1; border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.azu-dict-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; }
+.azu-dict-en { font-weight: 700; color: #0f5a4e; }
+.azu-dict-ar { font-weight: 700; }
+.azu-dict-def { margin: 0; line-height: 1.8; }
+.azu-dict-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.azu-dict-rel { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .85em; color: #5b6f69; }
+.azu-dict-relbtn { min-height: 36px; padding: 2px 10px; border-radius: 999px; border: 1px solid #177a68; background: #f2fbf7; color: #0f5a4e; font: inherit; cursor: pointer; }
+.azu-dict-relplain { padding: 2px 8px; border: 1px dashed #c5d8d1; border-radius: 999px; }
+.azu-dict-letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.azu-dict-letter { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid #d9e6e1; background: #fff; font: inherit; cursor: pointer; }
+.azu-dict-letter.is-on { background: #177a68; color: #fff; border-color: #177a68; }
+.azu-dict-review { border-top: 1px solid #e3ece8; padding-top: 10px; margin-top: 10px; }

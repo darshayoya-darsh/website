@@ -15,6 +15,7 @@ import { AdminPage } from './AdminPage';
 import { MfaGate } from './MfaGate';
 import { ScheduleTool } from './ScheduleTool';
 import { LabPage } from './Lab';
+import { DictionaryPage } from './Dictionary';
 import { Icon, BrandIcon } from './Icon';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
@@ -700,6 +701,7 @@ function ToolsHub() {
         { to: '/tools/calculator', icon: 'calc', title: 'الحاسبة الأكاديمية', en: 'Academic Calculator', text: 'احسب معدلك الفصلي والتراكمي وتقديرك المتوقع، واعرف الدرجات المطلوبة للوصول للتقدير اللي بتستهدفه.' },
         { to: '/tools/schedule', icon: 'clock', title: 'جدولي', en: 'My Schedule', text: 'شوف جدول دفعتك حسب القسم والفرقة والشعبة، واحفظه في حسابك أو نزّله على تقويم جوجل في الموبايل.' },
         { to: '/tools/lab', icon: 'atom', title: 'المعمل', en: 'Virtual Lab', text: 'تجارب محاكاة للفيزياء والكيمياء والأحياء والتشريح والنبات من مصادر مجانية متعددة، بتشتغل جوه الموقع أو بروابط لأصحابها.' },
+        { to: '/tools/dictionary', icon: 'books', title: 'القاموس العلمي', en: 'Scientific Dictionary', text: 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر، وبحث سريع وفلتر بالمجال، وتقدر تقترح مصطلح جديد.' },
         { to: '/tools/software', icon: 'code', title: 'مكتبة البرامج العلمية', en: 'Scientific Software Hub', text: 'دليل البرامج المستخدمة في كل تخصص: تعريفها واستخداماتها ومتطلبات تشغيلها وروابطها الرسمية ومصادر تعلمها.' },
     ];
     const soon = ['التقويم الجامعي الموحد', 'المنظم الدراسي', 'بنك المسائل العلمية'];
@@ -1083,6 +1085,7 @@ export function App() {
                 <Route path="/tools/calculator" element={<Calculator />} />
                 <Route path="/tools/schedule" element={<ScheduleTool />} />
                 <Route path="/tools/lab" element={<LabPage />} />
+                <Route path="/tools/dictionary" element={<DictionaryPage />} />
                 <Route path="/tools/software" element={<SoftwareHub />} />
                 {SOFTWARE.map(s => <Route key={s.id} path={`/tools/software/${s.id}`} element={<SoftwarePage soft={s} />} />)}
                 <Route path="/research" element={<ResearchHub />} />
