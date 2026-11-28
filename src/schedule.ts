@@ -60,7 +60,7 @@ export async function saveCohort(c: Cohort): Promise<void> {
     }, true);
 }
 
-/* Weekly-recurring iCalendar. Times are floating local times; X-WR-TIMEZONE makes
+/* Weekly-recurring iCalendar. Times carry TZID=Africa/Cairo; X-WR-TIMEZONE also marks
    Google Calendar read them as Cairo time. Recurs for 16 weeks from the next occurrence. */
 export function buildIcs(rows: SlotRow[], title: string, from = new Date()): string {
     const pad = (n: number) => String(n).padStart(2, '0');
@@ -75,7 +75,7 @@ export function buildIcs(rows: SlotRow[], title: string, from = new Date()): str
         const date = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
         const t = (x: string) => hm(x).replace(':', '') + '00';
         lines.push('BEGIN:VEVENT', `UID:azu-${s.id}-${s.faculty}-${s.department}@azu-science`, `DTSTAMP:${stamp}`,
-            `DTSTART:${date}T${t(s.start_time)}`, `DTEND:${date}T${t(s.end_time)}`,
+            `DTSTART;TZID=Africa/Cairo:${date}T${t(s.start_time)}`, `DTEND;TZID=Africa/Cairo:${date}T${t(s.end_time)}`,
             `RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=${ICS_DAY[s.day]}`,
             `SUMMARY:${esc(`${s.course} (${KIND_AR[s.kind]})`)}`,
             ...(s.room ? [`LOCATION:${esc(s.room)}`] : []),
