@@ -216,8 +216,8 @@ async function handleFeedback(request, env) {
 
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 2000;
-const RATE_PER_MIN = 10;
-const RATE_PER_DAY = 120;
+const RATE_PER_MIN = 40;
+const RATE_PER_DAY = 3000;
 
 /* 70MB per file (cap set by the platform owner; big references run ~1700 pages). */
 const MAX_FILE_BYTES = 70 * 1024 * 1024;
