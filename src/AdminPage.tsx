@@ -323,7 +323,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
     const [category, setCategory] = React.useState<'basic' | 'special'>(dept ? dept.category : 'basic');
     const [department, setDepartment] = React.useState(dept ? dept.track || '' : '');
     const [year, setYear] = React.useState('');
-    const [perms, setPerms] = React.useState<'full' | 'upload_only'>('upload_only');
+    const [perms, setPerms] = React.useState<'full' | 'upload_only'>('full');
     const [rmId, setRmId] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
