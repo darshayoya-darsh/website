@@ -1404,3 +1404,6 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-lab-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #177a68; background: #f2fbf7; color: #0f5a4e; font: inherit; font-size: .9em; cursor: pointer; text-decoration: none; }
 .azu-lab-chip.is-link { border-color: #c5d8d1; background: #fff; color: #33433f; }
 .azu-lab-chip:hover, .azu-lab-chip.is-on { background: #177a68; color: #fff; }
+
+.azu-lab-subs{margin-top:-4px}
+.azu-lab-subs .azu-admin-tab{font-size:.9em;opacity:.9}

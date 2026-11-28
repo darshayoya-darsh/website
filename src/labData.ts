@@ -9,7 +9,9 @@ export type Chip =
     | { k: 'link'; l: string; u: string; s: string };
 
 export type Row = { t: string; chips: Chip[] };
-export type Section = { id: string; ar: string; note?: string; rows: Row[]; missing: string };
+export type Sub = { id: string; ar: string; courses: string; rows: Row[]; missing?: string };
+export type Section = { id: string; ar: string; subs: Sub[]; missing: string };
+type Base = { id: string; ar: string; rows: Row[]; missing: string };
 
 const P = (id: string, l: string, ar = true): Chip => ({ k: 'phet', id, l, ar });
 const F = (f: string, l: string): Chip => ({ k: 'fendt', f, l });
@@ -21,10 +23,10 @@ export const SOURCES: { key: string; name: string; license: string; url: string;
     { key: 'ray', name: 'Ray Optics Simulation', license: 'Apache 2.0', url: 'https://phydemo.app/ray-optics/', mode: 'تشغيل داخل الصفحة' },
     { key: 'vlab', name: 'Virtual Labs (وزارة التعليم الهندية)', license: 'CC BY-NC-SA 3.0', url: 'https://vlab.co.in/', mode: 'رابط فقط (الموقع كان واقعا وقت الفحص)' },
     { key: 'chemcollective', name: 'ChemCollective, Carnegie Mellon University', license: 'CC BY-NC-ND 3.0', url: 'https://chemcollective.org/vlabs', mode: 'رابط فقط' },
-    { key: 'others', name: 'باقي الروابط (oPhysics, Falstad, Tinkercad, ChemReaX, 3Dmol/NGL/Mol*, LabXchange, eSkeletons, DigiMorph, Sketchfab/MorphoSource, معامل الأنسجة، BioDigital، Radiopaedia، NetLogo، Stellarium، NASA، Fast Plants وغيرها)', license: 'لكل موقع شروطه، وبعضها يتطلب حسابا مجانيا', url: '', mode: 'رابط فقط، بيفتح عند صاحبه' },
+    { key: 'others', name: 'باقي الروابط (NAAP, UCAR, VIBL, VisuAlgo, CircuitVerse, IRIS, USGS, Macrostrat, GeoGebra, Desmos, oPhysics, Falstad, Tinkercad, ChemReaX, 3Dmol/NGL/Mol*, LabXchange, eSkeletons, DigiMorph, Sketchfab/MorphoSource, معامل الأنسجة، BioDigital، Radiopaedia، NetLogo، Stellarium، NASA، Fast Plants وغيرها)', license: 'لكل موقع شروطه، وبعضها يتطلب حسابا مجانيا', url: '', mode: 'رابط فقط، بيفتح عند صاحبه' },
 ];
 
-export const SECTIONS: Section[] = [
+const BASE: Base[] = [
     {
         id: 'physics', ar: 'الفيزياء',
         rows: [
@@ -133,5 +135,190 @@ export const SECTIONS: Section[] = [
             { t: 'نمو النبات ومتابعة تجربة', chips: [L('Fast Plants', 'https://fastplants.org/', 'U. Wisconsin')] },
         ],
         missing: 'النتح والتمثيل الضوئي بمحاكاة تفاعلية، الأنسجة النباتية بالمجهر، زراعة الأنسجة، التصنيف العملي.',
+    },
+];
+
+const pick = (sec: string, titles: string[]): Row[] => titles.map((t) => {
+    const r = BASE.find((b) => b.id === sec)?.rows.find((x) => x.t === t);
+    if (!r) throw new Error('lab row not found: ' + t);
+    return r;
+});
+const R = (t: string, ...chips: Chip[]): Row => ({ t, chips });
+const E = (id: string, l: string) => P(id, l, false);
+const U = 'الترخيص لم يتحقق منه';
+
+export const SECTIONS: Section[] = [
+    {
+        id: 'physics', ar: 'الفيزياء',
+        subs: [
+            { id: 'mech', ar: 'الميكانيكا وخواص المادة', courses: 'ميكانيكا، خواص المادة، ميكانيكا تحليلية',
+              rows: [...pick('physics', ['البندول البسيط وتعيين g', 'الزنبرك وقانون هوك', 'المستوى المائل والاحتكاك', 'حركة بتسارع ثابت', 'حركة المقذوفات', 'قانون نيوتن الثاني وجهاز أتوود', 'القوى المتزنة وتحليل القوى', 'العزم والروافع والبكرات', 'التصادمات المرنة وغير المرنة', 'الحركة الدائرية والقوة المركزية', 'عزم القصور والطاقة الدورانية']),
+                R('الطاقة وحفظها', P('energy-skate-park', 'Energy Skate Park')), R('جمع المتجهات', P('vector-addition', 'Vector Addition')), R('قوة الجاذبية بين كتلتين', P('gravity-force-lab', 'Gravity Force Lab')), R('الكثافة', P('density', 'Density'))],
+              missing: 'أدوات القياس (فيرنييه وميكرومتر)، اللزوجة (ستوكس)، التوتر السطحي، معامل يونج.' },
+            { id: 'heat', ar: 'الحرارة والموائع والديناميكا الحرارية', courses: 'حرارة، ديناميكا حرارية، ميكانيكا إحصائية، ميكانيكا الموائع',
+              rows: [...pick('physics', ['ضغط السوائل والطفو', 'برنولي والجريان', 'الغازات (بويل وتشارلز والعمليات)', 'الطاقة الحرارية ودورة كارنو']), R('حالات المادة بالجزيئات', P('states-of-matter-basics', 'States of Matter: Basics')), R('إشعاع الجسم الأسود', P('blackbody-spectrum', 'Blackbody Spectrum'))],
+              missing: 'المسعر والحرارة النوعية، التوصيل الحراري.' },
+            { id: 'waves', ar: 'الموجات والصوت', courses: 'موجات واهتزازات، صوت',
+              rows: [...pick('physics', ['الموجات والأوتار والموجات الواقفة', 'الرنين والضربات والاهتزازات المقيدة', 'تأثير دوبلر']), R('الصوت', P('sound-waves', 'Sound Waves')), R('تداخل الموجات', P('wave-interference', 'Wave Interference')), R('تحليل فورييه', P('fourier-making-waves', 'Fourier: Making Waves'))] },
+            { id: 'optics', ar: 'البصريات', courses: 'ضوء وبصريات، بصريات فيزيائية وهندسية',
+              rows: [...pick('physics', ['التداخل والحيود', 'الانكسار والعدسات والمرايا', 'التلسكوب والميكروسكوب', 'الانعكاس الكلي والألياف الضوئية']), R('البصريات الهندسية', P('geometric-optics', 'Geometric Optics')), R('رؤية الألوان', P('color-vision', 'Color Vision'))],
+              missing: 'معامل يونج، الاستقطاب، حلقات نيوتن، الشبكة الحيودية والسبكترومتر، الليزر.' },
+            { id: 'em', ar: 'الكهرباء والمغناطيسية', courses: 'كهرباء، مغناطيسية، كهرومغناطيسية، دوائر',
+              rows: [...pick('physics', ['الكهرباء الساكنة وكولوم والمجال', 'قانون أوم والتوالي والتوازي', 'قنطرة ويتستون والبوتنشيومتر', 'دوائر التيار المتردد والرنين', 'المغناطيسية وقوة لورنتز', 'المولد والموتور والحث', 'الموجات الكهرومغناطيسية']), R('المكثف', P('capacitor-lab-basics', 'Capacitor Lab: Basics')), R('المقاومة في سلك', P('resistance-in-a-wire', 'Resistance in a Wire')), R('المغناطيس الكهربي', P('magnets-and-electromagnets', 'Magnets and Electromagnets'))],
+              missing: 'تأثير هول، e/m، ميليكان.' },
+            { id: 'electronics', ar: 'الإلكترونيات', courses: 'إلكترونيات، إلكترونيات رقمية، أشباه الموصلات',
+              rows: [...pick('physics', ['الإلكترونيات (دايود وترانزستور وبوابات)']), R('محاكاة دوائر منطقية رقمية', L('CircuitVerse', 'https://circuitverse.org/', U))],
+              missing: 'محاكاة تفاعلية لأشباه الموصلات والدايود على مستوى المادة (PhET شالها).' },
+            { id: 'atomic', ar: 'الذرية والحديثة والكم', courses: 'فيزياء ذرية، فيزياء حديثة، ميكانيكا الكم، نسبية',
+              rows: [...pick('physics', ['التأثير الكهروضوئي', 'نموذج بور وطيف الهيدروجين', 'تجربة رذرفورد', 'النسبية وتمدد الزمن']), R('حالات الكم المقيدة', E('quantum-bound-states', 'Quantum Bound States (English)')), R('تداخل موجات الكم', E('quantum-wave-interference', 'Quantum Wave Interference (English)')), R('الجزيئات والضوء', P('molecules-and-light', 'Molecules and Light'))],
+              missing: 'فرانك-هيرتز، الليزر، الرنين المغناطيسي النووي.' },
+            { id: 'nuclear', ar: 'النووية', courses: 'فيزياء نووية، فيزياء الإشعاع، فيزياء طبية',
+              rows: [...pick('physics', ['التحلل الإشعاعي وعمر النصف']), R('بناء نواة', P('build-a-nucleus', 'Build a Nucleus')), R('تحلل بيتا', E('beta-decay', 'Beta Decay (English)'))],
+              missing: 'الانشطار النووي، عداد جايجر، الكشف عن الإشعاع، الحماية الإشعاعية.' },
+            { id: 'solid', ar: 'الحالة الصلبة', courses: 'فيزياء الحالة الصلبة',
+              rows: pick('physics', ['حيود براج والجوامد']),
+              missing: 'التوصيل الفائق، الشبكات البلورية التفاعلية، تأثير هول.' },
+        ],
+        missing: 'القائمة الكاملة للتجارب الناقصة موجودة تحت كل معمل فرعي.',
+    },
+    {
+        id: 'astromet', ar: 'الفلك والأرصاد',
+        subs: [
+            { id: 'astro', ar: 'الفلك', courses: 'فلك، نجوم ومجرات، ميكانيكا سماوية، فلك راديوي',
+              rows: [...pick('physics', ['الجاذبية وقوانين كبلر', 'الفلك']),
+                R('مختبرات NAAP الفلكية', L('NAAP (University of Nebraska-Lincoln)', 'https://astro.unl.edu/naap/', U)),
+                R('النظام الشمسي والمدارات', P('my-solar-system', 'My Solar System')),
+                R('الشمس', L('SDO (NASA)', 'https://sdo.gsfc.nasa.gov/', 'NASA')),
+                R('الكون بالتلسكوب الافتراضي', L('WorldWide Telescope', 'https://worldwidetelescope.org/webclient/', U), L('Celestia', 'https://www.celestiaproject.space/', U)),
+                R('تحليل الصور الفلكية', L('SAOImage DS9', 'https://ds9.si.edu', U))],
+              missing: 'محاكاة تفاعلية للنجوم والطيف النجمي بمستوى المنهج، والفلك الراديوي.' },
+            { id: 'met', ar: 'الأرصاد والمناخ', courses: 'أرصاد ديناميكية وسينوبتيكية وفيزيائية، فيزياء السحب، مناخ',
+              rows: [R('الجو والبالونات', L('UCAR Virtual Ballooning', 'https://scied.ucar.edu/interactive/virtual-ballooning', U)),
+                R('محاكاة جوية ثنائية الأبعاد', L('2D Weather Sandbox', 'https://niels747.github.io/2D-Weather-Sandbox/', U)),
+                R('محاكاة الأرصاد', L('pboysen sims', 'https://pboysen.github.io/sims/', U), L('Purdue Interactive Meteorology', 'https://web.ics.purdue.edu/~dchavas/teaching/interactive/index.html', U)),
+                R('الرياح والطقس الحي', L('earth.nullschool.net', 'https://earth.nullschool.net/', U), L('Windy', 'https://www.windy.com/', U)),
+                R('تأثير الصوبة الزجاجية', P('greenhouse-effect', 'Greenhouse Effect')),
+                R('المناخ والسياسات', L('En-ROADS', 'https://climateinteractive.org/tools/en-roads/', U))],
+              missing: 'قراءة الخرائط السينوبتيكية عمليا، فيزياء السحب، الرادار والأقمار الصناعية بشكل تدريبي.' },
+        ],
+        missing: 'المصادر الفلكية والجوية كلها تقريبا روابط فقط لأن تراخيصها ما اتقراتش.',
+    },
+    {
+        id: 'chemistry', ar: 'الكيمياء',
+        subs: [
+            { id: 'general', ar: 'الكيمياء العامة', courses: 'كيمياء عامة، تركيب ذري، روابط',
+              rows: pick('chemistry', ['حالات المادة', 'التركيب الذري والنظائر', 'أشكال الجزيئات وVSEPR', 'قطبية الجزيئات', 'موازنة المعادلات والمادة المحددة للتفاعل']) },
+            { id: 'analytical', ar: 'التحليلية', courses: 'كيمياء تحليلية، تحليل آلي، تحليل كهربي',
+              rows: pick('chemistry', ['المولارية والتراكيز', 'pH والمحاليل المنظمة', 'معايرة حمض وقاعدة', 'معايرة أكسدة واختزال وتكوينية (EDTA)', 'التحليل النوعي للكاتيونات والأنيونات', 'قانون بير والامتصاص والفلورة', 'التوصيل الكهربي والبوتنشيومترية والخلايا الكهربية']),
+              missing: 'التحليل الوزني، الكروماتوغرافيا، التحليل الطيفي باللهب وAAS.' },
+            { id: 'physical', ar: 'الفيزيائية', courses: 'كيمياء فيزيائية، ديناميكا حرارية كيميائية، حركية',
+              rows: [...pick('chemistry', ['الغازات', 'الاتزان وحركية التفاعل والكيمياء الحرارية']), R('الانتشار', P('diffusion', 'Diffusion'))],
+              missing: 'المسعر، حيود الأشعة السينية.' },
+            { id: 'organic', ar: 'العضوية', courses: 'كيمياء عضوية، تحضيرات عضوية، تحليل طيفي',
+              rows: [R('مصادر معمل الكيمياء العضوية', L('Waterloo Organic Chemistry Lab online resources', 'https://uwaterloo.ca/racicot-organic-chemistry-lab/online-resources', U)),
+                R('معامل واقع افتراضي للعضوية', L('NC State VR Organic Chemistry Labs', 'https://sites.google.com/ncsu.edu/ncstatevrorganicchemistrylabs/home', U)),
+                R('عرض الجزيئات', L('Mol* Viewer', 'https://molstar.org/', 'MIT'))],
+              missing: 'التقطير والاستخلاص والتسامي، إعادة التبلور ونقطة الانصهار، التحضير العضوي، تفسير IR وNMR وMS.' },
+            { id: 'biochem', ar: 'الكيمياء الحيوية والبلمرات', courses: 'كيمياء حيوية، بلمرات، كيمياء صناعية',
+              rows: pick('chemistry', ['البروتينات والـDNA (عرض جزيئي)']),
+              missing: 'محاكاة تفاعلية للبلمرات والكيمياء الصناعية والبترول.' },
+        ],
+        missing: 'الكيمياء الإشعاعية والبحرية والصناعية والبترولية: مفيش محاكاة مجانية.',
+    },
+    {
+        id: 'botany', ar: 'النبات',
+        subs: [
+            { id: 'morph', ar: 'التشريح والمورفولوجيا', courses: 'تشريح نبات، مورفولوجيا',
+              rows: pick('botany', ['تشريح النبات ثلاثي الأبعاد', 'تركيب الورقة']), missing: 'الأنسجة النباتية بالمجهر.' },
+            { id: 'tax', ar: 'التصنيف والطحالب والفطريات', courses: 'تصنيف نبات، طحالب، فطريات',
+              rows: pick('botany', ['التصنيف والهيرباريوم', 'الطحالب والفطريات']), missing: 'التصنيف العملي بالمفاتيح.' },
+            { id: 'phys', ar: 'فسيولوجيا النبات', courses: 'فسيولوجيا نبات، نمو',
+              rows: [...pick('botany', ['نمو النبات ومتابعة تجربة']), R('محاكاة نمو نبات بدون تربة', L('HydroGrowLab', 'https://hydrogrowlab.com/simulations', U))],
+              missing: 'النتح والتمثيل الضوئي بمحاكاة تفاعلية موثقة، زراعة الأنسجة.' },
+        ],
+        missing: 'علم البيئة النباتية والتطور النباتي: غير مغطى.',
+    },
+    {
+        id: 'zoology', ar: 'الحيوان',
+        subs: [
+            { id: 'cell', ar: 'الخلية والوراثة والتطور', courses: 'خلية، وراثة، تطور',
+              rows: [...pick('zoology', ['الانتخاب الطبيعي', 'التعبير الجيني', 'الخلية الحيوانية', 'الانقسام الميتوزي والميوزي', 'الوراثة والتقنيات الجزيئية']),
+                R('تجارب التزاوج الوراثي', L('Duke Cross Simulator', 'https://genevol.biology.duke.edu/cross_sim/', U), L('MIT STAR Genetics', 'https://star.mit.edu/genetics/index.html', U))] },
+            { id: 'diversity', ar: 'التنوع والتشريح المقارن', courses: 'لافقاريات، حبليات، فقاريات، تصنيف',
+              rows: pick('zoology', ['تشريح الضفدع', 'الهياكل العظمية والتشريح المقارن', 'نماذج ثلاثية الأبعاد للأنواع', 'اللافقاريات والتصنيف']),
+              missing: 'تشريح الحشرات والأسماك، الحشرات (إنتومولوجي)، الطفيليات.' },
+            { id: 'phys', ar: 'وظائف الأعضاء', courses: 'فسيولوجيا حيوان',
+              rows: pick('zoology', ['الخلية العصبية', 'القلب والدورة الدموية', 'الجهاز الهضمي']), missing: 'وظائف الأعضاء بالتجربة.' },
+            { id: 'hist', ar: 'الأنسجة والأجنة', courses: 'هستولوجيا، أجنة',
+              rows: pick('zoology', ['الأنسجة والشرائح المجهرية', 'الأجنة (قنفذ البحر)']), missing: 'تحضير الشرائح بالطرق الميكروتقنية.' },
+            { id: 'eco', ar: 'البيئة', courses: 'بيئة حيوانية، مصايد',
+              rows: pick('zoology', ['البيئة والتوزيع']), missing: 'المصايد والمبيدات.' },
+        ],
+        missing: 'الطفيليات والحشرات: مفيش مصدر مجاني موثق.',
+    },
+    {
+        id: 'micro', ar: 'الميكروبيولوجي',
+        subs: [
+            { id: 'bact', ar: 'البكتيريا', courses: 'بكتيريولوجي، ميكروبيولوجيا تطبيقية، مضادات حيوية',
+              rows: [R('صبغة جرام', L('Michigan State VIBL: Gram Stain', 'https://learn.chm.msu.edu/vibl/content/gramstain.html', U)),
+                R('معمل البكتيريا الافتراضي', L('VisualizeBiology: Virtual Bacteria', 'https://visualizebiology.com/tools/virtual-bacteria', U)),
+                R('أدوات ميكروبيولوجي', L('AskMicrobiology tools', 'https://askmicrobiology.com/tools', U))],
+              missing: 'التخطيط والزرع على الأطباق، اختبار حساسية المضادات الحيوية.' },
+            { id: 'virus', ar: 'الفيروسات والمناعة', courses: 'فيروسات، مناعة',
+              rows: [R('معمل الفيروسات', L('VisualizeBiology: Virus Virtual Lab', 'https://visualizebiology.com/tools/virus-virtual-lab', U)),
+                R('معمل المناعة', L('HHMI Immunology Virtual Lab', 'https://www.biointeractive.org/classroom-resources/immunology-virtual-lab', U))] },
+            { id: 'mol', ar: 'الجزيئية والتقنية الحيوية', courses: 'ميكروبيولوجيا جزيئية، تقنية حيوية',
+              rows: [...pick('zoology', ['التعبير الجيني', 'الوراثة والتقنيات الجزيئية']), R('عرض الجزيئات الحيوية', L('iCn3D (NCBI)', 'https://www.ncbi.nlm.nih.gov/Structure/icn3d/', 'NCBI'))] },
+            { id: 'myco', ar: 'الفطريات', courses: 'ميكولوجي',
+              rows: [R('ملاحظات الفطريات', L('Mushroom Observer', 'https://mushroomobserver.org/', U))], missing: 'محاكاة معملية للفطريات.' },
+        ],
+        missing: 'التعقيم والزراعة والتخمر الصناعي: مفيش محاكاة مجانية موثقة.',
+    },
+    {
+        id: 'geology', ar: 'الجيولوجيا',
+        subs: [
+            { id: 'minrock', ar: 'المعادن والصخور', courses: 'معادن، بلورات، صخور نارية ورسوبية ومتحولة',
+              rows: [R('معمل المعادن والصخور', L('SciSim: Rocks and Minerals', 'https://scisim.org/sims/earth-space/rocks_and_minerals', U), L('Mineral Lab', 'https://sammartano.science/simulations/mineral-lab', U)),
+                R('دورة الصخور', L('EarthScienceLab: Rock Cycle', 'https://earthsciencelab.org/tools/rock-cycle', U)),
+                R('عينات صخرية افتراضية', L('Open Mineral/Georock (OMG)', 'https://omg.georockme.com/', U)),
+                R('الشرائح الرقيقة بالمجهر', L('Virtual Microscope', 'https://www.virtualmicroscope.org/', U))],
+              missing: 'تعيين المعادن بخواصها الفيزيائية بالعينات، النماذج البلورية التفاعلية.' },
+            { id: 'tect', ar: 'التكتونيات والزلازل', courses: 'تكتونيات، جيولوجيا تركيبية، جيوفيزياء',
+              rows: [R('الصفائح التكتونية', L('EarthScienceLab: Plate Tectonics', 'https://earthsciencelab.org/tools/plate-tectonics', U)),
+                R('محاكي الزلازل', L('IRIS EQSimulator', 'https://www.iris.edu/app/10.5/', U)),
+                R('خريطة الزلازل الحية', L('USGS Earthquake Map', 'https://earthquake.usgs.gov/earthquakes/map/', 'USGS'))],
+              missing: 'الجيولوجيا التركيبية (ميل واتجاه الطبقات)، الجيوفيزياء التطبيقية.' },
+            { id: 'strat', ar: 'الطبقات والحفريات', courses: 'استراتيجرافيا، حفريات',
+              rows: [R('الطبقات الأرضية عبر العالم', L('Macrostrat', 'https://www.macrostrat.org/', U))],
+              missing: 'الحفريات بمحاكاة تفاعلية.' },
+        ],
+        missing: 'الجيولوجيا الاقتصادية والتعدين والمياه الجوفية ونظم المعلومات الجغرافية والاستشعار عن بعد: مفيش محاكاة مجانية موثقة.',
+    },
+    {
+        id: 'mathcs', ar: 'الرياضيات وعلوم الحاسب',
+        subs: [
+            { id: 'math', ar: 'الرياضيات', courses: 'تحليل، جبر، هندسة، تفاضل وتكامل',
+              rows: [R('رسم وهندسة وجبر', L('GeoGebra Classic', 'https://www.geogebra.org/classic', 'غير تجاري'), L('GeoGebra 3D', 'https://www.geogebra.org/3d', 'غير تجاري'), L('Desmos', 'https://www.desmos.com/calculator', U)),
+                R('هندسة', L('Desmos Geometry', 'https://www.desmos.com/geometry', U)),
+                R('الدوال والمنحنيات', P('function-builder', 'Function Builder'), P('graphing-lines', 'Graphing Lines')),
+                R('حساب التفاضل', P('calculus-grapher', 'Calculus Grapher')),
+                R('المثلثات', P('trig-tour', 'Trig Tour')),
+                R('عروض ويلفرام', L('Wolfram Demonstrations', 'https://demonstrations.wolfram.com/', U))],
+              missing: 'الطوبولوجيا والجبر المجرد: مفيش أدوات تفاعلية مجانية موثقة.' },
+            { id: 'stats', ar: 'الاحتمالات والإحصاء', courses: 'احتمالات، إحصاء، بحوث عمليات',
+              rows: [R('الاحتمالات', P('plinko-probability', 'Plinko Probability')), R('الانحدار الخطي', P('least-squares-regression', 'Least-Squares Regression'))] },
+            { id: 'cs', ar: 'الخوارزميات وهياكل البيانات', courses: 'برمجة، هياكل بيانات، خوارزميات، قواعد بيانات',
+              rows: [R('تصور الخوارزميات', L('VisuAlgo', 'https://visualgo.net/en/', U), L('Chalmers visualizations', 'https://chalmersgu-data-structure-courses.github.io/visualization/', U), L('CS Visualization Tool', 'https://csvistool.com/', U)),
+                R('تتبع تنفيذ الكود', L('Python Tutor', 'https://pythontutor.com/', U))],
+              missing: 'قواعد البيانات ونظم التشغيل والشبكات والتشفير: مفيش محاكاة مجانية موثقة.' },
+            { id: 'logic', ar: 'المنطق الرقمي', courses: 'منطق، دوائر رقمية',
+              rows: [R('دوائر منطقية', L('CircuitVerse', 'https://circuitverse.org/', U))] },
+        ],
+        missing: 'الذكاء الاصطناعي ونظرية الرسوم والتحليل العددي: غير مغطى.',
+    },
+    {
+        id: 'anatomy', ar: 'التشريح',
+        subs: [{ id: 'all', ar: 'التشريح', courses: 'تشريح', rows: BASE.find((b) => b.id === 'anatomy')!.rows }],
+        missing: BASE.find((b) => b.id === 'anatomy')!.missing,
     },
 ];

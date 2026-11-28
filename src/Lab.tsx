@@ -41,9 +41,12 @@ export function LabPage() {
     const [lang, setLang] = React.useState<'ar' | 'en'>('ar');
     const [active, setActive] = React.useState<Active | null>(null);
     const viewerRef = React.useRef<HTMLDivElement>(null);
+    const [subId, setSubId] = React.useState('');
     const sec = SECTIONS.find((s) => s.id === tab)!;
+    const sub = sec.subs.find((x) => x.id === subId) || sec.subs[0];
     const nq = normAr(q.trim());
-    const rows = sec.rows.filter((r) => !nq || normAr(r.t).includes(nq) || r.chips.some((c) => normAr(c.l).includes(nq)));
+    const pool = nq ? sec.subs.flatMap((x) => x.rows) : sub.rows;
+    const rows = pool.filter((r) => !nq || normAr(r.t).includes(nq) || r.chips.some((c) => normAr(c.l).includes(nq)));
 
     const play = (c: Chip) => {
         const a = activeFor(c, lang);
@@ -59,9 +62,12 @@ export function LabPage() {
         <h2 className="azu-title">المعمل</h2>
         <p className="azu-lead" dir="rtl">تجارب محاكاة مجانية من مصادر مختلفة مجمعة في مكان واحد، مقسمة حسب التخصص. اختار التجربة وشغّل المحاكاة هنا في الصفحة، أو افتح الرابط عند صاحبه. معظم المحتوى بالإنجليزية، وPhET بالعربي لمعظم محاكاته. المحاكاة بتساعدك على الفهم وما بتغنيش عن المعمل الحقيقي.</p>
         <div className="azu-lab-tabs" role="tablist" dir="rtl">
-            {SECTIONS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => { setTab(t.id); setQ(''); }}>{t.ar}</button>)}
+            {SECTIONS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => { setTab(t.id); setSubId(''); setQ(''); }}>{t.ar}</button>)}
         </div>
 
+        {sec.subs.length > 1 && <div className="azu-lab-tabs azu-lab-subs" role="tablist" dir="rtl">
+            {sec.subs.map((x) => <button key={x.id} type="button" role="tab" aria-selected={sub.id === x.id && !nq} className={`azu-admin-tab${sub.id === x.id && !nq ? ' is-on' : ''}`} onClick={() => { setSubId(x.id); setQ(''); }}>{x.ar}</button>)}
+        </div>}
         {active && src && <div className="azu-admin-card" dir="rtl" ref={viewerRef}>
             <div className="azu-lab-bar">
                 <strong>{active.title}</strong>
@@ -79,7 +85,7 @@ export function LabPage() {
             <label className="azu-field">ابحث عن تجربة
                 <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="مثال: بندول، معايرة، دوبلر" />
             </label>
-            <p className="azu-admin-note">{rows.length} تجربة في {sec.ar}. زر "تشغيل" يشغّل المحاكاة هنا، وزر "فتح" يفتح الموقع الأصلي في تاب جديد.</p>
+            <p className="azu-admin-note">{rows.length} تجربة في {nq ? sec.ar : sub.ar}. {!nq && sec.subs.length > 1 && <>المواد في اللائحة: {sub.courses}. </>} زر "تشغيل" يشغّل المحاكاة هنا، وزر "فتح" يفتح الموقع الأصلي في تاب جديد.</p>
         </div>
         <div className="azu-lab-list" dir="rtl">
             {rows.length === 0 && <p className="azu-sched-empty">مفيش تجربة بالاسم ده.</p>}
@@ -95,7 +101,8 @@ export function LabPage() {
 
         <div className="azu-admin-card" dir="rtl">
             <h3 className="azu-admin-h">تجارب مالهاش محاكاة مجانية</h3>
-            <p>{sec.missing}</p>
+            <p>{nq ? sec.missing : (sub.missing ? sub.missing : sec.missing)}</p>
+            {!nq && sub.missing && <p className="azu-admin-note">{sec.missing}</p>}
         </div>
         <div className="azu-admin-card" dir="rtl">
             <h3 className="azu-admin-h">المصادر والتراخيص</h3>
