@@ -86,6 +86,7 @@ const HUB_SECTIONS = [
     { to: '/research/resources', icon: 'database', en: 'Scientific Resources', ar: 'المصادر والمنصات العلمية', text: 'مكتبة مقسمة على 9 تخصصات: قواعد بيانات، مستودعات أبحاث، مصادر بيانات، ودوريات.' },
     { to: '/research/tools', icon: 'code', en: 'Research Tools', ar: 'أدوات الباحث العلمي', text: 'أدوات لاكتشاف الأبحاث، إدارة المراجع، الكتابة الأكاديمية، تحليل البيانات والتمثيل البياني.' },
     { to: '/research/journals', icon: 'journal', en: 'Scientific Journals', ar: 'الدوريات والمجلات العلمية', text: 'تعرف تفرق بين المجلة المحكمة والمسودة، وتتحقق من موثوقية أي مجلة قبل النشر.' },
+    { to: '/tools/software', icon: 'flask', en: 'Scientific Software Hub', ar: 'مكتبة البرامج العلمية', text: 'دليل البرامج المستخدمة في كل تخصص: تعريفها واستخداماتها وروابطها الرسمية (موجودة في قسم Tools).' },
 ];
 
 export function ResearchHub() {
@@ -363,6 +364,10 @@ export function ResearchTools() {
                 <Reveal stagger className="azu-rh-resgrid">{items.map(r => <ResCard key={r.id} r={r} />)}</Reveal>
             </div>;
         })}
+        <div className="azu-notice">
+            <span className="azu-tag">برامج التخصص</span>
+            <p dir="rtl">دور على برنامج تحليل أو محاكاة لتخصصك (R، Python، SPSS وغيرها)؟ شوفها في <Link to="/tools/software">مكتبة البرامج العلمية</Link>.</p>
+        </div>
         <div className="azu-notice">
             <span className="azu-tag">نصيحة</span>
             <p dir="rtl">ابدأ بـ Google Scholar للاكتشاف وZotero لتجميع المراجع. الاتنين مجانيين وتأثيرهم على ترتيب بحثك كبير.</p>
