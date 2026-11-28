@@ -1,125 +1,108 @@
 import React from 'react';
 import { Crumb } from './ui';
-import { Icon } from './Icon';
+import { SECTIONS, SOURCES } from './labData';
+import type { Chip } from './labData';
 
-/* "المعمل": PhET simulations run inside the page (official iframe embed, attributed);
-   every other source is an external link card that opens in a new tab. */
+/* "المعمل": experiments grouped by specialty. Embeddable simulations run in one viewer
+   (loaded from the owner's own server); everything else opens at its owner in a new tab. */
 
-type Sim = { id: string; ar: string; en: string; note: string };
+type Active = { title: string; src: string; kind: 'phet' | 'fendt' | 'ray'; open: string; ar: boolean };
 
-const PHYSICS: Sim[] = [
-    { id: 'projectile-motion', ar: 'حركة المقذوفات', en: 'Projectile Motion', note: 'الحركة في بعدين والسرعة والزاوية' },
-    { id: 'forces-and-motion-basics', ar: 'القوى والحركة', en: 'Forces and Motion', note: 'قوانين نيوتن والاحتكاك' },
-    { id: 'energy-forms-and-changes', ar: 'أشكال الطاقة وتحولاتها', en: 'Energy Forms and Changes', note: 'الطاقة الحرارية والميكانيكية والكهربية' },
-    { id: 'pendulum-lab', ar: 'معمل البندول', en: 'Pendulum Lab', note: 'الحركة التوافقية البسيطة' },
-    { id: 'circuit-construction-kit-dc', ar: 'الدوائر الكهربية (تيار مستمر)', en: 'Circuit Construction Kit: DC', note: 'قانون أوم والتوالي والتوازي' },
-    { id: 'faradays-law', ar: 'قانون فاراداي', en: "Faraday's Law", note: 'الحث الكهرومغناطيسي' },
-    { id: 'waves-intro', ar: 'مقدمة في الموجات', en: 'Waves Intro', note: 'الموجات والتردد والطول الموجي' },
-    { id: 'wave-on-a-string', ar: 'موجة على وتر', en: 'Wave on a String', note: 'الانتشار والانعكاس' },
-    { id: 'bending-light', ar: 'انكسار الضوء', en: 'Bending Light', note: 'الانكسار والانعكاس الكلي' },
-    { id: 'gravity-and-orbits', ar: 'الجاذبية والمدارات', en: 'Gravity and Orbits', note: 'قانون الجذب العام' },
-];
-const CHEMISTRY: Sim[] = [
-    { id: 'states-of-matter', ar: 'حالات المادة', en: 'States of Matter', note: 'الصلب والسائل والغاز على مستوى الجزيئات' },
-    { id: 'gas-properties', ar: 'خواص الغازات', en: 'Gas Properties', note: 'الضغط والحجم ودرجة الحرارة' },
-    { id: 'build-an-atom', ar: 'ابنِ ذرة', en: 'Build an Atom', note: 'البروتونات والنيوترونات والإلكترونات' },
-    { id: 'molecule-shapes', ar: 'أشكال الجزيئات', en: 'Molecule Shapes', note: 'نظرية VSEPR' },
-    { id: 'molecule-polarity', ar: 'قطبية الجزيئات', en: 'Molecule Polarity', note: 'الكهروسالبية وعزم ثنائي القطب' },
-    { id: 'balancing-chemical-equations', ar: 'موازنة المعادلات الكيميائية', en: 'Balancing Chemical Equations', note: 'حفظ الكتلة' },
-    { id: 'reactants-products-and-leftovers', ar: 'المتفاعلات والنواتج والفائض', en: 'Reactants, Products and Leftovers', note: 'المادة المحددة للتفاعل' },
-    { id: 'molarity', ar: 'المولارية', en: 'Molarity', note: 'تركيز المحاليل' },
-    { id: 'ph-scale', ar: 'مقياس pH', en: 'pH Scale', note: 'الحمضية والقاعدية' },
-    { id: 'acid-base-solutions', ar: 'محاليل الأحماض والقواعد', en: 'Acid-Base Solutions', note: 'الأحماض القوية والضعيفة' },
-    { id: 'beers-law-lab', ar: 'قانون بير', en: "Beer's Law Lab", note: 'الامتصاص والتركيز' },
-];
+const normAr = (s: string) => s.toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 
-type Ext = { title: string; en: string; by: string; license: string; text: string; href: string };
-const EXT: { id: string; ar: string; items: Ext[] }[] = [
-    { id: 'chem-ext', ar: 'الكيمياء: معامل إضافية', items: [
-        { title: 'ChemCollective', en: 'ChemCollective Virtual Labs', by: 'Carnegie Mellon University', license: 'CC BY-NC-ND 3.0', href: 'https://chemcollective.org/vlabs', text: 'معمل كيمياء افتراضي كامل للتجارب والمعايرة. رابط خارجي فقط لأن الترخيص يمنع التعديل والتضمين.' },
-    ] },
-    { id: 'botany', ar: 'النبات', items: [
-        { title: 'تشريح النبات ثلاثي الأبعاد', en: 'VRPlants: Plant Anatomy webXR Dissections', by: 'NC State University (VRPlants)', license: 'CC BY 4.0', href: 'https://vrplants.cals.ncsu.edu/pb250/', text: 'دروس تشريح نباتي بالمتصفح بدون تحميل.' },
-        { title: 'Biology Simulations: بنية الورقة', en: 'Leaf Structure', by: 'Henry Gauntlett (biologysimulations.co.uk)', license: 'مجاني للتعليم، الشروط على موقعه', href: 'https://biologysimulations.co.uk/simulations/leaf-structure/', text: 'محاكاة ثلاثية الأبعاد لتركيب الورقة.' },
-    ] },
-    { id: 'zoology', ar: 'الحيوان والأحياء', items: [
-        { title: 'Biology Simulations: الخلية الحيوانية', en: 'Animal Cell Lab', by: 'Henry Gauntlett (biologysimulations.co.uk)', license: 'مجاني للتعليم، الشروط على موقعه', href: 'https://biologysimulations.co.uk/simulations/animal-cell/', text: 'استكشاف مكونات الخلية الحيوانية.' },
-        { title: 'Biology Simulations: القلب', en: 'Heart', by: 'Henry Gauntlett (biologysimulations.co.uk)', license: 'مجاني للتعليم، الشروط على موقعه', href: 'https://biologysimulations.co.uk/simulations/heart/', text: 'نموذج ثلاثي الأبعاد لعمل القلب.' },
-        { title: 'Biology Simulations: كل المحاكاة', en: 'All simulations', by: 'Henry Gauntlett (biologysimulations.co.uk)', license: 'مجاني للتعليم، الشروط على موقعه', href: 'https://biologysimulations.co.uk/simulations/', text: 'DNA والانقسام والأجهزة الحيوية والتطور والبيئة.' },
-        { title: 'HHMI BioInteractive', en: 'HHMI BioInteractive', by: 'Howard Hughes Medical Institute', license: 'شروط كل مورد على صفحته', href: 'https://www.biointeractive.org/', text: 'معامل افتراضية وأفلام وأنشطة. اقرأ شروط كل مورد قبل إعادة استخدامه.' },
-        { title: 'Learn.Genetics: المعامل الافتراضية', en: 'Genetic Science Learning Center Virtual Labs', by: 'University of Utah', license: 'شروط الموقع', href: 'https://learn.genetics.utah.edu/content/labs/', text: 'DNA وPCR والوراثة والخلية.' },
-    ] },
-    { id: 'anatomy', ar: 'التشريح', items: [
-        { title: 'Zygote Body', en: 'Zygote Body 3D Anatomy', by: 'Zygote Body', license: 'مجاني مع مزايا مدفوعة، رابط فقط', href: 'https://www.zygotebody.com/', text: 'نموذج ثلاثي الأبعاد للجسم البشري. النسخة المجانية محدودة.' },
-        { title: 'Open Anatomy Project', en: 'Open Anatomy Project', by: 'Open Anatomy Project', license: 'أطالس تشريح مفتوحة', href: 'https://www.openanatomy.org/', text: 'أطالس تشريح مفتوحة المصدر.' },
-    ] },
-];
-
-const TABS = [{ id: 'physics', ar: 'الفيزياء' }, { id: 'chemistry', ar: 'الكيمياء' }, { id: 'botany', ar: 'النبات' }, { id: 'zoology', ar: 'الحيوان' }, { id: 'anatomy', ar: 'التشريح' }];
-
-function PhetViewer({ sims }: { sims: Sim[] }) {
-    const [id, setId] = React.useState<string>('');
-    const [lang, setLang] = React.useState<'ar' | 'en'>('ar');
-    const sim = sims.find((s) => s.id === id);
-    return <div className="azu-admin-card" dir="rtl">
-        <p className="azu-lead">اختار محاكاة وهتشتغل هنا في الصفحة. النسخة العربية متاحة، وممكن تحوّل للإنجليزية.</p>
-        <div className="azu-lab-sims">
-            {sims.map((s) => <button key={s.id} type="button" className={`azu-lab-sim${id === s.id ? ' is-on' : ''}`} onClick={() => setId(s.id)}>
-                <strong>{s.ar}</strong><small>{s.en}</small><span>{s.note}</span>
-            </button>)}
-        </div>
-        {sim && <>
-            <div className="azu-lab-bar">
-                <strong>{sim.ar}</strong>
-                <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'عربي'}</button>
-                <a className="azu-btn azu-btn-outline azu-lab-lang" href={`https://phet.colorado.edu/sims/html/${sim.id}/latest/${sim.id}_${lang}.html`} target="_blank" rel="noopener noreferrer">فتح بملء الشاشة</a>
-            </div>
-            <div className="azu-lab-frame">
-                <iframe key={sim.id + lang} title={sim.en} loading="lazy" allowFullScreen
-                    src={`https://phet.colorado.edu/sims/html/${sim.id}/latest/${sim.id}_${lang}.html`} />
-            </div>
-        </>}
-        <p className="azu-admin-note" dir="ltr" style={{ textAlign: 'left', marginTop: 12 }}>
-            Simulations by <a href="https://phet.colorado.edu" target="_blank" rel="noopener noreferrer">PhET Interactive Simulations</a>, University of Colorado Boulder, licensed under{' '}
-            <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>. Used here for free, non-commercial education.
-        </p>
-    </div>;
+function activeFor(c: Chip, lang: 'ar' | 'en'): Active | null {
+    if (c.k === 'phet') {
+        const l = c.ar === false ? 'en' : lang;
+        const src = `https://phet.colorado.edu/sims/html/${c.id}/latest/${c.id}_${l}.html`;
+        return { title: c.l, src, kind: 'phet', open: src, ar: c.ar !== false };
+    }
+    if (c.k === 'fendt') {
+        const src = `https://www.walter-fendt.de/html5/phen/${c.f}`;
+        return { title: c.l, src, kind: 'fendt', open: src, ar: false };
+    }
+    if (c.k === 'ray') {
+        const src = 'https://phydemo.app/ray-optics/';
+        return { title: 'Ray Optics Simulation', src, kind: 'ray', open: src, ar: false };
+    }
+    return null;
 }
 
-function ExtCards({ items }: { items: Ext[] }) {
-    return <div className="azu-prog-grid">
-        {items.map((e) => <a key={e.href} className="azu-prog" href={e.href} target="_blank" rel="noopener noreferrer">
-            <span className="azu-prog-icon"><Icon name="arrow" size={22} /></span>
-            <span className="azu-prog-names">
-                <span className="azu-prog-ar" dir="rtl">{e.title}</span>
-                <span className="azu-prog-en">{e.en}</span>
-            </span>
-            <span className="azu-prog-facts" dir="rtl">{e.text}</span>
-            <span className="azu-lab-credit" dir="rtl">المصدر: {e.by} · الترخيص: {e.license}</span>
-            <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
-        </a>)}
-    </div>;
-}
+const CREDIT: Record<Active['kind'], React.ReactNode> = {
+    phet: <>Simulation by <a href="https://phet.colorado.edu" target="_blank" rel="noopener noreferrer">PhET Interactive Simulations</a>, University of Colorado Boulder, licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>. Free, non-commercial educational use.</>,
+    fendt: <>Apps on Physics by <a href="https://www.walter-fendt.de/html5/phen/" target="_blank" rel="noopener noreferrer">Walter Fendt</a> (walter-fendt.de), shown from the author's own site. Free for non-commercial use.</>,
+    ray: <>Ray Optics Simulation, <a href="https://phydemo.app/ray-optics/" target="_blank" rel="noopener noreferrer">phydemo.app/ray-optics</a>, Apache 2.0 license.</>,
+};
+
+function chipKey(c: Chip, i: number) { return `${c.k}-${'id' in c ? c.id : 'f' in c ? c.f : 'u' in c ? c.u : 'ray'}-${i}`; }
 
 export function LabPage() {
     const [tab, setTab] = React.useState('physics');
-    const ext = (id: string) => EXT.find((x) => x.id === id)?.items ?? [];
+    const [q, setQ] = React.useState('');
+    const [lang, setLang] = React.useState<'ar' | 'en'>('ar');
+    const [active, setActive] = React.useState<Active | null>(null);
+    const viewerRef = React.useRef<HTMLDivElement>(null);
+    const sec = SECTIONS.find((s) => s.id === tab)!;
+    const nq = normAr(q.trim());
+    const rows = sec.rows.filter((r) => !nq || normAr(r.t).includes(nq) || r.chips.some((c) => normAr(c.l).includes(nq)));
+
+    const play = (c: Chip) => {
+        const a = activeFor(c, lang);
+        if (!a) return;
+        setActive(a);
+        setTimeout(() => viewerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    };
+    const src = active && active.kind === 'phet' ? active.src.replace(/_(ar|en)\.html$/, `_${active.ar ? lang : 'en'}.html`) : active?.src;
+
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Lab' }]} />
         <div className="azu-kicker">VIRTUAL LAB</div>
         <h2 className="azu-title">المعمل</h2>
-        <p className="azu-lead" dir="rtl">محاكاة ومعامل افتراضية مجانية لكل تخصص. محاكاة الفيزياء والكيمياء بتشتغل جوه الموقع، والباقي روابط بتفتح في تاب جديد من أصحابها. معظم المحتوى الخارجي بالإنجليزية.</p>
+        <p className="azu-lead" dir="rtl">تجارب محاكاة مجانية من مصادر مختلفة مجمعة في مكان واحد، مقسمة حسب التخصص. اختار التجربة وشغّل المحاكاة هنا في الصفحة، أو افتح الرابط عند صاحبه. معظم المحتوى بالإنجليزية، وPhET بالعربي لمعظم محاكاته. المحاكاة بتساعدك على الفهم وما بتغنيش عن المعمل الحقيقي.</p>
         <div className="azu-lab-tabs" role="tablist" dir="rtl">
-            {TABS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>{t.ar}</button>)}
+            {SECTIONS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => { setTab(t.id); setQ(''); }}>{t.ar}</button>)}
         </div>
-        {tab === 'physics' && <PhetViewer sims={PHYSICS} />}
-        {tab === 'chemistry' && <>
-            <PhetViewer sims={CHEMISTRY} />
-            <h3 className="azu-minihead" dir="rtl">معامل إضافية (رابط خارجي)</h3>
-            <ExtCards items={ext('chem-ext')} />
-        </>}
-        {tab === 'botany' && <ExtCards items={ext('botany')} />}
-        {tab === 'zoology' && <ExtCards items={ext('zoology')} />}
-        {tab === 'anatomy' && <ExtCards items={ext('anatomy')} />}
+
+        {active && src && <div className="azu-admin-card" dir="rtl" ref={viewerRef}>
+            <div className="azu-lab-bar">
+                <strong>{active.title}</strong>
+                {active.kind === 'phet' && active.ar && <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'عربي'}</button>}
+                <a className="azu-btn azu-btn-outline azu-lab-lang" href={src} target="_blank" rel="noopener noreferrer">فتح بملء الشاشة</a>
+                <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setActive(null)}>إغلاق</button>
+            </div>
+            <div className="azu-lab-frame">
+                <iframe key={src} title={active.title} loading="lazy" allowFullScreen src={src} />
+            </div>
+            <p className="azu-admin-note" dir="ltr" style={{ textAlign: 'left', marginTop: 12 }}>{CREDIT[active.kind]}</p>
+        </div>}
+
+        <div dir="rtl">
+            <label className="azu-field">ابحث عن تجربة
+                <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="مثال: بندول، معايرة، دوبلر" />
+            </label>
+            <p className="azu-admin-note">{rows.length} تجربة في {sec.ar}. زر "تشغيل" يشغّل المحاكاة هنا، وزر "فتح" يفتح الموقع الأصلي في تاب جديد.</p>
+        </div>
+        <div className="azu-lab-list" dir="rtl">
+            {rows.length === 0 && <p className="azu-sched-empty">مفيش تجربة بالاسم ده.</p>}
+            {rows.map((r) => <div key={r.t} className="azu-lab-row">
+                <div className="azu-lab-rowt">{r.t}</div>
+                <div className="azu-lab-chips">
+                    {r.chips.map((c, i) => c.k === 'link'
+                        ? <a key={chipKey(c, i)} className="azu-lab-chip is-link" href={c.u} target="_blank" rel="noopener noreferrer" title={`${c.s}`}>فتح: <bdi dir="ltr">{c.l}</bdi></a>
+                        : <button key={chipKey(c, i)} type="button" className={`azu-lab-chip${active?.title === (c.k === 'ray' ? 'Ray Optics Simulation' : c.l) ? ' is-on' : ''}`} onClick={() => play(c)}>تشغيل: <bdi dir="ltr">{c.l}</bdi></button>)}
+                </div>
+            </div>)}
+        </div>
+
+        <div className="azu-admin-card" dir="rtl">
+            <h3 className="azu-admin-h">تجارب مالهاش محاكاة مجانية</h3>
+            <p>{sec.missing}</p>
+        </div>
+        <div className="azu-admin-card" dir="rtl">
+            <h3 className="azu-admin-h">المصادر والتراخيص</h3>
+            <ul className="azu-ticks">
+                {SOURCES.map((s) => <li key={s.key}>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name} · {s.license} · {s.mode}</li>)}
+            </ul>
+            <p className="azu-admin-note">الاستخدام هنا تعليمي مجاني بدون إعلانات. بعض المواقع بتحجب الفحص الآلي، فلو رابط ما اتفتحش جرب من المتصفح أو بعدين.</p>
+        </div>
     </section>;
 }

@@ -1397,3 +1397,10 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 @media (max-width: 560px) { .azu-lab-frame { aspect-ratio: 4 / 3.4; } }
 .azu-lab-credit { display: block; font-size: .8em; color: #5b6f69; margin-top: 8px; }
 .azu-sched-files { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; } .azu-sched-files .azu-btn { min-height: 44px; }
+.azu-lab-list { display: grid; gap: 8px; margin: 10px 0 18px; }
+.azu-lab-row { background: #fff; border: 1px solid #d9e6e1; border-radius: 12px; padding: 10px 12px; }
+.azu-lab-rowt { font-weight: 700; margin-bottom: 8px; }
+.azu-lab-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.azu-lab-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 6px 12px; border-radius: 999px; border: 1.5px solid #177a68; background: #f2fbf7; color: #0f5a4e; font: inherit; font-size: .9em; cursor: pointer; text-decoration: none; }
+.azu-lab-chip.is-link { border-color: #c5d8d1; background: #fff; color: #33433f; }
+.azu-lab-chip:hover, .azu-lab-chip.is-on { background: #177a68; color: #fff; }
