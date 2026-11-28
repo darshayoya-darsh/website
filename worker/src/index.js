@@ -620,19 +620,24 @@ async function handleAgent(request, env) {
                 generationConfig: { maxOutputTokens: 3000, temperature: 0.4 },
             });
             const gh = { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY };
-            for (const gm of (env.GEMINI_MODELS || 'gemini-3.5-flash,gemini-3.1-flash-lite,gemini-3-flash-preview').split(',')) {
+            for (const gm of (env.GEMINI_MODELS || 'gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.5-flash').split(',')) {
                 const base = `https://generativelanguage.googleapis.com/v1beta/models/${gm.trim()}:`;
+                try {
                 if (wantsStream) {
-                    const res = await fetch(base + 'streamGenerateContent?alt=sse', { method: 'POST', headers: gh, body: gbody });
+                    // abort only while waiting for the first response; the stream itself may run longer
+                    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 9000);
+                    const res = await fetch(base + 'streamGenerateContent?alt=sse', { method: 'POST', headers: gh, body: gbody, signal: ac.signal });
+                    clearTimeout(tm);
                     if (res.ok && res.body) return streamReply(res.body, docs);
                 } else {
-                    const res = await fetch(base + 'generateContent', { method: 'POST', headers: gh, body: gbody });
+                    const res = await fetch(base + 'generateContent', { method: 'POST', headers: gh, body: gbody, signal: AbortSignal.timeout(15000) });
                     if (res.ok) {
                         const data = await res.json();
                         const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
                         if (text) return json(splitSources(text, docs));
                     }
                 }
+                } catch { /* timeout or network error: try the next model */ }
             }
         } catch { /* fall through to Groq */ }
     }
@@ -652,6 +657,7 @@ async function handleAgent(request, env) {
                     max_tokens: 1200,
                     temperature: 0.4,
                 }),
+                signal: AbortSignal.timeout(15000),
             });
             if (!res.ok) continue;
             const data = await res.json();
