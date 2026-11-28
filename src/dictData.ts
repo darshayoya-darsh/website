@@ -41,11 +41,11 @@ const LOADERS: Record<Subject, (() => Mod)[]> = {
     chemistry: [() => import('./dictS_chemistry'), () => import('./dictX_chemistry_1')],
     astromet: [() => import('./dictS_astromet'), () => import('./dictX_astromet_1')],
     botany: [() => import('./dictS_botany'), () => import('./dictX_botany_1')],
-    micro: [() => import('./dictS_micro')],
-    math: [() => import('./dictS_math')],
-    cs: [() => import('./dictS_cs')],
-    geology: [() => import('./dictS_geology')],
-    zoology: [() => import('./dictS_zoology')],
+    micro: [() => import('./dictS_micro'), () => import('./dictX_micro_1')],
+    math: [() => import('./dictS_math'), () => import('./dictX_math_1')],
+    cs: [() => import('./dictS_cs'), () => import('./dictX_cs_1')],
+    geology: [() => import('./dictS_geology'), () => import('./dictX_geology_1')],
+    zoology: [() => import('./dictS_zoology'), () => import('./dictX_zoology_1')],
 };
 const cache = new Map<Subject, Promise<Term[]>>();
 export const loadSubject = (s: Subject): Promise<Term[]> => {
