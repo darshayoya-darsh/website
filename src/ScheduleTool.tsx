@@ -178,6 +178,8 @@ export function ScheduleTool() {
     </section>;
 }
 
+const TIME_OPTS: string[] = [];
+for (let h = 7; h <= 22; h++) for (const m of [0, 15, 30, 45]) if (h < 22 || m === 0) TIME_OPTS.push(`${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`);
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const MAX_SCHED_FILE = 10 * 1024 * 1024;
 
@@ -201,6 +203,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
     const [err, setErr] = React.useState('');
     const [ok, setOk] = React.useState('');
     const [busy, setBusy] = React.useState(false);
+    const [showAdd, setShowAdd] = React.useState(false);
     const fileRef = React.useRef<HTMLInputElement>(null);
     const ready = !!(pick.faculty && pick.department && pick.year);
     const cohort = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) };
@@ -273,7 +276,8 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 </div>)}
             </div>}
 
-            <div className="azu-minihead">إضافة حصة يدويا</div>
+            <p><button type="button" className="azu-btn azu-btn-outline" aria-expanded={showAdd} onClick={() => setShowAdd(!showAdd)}>{showAdd ? 'إخفاء إضافة حصة يدويا' : 'إضافة حصة يدويا'}</button></p>
+            {showAdd && <>
             <div className="azu-admin-grid">
                 {stype === 'lecture'
                     ? <Field label="اليوم" value={day} onChange={setDay}>{DAY_ORDER.map((d) => <option key={d} value={d}>{DAY_AR[d]}</option>)}</Field>
@@ -281,13 +285,14 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 {stype === 'lecture' && <Field label="النوع" value={kind} onChange={(x) => setKind(x as 'lecture' | 'section' | 'lab')}>
                     {Object.entries(KIND_AR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </Field>}
-                <label className="azu-field">من<input className="azu-input azu-input-num" type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-                <label className="azu-field">إلى<input className="azu-input azu-input-num" type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+                <Field label="من" value={start} onChange={setStart}><option value="">اختار الوقت…</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
+                <Field label="إلى" value={end} onChange={setEnd}><option value="">اختار الوقت…</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
                 <label className="azu-field">المادة<input className="azu-input" maxLength={120} value={course} onChange={(e) => setCourse(e.target.value)} /></label>
                 <label className="azu-field">القاعة (اختياري)<input className="azu-input" maxLength={60} value={room} onChange={(e) => setRoom(e.target.value)} /></label>
                 {stype === 'lecture' && <label className="azu-field">المحاضر (اختياري)<input className="azu-input" maxLength={80} value={inst} onChange={(e) => setInst(e.target.value)} /></label>}
             </div>
             <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={add}>إضافة</button></p>
+            </>}
             {err && <p className="azu-admin-err" role="alert">{err}</p>}
             {ok && <p className="azu-sched-ok" role="status">{ok}</p>}
             <div className="azu-minihead">الحصص الحالية</div>
