@@ -59,6 +59,9 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
         const to = r.disc.length ? `/research/discipline/${r.disc[0]}` : '/research/resources';
         push('البحث العلمي', r.name, [r.ar, KIND_LABEL[r.kind].ar, r.disc.map(discAr).join(' · ')].filter(Boolean).join(' · '), to, `${r.about} ${r.url}`);
     }
+    push('الصفحات', 'الفرص والمنح', undefined, '/opportunities', 'opportunities تدريب منح');
+    push('الصفحات', 'الأخبار والإعلانات', undefined, '/news', 'news اخبار');
+    push('الصفحات', 'المجتمع الطلابي', undefined, '/community', 'community');
     push('الصفحات', 'عن المنصة', 'من نحن', '/about', 'about');
     push('الصفحات', 'الأسئلة الشائعة', undefined, '/faq', 'faq اسئلة');
     push('الصفحات', 'تواصل معنا', undefined, '/contact', 'contact');
