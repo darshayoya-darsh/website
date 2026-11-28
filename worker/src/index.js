@@ -208,7 +208,7 @@ const ALLOWED_TYPES = new Set([
     'image/png',
     'image/webp',
 ]);
-const FILE_KINDS = new Set(['exam', 'lecture', 'slides', 'book', 'other']);
+const FILE_KINDS = new Set(['exam', 'lecture', 'slides', 'book', 'other', 'sched_lecture', 'sched_exam']);
 
 /* Sliding-window rate limits stored in the database (rate_buckets +
    rate_hit RPC), so limits hold across all worker isolates. Fails open on a

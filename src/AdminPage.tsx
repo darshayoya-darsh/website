@@ -29,7 +29,7 @@ const deptName = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || id;
 const progName = (id: string) => PROGRAMS.find((p) => p.id === id)?.ar || id;
 const trackName = (category: string, id: string) => category === 'special' ? progName(id) : deptName(id);
 const trackKind = (category: string) => category === 'special' ? 'برنامج' : 'قسم';
-const kindName = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || id;
+const kindName = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || (id === 'sched_lecture' ? 'جدول المحاضرات' : id === 'sched_exam' ? 'جدول الامتحانات' : id);
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
     if (g.scope === 'faculty') return `كلية ${facultyName(g.faculty)}`;
@@ -667,7 +667,7 @@ export function AdminPage() {
         { id: 'overview', ar: 'نظرة عامة', icon: 'target' },
         { id: 'upload', ar: 'رفع ملف', icon: 'upload' },
         { id: 'files', ar: 'الملفات', icon: 'books' },
-        { id: 'schedule', ar: 'الجداول', icon: 'clock' },
+        { id: 'schedule', ar: 'رفع الجدول', icon: 'clock' },
         ...(isSuper || isFacultyAdmin || isDeptAdmin ? [{ id: 'admins' as Tab, ar: 'المشرفون', icon: 'user' }] : []),
         ...(isSuper ? [{ id: 'l-super' as Tab, ar: 'السوبر أدمن', icon: 'shield' }, { id: 'l-faculty' as Tab, ar: 'مشرفو الكليات', icon: 'user' }] : []),
         ...(isSuper || isFacultyAdmin ? [{ id: 'l-dept' as Tab, ar: 'مشرفو الأقسام', icon: 'user' }] : []),

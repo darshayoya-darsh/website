@@ -6,9 +6,12 @@ import { useAuth } from './auth';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES } from './data';
 import { BYLAW } from './bylaw';
 import {
-    DAY_ORDER, DAY_AR, KIND_AR, fmtTime, loadSchedule, addSlot, deleteSlot, getSaved, saveCohort, buildIcs,
+    DAY_ORDER, DAY_AR, KIND_AR, SCHED_AR, fmtTime, loadSchedule, addSlot, deleteSlot, getSaved, saveCohort, buildIcs,
+    loadScheduleFiles, uploadScheduleFile, fileUrl, isoDay,
 } from './schedule';
-import type { SlotRow, Cohort } from './schedule';
+import type { SlotRow, SchedType } from './schedule';
+import { deleteFile } from './admin';
+import type { FileRow } from './admin';
 
 const EMPTY_TEXT = 'الجدول لسه ما اتضافش';
 
@@ -68,6 +71,8 @@ export function ScheduleTool() {
     const session = useAuth();
     const [pick, setPick] = React.useState(blank);
     const [rows, setRows] = React.useState<SlotRow[] | null>(null);
+    const [files, setFiles] = React.useState<FileRow[]>([]);
+    const [stype, setStype] = React.useState<SchedType>('lecture');
     const [err, setErr] = React.useState('');
     const [msg, setMsg] = React.useState('');
     const [busy, setBusy] = React.useState(false);
@@ -89,13 +94,21 @@ export function ScheduleTool() {
 
     React.useEffect(() => {
         setMsg(''); setErr('');
-        if (!ready) { setRows(null); return; }
+        if (!ready) { setRows(null); setFiles([]); return; }
         let live = true;
-        loadSchedule({ faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) })
+        const c = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) };
+        loadSchedule(c)
             .then((r) => { if (live) setRows(r.filter((x) => !x.track || x.track === pick.track)); })
             .catch(() => { if (live) { setRows([]); setErr('تعذر تحميل الجدول. أعد المحاولة.'); } });
+        loadScheduleFiles(c, stype, pick.track).then((f) => { if (live) setFiles(f); }).catch(() => { if (live) setFiles([]); });
         return () => { live = false; };
-    }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready]);
+    }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready, stype]);
+
+    const openFile = async (id: number) => {
+        setErr('');
+        if (!session) { setErr('سجّل دخولك عشان تفتح ملف الجدول.'); return; }
+        try { window.open(await fileUrl(id), '_blank', 'noopener'); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر فتح الملف.'); }
+    };
 
     const save = async () => {
         setBusy(true); setErr(''); setMsg('');
@@ -114,7 +127,9 @@ export function ScheduleTool() {
         setMsg('اتنزل الملف. افتحه من الموبايل وهيتضاف في Google Calendar كمحاضرات أسبوعية متكررة.');
     };
 
-    const byDay = DAY_ORDER.map((d) => ({ d, items: (rows || []).filter((r) => r.day === d) })).filter((x) => x.items.length);
+    const typed = (rows || []).filter((r) => r.sched_type === stype);
+    const byDay = DAY_ORDER.map((d) => ({ d, items: typed.filter((r) => r.day === d) })).filter((x) => x.items.length);
+    const examDates = [...new Set(typed.map((r) => r.exam_date || ''))].filter(Boolean).sort();
 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'My Schedule' }]} />
@@ -126,12 +141,26 @@ export function ScheduleTool() {
         </div>
         {ready && rows !== null && <div className="azu-admin-card" dir="rtl">
             <h3 className="azu-admin-h">{cohortTitle(pick)}</h3>
-            {rows.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : <div className="azu-sched">
+            <div className="azu-lab-tabs" role="tablist" dir="rtl">
+                {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{SCHED_AR[t]}</button>)}
+            </div>
+            {files.length > 0 && <div className="azu-sched-files">
+                {files.map((f) => <button key={f.id} type="button" className="azu-btn azu-btn-outline" onClick={() => openFile(f.id)}>فتح ملف: {f.title}</button>)}
+            </div>}
+            {typed.length === 0 && files.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : stype === 'lecture' ? <div className="azu-sched">
                 {byDay.map(({ d, items }) => <div key={d} className="azu-sched-day">
                     <div className="azu-sched-dayname">{DAY_AR[d]}</div>
                     {items.map((s) => <div key={s.id} className="azu-sched-slot">
                         <span className="azu-sched-time" dir="ltr">{fmtTime(s.start_time)} - {fmtTime(s.end_time)}</span>
                         <span className="azu-sched-course">{s.course}<small> {KIND_AR[s.kind]}{s.room ? ` · ${s.room}` : ''}{s.instructor ? ` · ${s.instructor}` : ''}</small></span>
+                    </div>)}
+                </div>)}
+            </div> : <div className="azu-sched">
+                {examDates.map((d) => <div key={d} className="azu-sched-day">
+                    <div className="azu-sched-dayname">{DAY_AR[isoDay(d)]} <bdi dir="ltr">{d}</bdi></div>
+                    {typed.filter((r) => r.exam_date === d).map((s) => <div key={s.id} className="azu-sched-slot">
+                        <span className="azu-sched-time" dir="ltr">{fmtTime(s.start_time)} - {fmtTime(s.end_time)}</span>
+                        <span className="azu-sched-course">{s.course}<small>{s.room ? ` · ${s.room}` : ''}</small></span>
                     </div>)}
                 </div>)}
             </div>}
@@ -150,41 +179,67 @@ export function ScheduleTool() {
 }
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const MAX_SCHED_FILE = 10 * 1024 * 1024;
 
-/* Admin tab: add or remove timetable entries for cohorts the admin manages. */
+/* Admin tab: upload a schedule file (PDF or image) and/or enter rows, for cohorts the admin manages.
+   Two kinds: lecture schedule (weekly) and exam schedule (dated). */
 export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: number) => boolean }) {
     const [pick, setPick] = React.useState(blank);
+    const [stype, setStype] = React.useState<SchedType>('lecture');
     const [rows, setRows] = React.useState<SlotRow[]>([]);
+    const [files, setFiles] = React.useState<FileRow[]>([]);
     const [day, setDay] = React.useState('6');
+    const [date, setDate] = React.useState('');
     const [start, setStart] = React.useState('');
     const [end, setEnd] = React.useState('');
     const [course, setCourse] = React.useState('');
     const [kind, setKind] = React.useState<'lecture' | 'section' | 'lab'>('lecture');
     const [room, setRoom] = React.useState('');
     const [inst, setInst] = React.useState('');
+    const [file, setFile] = React.useState<File | null>(null);
+    const [label, setLabel] = React.useState('');
     const [err, setErr] = React.useState('');
     const [ok, setOk] = React.useState('');
     const [busy, setBusy] = React.useState(false);
+    const fileRef = React.useRef<HTMLInputElement>(null);
     const ready = !!(pick.faculty && pick.department && pick.year);
     const cohort = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) };
 
     const reload = React.useCallback(() => {
-        if (!ready) { setRows([]); return; }
-        loadSchedule({ faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) })
-            .then(setRows).catch(() => setErr('تعذر تحميل الجدول.'));
-    }, [pick.faculty, pick.category, pick.department, pick.year, ready]);
+        if (!ready) { setRows([]); setFiles([]); return; }
+        const c = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) };
+        loadSchedule(c).then(setRows).catch(() => setErr('تعذر تحميل الجدول.'));
+        loadScheduleFiles(c, stype, '').then(setFiles).catch(() => setFiles([]));
+    }, [pick.faculty, pick.category, pick.department, pick.year, ready, stype]);
     React.useEffect(reload, [reload]);
 
+    const upload = async () => {
+        setErr(''); setOk('');
+        if (!file) { setErr('اختار ملف الجدول (PDF أو صورة).'); return; }
+        if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name) && !/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)) { setErr('الملف لازم يكون PDF أو صورة (JPG, PNG, WEBP).'); return; }
+        if (file.size > MAX_SCHED_FILE) { setErr('الملف أكبر من 10 ميجابايت.'); return; }
+        setBusy(true);
+        try {
+            await uploadScheduleFile(cohort, stype, pick.track, label.trim(), file);
+            setOk('تم رفع الجدول وهيظهر للطلاب.'); setFile(null); setLabel(''); if (fileRef.current) fileRef.current.value = ''; reload();
+        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الرفع.'); } finally { setBusy(false); }
+    };
+    const delFile = async (id: number) => {
+        setErr(''); setOk('');
+        try { await deleteFile(id); setFiles(files.filter((f) => f.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحذف.'); }
+    };
     const add = async () => {
         setErr(''); setOk('');
         if (!course.trim()) { setErr('اكتب اسم المادة.'); return; }
+        if (stype === 'exam' && !date) { setErr('اختار تاريخ الامتحان.'); return; }
         if (!TIME_RE.test(start) || !TIME_RE.test(end)) { setErr('اختار وقت البداية والنهاية.'); return; }
         if (end <= start) { setErr('وقت النهاية لازم يكون بعد البداية.'); return; }
         setBusy(true);
         try {
             await addSlot({
-                ...cohort, track: pick.track || null, day: Number(day), start_time: start, end_time: end,
-                course: course.trim(), kind, room: room.trim() || null, instructor: inst.trim() || null,
+                ...cohort, track: pick.track || null, day: stype === 'exam' ? isoDay(date) : Number(day), start_time: start, end_time: end,
+                course: course.trim(), kind: stype === 'exam' ? 'lecture' : kind, room: room.trim() || null, instructor: stype === 'exam' ? null : (inst.trim() || null),
+                sched_type: stype, exam_date: stype === 'exam' ? date : null,
             });
             setOk('تمت الإضافة.'); setCourse(''); setRoom(''); setInst(''); reload();
         } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذرت الإضافة.'); } finally { setBusy(false); }
@@ -193,37 +248,57 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
         setErr(''); setOk('');
         try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحذف.'); }
     };
+    const typed = rows.filter((r) => r.sched_type === stype);
 
     return <div className="azu-admin-card" dir="rtl">
-        <h3 className="azu-admin-h">جداول الدفعات</h3>
-        <p className="azu-admin-note">اختار الدفعة اللي ضمن صلاحيتك وضيف محاضراتها. لو الدفعة فيها شعب ومختارتش شعبة، الحصة بتظهر لكل الشعب.</p>
+        <h3 className="azu-admin-h">رفع الجدول</h3>
+        <p className="azu-admin-note">اختار الدفعة اللي ضمن صلاحيتك ونوع الجدول، وارفع ملف (PDF أو صورة) و/أو ضيف الحصص واحدة واحدة. جدول الامتحانات بيفضل فاضي لحد ما يترفع، وبعدها يظهر لكل طلاب الدفعة. لو الدفعة فيها شعب ومختارتش شعبة، الجدول بيظهر لكل الشعب.</p>
         <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
+        <div className="azu-lab-tabs" role="tablist">
+            {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{SCHED_AR[t]}</button>)}
+        </div>
         {ready && <>
-            <div className="azu-minihead">إضافة حصة</div>
+            <div className="azu-minihead">رفع ملف {SCHED_AR[stype]}</div>
             <div className="azu-admin-grid">
-                <Field label="اليوم" value={day} onChange={setDay}>
-                    {DAY_ORDER.map((d) => <option key={d} value={d}>{DAY_AR[d]}</option>)}
-                </Field>
-                <Field label="النوع" value={kind} onChange={(x) => setKind(x as 'lecture' | 'section' | 'lab')}>
+                <label className="azu-field">الملف (PDF أو صورة، حتى 10 ميجا)
+                    <input ref={fileRef} className="azu-input" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                </label>
+                <label className="azu-field">عنوان (اختياري)<input className="azu-input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+            </div>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={upload}>رفع الجدول</button></p>
+            {files.length > 0 && <div className="azu-sched">
+                {files.map((f) => <div key={f.id} className="azu-sched-slot">
+                    <span className="azu-sched-course">{f.title}<small> {f.course_code.includes(':') ? `· ${f.course_code.split(':')[1]}` : ''}</small></span>
+                    <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => delFile(f.id)}>حذف</button>
+                </div>)}
+            </div>}
+
+            <div className="azu-minihead">إضافة حصة يدويا</div>
+            <div className="azu-admin-grid">
+                {stype === 'lecture'
+                    ? <Field label="اليوم" value={day} onChange={setDay}>{DAY_ORDER.map((d) => <option key={d} value={d}>{DAY_AR[d]}</option>)}</Field>
+                    : <label className="azu-field">تاريخ الامتحان<input className="azu-input azu-input-num" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
+                {stype === 'lecture' && <Field label="النوع" value={kind} onChange={(x) => setKind(x as 'lecture' | 'section' | 'lab')}>
                     {Object.entries(KIND_AR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-                </Field>
+                </Field>}
                 <label className="azu-field">من<input className="azu-input azu-input-num" type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
                 <label className="azu-field">إلى<input className="azu-input azu-input-num" type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
                 <label className="azu-field">المادة<input className="azu-input" maxLength={120} value={course} onChange={(e) => setCourse(e.target.value)} /></label>
                 <label className="azu-field">القاعة (اختياري)<input className="azu-input" maxLength={60} value={room} onChange={(e) => setRoom(e.target.value)} /></label>
-                <label className="azu-field">المحاضر (اختياري)<input className="azu-input" maxLength={80} value={inst} onChange={(e) => setInst(e.target.value)} /></label>
+                {stype === 'lecture' && <label className="azu-field">المحاضر (اختياري)<input className="azu-input" maxLength={80} value={inst} onChange={(e) => setInst(e.target.value)} /></label>}
             </div>
             <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={add}>إضافة</button></p>
             {err && <p className="azu-admin-err" role="alert">{err}</p>}
             {ok && <p className="azu-sched-ok" role="status">{ok}</p>}
             <div className="azu-minihead">الحصص الحالية</div>
-            {rows.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : <div className="azu-sched">
-                {rows.map((s) => <div key={s.id} className="azu-sched-slot">
-                    <span className="azu-sched-time">{DAY_AR[s.day]} <bdi dir="ltr">{fmtTime(s.start_time)}-{fmtTime(s.end_time)}</bdi></span>
-                    <span className="azu-sched-course">{s.course}<small> {KIND_AR[s.kind]}{s.track ? ` · ${s.track}` : ''}{s.room ? ` · ${s.room}` : ''}</small></span>
+            {typed.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : <div className="azu-sched">
+                {typed.map((s) => <div key={s.id} className="azu-sched-slot">
+                    <span className="azu-sched-time">{stype === 'exam' ? <bdi dir="ltr">{s.exam_date}</bdi> : DAY_AR[s.day]} <bdi dir="ltr">{fmtTime(s.start_time)}-{fmtTime(s.end_time)}</bdi></span>
+                    <span className="azu-sched-course">{s.course}<small> {stype === 'lecture' ? KIND_AR[s.kind] : ''}{s.track ? ` · ${s.track}` : ''}{s.room ? ` · ${s.room}` : ''}</small></span>
                     <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => del(s.id)}>حذف</button>
                 </div>)}
             </div>}
         </>}
+        {!ready && err && <p className="azu-admin-err" role="alert">{err}</p>}
     </div>;
 }

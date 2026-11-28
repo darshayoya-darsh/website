@@ -1396,3 +1396,4 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-lab-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 @media (max-width: 560px) { .azu-lab-frame { aspect-ratio: 4 / 3.4; } }
 .azu-lab-credit { display: block; font-size: .8em; color: #5b6f69; margin-top: 8px; }
+.azu-sched-files { display: flex; flex-wrap: wrap; gap: 10px; margin: 10px 0; } .azu-sched-files .azu-btn { min-height: 44px; }
