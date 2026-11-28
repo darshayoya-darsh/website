@@ -1,0 +1,229 @@
+import React from 'react';
+import { Link } from '@instinct/files';
+import { Icon } from './Icon';
+import { Crumb } from './ui';
+import { useAuth } from './auth';
+import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES } from './data';
+import { BYLAW } from './bylaw';
+import {
+    DAY_ORDER, DAY_AR, KIND_AR, fmtTime, loadSchedule, addSlot, deleteSlot, getSaved, saveCohort, buildIcs,
+} from './schedule';
+import type { SlotRow, Cohort } from './schedule';
+
+const EMPTY_TEXT = 'الجدول لسه ما اتضافش';
+
+function Field({ label, value, onChange, children }: { label: string; value: string; onChange: (v: string) => void; children: React.ReactNode }) {
+    return <label className="azu-field">{label}
+        <select className="azu-input" value={value} onChange={(e) => onChange(e.target.value)}>{children}</select>
+    </label>;
+}
+
+/* Faculty, type, department/program, year and section (شعبة) for one cohort.
+   Sections come from the bylaw tracks of the chosen department and year. */
+export function CohortPicker({ value, onChange, yearFilter }: {
+    value: { faculty: string; category: 'basic' | 'special'; department: string; year: string; track: string };
+    onChange: (v: { faculty: string; category: 'basic' | 'special'; department: string; year: string; track: string }) => void;
+    yearFilter?: (faculty: string, department: string, year: number) => boolean;
+}) {
+    const v = value;
+    const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(v.faculty));
+    const list = v.category === 'special' ? PROGRAMS : depts;
+    const sections = v.category === 'basic' && v.department && v.year
+        ? (BYLAW[v.department]?.[Number(v.year)] ?? []).filter((t) => v.faculty === 'boys-cairo' || !t.cairoOnly).map((t) => t.track)
+        : [];
+    const years = [1, 2, 3, 4].filter((y) => !yearFilter || !v.faculty || !v.department || yearFilter(v.faculty, v.department, y));
+    return <div className="azu-admin-grid" dir="rtl">
+        <Field label="الكلية" value={v.faculty} onChange={(x) => onChange({ ...v, faculty: x, department: '', year: '', track: '' })}>
+            <option value="">اختار الكلية…</option>
+            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
+        </Field>
+        <Field label="النوع" value={v.category} onChange={(x) => onChange({ ...v, category: x as 'basic' | 'special', department: '', year: '', track: '' })}>
+            <option value="basic">قسم أساسي</option>
+            <option value="special">برنامج متميز</option>
+        </Field>
+        <Field label={v.category === 'special' ? 'البرنامج' : 'القسم'} value={v.department} onChange={(x) => onChange({ ...v, department: x, year: '', track: '' })}>
+            <option value="">اختار…</option>
+            {list.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+        </Field>
+        <Field label="الفرقة" value={v.year} onChange={(x) => onChange({ ...v, year: x, track: '' })}>
+            <option value="">اختار الفرقة…</option>
+            {years.map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
+        </Field>
+        {sections.length > 1 && <Field label="الشعبة" value={v.track} onChange={(x) => onChange({ ...v, track: x })}>
+            <option value="">اختار الشعبة…</option>
+            {sections.map((t) => <option key={t} value={t}>{t}</option>)}
+        </Field>}
+    </div>;
+}
+
+const blank = { faculty: '', category: 'basic' as 'basic' | 'special', department: '', year: '', track: '' };
+
+function cohortTitle(c: { faculty: string; category: string; department: string; year: string | number; track: string | null }) {
+    const f = FACULTIES.find((x) => x.id === c.faculty);
+    const d = [...DEPARTMENTS, ...PROGRAMS].find((x) => x.id === c.department);
+    return [d?.ar, YEAR_NAMES[Number(c.year)], f ? `${f.ar} ${f.city}` : '', c.track || ''].filter(Boolean).join(' - ');
+}
+
+export function ScheduleTool() {
+    const session = useAuth();
+    const [pick, setPick] = React.useState(blank);
+    const [rows, setRows] = React.useState<SlotRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    const [msg, setMsg] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+
+    const cohortReady = !!(pick.faculty && pick.department && pick.year);
+    const sections = pick.category === 'basic' && cohortReady
+        ? (BYLAW[pick.department]?.[Number(pick.year)] ?? []).filter((t) => pick.faculty === 'boys-cairo' || !t.cairoOnly).length : 0;
+    const needTrack = sections > 1;
+    const ready = cohortReady && (!needTrack || !!pick.track);
+
+    /* Load the saved cohort once for a signed-in student. */
+    const token = session?.user.id;
+    React.useEffect(() => {
+        if (!token) return;
+        getSaved().then((s) => {
+            if (s) setPick({ faculty: s.faculty, category: s.category, department: s.department, year: String(s.year), track: s.track || '' });
+        }).catch(() => { /* table empty or offline: start blank */ });
+    }, [token]);
+
+    React.useEffect(() => {
+        setMsg(''); setErr('');
+        if (!ready) { setRows(null); return; }
+        let live = true;
+        loadSchedule({ faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) })
+            .then((r) => { if (live) setRows(r.filter((x) => !x.track || x.track === pick.track)); })
+            .catch(() => { if (live) { setRows([]); setErr('تعذر تحميل الجدول. أعد المحاولة.'); } });
+        return () => { live = false; };
+    }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready]);
+
+    const save = async () => {
+        setBusy(true); setErr(''); setMsg('');
+        try {
+            await saveCohort({ faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year), track: pick.track || null });
+            setMsg('تم حفظ جدولك في حسابك. هتلاقيه جاهز كل ما تفتح الصفحة.');
+        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحفظ.'); } finally { setBusy(false); }
+    };
+    const download = () => {
+        if (!rows || rows.length === 0) return;
+        const ics = buildIcs(rows, `جدول ${cohortTitle(pick)}`);
+        const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url; a.download = 'azu-schedule.ics'; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 2000);
+        setMsg('اتنزل الملف. افتحه من الموبايل وهيتضاف في Google Calendar كمحاضرات أسبوعية متكررة.');
+    };
+
+    const byDay = DAY_ORDER.map((d) => ({ d, items: (rows || []).filter((r) => r.day === d) })).filter((x) => x.items.length);
+
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'My Schedule' }]} />
+        <div className="azu-kicker">MY SCHEDULE</div>
+        <h2 className="azu-title">جدولي</h2>
+        <p className="azu-lead" dir="rtl">اختار كليتك وقسمك وفرقتك وشعبتك، وشوف جدول دفعتك. احفظه في حسابك أو نزّله على تقويم جوجل.</p>
+        <div className="azu-admin-card" dir="rtl">
+            <CohortPicker value={pick} onChange={setPick} />
+        </div>
+        {ready && rows !== null && <div className="azu-admin-card" dir="rtl">
+            <h3 className="azu-admin-h">{cohortTitle(pick)}</h3>
+            {rows.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : <div className="azu-sched">
+                {byDay.map(({ d, items }) => <div key={d} className="azu-sched-day">
+                    <div className="azu-sched-dayname">{DAY_AR[d]}</div>
+                    {items.map((s) => <div key={s.id} className="azu-sched-slot">
+                        <span className="azu-sched-time" dir="ltr">{fmtTime(s.start_time)} - {fmtTime(s.end_time)}</span>
+                        <span className="azu-sched-course">{s.course}<small> {KIND_AR[s.kind]}{s.room ? ` · ${s.room}` : ''}{s.instructor ? ` · ${s.instructor}` : ''}</small></span>
+                    </div>)}
+                </div>)}
+            </div>}
+            <div className="azu-sched-actions">
+                {session
+                    ? <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>حفظ في حسابي</button>
+                    : <Link to="/signin" className="azu-btn azu-btn-outline">سجّل دخولك عشان تحفظ جدولك</Link>}
+                <button type="button" className="azu-btn azu-btn-outline" disabled={rows.length === 0} onClick={download}>
+                    <Icon name="clock" size={16} /> تنزيل لتقويم جوجل (.ics)
+                </button>
+            </div>
+            {msg && <p className="azu-sched-ok" role="status">{msg}</p>}
+            {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        </div>}
+    </section>;
+}
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/* Admin tab: add or remove timetable entries for cohorts the admin manages. */
+export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: number) => boolean }) {
+    const [pick, setPick] = React.useState(blank);
+    const [rows, setRows] = React.useState<SlotRow[]>([]);
+    const [day, setDay] = React.useState('6');
+    const [start, setStart] = React.useState('');
+    const [end, setEnd] = React.useState('');
+    const [course, setCourse] = React.useState('');
+    const [kind, setKind] = React.useState<'lecture' | 'section' | 'lab'>('lecture');
+    const [room, setRoom] = React.useState('');
+    const [inst, setInst] = React.useState('');
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const ready = !!(pick.faculty && pick.department && pick.year);
+    const cohort = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) };
+
+    const reload = React.useCallback(() => {
+        if (!ready) { setRows([]); return; }
+        loadSchedule({ faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) })
+            .then(setRows).catch(() => setErr('تعذر تحميل الجدول.'));
+    }, [pick.faculty, pick.category, pick.department, pick.year, ready]);
+    React.useEffect(reload, [reload]);
+
+    const add = async () => {
+        setErr(''); setOk('');
+        if (!course.trim()) { setErr('اكتب اسم المادة.'); return; }
+        if (!TIME_RE.test(start) || !TIME_RE.test(end)) { setErr('اختار وقت البداية والنهاية.'); return; }
+        if (end <= start) { setErr('وقت النهاية لازم يكون بعد البداية.'); return; }
+        setBusy(true);
+        try {
+            await addSlot({
+                ...cohort, track: pick.track || null, day: Number(day), start_time: start, end_time: end,
+                course: course.trim(), kind, room: room.trim() || null, instructor: inst.trim() || null,
+            });
+            setOk('تمت الإضافة.'); setCourse(''); setRoom(''); setInst(''); reload();
+        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذرت الإضافة.'); } finally { setBusy(false); }
+    };
+    const del = async (id: number) => {
+        setErr(''); setOk('');
+        try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحذف.'); }
+    };
+
+    return <div className="azu-admin-card" dir="rtl">
+        <h3 className="azu-admin-h">جداول الدفعات</h3>
+        <p className="azu-admin-note">اختار الدفعة اللي ضمن صلاحيتك وضيف محاضراتها. لو الدفعة فيها شعب ومختارتش شعبة، الحصة بتظهر لكل الشعب.</p>
+        <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
+        {ready && <>
+            <div className="azu-minihead">إضافة حصة</div>
+            <div className="azu-admin-grid">
+                <Field label="اليوم" value={day} onChange={setDay}>
+                    {DAY_ORDER.map((d) => <option key={d} value={d}>{DAY_AR[d]}</option>)}
+                </Field>
+                <Field label="النوع" value={kind} onChange={(x) => setKind(x as 'lecture' | 'section' | 'lab')}>
+                    {Object.entries(KIND_AR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </Field>
+                <label className="azu-field">من<input className="azu-input azu-input-num" type="time" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+                <label className="azu-field">إلى<input className="azu-input azu-input-num" type="time" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+                <label className="azu-field">المادة<input className="azu-input" maxLength={120} value={course} onChange={(e) => setCourse(e.target.value)} /></label>
+                <label className="azu-field">القاعة (اختياري)<input className="azu-input" maxLength={60} value={room} onChange={(e) => setRoom(e.target.value)} /></label>
+                <label className="azu-field">المحاضر (اختياري)<input className="azu-input" maxLength={80} value={inst} onChange={(e) => setInst(e.target.value)} /></label>
+            </div>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={add}>إضافة</button></p>
+            {err && <p className="azu-admin-err" role="alert">{err}</p>}
+            {ok && <p className="azu-sched-ok" role="status">{ok}</p>}
+            <div className="azu-minihead">الحصص الحالية</div>
+            {rows.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : <div className="azu-sched">
+                {rows.map((s) => <div key={s.id} className="azu-sched-slot">
+                    <span className="azu-sched-time">{DAY_AR[s.day]} <bdi dir="ltr">{fmtTime(s.start_time)}-{fmtTime(s.end_time)}</bdi></span>
+                    <span className="azu-sched-course">{s.course}<small> {KIND_AR[s.kind]}{s.track ? ` · ${s.track}` : ''}{s.room ? ` · ${s.room}` : ''}</small></span>
+                    <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => del(s.id)}>حذف</button>
+                </div>)}
+            </div>}
+        </>}
+    </div>;
+}

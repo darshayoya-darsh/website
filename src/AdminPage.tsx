@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 import { useAuth } from './auth';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { BYLAW } from './bylaw';
+import { ScheduleAdmin } from './ScheduleTool';
 import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, listFiles, listAccounts, canManage, canDelete,
@@ -611,7 +612,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     </div>;
 }
 
-type Tab = 'overview' | 'upload' | 'files' | 'admins' | 'l-super' | 'l-faculty' | 'l-dept' | 'l-cohort' | 'approvals' | 'accounts';
+type Tab = 'overview' | 'schedule' | 'upload' | 'files' | 'admins' | 'l-super' | 'l-faculty' | 'l-dept' | 'l-cohort' | 'approvals' | 'accounts';
 
 export function AdminPage() {
     const session = useAuth();
@@ -666,6 +667,7 @@ export function AdminPage() {
         { id: 'overview', ar: 'نظرة عامة', icon: 'target' },
         { id: 'upload', ar: 'رفع ملف', icon: 'upload' },
         { id: 'files', ar: 'الملفات', icon: 'books' },
+        { id: 'schedule', ar: 'الجداول', icon: 'clock' },
         ...(isSuper || isFacultyAdmin || isDeptAdmin ? [{ id: 'admins' as Tab, ar: 'المشرفون', icon: 'user' }] : []),
         ...(isSuper ? [{ id: 'l-super' as Tab, ar: 'السوبر أدمن', icon: 'shield' }, { id: 'l-faculty' as Tab, ar: 'مشرفو الكليات', icon: 'user' }] : []),
         ...(isSuper || isFacultyAdmin ? [{ id: 'l-dept' as Tab, ar: 'مشرفو الأقسام', icon: 'user' }] : []),
@@ -697,6 +699,7 @@ export function AdminPage() {
                     {isSuper && pending > 0 && <button type="button" className="azu-btn azu-btn-primary" onClick={() => setTab('approvals')}>راجع الطلبات</button>}
                 </div>}
                 {tab === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
+                {tab === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
                 {tab === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} />}
                 {tab === 'admins' && isSuper && <GrantsManager grants={g} reload={reload} />}
                 {tab === 'admins' && isDeptAdmin && <FacultyAdminsPanel dept={deptGrant} grants={g} facultyIds={[deptGrant!.faculty]} requests={requests} reloadAll={reload} />}

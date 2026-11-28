@@ -1364,3 +1364,19 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 @media (pointer: coarse) {
     .azu-crumb a, .azu-auth-back a { display: inline-flex; align-items: center; min-height: 44px; }
 }
+
+/* My Schedule */
+.azu-sched { display: grid; gap: 14px; margin-top: 8px; }
+.azu-sched-day { border: 1px solid #d9e6e1; border-radius: 12px; overflow: hidden; background: #fff; }
+.azu-sched-dayname { background: #0c3a34; color: #fff; padding: 8px 14px; font-weight: 700; }
+.azu-sched-slot { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 14px; border-top: 1px solid #eef3f1; }
+.azu-sched-day .azu-sched-dayname + .azu-sched-slot { border-top: 0; }
+.azu-sched-time { font-weight: 700; color: #0f5a4e; min-width: 118px; }
+.azu-sched-course { flex: 1 1 180px; }
+.azu-sched-course small { color: #5b6f69; font-size: .85em; }
+.azu-sched-empty { padding: 22px 12px; text-align: center; color: #5b6f69; border: 1.5px dashed #c5d8d1; border-radius: 12px; }
+.azu-sched-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.azu-sched-actions .azu-btn { min-height: 44px; }
+.azu-sched-ok { color: #0f5a4e; margin-top: 10px; }
+.azu-sched-del { min-height: 44px; padding: 6px 14px; }
+@media (max-width: 560px) { .azu-sched-actions .azu-btn { width: 100%; justify-content: center; } }
