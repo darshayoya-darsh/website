@@ -2,13 +2,35 @@
    (no copied dictionary). Arabic terms follow common university usage; where Arabic
    textbooks differ, the more widespread term is used. First version: physics and chemistry. */
 
-export type Subject = 'physics' | 'chemistry';
-export type Term = { en: string; ar: string; def: string; subject: Subject; area: string; rel?: string[] };
+import { TERMS2, AREAS2 } from './dictData2';
+
+export type Subject = 'physics' | 'chemistry' | 'astromet' | 'botany' | 'micro' | 'math' | 'cs' | 'geology' | 'zoology';
+export type Term = { en: string; ar: string; def: string; subject: Subject; area: string; rel?: string[]; ex?: string; lat?: string };
 
 export const SUBJECTS: { id: Subject; ar: string }[] = [
     { id: 'physics', ar: 'الفيزياء' },
     { id: 'chemistry', ar: 'الكيمياء' },
+    { id: 'astromet', ar: 'الفلك والأرصاد' },
+    { id: 'botany', ar: 'النبات' },
+    { id: 'micro', ar: 'الميكروبيولوجي' },
+    { id: 'math', ar: 'الرياضيات' },
+    { id: 'cs', ar: 'علوم الحاسب' },
+    { id: 'geology', ar: 'الجيولوجيا' },
+    { id: 'zoology', ar: 'الحيوان' },
 ];
+
+/* Reference sites where a reader can check a term. They are pointers for verification,
+   not the source of the definitions (those were written for this site). */
+export const VERIFY: { key: string; name: string; url: string }[] = [
+    { key: 'chemistry', name: 'IUPAC Gold Book', url: 'https://goldbook.iupac.org/' },
+    { key: 'astromet|الأرصاد الجوية', name: 'AMS Glossary of Meteorology', url: 'https://glossary.ametsoc.org/' },
+    { key: 'math', name: 'Wolfram MathWorld', url: 'https://mathworld.wolfram.com/' },
+    { key: 'cs|البرمجة وهياكل البيانات', name: 'NIST Dictionary of Algorithms and Data Structures', url: 'https://xlinux.nist.gov/dads/' },
+    { key: 'botany', name: 'NCBI Bookshelf', url: 'https://www.ncbi.nlm.nih.gov/books/' },
+    { key: 'micro', name: 'NCBI Bookshelf', url: 'https://www.ncbi.nlm.nih.gov/books/' },
+    { key: 'zoology', name: 'NCBI Bookshelf', url: 'https://www.ncbi.nlm.nih.gov/books/' },
+];
+export const verifyFor = (t: Term) => VERIFY.find((v) => v.key === `${t.subject}|${t.area}`) || VERIFY.find((v) => v.key === t.subject);
 
 const P = (area: string, en: string, ar: string, def: string, rel?: string[]): Term => ({ subject: 'physics', area, en, ar, def, rel });
 const C = (area: string, en: string, ar: string, def: string, rel?: string[]): Term => ({ subject: 'chemistry', area, en, ar, def, rel });
@@ -19,9 +41,10 @@ const G = 'الكيمياء العامة', AN = 'التحليلية', PH = 'ال
 export const AREAS: Record<Subject, string[]> = {
     physics: [M, H, W, E, A, N, S],
     chemistry: [G, AN, PH, OR, IN],
-};
+    ...(AREAS2 as Record<string, string[]>),
+} as Record<Subject, string[]>;
 
-export const TERMS: Term[] = [
+const TERMS1: Term[] = [
     // ---- Physics: mechanics
     P(M, 'Velocity', 'السرعة المتجهة', 'معدل تغير الإزاحة بالنسبة للزمن، وهي كمية متجهة لها مقدار واتجاه.', ['Speed', 'Acceleration']),
     P(M, 'Speed', 'السرعة القياسية', 'المسافة المقطوعة في وحدة الزمن، وهي كمية قياسية بلا اتجاه.', ['Velocity']),
@@ -268,4 +291,5 @@ export const TERMS: Term[] = [
     C(IN, 'Chelate', 'مخلب (مركب كلابي)', 'مركب تناسقي يرتبط فيه ليجند واحد بالأيون الفلزي من أكثر من موضع، فيكون حلقة.', ['Ligand']),
 ];
 
+export const TERMS: Term[] = [...TERMS1, ...TERMS2];
 export const TERM_COUNT = TERMS.length;

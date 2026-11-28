@@ -1423,3 +1423,7 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-dict-letter { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid #d9e6e1; background: #fff; font: inherit; cursor: pointer; }
 .azu-dict-letter.is-on { background: #177a68; color: #fff; border-color: #177a68; }
 .azu-dict-review { border-top: 1px solid #e3ece8; padding-top: 10px; margin-top: 10px; }
+.azu-dict-lat, .azu-dict-ex { font-size: .9em; color: #33433f; margin: 0; }
+.azu-dict-src { font-size: .8em; color: #5b6f69; line-height: 1.7; }
+.azu-dict-actions { display: flex; }
+.azu-dict-reportbtn { min-height: 44px; display: inline-flex; align-items: center; padding: 0 4px; background: none; border: 0; color: #0f5a4e; text-decoration: underline; font: inherit; font-size: .85em; cursor: pointer; }
