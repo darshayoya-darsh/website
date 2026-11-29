@@ -250,7 +250,18 @@ export const COURSE_FILES: Record<string, Partial<Record<ResourceKind, CourseFil
 export function bylawTracksFor(facultyId: string, deptId: string, year: number): BylawTrack[] {
   const base = (BYLAW[deptId]?.[year] ?? []).filter((t) => facultyId === 'boys-cairo' || !t.cairoOnly);
   if (facultyId !== 'girls-cairo') return base;
+  if (deptId === 'physics-math' && (year === 3 || year === 4)) return gcPhysicsMath(base, year);
   return base
     .filter((t) => !/علوم البحار|الفلك|الأرصاد/.test(t.track))
     .map((t) => (deptId === 'physics-math' && year === 2 && t.track === 'الفيزياء والرياضيات' ? { ...t, track: 'العلوم الفيزيائية والرياضية' } : t));
+}
+
+// بنات القاهرة: فيزياء ورياضيات حسب مخطط الكلية. الشعب بلا مواد في اللائحة المتاحة تظهر فارغة (قريبًا) بدون اختراع مواد.
+function gcPhysicsMath(base: BylawTrack[], year: number): BylawTrack[] {
+  const by = (n: string) => base.find((t) => t.track === n);
+  const soon = (track: string): BylawTrack => ({ track, t1: [], t2: [] });
+  const out: (BylawTrack | undefined)[] = year === 3
+    ? [soon('الفيزياء الخاصة والحيوية'), by('الرياضيات البحتة وعلوم الحاسب')]
+    : [by('الفيزياء الحيوية'), by('الفيزياء الخاصة'), soon('علوم الحاسب'), soon('الرياضيات البحتة')];
+  return out.filter((t): t is BylawTrack => !!t);
 }
