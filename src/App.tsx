@@ -23,6 +23,7 @@ import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
 import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
+const WORKER_URL = 'https://azu-science-agent.darshayoya.workers.dev';
 import { fileUrl, FILE_KINDS, fmtSize, COURSE_BUTTONS, courseLabel } from './admin';
 import type { FileRow } from './admin';
 import type { Dept, Program, SpecDetail, Track, Term, ListSection, Software, Faculty } from './data';
@@ -40,7 +41,10 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
         let on = true;
         setRows(null);
         const q = `${SUPA_URL}/rest/v1/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&faculty=eq.${faculty}&department=eq.${track}&status=eq.live&order=year.asc,created_at.desc&limit=200`;
-        fetch(q, { headers: { apikey: SUPA_KEY } })
+        /* Cached listing from the Worker (60 s); falls back to Supabase directly. */
+        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(track)}`)
+            .then((r) => { if (!r.ok) throw new Error('x'); return r; })
+            .catch(() => fetch(q, { headers: { apikey: SUPA_KEY } }))
             .then((r) => (r.ok ? r.json() : []))
             .then((d) => { if (on) setRows(Array.isArray(d) ? d : []); })
             .catch(() => { if (on) setRows([]); });
@@ -641,7 +645,7 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     React.useEffect(() => {
         let on = true;
         const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=created_at.desc&limit=100`;
-        fetch(q, { headers: { apikey: SUPA_KEY } }).then(r => r.ok ? r.json() : []).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => {});
+        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : []).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => {});
         return () => { on = false; };
     }, [faculty, dept, year, label]);
     const open = async (id: number) => {

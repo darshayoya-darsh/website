@@ -216,8 +216,8 @@ async function handleFeedback(request, env) {
 
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 2000;
-const RATE_PER_MIN = 40;
-const RATE_PER_DAY = 3000;
+const RATE_PER_MIN = 150;   // per IP; a college Wi-Fi shares one IP across many students
+const RATE_PER_DAY = 6000;
 
 /* No size cap of our own (owner decision). The hosting platform still rejects very large request bodies. */
 const ALLOWED_TYPES = new Set([
@@ -557,7 +557,7 @@ async function handleMessage(request, env) {
 
 /* Re-streams Gemini SSE as {d: delta} events, holding back a trailing
    "SRC:" line, then a final {done, text, sources} event. */
-function streamReply(upstream, docs) {
+function streamReply(upstream, docs, onFinal) {
     const enc = new TextEncoder(), dec = new TextDecoder();
     const { readable, writable } = new TransformStream();
     const w = writable.getWriter();
@@ -586,10 +586,50 @@ function streamReply(upstream, docs) {
             }
         } catch { /* fall through to final */ }
         const fin = splitSources(full, docs);
+        if (onFinal) { try { await onFinal(fin); } catch { /* ignore */ } }
         await send({ done: true, text: fin.text || 'تعذر الحصول على إجابة الآن. حاول مرة أخرى.', sources: fin.sources });
         await w.close();
     })();
     return new Response(readable, { headers: { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache', ...cors() } });
+}
+
+
+/* ---------- Cached public file listings (anon-readable, live files only) ----------
+   Students all fetch the same lists; serve them from KV for 60 s instead of
+   hitting Supabase for every page view (saves egress and requests). */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,40}$/;
+async function handleFilesList(url, env) {
+    const f = url.searchParams.get('faculty') || '', d = url.searchParams.get('dept') || '';
+    const yr = url.searchParams.get('year'), course = url.searchParams.get('course');
+    if (!SAFE_ID.test(f) || !SAFE_ID.test(d)) return json({ error: 'bad params' }, 400);
+    let q;
+    if (course !== null) {
+        const y = Number(yr);
+        if (!Number.isInteger(y) || y < 0 || y > 9 || course.length > 80) return json({ error: 'bad params' }, 400);
+        q = `files?select=id,title,kind,size_bytes&faculty=eq.${f}&department=eq.${d}&year=eq.${y}&course_code=eq.${encodeURIComponent(course)}&status=eq.live&order=created_at.desc&limit=100`;
+    } else {
+        q = `files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&faculty=eq.${f}&department=eq.${d}&status=eq.live&order=year.asc,created_at.desc&limit=200`;
+    }
+    const key = 'fl:' + q;
+    const hdr = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30' };
+    try { const hit = await env.AZU_CACHE.get(key); if (hit) return new Response(hit, { headers: cors(hdr) }); } catch { /* cache miss */ }
+    const r = await fetch(`${env.SUPA_URL}/rest/v1/${q}`, { headers: { apikey: env.SUPA_KEY } });
+    if (!r.ok) return json([], 200);
+    const body = await r.text();
+    try { await env.AZU_CACHE.put(key, body, { expirationTtl: 60 }); } catch { /* ignore */ }
+    return new Response(body, { headers: cors(hdr) });
+}
+
+/* ---------- AI answer cache: repeated single-turn questions cost no model quota ---------- */
+async function aiCacheKey(question, profile) {
+    const norm = question.toLowerCase().replace(/[\s،؟?.,!]+/g, ' ').trim().slice(0, 300);
+    const raw = `${norm}|${profile?.faculty || ''}|${profile?.department || ''}|${profile?.year || ''}`;
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
+    return 'ai:' + [...new Uint8Array(buf)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function aiCachePut(env, key, fin) {
+    if (!key || !fin || !fin.text || fin.text.length < 30 || /غير متاح|تعذر/.test(fin.text)) return;
+    try { await env.AZU_CACHE.put(key, JSON.stringify(fin), { expirationTtl: 21600 }); } catch { /* ignore */ }
 }
 
 async function handleAgent(request, env) {
@@ -619,6 +659,10 @@ async function handleAgent(request, env) {
     }
 
     const profile = cleanProfile(body?.profile);
+    const cacheKey = history.length === 1 && history[0].content.length <= 300 ? await aiCacheKey(history[0].content, profile) : null;
+    if (cacheKey) {
+        try { const hit = await env.AZU_CACHE.get(cacheKey); if (hit) return json(JSON.parse(hit)); } catch { /* miss */ }
+    }
     const [catalog, allDocs] = await Promise.all([fileCatalog(env), loadKnowledge(env)]);
     const lastQ = history[history.length - 1].content;
     const docs = selectKnowledge(allDocs, lastQ + ' ' + (history.length > 1 ? history[history.length - 2].content : ''), profile);
@@ -654,13 +698,13 @@ async function handleAgent(request, env) {
                     const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 9000);
                     const res = await fetch(base + 'streamGenerateContent?alt=sse', { method: 'POST', headers: gh, body: gbody, signal: ac.signal });
                     clearTimeout(tm);
-                    if (res.ok && res.body) return streamReply(res.body, docs);
+                    if (res.ok && res.body) return streamReply(res.body, docs, (fin) => aiCachePut(env, cacheKey, fin));
                 } else {
                     const res = await fetch(base + 'generateContent', { method: 'POST', headers: gh, body: gbody, signal: AbortSignal.timeout(15000) });
                     if (res.ok) {
                         const data = await res.json();
                         const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
-                        if (text) return json(splitSources(text, docs));
+                        if (text) { const fin = splitSources(text, docs); await aiCachePut(env, cacheKey, fin); return json(fin); }
                     }
                 }
                 } catch { /* timeout or network error: try the next model */ }
@@ -689,7 +733,7 @@ async function handleAgent(request, env) {
             const data = await res.json();
             const text = (data.choices?.[0]?.message?.content || '').trim();
             if (!text) continue;
-            return json(splitSources(text, docs));
+            { const fin = splitSources(text, docs); await aiCachePut(env, cacheKey, fin); return json(fin); }
         } catch { /* try next model */ }
     }
     return json({
@@ -708,6 +752,7 @@ export default {
             if (url.pathname === '/upload' && request.method === 'POST') return await handleUpload(request, env);
             if (url.pathname === '/delete' && request.method === 'POST') return await handleDelete(request, env);
             if (url.pathname === '/file-url' && request.method === 'GET') return await handleFileUrl(request, env, url);
+            if (url.pathname === '/files-list' && request.method === 'GET') return await handleFilesList(url, env);
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/message') return await handleMessage(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env);
