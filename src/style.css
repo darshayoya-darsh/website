@@ -942,7 +942,7 @@ a.azu-coursebtn, a.azu-coursebtn:visited { color: #0c3a34; }
 .azu-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 10px; border: 1px solid #e3dbc9; background: #fff; color: #0c3a34; cursor: pointer; transition: border-color .2s ease, transform .2s ease; }
 .azu-iconbtn:hover { border-color: #c9a24b; transform: translateY(-1px); }
 .azu-menu-btn { display: none; }
-@media (max-width: 1080px) {
+@media (max-width: 1270px) {
     .azu-nav { display: none; }
     .azu-menu-btn { display: inline-flex; }
 }
@@ -954,7 +954,7 @@ a.azu-coursebtn, a.azu-coursebtn:visited { color: #0c3a34; }
     .azu-topbar .azu-nav { display: none; }
     .azu-topbar > nav + .azu-agent-entry { margin-inline-start: auto; }
 }
-@media (min-width: 1081px) { .azu-menu-btn { display: none; } }
+@media (min-width: 1271px) { .azu-menu-btn { display: none; } }
 
 dialog.azu-drawer {
     border: none; padding: 0; margin: 0; inset-inline-start: 0; top: 0; bottom: 0;
@@ -1572,3 +1572,14 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-admin-chip { border: 1px solid #d7dfd9; background: #fff; color: #0f3d36; padding: 8px 14px; border-radius: 999px; font: inherit; font-size: .92rem; cursor: pointer; min-height: 40px; }
 .azu-admin-chip.is-on { background: #0f4a40; border-color: #0f4a40; color: #fff; }
 @media (max-width: 760px) { .azu-admin-group { display: none; } }
+
+/* Scholarships */
+.azu-sch-card { gap: 12px; }
+.azu-sch-lbl { font-size: 11.5px; font-weight: 800; color: #0f5a4e; letter-spacing: .02em; margin-bottom: 4px; }
+.azu-sch-card .azu-ticks { margin: 0; font-size: 13px; line-height: 1.8; color: #3f4a47; }
+.azu-sch-deadline { margin: 0; font-size: 13px; line-height: 1.8; color: #3f4a47; }
+.azu-sch-status { margin: 0; font-size: 12.5px; font-weight: 700; color: #8a5a12; background: #fbf1da; border: 1px solid #ecd9a8; border-radius: 10px; padding: 8px 10px; }
+.azu-sch-note { font-size: 12.5px; line-height: 1.9; color: #5a6663; background: #f7f2e6; border: 1px solid #eae2cd; border-radius: 12px; padding: 12px 14px; margin: 10px 0; }
+.azu-sch-extra { font-size: 12.5px; color: #0f5a4e; text-decoration: underline; }
+.azu-sch-card { word-break: break-word; }
+@media (min-width: 1271px) and (max-width: 1500px) { .azu-nav { gap: 12px; } .azu-nav a { font-size: 13px; } }

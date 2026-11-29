@@ -23,6 +23,8 @@ import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
 import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
+import { ScholarshipsHub, ScholarshipSection } from './Scholarships';
+import { SCH_SECTIONS } from './scholarships';
 const WORKER_URL = 'https://azu-science-agent.darshayoya.workers.dev';
 import { PeriodicTablePage } from './PeriodicTable';
 import { Models3DPage } from './Models3D';
@@ -1123,6 +1125,8 @@ export function App() {
                 <Route path="/research/tools" element={<ResearchTools />} />
                 <Route path="/research/journals" element={<ResearchJournals />} />
                 {RESEARCH_DISCIPLINES.map(d => <Route key={d.id} path={`/research/discipline/${d.id}`} element={<ResearchDiscipline disc={d} />} />)}
+                <Route path="/scholarships" element={<ScholarshipsHub />} />
+                {SCH_SECTIONS.map(d => <Route key={d.id} path={`/scholarships/${d.id}`} element={<ScholarshipSection sec={d} />} />)}
                 <Route path="/opportunities" element={<SimplePage kicker="OPPORTUNITIES" title="Opportunities" icon="briefcase"><p>قريبًا.</p></SimplePage>} />
                 <Route path="/news" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: 'Home', to: '/' }, { label: 'News' }]} />

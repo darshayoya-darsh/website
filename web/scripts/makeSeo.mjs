@@ -12,6 +12,8 @@ const D = await import(pathToFileURL('/tmp/seo-data/data.js').href);
 const R = await import(pathToFileURL('/tmp/seo-data/research.js').href);
 const { DEPARTMENTS, FACULTIES, SOFTWARE, SOFTWARE_DISCIPLINES } = D;
 const { RESEARCH_DISCIPLINES } = R;
+await build({ entryPoints: ['../src/scholarships.ts'], bundle: true, format: 'esm', outdir: '/tmp/seo-data', platform: 'node', logLevel: 'error' });
+const SC = await import(pathToFileURL('/tmp/seo-data/scholarships.js').href);
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const clip = (s, n) => { s = String(s).replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…'; };
@@ -64,6 +66,8 @@ for (const s of SOFTWARE) add({ route: `tools/software/${s.id}`, title: `${s.nam
   paras: [s.about, `المتطلبات: ${s.requirements}`, `الموقع الرسمي: ${s.siteLabel} (${s.site})`], lists: [{ h: 'الاستخدامات', items: s.uses.map(t => ({ t })) }] });
 pages.find(p => p.route === 'research').lists.push({ h: 'التخصصات', items: RESEARCH_DISCIPLINES.map(d => ({ t: d.ar, href: `research/discipline/${d.id}` })) });
 for (const d of RESEARCH_DISCIPLINES) add({ route: `research/discipline/${d.id}`, title: `مصادر بحث ${d.ar}`, h1: `البحث العلمي: ${d.ar}`, desc: d.blurb, paras: [d.blurb], lists: [] });
+add({ route: 'scholarships', title: 'المنح الدراسية بالخارج', h1: 'المنح الدراسية بالخارج', desc: 'منح ماجستير ودكتوراه بالخارج لخريجي كلية العلوم، مأخوذة من الصفحات الرسمية للمنح.', paras: ['منح ممولة بالكامل أو جزئيا لخريجي العلوم: فيزياء، رياضيات، كيمياء، فلك وأرصاد، جيولوجيا، علم حيوان، نبات وميكروبيولوجي.'], lists: [{ h: 'التخصصات', items: SC.SCH_SECTIONS.map(d => ({ t: d.ar, href: `scholarships/${d.id}` })) }] });
+for (const d of SC.SCH_SECTIONS) add({ route: `scholarships/${d.id}`, title: `منح ${d.ar} بالخارج`, h1: `منح ${d.ar}`, desc: d.blurb, paras: [d.blurb], lists: [{ h: 'المنح', items: SC.SCHOLARSHIPS.filter(x => x.fields === 'all' || x.fields.includes(d.id)).map(x => ({ t: `${x.ar} (${x.country})` })) }] });
 
 const tpl = readFileSync('dist/index.html', 'utf8');
 const stripRedirect = (h) => h.replace(/<script>\(function\(\)\{var p=location\.pathname[\s\S]*?<\/script>/, '');
