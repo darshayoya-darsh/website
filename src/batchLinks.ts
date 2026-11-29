@@ -33,3 +33,17 @@ export async function saveBatchLinks(k: BatchKey, v: { whatsapp_url: string; tel
         headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
     }, true);
 }
+
+/* Pasted text may carry extra words ("Data for ... https://t.me/x"): take the first https URL and trim trailing punctuation. */
+export function extractUrl(raw: string): string {
+    const m = raw.match(/https?:\/\/[^\s<>"'\u200e\u200f]+/i);
+    return (m ? m[0] : raw).trim().replace(/[.,;:!?)\]}،؛]+$/, '');
+}
+export function checkWhatsapp(u: string): string {
+    if (!u) return '';
+    return /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com)\/[A-Za-z0-9_/?=&.%-]+$/.test(u) ? '' : 'رابط واتساب غير صالح. لازم يبدأ بـ https://chat.whatsapp.com/';
+}
+export function checkTelegram(u: string): string {
+    if (!u) return '';
+    return /^https:\/\/(t\.me|telegram\.me)\/[A-Za-z0-9_/?=&.%+-]+$/.test(u) ? '' : 'رابط تيليجرام غير صالح. لازم يبدأ بـ https://t.me/';
+}

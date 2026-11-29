@@ -11,7 +11,7 @@ import {
 } from './schedule';
 import type { SlotRow, SchedType } from './schedule';
 import { deleteFile } from './admin';
-import { loadBatchLinks, saveBatchLinks } from './batchLinks';
+import { loadBatchLinks, saveBatchLinks, extractUrl, checkWhatsapp, checkTelegram } from './batchLinks';
 import type { FileRow } from './admin';
 
 const EMPTY_TEXT = 'الجدول لسه ما اتضافش';
@@ -332,8 +332,12 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready]);
     const save = async () => {
-        setErr(''); setOk(''); setBusy(true);
-        try { await saveBatchLinks(key, { whatsapp_url: wa, telegram_url: tg }); setOk(wa.trim() || tg.trim() ? 'تم الحفظ.' : 'تم مسح الروابط.'); }
+        setErr(''); setOk('');
+        const w = extractUrl(wa), g = extractUrl(tg);
+        const problems = [checkWhatsapp(w), checkTelegram(g)].filter(Boolean);
+        if (problems.length) { setErr(problems.join(' ')); return; }
+        setWa(w); setTg(g); setBusy(true);
+        try { await saveBatchLinks(key, { whatsapp_url: w, telegram_url: g }); setOk(w || g ? 'تم الحفظ.' : 'تم مسح الروابط.'); }
         catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحفظ.'); } finally { setBusy(false); }
     };
     return <div className="azu-admin-card" dir="rtl">
