@@ -385,6 +385,28 @@ function bearer(request) {
     return h.startsWith('Bearer ') ? h.slice(7) : null;
 }
 
+/* Magic-byte check. Signature families: PDF, OOXML/zip, legacy OLE Office, JPEG, PNG, WebP. */
+async function magicOk(file) {
+    const b = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
+    const at = (sig, o = 0) => sig.every((v, i) => b[o + i] === v);
+    const pdf = (() => { const t = new TextDecoder('latin1').decode(b); return t.includes('%PDF-'); })();
+    const zip = at([0x50, 0x4b, 0x03, 0x04]);
+    const ole = at([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+    const jpg = at([0xff, 0xd8, 0xff]);
+    const png = at([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const webp = at([0x52, 0x49, 0x46, 0x46]) && at([0x57, 0x45, 0x42, 0x50], 8);
+    const ext = ((file.name || '').match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+    switch (ext) {
+        case 'pdf': return pdf;
+        case 'jpg': case 'jpeg': return jpg;
+        case 'png': return png;
+        case 'webp': return webp;
+        case 'docx': case 'pptx': case 'xlsx': return zip;
+        case 'doc': case 'ppt': case 'xls': return ole || zip;
+        default: return pdf || zip || ole || jpg || png || webp;
+    }
+}
+
 function cleanText(v, max) {
     return String(v || '').trim().slice(0, max);
 }
@@ -422,6 +444,11 @@ async function handleUpload(request, env) {
 
     if (!(await canManage(env, token, faculty, department, year, 'can_manage_cat', category))) {
         return json({ error: 'ليس لديك صلاحية على هذا النطاق.' }, 403);
+    }
+
+    // Content check: the first bytes must match the claimed type, so a renamed file is refused.
+    if (!(await magicOk(file))) {
+        return json({ error: 'محتوى الملف لا يطابق نوعه. ارفع الملف الأصلي (PDF أو Office أو صورة).' }, 400);
     }
 
     const safeName = cleanText(file.name, 80).replace(/[^\w.؀-ۿ-]+/g, '_') || 'file';

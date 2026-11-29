@@ -9,17 +9,11 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, listFiles, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow,
+    uploadCourseFile, deleteFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow,
 } from './admin';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
-
-const SCOPES: { id: Scope; ar: string }[] = [
-    { id: 'cohort', ar: 'دفعة (قسم + سنة)' },
-    { id: 'track', ar: 'قسم كامل (كل السنوات)' },
-    { id: 'faculty', ar: 'كلية كاملة' },
-];
 
 const facultyName = (id: string) => {
     const f = FACULTIES.find((x) => x.id === id);
@@ -53,9 +47,54 @@ function ConfirmDialog({ title, text, confirmLabel, busy, onConfirm, onCancel }:
 }
 
 const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
-    { id: 'upload_only', ar: 'رفع الملفات فقط' },
     { id: 'full', ar: 'رفع وحذف ملفات نطاقه' },
+    { id: 'upload_only', ar: 'رفع الملفات فقط' },
 ];
+
+/* What each level can really do. Mirrors the database rules (can_manage, can_manage_full,
+   request_grant_add); the saved values stay 'full' / 'upload_only', nothing new is granted. */
+const LEVEL_INFO: Record<Scope, { title: string; sub: string; perms: Record<'full' | 'upload_only', { ar: string; desc: string }> }> = {
+    faculty: {
+        title: 'مشرف كلية', sub: 'كلية كاملة',
+        perms: {
+            full: { ar: 'كامل: محتوى + فريق', desc: 'يرفع ويعدّل ويحذف الملفات والجداول في الكلية كلها، ويقدّم طلبات إضافة أو إزالة مشرفي الأقسام والدفعات داخل كليته (تُنفَّذ بموافقة السوبر أدمن).' },
+            upload_only: { ar: 'رفع وتعديل فقط', desc: 'يرفع ويعدّل ملفات وجداول الكلية. لا يحذف، ولا يدير مشرفين.' },
+        },
+    },
+    track: {
+        title: 'مشرف قسم', sub: 'قسم أو برنامج، كل السنوات',
+        perms: {
+            full: { ar: 'كامل: محتوى + دفعات القسم', desc: 'يرفع ويعدّل ويحذف الملفات والجداول في القسم (كل السنوات)، ويقدّم طلبات إضافة أو إزالة مشرفي دفعات قسمه (تُنفَّذ بموافقة السوبر أدمن).' },
+            upload_only: { ar: 'رفع وتعديل فقط', desc: 'يرفع ويعدّل ملفات وجداول القسم. لا يحذف، ولا يدير مشرفين.' },
+        },
+    },
+    cohort: {
+        title: 'مشرف دفعة', sub: 'قسم + سنة واحدة',
+        perms: {
+            full: { ar: 'رفع وحذف الدفعة', desc: 'يرفع ويعدّل ويحذف ملفات وجداول دفعة واحدة فقط. لا يدير مشرفين.' },
+            upload_only: { ar: 'رفع وتعديل فقط', desc: 'يرفع ويعدّل ملفات وجداول دفعة واحدة. لا يحذف، ولا يدير مشرفين.' },
+        },
+    },
+};
+
+function LevelPicker({ scopes, value, onChange }: { scopes: Scope[]; value: Scope; onChange: (s: Scope) => void }) {
+    return <div className="azu-admin-levels" role="radiogroup" aria-label="مستوى المشرف">
+        {scopes.map((sc) => <button key={sc} type="button" role="radio" aria-checked={value === sc}
+            className={`azu-admin-level${value === sc ? ' is-on' : ''}`} onClick={() => onChange(sc)}>
+            <strong>{LEVEL_INFO[sc].title}</strong><span>{LEVEL_INFO[sc].sub}</span>
+        </button>)}
+    </div>;
+}
+
+function PermsPicker({ scope, value, onChange }: { scope: Scope; value: 'full' | 'upload_only'; onChange: (p: 'full' | 'upload_only') => void }) {
+    const info = LEVEL_INFO[scope].perms;
+    return <div className="azu-admin-permbox">
+        <Select value={value} label={`صلاحيات ${LEVEL_INFO[scope].title}`} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
+            {(['full', 'upload_only'] as const).map((p) => <option key={p} value={p}>{info[p].ar}</option>)}
+        </Select>
+        <p className="azu-admin-note">{info[value].desc}</p>
+    </div>;
+}
 const permLabel = (p: string) => (p === 'upload_only' ? 'رفع الملفات فقط' : 'رفع وحذف');
 
 function Select({ value, onChange, children, label }: {
@@ -282,10 +321,8 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         <label className="azu-field">البريد الإلكتروني للطالب
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} placeholder="student@example.com" />
         </label>
+        <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />
         <div className="azu-admin-grid">
-            <Select value={scope} label="نطاق الصلاحية" onChange={(v) => setScope(v as Scope)}>
-                {SCOPES.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}
-            </Select>
             <Select value={faculty} label="الكلية" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
             </Select>
@@ -301,10 +338,8 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 <option value="">اختار السنة…</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
-            <Select value={perms} label="مستوى الصلاحية" onChange={(v) => setPerms(v as 'full' | 'upload_only')}>
-                {PERMS.map((x) => <option key={x.id} value={x.id}>{x.ar}</option>)}
-            </Select>
         </div>
+        <PermsPicker scope={scope} value={perms} onChange={setPerms} />
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={add}>
@@ -375,12 +410,10 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         <label className="azu-field">البريد الإلكتروني للمشرف الجديد
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="student@example.com" />
         </label>
+        {!dept && <LevelPicker scopes={['track', 'cohort']} value={scope} onChange={setScope} />}
         <div className="azu-admin-grid">
             {!dept && facultyIds.length > 1 && <Select value={faculty} label="الكلية" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 {facultyIds.map((f) => <option key={f} value={f}>{facultyName(f)}</option>)}
-            </Select>}
-            {!dept && <Select value={scope} label="النطاق" onChange={(v) => setScope(v as Scope)}>
-                {SCOPES.filter((x) => x.id !== 'faculty').map((x) => <option key={x.id} value={x.id}>{x.ar}</option>)}
             </Select>}
             {!dept && <Select value={category} label="النوع" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">قسم أساسي</option>
@@ -394,10 +427,8 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
                 <option value="">اختار السنة…</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
-            <Select value={perms} label="مستوى الصلاحية" onChange={(v) => setPerms(v as 'full' | 'upload_only')}>
-                {PERMS.map((x) => <option key={x.id} value={x.id}>{x.ar}</option>)}
-            </Select>
         </div>
+        <PermsPicker scope={scope} value={perms} onChange={setPerms} />
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={send}>
@@ -425,12 +456,25 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
 
 type Tier = 'super' | 'faculty' | 'dept' | 'cohort';
 const TIER_AR: Record<Tier, string> = { super: 'السوبر أدمن', faculty: 'مشرفو الكليات', dept: 'مشرفو الأقسام', cohort: 'مشرفو الدفعات' };
+const AUDIT_AR: Record<string, string> = {
+    'files.insert': 'رفع ملف', 'files.update': 'تعديل ملف', 'files.delete': 'حذف ملف',
+    'admin_grants.insert': 'إضافة مشرف', 'admin_grants.update': 'تعديل صلاحية مشرف', 'admin_grants.delete': 'إزالة مشرف',
+    'admin_requests.insert': 'إرسال طلب', 'admin_requests.update': 'قرار على طلب', 'profiles.role_change': 'تغيير سوبر أدمن',
+    'schedules.insert': 'إضافة في الجدول', 'schedules.update': 'تعديل الجدول', 'schedules.delete': 'حذف من الجدول',
+};
+const auditAr = (a: string) => AUDIT_AR[a] || a;
+const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
+const lastText = (m: Map<string, AuditRow> | null | undefined, email: string) => {
+    if (!m) return 'آخر نشاط: لحظات…';
+    const r = m.get(email.toLowerCase());
+    return r ? `آخر نشاط: ${auditAr(r.action)} · ${fmtWhen(r.ts)}` : 'آخر نشاط: لا يوجد نشاط مسجل بعد';
+};
 const TIER_SCOPE: Record<Exclude<Tier, 'super'>, Scope> = { faculty: 'faculty', dept: 'track', cohort: 'cohort' };
 
 /* One list per tier. Super admin acts directly; faculty and department admins
    send requests that the super admin approves. The database enforces the rules. */
-function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll }: {
-    tier: Tier; grants: Grant[]; requests: AdminRequest[]; isSuper: boolean; isFacultyAdmin: boolean; reloadAll: () => Promise<void>;
+function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, q = '', last }: {
+    tier: Tier; grants: Grant[]; requests: AdminRequest[]; isSuper: boolean; isFacultyAdmin: boolean; reloadAll: () => Promise<void>; q?: string; last?: Map<string, AuditRow> | null;
 }) {
     const me = useAuth()?.user.email;
     const [accounts, setAccounts] = React.useState<AccountRow[] | null>(null);
@@ -447,8 +491,9 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll }
     }, [tier]);
 
     const direct = isSuper;
-    const rows = tier === 'super' ? [] : grants.filter((g) => g.scope === TIER_SCOPE[tier]);
-    const supers = (accounts || []).filter((a) => a.role === 'admin');
+    const needle = q.trim().toLowerCase();
+    const rows = tier === 'super' ? [] : grants.filter((g) => g.scope === TIER_SCOPE[tier] && (!needle || g.email.toLowerCase().includes(needle)));
+    const supers = (accounts || []).filter((a) => a.role === 'admin' && (!needle || (a.email || '').toLowerCase().includes(needle) || (a.full_name || '').toLowerCase().includes(needle)));
     const pending = new Set(requests.filter((r) => r.status === 'pending' && r.action === 'remove').map((r) => r.target_email + r.scope + r.track + r.year));
     /* Who may act on a row of this tier. */
     const canAct = tier === 'super' ? root : direct || (tier === 'dept' && isFacultyAdmin) || (tier === 'cohort');
@@ -490,6 +535,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll }
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title">{a.full_name || 'بدون اسم'}</span>
                     <span className="azu-admin-row-meta" dir="ltr">{a.email}</span>
+                    {last !== undefined && <span className="azu-admin-row-meta">{lastText(last, a.email)}</span>}
                 </div>
                 {root && a.email !== me && <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', email: a.email })}>إزالة</button>
@@ -500,6 +546,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll }
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
                     <span className="azu-admin-row-meta">{scopeLabel(g)} · {permLabel(g.perms)}</span>
+                    {last !== undefined && <span className="azu-admin-row-meta">{lastText(last, g.email)}</span>}
                 </div>
                 <div className="azu-admin-row-actions">
                     {pending.has(g.email + g.scope + g.track + g.year) ? <span className="azu-tag">بانتظار الموافقة</span> : canAct && <>
@@ -520,11 +567,23 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll }
 const reqText = (r: AdminRequest) => `${r.action === 'add' ? 'إضافة' : 'إزالة'} ${r.target_email} — ${scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · ${permLabel(r.perms)}`;
 const STATUS_AR = { pending: 'بانتظار الموافقة', approved: 'تمت الموافقة', rejected: 'مرفوض' };
 
-/* الموافقات: السوبر أدمن يوافق أو يرفض بعد تأكيد. مشرف الكلية يرى حالة طلباته. */
+type ReqKind = 'add-faculty' | 'add-track' | 'add-cohort' | 'remove';
+const reqKind = (r: AdminRequest): ReqKind => r.action === 'remove' ? 'remove' : r.scope === 'faculty' ? 'add-faculty' : r.scope === 'track' ? 'add-track' : 'add-cohort';
+const KIND_AR: Record<ReqKind, string> = { 'add-faculty': 'إضافة مشرف كلية', 'add-track': 'إضافة مشرف قسم', 'add-cohort': 'إضافة مشرف دفعة', remove: 'إزالة مشرف' };
+
+/* الموافقات: السوبر أدمن يوافق أو يرفض بعد تأكيد، مقسومة حسب نوع الطلب. مشرف الكلية يرى حالة طلباته.
+   نفس الدوال (approve_request / reject_request)؛ التقسيم عرض فقط. */
 function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminRequest[]; isSuper: boolean; reloadAll: () => Promise<void> }) {
     const [dlg, setDlg] = React.useState<{ id: number; act: 'approve' | 'reject' } | null>(null);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
+    const [kind, setKind] = React.useState<ReqKind | 'all'>('all');
+    const [hist, setHist] = React.useState(false);
+    const [who, setWho] = React.useState<Map<string, string>>(new Map());
+    React.useEffect(() => {
+        if (!isSuper) return;
+        listAccounts().then((a) => setWho(new Map(a.map((x) => [x.id, x.full_name ? `${x.full_name} (${x.email})` : x.email])))).catch(() => {});
+    }, [isSuper]);
     const decide = async () => {
         if (!dlg) return;
         setBusy(true); setErr('');
@@ -533,14 +592,27 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         finally { setBusy(false); }
     };
     const target = dlg ? requests.find((r) => r.id === dlg.id) : undefined;
+    const open = requests.filter((r) => r.status === 'pending');
+    const kinds = (Object.keys(KIND_AR) as ReqKind[]).filter((k) => requests.some((r) => reqKind(r) === k) || k !== 'add-faculty');
+    const inView = requests.filter((r) => (hist ? r.status !== 'pending' : r.status === 'pending') && (kind === 'all' || reqKind(r) === kind));
+    const countOpen = (k: ReqKind | 'all') => open.filter((r) => k === 'all' || reqKind(r) === k).length;
     return <div className="azu-admin-card" dir="rtl">
-        <h3 className="azu-admin-h">{isSuper ? 'طلبات بانتظار موافقتك' : 'حالة طلباتك'}</h3>
+        <h3 className="azu-admin-h">{isSuper ? 'الموافقات' : 'حالة طلباتك'}</h3>
+        <div className="azu-admin-chips" role="tablist" aria-label="حالة الطلبات">
+            <button type="button" className={`azu-admin-chip${!hist ? ' is-on' : ''}`} onClick={() => setHist(false)}>بانتظار القرار ({open.length})</button>
+            <button type="button" className={`azu-admin-chip${hist ? ' is-on' : ''}`} onClick={() => setHist(true)}>السجل ({requests.length - open.length})</button>
+        </div>
+        <div className="azu-admin-chips" role="tablist" aria-label="نوع الطلب">
+            <button type="button" className={`azu-admin-chip${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>الكل{!hist ? ` (${countOpen('all')})` : ''}</button>
+            {kinds.map((k) => <button key={k} type="button" className={`azu-admin-chip${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{KIND_AR[k]}{!hist ? ` (${countOpen(k)})` : ''}</button>)}
+        </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {requests.length === 0 && <p className="azu-admin-note">لا توجد طلبات.</p>}
-        {requests.map((r) => <div key={r.id} className="azu-admin-row">
+        {inView.length === 0 && <p className="azu-admin-note">{hist ? 'لا يوجد سجل في هذا النوع.' : 'لا توجد طلبات بانتظار القرار في هذا النوع.'}</p>}
+        {inView.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title">{reqText(r)}</span>
-                <span className="azu-admin-row-meta">{STATUS_AR[r.status]}</span>
+                <span className="azu-admin-row-title"><span className="azu-tag">{KIND_AR[reqKind(r)]}</span> <bdi dir="ltr">{r.target_email}</bdi></span>
+                <span className="azu-admin-row-meta">{scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · {permLabel(r.perms)}</span>
+                <span className="azu-admin-row-meta">{isSuper && who.get(r.requested_by) ? `الطالب: ${who.get(r.requested_by)} · ` : ''}{fmtWhen(r.created_at)} · {STATUS_AR[r.status]}</span>
             </div>
             {isSuper && r.status === 'pending' && <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'approve' })}>موافقة</button>
@@ -551,6 +623,70 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
             title={dlg.act === 'approve' ? 'الموافقة على الطلب' : 'رفض الطلب'}
             text={dlg.act === 'approve' ? `سيُطبَّق فورًا: ${reqText(target)}` : `لن يتغير شيء. الطلب: ${reqText(target)}`}
             confirmLabel={dlg.act === 'approve' ? 'تأكيد الموافقة' : 'تأكيد الرفض'} busy={busy} onConfirm={decide} onCancel={() => setDlg(null)} />}
+    </div>;
+}
+
+/* الفريق: كل مستويات المشرفين في تبويب واحد مع فلتر مستوى وبحث بالإيميل. */
+function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll }: {
+    tiers: Tier[]; grants: Grant[]; requests: AdminRequest[]; isSuper: boolean; isFacultyAdmin: boolean; reloadAll: () => Promise<void>;
+}) {
+    const [tier, setTier] = React.useState<Tier>(tiers[0]);
+    const [q, setQ] = React.useState('');
+    const [last, setLast] = React.useState<Map<string, AuditRow> | null>(null);
+    React.useEffect(() => {
+        if (!isSuper) return;
+        listAudit(500).then((rows) => {
+            const m = new Map<string, AuditRow>();
+            for (const r of rows) { const k = (r.actor_email || '').toLowerCase(); if (k && !m.has(k)) m.set(k, r); }
+            setLast(m);
+        }).catch(() => setLast(new Map()));
+    }, [isSuper]);
+    const count = (t: Tier) => t === 'super' ? null : grants.filter((g) => g.scope === TIER_SCOPE[t]).length;
+    return <div className="azu-flow">
+        <div className="azu-admin-card" dir="rtl">
+            <h3 className="azu-admin-h">الفريق</h3>
+            <div className="azu-admin-chips" role="tablist" aria-label="مستوى المشرف">
+                {tiers.map((t) => <button key={t} type="button" className={`azu-admin-chip${tier === t ? ' is-on' : ''}`} onClick={() => setTier(t)}>{TIER_AR[t]}{count(t) !== null ? ` (${count(t)})` : ''}</button>)}
+            </div>
+            <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالبريد الإلكتروني…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <TierList key={tier} tier={tier} grants={grants} requests={requests} isSuper={isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reloadAll} q={q} last={isSuper ? last : undefined} />
+    </div>;
+}
+
+/* سجل النشاط (S4): للسوبر أدمن فقط. */
+function AuditPanel() {
+    const [rows, setRows] = React.useState<AuditRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    const [f, setF] = React.useState<'all' | 'files' | 'team' | 'sched'>('all');
+    React.useEffect(() => { listAudit(300).then(setRows).catch(() => setErr('تعذر تحميل السجل.')); }, []);
+    const grp = (a: string) => a.startsWith('files') ? 'files' : a.startsWith('schedules') ? 'sched' : 'team';
+    const shown = (rows || []).filter((r) => f === 'all' || grp(r.action) === f);
+    const det = (r: AuditRow) => {
+        const d = r.detail as Record<string, any>;
+        if (r.action.startsWith('files')) return `${d.title || ''} · ${d.course || ''} · ${d.dept || ''} سنة ${d.year ?? ''}`;
+        if (r.action.startsWith('admin_grants')) return `${d.email || ''} · ${d.scope || ''} · ${d.perms || ''}`;
+        if (r.action.startsWith('admin_requests')) return `${d.action || ''} ${d.target || ''} · ${d.status || ''}`;
+        if (r.action === 'profiles.role_change') return `${d.email || ''} : ${d.from || ''} إلى ${d.to || ''}`;
+        return '';
+    };
+    return <div className="azu-admin-card" dir="rtl">
+        <h3 className="azu-admin-h">سجل النشاط</h3>
+        <p className="azu-admin-note">آخر 300 عملية للمشرفين (رفع، تعديل، حذف، إضافة وإزالة مشرفين، قرارات الطلبات). التسجيل بدأ من تاريخ تفعيل الميزة ولا يشمل ما قبله.</p>
+        <div className="azu-admin-chips">
+            {([['all', 'الكل'], ['files', 'الملفات'], ['team', 'الفريق والطلبات'], ['sched', 'الجداول']] as const).map(([k, ar]) =>
+                <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{ar}</button>)}
+        </div>
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {rows && shown.length === 0 && <p className="azu-admin-note">لا يوجد نشاط مسجل بعد.</p>}
+        {shown.map((r) => <div key={r.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title">{auditAr(r.action)}</span>
+                <span className="azu-admin-row-meta">{det(r)}</span>
+                <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'النظام'}</bdi> · {fmtWhen(r.ts)}</span>
+            </div>
+        </div>)}
     </div>;
 }
 
@@ -653,7 +789,7 @@ function FeedbackPanel() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'upload' | 'files' | 'admins' | 'l-super' | 'l-faculty' | 'l-dept' | 'l-cohort' | 'approvals' | 'accounts' | 'feedback';
+type Tab = 'overview' | 'schedule' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit';
 
 export function AdminPage() {
     const session = useAuth();
@@ -704,17 +840,31 @@ export function AdminPage() {
     const role = isSuper ? 'سوبر أدمن' : isDeptAdmin ? 'مشرف قسم' : isFacultyAdmin ? 'مشرف كلية' : g.some((x) => x.scope === 'cohort') ? 'مشرف دفعة' : g.some((x) => x.scope === 'track') ? 'مشرف قسم' : 'مشرف';
     const pending = requests.filter((r) => r.status === 'pending').length;
     const mineFiles = files.filter((f) => canManage(g, !!isSuper, f.faculty, f.department, f.year));
-    const tabs: { id: Tab; ar: string; icon: string; badge?: number }[] = [
-        { id: 'overview', ar: 'نظرة عامة', icon: 'target' },
-        { id: 'upload', ar: 'رفع ملف', icon: 'upload' },
-        { id: 'files', ar: 'الملفات', icon: 'books' },
-        { id: 'schedule', ar: 'رفع الجدول', icon: 'clock' },
-        ...(isSuper || isFacultyAdmin || isDeptAdmin ? [{ id: 'admins' as Tab, ar: 'المشرفون', icon: 'user' }] : []),
-        ...(isSuper ? [{ id: 'l-super' as Tab, ar: 'السوبر أدمن', icon: 'shield' }, { id: 'l-faculty' as Tab, ar: 'مشرفو الكليات', icon: 'user' }] : []),
-        ...(isSuper || isFacultyAdmin ? [{ id: 'l-dept' as Tab, ar: 'مشرفو الأقسام', icon: 'user' }] : []),
-        ...(isSuper || isFacultyAdmin || isDeptAdmin ? [{ id: 'l-cohort' as Tab, ar: 'مشرفو الدفعات', icon: 'user' }] : []),
-        ...(isSuper || isFacultyAdmin || isDeptAdmin ? [{ id: 'approvals' as Tab, ar: isSuper ? 'الموافقات' : 'طلباتي', icon: 'shield', badge: isSuper ? pending : 0 }] : []),
-        ...(isSuper ? [{ id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' }, { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' }] : []),
+    const mgr = isSuper || isFacultyAdmin || isDeptAdmin;
+    const teamTiers: Tier[] = [
+        ...(isSuper ? ['super' as Tier, 'faculty' as Tier] : []),
+        ...(isSuper || isFacultyAdmin ? ['dept' as Tier] : []),
+        ...(mgr ? ['cohort' as Tier] : []),
+    ];
+    type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
+    const groups: { ar: string; tabs: TabDef[] }[] = [
+        { ar: '', tabs: [{ id: 'overview', ar: 'نظرة عامة', icon: 'target' }] },
+        { ar: 'المحتوى', tabs: [
+            { id: 'upload', ar: 'رفع ملف', icon: 'upload' },
+            { id: 'files', ar: 'الملفات', icon: 'books' },
+            { id: 'schedule', ar: 'رفع الجدول', icon: 'clock' },
+        ] },
+        ...(mgr ? [{ ar: 'الفريق', tabs: [
+            { id: 'admins' as Tab, ar: 'إضافة مشرف', icon: 'user' },
+            { id: 'team' as Tab, ar: 'المشرفون الحاليون', icon: 'users' },
+        ] }, { ar: 'الطلبات', tabs: [
+            { id: 'approvals' as Tab, ar: isSuper ? 'الموافقات' : 'طلباتي', icon: 'shield', badge: isSuper ? pending : 0 },
+        ] }] : []),
+        ...(isSuper ? [{ ar: 'النظام', tabs: [
+            { id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' },
+            { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' },
+            { id: 'audit' as Tab, ar: 'سجل النشاط', icon: 'shield' },
+        ] }] : []),
     ];
 
     return <section className="azu-section azu-flow">
@@ -722,10 +872,13 @@ export function AdminPage() {
         {loadErr && <p className="azu-admin-err" dir="rtl" role="alert">{loadErr}</p>}
         <div className="azu-admin-shell">
             <nav className="azu-admin-nav" dir="rtl" aria-label="أقسام اللوحة">
-                {tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
-                    <Icon name={t.icon} size={16} /> <span>{t.ar}</span>
-                    {!!t.badge && <span className="azu-admin-badge" aria-label={`${t.badge} طلب جديد`}>{t.badge}</span>}
-                </button>)}
+                {groups.map((gr, gi) => <React.Fragment key={gi}>
+                    {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
+                    {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
+                        <Icon name={t.icon} size={16} /> <span>{t.ar}</span>
+                        {!!t.badge && <span className="azu-admin-badge" aria-label={`${t.badge} طلب جديد`}>{t.badge}</span>}
+                    </button>)}
+                </React.Fragment>)}
             </nav>
             <div className="azu-admin-main">
                 {tab === 'overview' && <div className="azu-admin-card" dir="rtl">
@@ -737,7 +890,7 @@ export function AdminPage() {
                     </div>
                     {!isSuper && <><div className="azu-minihead">نطاق صلاحيتك</div>
                         <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
-                    {isSuper && pending > 0 && <button type="button" className="azu-btn azu-btn-primary" onClick={() => setTab('approvals')}>راجع الطلبات</button>}
+                    {isSuper && pending > 0 && <button type="button" className="azu-btn azu-btn-primary" onClick={() => setTab('approvals')}>راجع الطلبات ({pending})</button>}
                 </div>}
                 {tab === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
                 {tab === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
@@ -745,10 +898,11 @@ export function AdminPage() {
                 {tab === 'admins' && isSuper && <GrantsManager grants={g} reload={reload} />}
                 {tab === 'admins' && isDeptAdmin && <FacultyAdminsPanel dept={deptGrant} grants={g} facultyIds={[deptGrant!.faculty]} requests={requests} reloadAll={reload} />}
                 {tab === 'admins' && isFacultyAdmin && <FacultyAdminsPanel grants={g} facultyIds={facultyIds} requests={requests} reloadAll={reload} />}
-                {tab.startsWith('l-') && <TierList tier={tab.slice(2) as Tier} grants={g} requests={requests} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reload} />}
+                {tab === 'team' && teamTiers.length > 0 && <TeamPanel tiers={teamTiers} grants={g} requests={requests} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reload} />}
                 {tab === 'approvals' && (isSuper || isFacultyAdmin || isDeptAdmin) && <RequestsPanel requests={requests} isSuper={!!isSuper} reloadAll={reload} />}
                 {tab === 'accounts' && isSuper && <AccountsSection grants={g} />}
                 {tab === 'feedback' && isSuper && <FeedbackPanel />}
+                {tab === 'audit' && isSuper && <AuditPanel />}
             </div>
         </div>
     </section>;

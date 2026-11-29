@@ -270,3 +270,10 @@ export async function agentFeedbackCounts(): Promise<{ up: number; down: number 
     const row = Array.isArray(j) ? j[0] : j;
     return { up: Number(row?.up || 0), down: Number(row?.down || 0) };
 }
+
+/* Audit log (S4). Readable by the super admin only; the database checks. */
+export interface AuditRow { id: number; ts: string; actor_email: string | null; action: string; target: string; detail: Record<string, unknown> }
+export async function listAudit(limit = 300): Promise<AuditRow[]> {
+    const r = await rest(`/admin_audit?select=id,ts,actor_email,action,target,detail&order=ts.desc&limit=${limit}`);
+    return r.json();
+}

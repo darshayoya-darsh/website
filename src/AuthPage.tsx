@@ -4,7 +4,7 @@ import { Icon } from './Icon';
 import { useAuth, signIn, signUp, signOut, resendConfirmation, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
 import { BYLAW } from './bylaw';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES } from './data';
-import { myGrants } from './admin';
+import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
 
 /* Student sign-in / sign-up page (replaces the قريبًا placeholder at /signin). */
@@ -76,8 +76,15 @@ function AdminLink() {
         myGrants().then((g) => { if (live && g.length > 0) setIsAdmin(true); }).catch(() => {});
         return () => { live = false; };
     }, [session]);
+    const [pendingN, setPendingN] = React.useState(0);
+    React.useEffect(() => {
+        if (session?.user.role !== 'admin') { setPendingN(0); return; }
+        let live = true;
+        listRequests().then((r) => { if (live) setPendingN(r.filter((x) => x.status === 'pending').length); }).catch(() => {});
+        return () => { live = false; };
+    }, [session]);
     if (!isAdmin) return null;
-    return <p><Link to="/admin" className="azu-btn azu-btn-primary"><Icon name="shield" size={15} /> لوحة المشرفين</Link></p>;
+    return <p><Link to="/admin" className="azu-btn azu-btn-primary"><Icon name="shield" size={15} /> لوحة المشرفين{pendingN > 0 && <span className="azu-admin-badge" style={{ marginInlineStart: 8 }} aria-label={`${pendingN} طلب بانتظار موافقتك`}>{pendingN}</span>}</Link></p>;
 }
 
 
