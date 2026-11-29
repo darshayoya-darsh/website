@@ -76,7 +76,7 @@ const urls = [`${BASE}/`];
 for (const p of pages) {
   const url = `${BASE}/${p.route}/`;
   urls.push(url);
-  const body = `<main dir="rtl" lang="ar" style="font-family:Almarai,sans-serif;max-width:760px;margin:0 auto;padding:24px"><nav>${nav.map(([r, t]) => `<a href="/website/${r ? r + '/' : ''}">${t}</a>`).join(' | ')}</nav><h1>${esc(p.h1)}</h1>${p.paras.map(x => `<p>${esc(x)}</p>`).join('')}${p.lists.map(l => `<h2>${esc(l.h)}</h2><ul>${l.items.map(i => `<li>${i.href ? `<a href="/website/${i.href}/">${esc(i.t)}</a>` : esc(i.t)}</li>`).join('')}</ul>`).join('')}</main>`;
+  const body = `<main data-seo dir="rtl" lang="ar" style="font-family:Almarai,sans-serif;max-width:760px;margin:0 auto;padding:24px"><nav>${nav.map(([r, t]) => `<a href="/website/${r ? r + '/' : ''}">${t}</a>`).join(' | ')}</nav><h1>${esc(p.h1)}</h1>${p.paras.map(x => `<p>${esc(x)}</p>`).join('')}${p.lists.map(l => `<h2>${esc(l.h)}</h2><ul>${l.items.map(i => `<li>${i.href ? `<a href="/website/${i.href}/">${esc(i.t)}</a>` : esc(i.t)}</li>`).join('')}</ul>`).join('')}</main>`;
   let h = stripRedirect(tpl);
   h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(p.title)} | AZU Science</title>`)
     .replace(/<meta name="description"[^>]*>/, `<meta name="description" content="${esc(clip(p.desc, 160))}" />`)
@@ -85,7 +85,7 @@ for (const p of pages) {
     .replace(/<meta property="og:title"[^>]*>/, `<meta property="og:title" content="${esc(p.title)} | AZU Science" />`)
     .replace(/<meta property="og:description"[^>]*>/, `<meta property="og:description" content="${esc(clip(p.desc, 160))}" />`)
     .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(p.title)} | AZU Science" />`)
-    .replace('<head>', `<head><script>if(!location.hash)history.replaceState(null,'',location.pathname+'#/${p.route}');</script>`)
+    .replace('<head>', `<head><script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.remove('js')},8000);if(!location.hash)history.replaceState(null,'',location.pathname+'#/${p.route}');</script><style>html.js #root>main[data-seo]{visibility:hidden}</style>`)
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
   mkdirSync(out(p.route), { recursive: true });
   writeFileSync(out(`${p.route}/index.html`), h);
