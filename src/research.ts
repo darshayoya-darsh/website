@@ -561,6 +561,60 @@ export const COURSES: Course[] = [
         about: 'دروس عملية في Python وR وSQL والـ shell لتنظيف وتحليل بيانات البحث.',
         note: 'الدروس مرخصة بترخيص Creative Commons وتتاح للجميع.',
     },
+    {
+        id: 'c-cs50p', title: "CS50's Introduction to Programming with Python", provider: 'Harvard CS50', providerAr: 'هارفارد CS50',
+        url: 'https://cs50.harvard.edu/python/', lang: 'en', level: 'beginner', access: 'free', topic: 'data',
+        about: 'مقرر عشرة أسابيع في برمجة بايثون من الصفر، بمحاضرات وتمارين، مناسب قبل أي تحليل بيانات.',
+        note: 'الصفحة بتقول إن أي حد يقدر ياخد المقرر مجانًا عبر OpenCourseWare. الشهادة الموثقة من edX اختيارية ومدفوعة.',
+    },
+    {
+        id: 'c-kaggle-learn', title: 'Kaggle Learn (Python, Pandas, Data Visualization, Intro to ML)', provider: 'Kaggle', providerAr: 'كاجل',
+        url: 'https://www.kaggle.com/learn', lang: 'en', level: 'beginner', access: 'free', topic: 'data',
+        about: 'دروس قصيرة وعملية في بايثون وPandas ورسم البيانات ومقدمة التعلم الآلي.',
+        note: 'الصفحة بتقول إن الدورات بدون تكلفة عليك.',
+    },
+    {
+        id: 'c-ocw-6001', title: 'Introduction to Computer Science and Programming in Python (6.0001)', provider: 'MIT OpenCourseWare', providerAr: 'إم آي تي',
+        url: 'https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/', lang: 'en', level: 'beginner', access: 'free', topic: 'data',
+        about: 'مقرر جامعي كامل في أساسيات البرمجة بلغة بايثون لمن ليس له خبرة سابقة.',
+        note: 'مواد مفتوحة بترخيص CC BY-NC-SA، من غير شهادة.',
+    },
+    {
+        id: 'c-r4ds', title: 'R for Data Science (2nd edition)', provider: 'Hadley Wickham et al.', providerAr: 'كتاب أونلاين',
+        url: 'https://r4ds.hadley.nz/', lang: 'en', level: 'intermediate', access: 'free', topic: 'data',
+        about: 'كتاب عملي لاستيراد البيانات وتنظيفها وتحليلها ورسمها بلغة R.',
+        note: 'الموقع بيقول إنه مجاني وهيفضل مجانيًا (ترخيص CC BY-NC-ND 3.0).',
+    },
+    {
+        id: 'c-progit', title: 'Pro Git (the full book)', provider: 'Git', providerAr: 'كتاب Git',
+        url: 'https://git-scm.com/book/en/v2', lang: 'en', level: 'beginner', access: 'free', topic: 'data',
+        about: 'كتاب كامل عن Git لإدارة نسخ الأكواد والملفات البحثية.',
+        note: 'الكتاب كله متاح بترخيص Creative Commons حسب الصفحة.',
+    },
+    {
+        id: 'c-psu-stat200', title: 'STAT 200: Elementary Statistics', provider: 'Penn State', providerAr: 'جامعة بنسلفانيا',
+        url: 'https://online.stat.psu.edu/stat200/', lang: 'en', level: 'beginner', access: 'free', topic: 'stats',
+        about: 'ملاحظات مقرر الإحصاء التمهيدي من قسم الإحصاء بجامعة بنسلفانيا.',
+        note: 'الصفحة بتقول إن الملاحظات مجانية بترخيص CC BY-NC 4.0. التسجيل الرسمي في المقرر شيء آخر.',
+    },
+    {
+        id: 'c-ocw-18650', title: 'Statistics for Applications (18.650)', provider: 'MIT OpenCourseWare', providerAr: 'إم آي تي',
+        url: 'https://ocw.mit.edu/courses/18-650-statistics-for-applications-fall-2016/', lang: 'en', level: 'advanced', access: 'free', topic: 'stats',
+        about: 'مقرر متقدم في الإحصاء التطبيقي، لمن عنده أساس في الاحتمالات.',
+        note: 'مواد مفتوحة بدون تسجيل، من غير شهادة.',
+    },
+    {
+        id: 'c-rising-scholars', title: 'Rising Scholars (research communication and proposal writing)', provider: 'INASP AuthorAID', providerAr: 'إناسب أوثرإيد',
+        url: 'https://www.authoraid.info/en/', lang: 'en', level: 'beginner', access: 'free', topic: 'writing',
+        about: 'دورات إلكترونية في التواصل البحثي وكتابة المقترحات البحثية.',
+        note: 'الصفحة بتقول إن الدورات مجانية وبتتقدم على منصة Moodle. المواضيع والمواعيد المحددة لم أتحقق منها.',
+    },
+    {
+        id: 'c-overleaf-latex', title: 'Learn LaTeX in 30 minutes', provider: 'Overleaf', providerAr: 'أوفرليف',
+        url: 'https://www.overleaf.com/learn/latex/Learn_LaTeX_in_30_minutes', lang: 'en', level: 'beginner', access: 'free', topic: 'writing',
+        about: 'دليل سريع لكتابة أول ملف LaTeX للأبحاث والتقارير.',
+        note: 'دليل مجاني على موقع Overleaf، مش كورس بشهادة.',
+    },
 ];
 
 RESOURCES.push(...COURSES.map((c): Resource => ({
