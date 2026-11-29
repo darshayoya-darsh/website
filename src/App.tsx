@@ -2,6 +2,7 @@ import React from 'react';
 import { FileCard, Link, NavLink, Route, Routes } from '@app/router';
 import heroPhoto from './photos/hero-building.webp';
 import newsStdf from './photos/news-stdf-call5.webp';
+import { NewsItem, useLiveNews, mergeNews } from './news';
 import logoImg from './photos/azu-logo.jpg';
 import aboutPhoto from './photos/founder-mustafa.jpg';
 
@@ -88,8 +89,8 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
 }
 const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties || d.onlyFaculties.includes(facultyId));
 
-type NewsItem = { chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string; points?: string[]; source?: { label: string; href: string } };
-const NEWS: NewsItem[] = [{
+const STATIC_NEWS: NewsItem[] = [{
+    iso: '2026-11-29',
     chip: 'فرصة تمويل بحثي',
     date: '29 نوفمبر 2026',
     title: 'فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية (STDF)',
@@ -255,6 +256,7 @@ const CATEGORIES = [
 ];
 
 function Home() {
+    const NEWS = mergeNews(useLiveNews(), STATIC_NEWS);
     const bgRef = React.useRef<HTMLDivElement>(null);
     React.useEffect(() => {
         const el = bgRef.current;
@@ -1125,6 +1127,7 @@ function ConfirmedBanner() {
 /* ---------- App ---------- */
 
 export function App() {
+    const NEWS = mergeNews(useLiveNews(), STATIC_NEWS);
     const academicRoutes = FACULTIES.flatMap(f => [
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
         <Route key={`${f.id}-basic`} path={`/academic/${f.id}/basic`} element={<BasicDepartments faculty={f} />} />,

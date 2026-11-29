@@ -277,3 +277,40 @@ export async function listAudit(limit = 300): Promise<AuditRow[]> {
     const r = await rest(`/admin_audit?select=id,ts,actor_email,action,target,detail&order=ts.desc&limit=${limit}`);
     return r.json();
 }
+
+/* ---------- News (super admin only; enforced by RLS and the worker) ---------- */
+import type { NewsRow } from './news';
+export const NEWS_CHIPS = ['خبر', 'فرصة تمويل بحثي', 'منحة', 'إعلان', 'فعالية', 'تنبيه أكاديمي'];
+export type NewsInput = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>;
+const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status';
+
+export async function listNewsAdmin(): Promise<NewsRow[]> {
+    const r = await rest(`/news?select=${NEWS_COLS}&order=news_date.desc,id.desc&limit=200`);
+    return r.json();
+}
+export async function saveNews(id: number | null, v: NewsInput): Promise<void> {
+    if (id === null) await rest('/news', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
+    else await rest(`/news?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ ...v, updated_at: undefined }), headers: { Prefer: 'return=minimal' } });
+}
+export async function deleteNews(id: number): Promise<void> {
+    await rest(`/news?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+}
+export const NEWS_IMG_MAX = 3 * 1024 * 1024;
+export function validateNewsImage(f: File): string {
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || !/\.(jpe?g|png|webp)$/i.test(f.name)) return 'الصورة لازم تكون JPG أو PNG أو WebP.';
+    if (f.size > NEWS_IMG_MAX) return 'الصورة أكبر من 3 ميجابايت. صغّرها وأعد المحاولة.';
+    if (f.size === 0) return 'الملف فاضي.';
+    return '';
+}
+export async function uploadNewsImage(f: File): Promise<string> {
+    const form = new FormData(); form.set('file', f);
+    const at = await ensureFreshToken();
+    const r = await fetch(`${WORKER}/news-image-upload`, { method: 'POST', headers: { Authorization: `Bearer ${at}` }, body: form });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok || !data.key) throw new Error(data.error || 'تعذر رفع الصورة. أعد المحاولة.');
+    return data.key as string;
+}
+export async function deleteNewsImage(key: string): Promise<void> {
+    const at = await ensureFreshToken();
+    await fetch(`${WORKER}/news-image-delete`, { method: 'POST', headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) }).catch(() => undefined);
+}

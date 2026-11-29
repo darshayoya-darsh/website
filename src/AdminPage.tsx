@@ -10,7 +10,9 @@ import {
     myGrants, addGrant, removeGrant, listFiles, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
     uploadCourseFile, deleteFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow,
+    NEWS_CHIPS, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
+import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
@@ -231,13 +233,43 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     </div>;
 }
 
+const FILES_PAGE = 25;
+
 function FilesList({ grants, isSuper, files, setFiles }: {
     grants: Grant[]; isSuper: boolean; files: FileRow[]; setFiles: (f: FileRow[]) => void;
 }) {
     const [confirmId, setConfirmId] = React.useState(0);
     const [busyId, setBusyId] = React.useState(0);
     const [err, setErr] = React.useState('');
-    const mine = files.filter((f) => canManage(grants, isSuper, f.faculty, f.department, f.year));
+    const [ok, setOk] = React.useState('');
+    const [q, setQ] = React.useState('');
+    const [fac, setFac] = React.useState('');
+    const [dep, setDep] = React.useState('');
+    const [yr, setYr] = React.useState('');
+    const [kind, setKind] = React.useState('');
+    const [sort, setSort] = React.useState<'new' | 'old' | 'title'>('new');
+    const [limit, setLimit] = React.useState(FILES_PAGE);
+    const [sel, setSel] = React.useState<Set<number>>(new Set());
+    const [bulkAsk, setBulkAsk] = React.useState(false);
+    const [bulkBusy, setBulkBusy] = React.useState(false);
+    const mine = React.useMemo(() => files.filter((f) => canManage(grants, isSuper, f.faculty, f.department, f.year)), [files, grants, isSuper]);
+    const facs = [...new Set(mine.map((f) => f.faculty))];
+    const deps = [...new Set(mine.filter((f) => !fac || f.faculty === fac).map((f) => f.department))];
+    const years = [...new Set(mine.map((f) => f.year))].sort();
+    const needle = q.trim().toLowerCase();
+    const list = React.useMemo(() => {
+        const out = mine.filter((f) =>
+            (!fac || f.faculty === fac) && (!dep || f.department === dep) && (!yr || String(f.year) === yr) && (!kind || f.kind === kind) &&
+            (!needle || `${f.title} ${f.course_code}`.toLowerCase().includes(needle)));
+        out.sort((x, y) => sort === 'title' ? x.title.localeCompare(y.title, 'ar')
+            : sort === 'old' ? (x.created_at || '').localeCompare(y.created_at || '') : (y.created_at || '').localeCompare(x.created_at || ''));
+        return out;
+    }, [mine, fac, dep, yr, kind, needle, sort]);
+    React.useEffect(() => { setLimit(FILES_PAGE); }, [fac, dep, yr, kind, needle, sort]);
+    const visible = list.slice(0, limit);
+    const deletable = (f: FileRow) => canDelete(grants, isSuper, f.faculty, f.department, f.year);
+    const selList = list.filter((f) => sel.has(f.id) && deletable(f));
+    const filtered = !!(q || fac || dep || yr || kind);
 
     const open = async (id: number) => {
         setErr('');
@@ -245,33 +277,88 @@ function FilesList({ grants, isSuper, files, setFiles }: {
         catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر فتح الملف.'); }
     };
     const remove = async (id: number) => {
-        setBusyId(id); setErr('');
+        setBusyId(id); setErr(''); setOk('');
         try {
             await deleteFile(id);
             setFiles(files.filter((f) => f.id !== id));
+            setSel((c) => { const n = new Set(c); n.delete(id); return n; });
         } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر حذف الملف.'); }
         finally { setBusyId(0); setConfirmId(0); }
     };
+    const removeMany = async () => {
+        setBulkBusy(true); setErr(''); setOk('');
+        const done: number[] = []; let fail = 0; let lastErr = '';
+        for (const f of selList) {
+            try { await deleteFile(f.id); done.push(f.id); }
+            catch (ex) { fail++; lastErr = ex instanceof Error ? ex.message : ''; }
+        }
+        const gone = new Set(done);
+        setFiles(files.filter((f) => !gone.has(f.id)));
+        setSel(new Set());
+        setBulkBusy(false); setBulkAsk(false);
+        if (done.length) setOk(`تم حذف ${done.length} ملف.`);
+        if (fail) setErr(`تعذر حذف ${fail} ملف${lastErr ? `: ${lastErr}` : '.'}`);
+    };
+    const toggle = (id: number) => setSel((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+    const allVisibleSel = visible.filter(deletable).length > 0 && visible.filter(deletable).every((f) => sel.has(f.id));
+    const toggleAll = () => setSel((c) => {
+        const n = new Set(c);
+        if (allVisibleSel) visible.forEach((f) => n.delete(f.id)); else visible.filter(deletable).forEach((f) => n.add(f.id));
+        return n;
+    });
+    const reset = () => { setQ(''); setFac(''); setDep(''); setYr(''); setKind(''); };
 
     return <div className="azu-admin-card" dir="rtl">
         <h3 className="azu-admin-h">الملفات ضمن نطاقك ({mine.length})</h3>
+        {mine.length > 0 && <>
+            <input className="azu-input" type="search" dir="rtl" placeholder="ابحث باسم الملف أو كود المادة…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في الملفات" />
+            <div className="azu-admin-filters">
+                {facs.length > 1 && <Select label="الكلية" value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
+                    <option value="">الكل</option>{facs.map((x) => <option key={x} value={x}>{facultyName(x)}</option>)}
+                </Select>}
+                <Select label="القسم" value={dep} onChange={setDep}>
+                    <option value="">الكل</option>{deps.map((x) => <option key={x} value={x}>{deptName(x)}</option>)}
+                </Select>
+                <Select label="الفرقة" value={yr} onChange={setYr}>
+                    <option value="">الكل</option>{years.map((x) => <option key={x} value={String(x)}>{YEAR_NAMES[x]}</option>)}
+                </Select>
+                <Select label="النوع" value={kind} onChange={setKind}>
+                    <option value="">الكل</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.ar}</option>)}
+                </Select>
+                <Select label="الترتيب" value={sort} onChange={(v) => setSort(v as 'new' | 'old' | 'title')}>
+                    <option value="new">الأحدث أولًا</option><option value="old">الأقدم أولًا</option><option value="title">بالاسم</option>
+                </Select>
+            </div>
+            <div className="azu-admin-bar">
+                <span className="azu-admin-note">{filtered ? `${list.length} من ${mine.length} ملف` : `${list.length} ملف`}</span>
+                {filtered && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={reset}>مسح الفلاتر</button>}
+                {visible.some(deletable) && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={toggleAll}>{allVisibleSel ? 'إلغاء تحديد الظاهر' : 'تحديد الظاهر'}</button>}
+                {selList.length > 0 && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulkAsk(true)}>حذف المحدد ({selList.length})</button>}
+            </div>
+        </>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {mine.length === 0 && <p className="azu-admin-note">لا توجد ملفات بعد.</p>}
-        {mine.map((f) => <div key={f.id} className="azu-admin-row">
+        {mine.length > 0 && list.length === 0 && <p className="azu-admin-note">لا توجد ملفات تطابق البحث.</p>}
+        {visible.map((f) => <div key={f.id} className="azu-admin-row">
+            {deletable(f) && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(f.id)} onChange={() => toggle(f.id)} aria-label={`تحديد ${f.title}`} />}
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{f.title}</span>
                 <span className="azu-admin-row-meta">
-                    {kindName(f.kind)} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}
+                    {kindName(f.kind)} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
                 </span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)} disabled={busyId === f.id}>فتح</button>
-                {canDelete(grants, isSuper, f.faculty, f.department, f.year) &&
+                {deletable(f) &&
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmId(f.id)}>حذف</button>}
             </div>
         </div>)}
+        {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>عرض المزيد ({list.length - visible.length} متبقي)</button>}
         {confirmId !== 0 && <ConfirmDialog title="حذف الملف" text={`سيُحذف «${files.find((x) => x.id === confirmId)?.title || ''}» نهائيًا ولن يظهر للطلاب. لا يمكن التراجع.`}
             confirmLabel="تأكيد الحذف" busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
+        {bulkAsk && <ConfirmDialog title="حذف عدة ملفات" text={`سيُحذف ${selList.length} ملف نهائيًا ولن يظهر للطلاب. لا يمكن التراجع.`}
+            confirmLabel={`تأكيد حذف ${selList.length}`} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
     </div>;
 }
 
@@ -461,6 +548,7 @@ const AUDIT_AR: Record<string, string> = {
     'admin_grants.insert': 'إضافة مشرف', 'admin_grants.update': 'تعديل صلاحية مشرف', 'admin_grants.delete': 'إزالة مشرف',
     'admin_requests.insert': 'إرسال طلب', 'admin_requests.update': 'قرار على طلب', 'profiles.role_change': 'تغيير سوبر أدمن',
     'schedules.insert': 'إضافة في الجدول', 'schedules.update': 'تعديل الجدول', 'schedules.delete': 'حذف من الجدول',
+    'news.insert': 'نشر خبر', 'news.update': 'تعديل خبر', 'news.delete': 'حذف خبر',
 };
 const auditAr = (a: string) => AUDIT_AR[a] || a;
 const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
@@ -579,6 +667,9 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
     const [err, setErr] = React.useState('');
     const [kind, setKind] = React.useState<ReqKind | 'all'>('all');
     const [hist, setHist] = React.useState(false);
+    const [sel, setSel] = React.useState<Set<number>>(new Set());
+    const [bulk, setBulk] = React.useState<'approve' | 'reject' | null>(null);
+    const [msg, setMsg] = React.useState('');
     const [who, setWho] = React.useState<Map<string, string>>(new Map());
     React.useEffect(() => {
         if (!isSuper) return;
@@ -593,6 +684,20 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
     };
     const target = dlg ? requests.find((r) => r.id === dlg.id) : undefined;
     const open = requests.filter((r) => r.status === 'pending');
+    const decideMany = async () => {
+        if (!bulk) return;
+        const ids = open.filter((r) => sel.has(r.id)).map((r) => r.id);
+        setBusy(true); setErr(''); setMsg('');
+        let done = 0; let fail = 0; let last = '';
+        for (const id of ids) {
+            try { await (bulk === 'approve' ? approveRequest(id) : rejectRequest(id)); done++; }
+            catch (ex) { fail++; last = ex instanceof Error ? ex.message : ''; }
+        }
+        await reloadAll();
+        setSel(new Set()); setBulk(null); setBusy(false);
+        if (done) setMsg(bulk === 'approve' ? `تمت الموافقة على ${done} طلب.` : `تم رفض ${done} طلب.`);
+        if (fail) setErr(`تعذر تنفيذ ${fail} طلب${last ? `: ${last}` : '.'}`);
+    };
     const kinds = (Object.keys(KIND_AR) as ReqKind[]).filter((k) => requests.some((r) => reqKind(r) === k) || k !== 'add-faculty');
     const inView = requests.filter((r) => (hist ? r.status !== 'pending' : r.status === 'pending') && (kind === 'all' || reqKind(r) === kind));
     const countOpen = (k: ReqKind | 'all') => open.filter((r) => k === 'all' || reqKind(r) === k).length;
@@ -607,8 +712,19 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
             {kinds.map((k) => <button key={k} type="button" className={`azu-admin-chip${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{KIND_AR[k]}{!hist ? ` (${countOpen(k)})` : ''}</button>)}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {msg && <p className="azu-admin-ok" role="status">{msg}</p>}
+        {isSuper && !hist && inView.length > 1 && <div className="azu-admin-bar">
+            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setSel((c) => inView.every((r) => c.has(r.id)) ? new Set() : new Set(inView.map((r) => r.id)))}>
+                {inView.every((r) => sel.has(r.id)) ? 'إلغاء التحديد' : 'تحديد الكل'}
+            </button>
+            {sel.size > 0 && <>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulk('approve')}>موافقة على المحدد ({sel.size})</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setBulk('reject')}>رفض المحدد ({sel.size})</button>
+            </>}
+        </div>}
         {inView.length === 0 && <p className="azu-admin-note">{hist ? 'لا يوجد سجل في هذا النوع.' : 'لا توجد طلبات بانتظار القرار في هذا النوع.'}</p>}
         {inView.map((r) => <div key={r.id} className="azu-admin-row">
+            {isSuper && r.status === 'pending' && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(r.id)} onChange={() => setSel((c) => { const n = new Set(c); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} aria-label={`تحديد ${r.target_email}`} />}
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title"><span className="azu-tag">{KIND_AR[reqKind(r)]}</span> <bdi dir="ltr">{r.target_email}</bdi></span>
                 <span className="azu-admin-row-meta">{scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · {permLabel(r.perms)}</span>
@@ -623,6 +739,10 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
             title={dlg.act === 'approve' ? 'الموافقة على الطلب' : 'رفض الطلب'}
             text={dlg.act === 'approve' ? `سيُطبَّق فورًا: ${reqText(target)}` : `لن يتغير شيء. الطلب: ${reqText(target)}`}
             confirmLabel={dlg.act === 'approve' ? 'تأكيد الموافقة' : 'تأكيد الرفض'} busy={busy} onConfirm={decide} onCancel={() => setDlg(null)} />}
+        {bulk && <ConfirmDialog
+            title={bulk === 'approve' ? 'الموافقة على عدة طلبات' : 'رفض عدة طلبات'}
+            text={bulk === 'approve' ? `سيُطبَّق فورًا ${sel.size} طلب. راجع كل طلب قبل التأكيد.` : `سيُرفض ${sel.size} طلب ولن يتغير شيء.`}
+            confirmLabel={bulk === 'approve' ? `تأكيد الموافقة (${sel.size})` : `تأكيد الرفض (${sel.size})`} busy={busy} onConfirm={decideMany} onCancel={() => setBulk(null)} />}
     </div>;
 }
 
@@ -655,31 +775,61 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
 }
 
 /* سجل النشاط (S4): للسوبر أدمن فقط. */
+const csvCell = (v: unknown) => {
+    let t = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; // blocks spreadsheet formula injection
+    return `"${t.replace(/"/g, '""')}"`;
+};
+
 function AuditPanel() {
     const [rows, setRows] = React.useState<AuditRow[] | null>(null);
     const [err, setErr] = React.useState('');
     const [f, setF] = React.useState<'all' | 'files' | 'team' | 'sched'>('all');
-    React.useEffect(() => { listAudit(300).then(setRows).catch(() => setErr('تعذر تحميل السجل.')); }, []);
+    const [q, setQ] = React.useState('');
+    const [lim, setLim] = React.useState(300);
+    const [busy, setBusy] = React.useState(false);
+    React.useEffect(() => {
+        let live = true; setBusy(true);
+        listAudit(lim).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('تعذر تحميل السجل.'); }).finally(() => { if (live) setBusy(false); });
+        return () => { live = false; };
+    }, [lim]);
     const grp = (a: string) => a.startsWith('files') ? 'files' : a.startsWith('schedules') ? 'sched' : 'team';
-    const shown = (rows || []).filter((r) => f === 'all' || grp(r.action) === f);
     const det = (r: AuditRow) => {
         const d = r.detail as Record<string, any>;
         if (r.action.startsWith('files')) return `${d.title || ''} · ${d.course || ''} · ${d.dept || ''} سنة ${d.year ?? ''}`;
         if (r.action.startsWith('admin_grants')) return `${d.email || ''} · ${d.scope || ''} · ${d.perms || ''}`;
         if (r.action.startsWith('admin_requests')) return `${d.action || ''} ${d.target || ''} · ${d.status || ''}`;
+        if (r.action.startsWith('news')) return `${d.title || ''}`;
         if (r.action === 'profiles.role_change') return `${d.email || ''} : ${d.from || ''} إلى ${d.to || ''}`;
         return '';
     };
+    const needle = q.trim().toLowerCase();
+    const shown = (rows || []).filter((r) => (f === 'all' || grp(r.action) === f) &&
+        (!needle || `${auditAr(r.action)} ${det(r)} ${r.actor_email || ''}`.toLowerCase().includes(needle)));
+    const exportCsv = () => {
+        const head = ['الوقت', 'المشرف', 'العملية', 'التفاصيل'];
+        const body = shown.map((r) => [r.ts, r.actor_email || 'النظام', auditAr(r.action), det(r)].map(csvCell).join(','));
+        const blob = new Blob(['\ufeff' + [head.map(csvCell).join(','), ...body].join('\r\n')], { type: 'text/csv;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = `activity-${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
     return <div className="azu-admin-card" dir="rtl">
         <h3 className="azu-admin-h">سجل النشاط</h3>
-        <p className="azu-admin-note">آخر 300 عملية للمشرفين (رفع، تعديل، حذف، إضافة وإزالة مشرفين، قرارات الطلبات). التسجيل بدأ من تاريخ تفعيل الميزة ولا يشمل ما قبله.</p>
+        <p className="azu-admin-note">آخر {lim} عملية للمشرفين (رفع، تعديل، حذف، إضافة وإزالة مشرفين، قرارات الطلبات). التسجيل بدأ من تاريخ تفعيل الميزة ولا يشمل ما قبله.</p>
+        <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالبريد أو اسم الملف أو العملية…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في السجل" />
         <div className="azu-admin-chips">
             {([['all', 'الكل'], ['files', 'الملفات'], ['team', 'الفريق والطلبات'], ['sched', 'الجداول']] as const).map(([k, ar]) =>
                 <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{ar}</button>)}
         </div>
+        <div className="azu-admin-bar">
+            <span className="azu-admin-note">{shown.length} عملية ظاهرة</span>
+            {shown.length > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={exportCsv}>تصدير CSV</button>}
+        </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
-        {rows && shown.length === 0 && <p className="azu-admin-note">لا يوجد نشاط مسجل بعد.</p>}
+        {rows && shown.length === 0 && <p className="azu-admin-note">{needle || f !== 'all' ? 'لا توجد عمليات تطابق البحث.' : 'لا يوجد نشاط مسجل بعد.'}</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{auditAr(r.action)}</span>
@@ -687,7 +837,235 @@ function AuditPanel() {
                 <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'النظام'}</bdi> · {fmtWhen(r.ts)}</span>
             </div>
         </div>)}
+        {rows && rows.length >= lim && lim < 1000 && <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setLim(1000)}>{busy ? 'لحظات…' : 'تحميل أقدم (حتى 1000)'}</button>}
     </div>;
+}
+
+const EMPTY_NEWS: NewsInput = { news_date: '', chip: NEWS_CHIPS[0], title: '', body: '', points: [], image_key: null, image_alt: null, source_label: null, source_href: null, status: 'live' };
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+
+/* إدارة الأخبار: للسوبر أدمن فقط. الإدراج والتعديل والحذف مقيّدة في قاعدة البيانات
+   وفي الـ worker، وليس في الواجهة فقط. خبر STDF المدمج ثابت ولا يُعدَّل من هنا. */
+function NewsAdmin() {
+    const [rows, setRows] = React.useState<NewsRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const [editId, setEditId] = React.useState<number | null>(null);
+    const [open, setOpen] = React.useState(false);
+    const [v, setV] = React.useState<NewsInput>({ ...EMPTY_NEWS, news_date: todayIso() });
+    const [pointsText, setPointsText] = React.useState('');
+    const [img, setImg] = React.useState<File | null>(null);
+    const [imgPrev, setImgPrev] = React.useState('');
+    const [removeImg, setRemoveImg] = React.useState(false);
+    const [busy, setBusy] = React.useState(false);
+    const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
+    const load = React.useCallback(() => listNewsAdmin().then((r) => { setRows(r); }).catch(() => setErr('تعذر تحميل الأخبار. أعد المحاولة.')), []);
+    React.useEffect(() => { load(); }, [load]);
+    React.useEffect(() => { if (!img) { setImgPrev(''); return; } const u = URL.createObjectURL(img); setImgPrev(u); return () => URL.revokeObjectURL(u); }, [img]);
+
+    const reset = () => { setEditId(null); setOpen(false); setV({ ...EMPTY_NEWS, news_date: todayIso() }); setPointsText(''); setImg(null); setRemoveImg(false); };
+    const startNew = () => { reset(); setOpen(true); setErr(''); setOk(''); };
+    const startEdit = (r: NewsRow) => {
+        setEditId(r.id); setOpen(true); setErr(''); setOk('');
+        setV({ news_date: r.news_date, chip: r.chip, title: r.title, body: r.body, points: r.points || [], image_key: r.image_key, image_alt: r.image_alt, source_label: r.source_label, source_href: r.source_href, status: r.status });
+        setPointsText((r.points || []).join('\n')); setImg(null); setRemoveImg(false);
+        if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+    const pickImg = (f: File | null) => {
+        if (!f) { setImg(null); return; }
+        const m = validateNewsImage(f);
+        if (m) { setErr(m); setImg(null); return; }
+        setErr(''); setImg(f); setRemoveImg(false);
+    };
+    const submit = async () => {
+        setErr(''); setOk('');
+        const title = v.title.trim(), body = v.body.trim();
+        if (title.length < 3 || title.length > 200) { setErr('العنوان من 3 إلى 200 حرف.'); return; }
+        if (body.length < 3 || body.length > 4000) { setErr('نص الخبر من 3 إلى 4000 حرف.'); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.news_date)) { setErr('اختار تاريخ الخبر.'); return; }
+        const sl = (v.source_label || '').trim(), sh = (v.source_href || '').trim();
+        if ((sl && !sh) || (!sl && sh)) { setErr('المصدر محتاج اسم ورابط معًا، أو سيبهم فاضيين.'); return; }
+        if (sh && !/^https:\/\/[^\s]+$/i.test(sh)) { setErr('رابط المصدر لازم يبدأ بـ https://'); return; }
+        const points = pointsText.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
+        if (points.some((x) => x.length > 300)) { setErr('كل نقطة بحد أقصى 300 حرف.'); return; }
+        setBusy(true);
+        let newKey: string | null = null;
+        const oldKey = v.image_key;
+        try {
+            let key = removeImg ? null : v.image_key;
+            if (img) { newKey = await uploadNewsImage(img); key = newKey; }
+            const payload: NewsInput = { ...v, title, body, points, image_key: key, image_alt: key ? (v.image_alt || '').trim() || title : null, source_label: sl || null, source_href: sh || null };
+            await saveNews(editId, payload);
+            if (oldKey && oldKey !== key) await deleteNewsImage(oldKey);
+            setOk(editId === null ? 'تم نشر الخبر.' : 'تم حفظ التعديل.');
+            reset(); await load();
+        } catch (e) {
+            if (newKey) await deleteNewsImage(newKey);
+            setErr(e instanceof Error && e.message && !/[A-Za-z]{6,}.*(violates|policy|constraint|row-level)/i.test(e.message) ? e.message : 'تعذر حفظ الخبر. تأكد من البيانات وأعد المحاولة.');
+        } finally { setBusy(false); }
+    };
+    const remove = async (r: NewsRow) => {
+        setBusy(true); setErr(''); setOk('');
+        try {
+            await deleteNews(r.id);
+            if (r.image_key) await deleteNewsImage(r.image_key);
+            setOk('تم حذف الخبر.'); setConfirmDel(null); if (editId === r.id) reset(); await load();
+        } catch { setErr('تعذر حذف الخبر. أعد المحاولة.'); } finally { setBusy(false); }
+    };
+    const curImg = img ? imgPrev : (!removeImg && v.image_key ? newsImageUrl(v.image_key) : '');
+
+    return <div className="azu-admin-card" dir="rtl">
+        <h3 className="azu-admin-h">الأخبار</h3>
+        <p className="azu-admin-note">الأخبار المنشورة هنا تظهر في الصفحة الرئيسية وصفحة الأخبار. خبر STDF المدمج ثابت ويظل ظاهرًا، ولا يتعدل من هنا. هذه الصفحة للسوبر أدمن فقط.</p>
+        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={startNew}>خبر جديد</button>}
+        {open && <div className="azu-admin-newsform">
+            <h4 className="azu-admin-h">{editId === null ? 'خبر جديد' : 'تعديل الخبر'}</h4>
+            <label className="azu-field">العنوان
+                <input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} />
+            </label>
+            <div className="azu-admin-row2">
+                <label className="azu-field">النوع
+                    <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                </label>
+                <label className="azu-field">التاريخ
+                    <input className="azu-input" type="date" value={v.news_date} onChange={(e) => setV({ ...v, news_date: e.target.value })} />
+                </label>
+                <label className="azu-field">الحالة
+                    <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as 'live' | 'hidden' })}>
+                        <option value="live">منشور</option><option value="hidden">مخفي (مسودة)</option>
+                    </select>
+                </label>
+            </div>
+            <label className="azu-field">نص الخبر
+                <textarea className="azu-input" rows={5} value={v.body} maxLength={4000} onChange={(e) => setV({ ...v, body: e.target.value })} />
+            </label>
+            <label className="azu-field">نقاط (اختياري، كل نقطة في سطر)
+                <textarea className="azu-input" rows={3} value={pointsText} onChange={(e) => setPointsText(e.target.value)} />
+            </label>
+            <div className="azu-admin-row2">
+                <label className="azu-field">اسم المصدر (اختياري)
+                    <input className="azu-input" value={v.source_label || ''} maxLength={80} onChange={(e) => setV({ ...v, source_label: e.target.value })} />
+                </label>
+                <label className="azu-field">رابط المصدر (https)
+                    <input className="azu-input" dir="ltr" inputMode="url" value={v.source_href || ''} onChange={(e) => setV({ ...v, source_href: e.target.value })} placeholder="https://" />
+                </label>
+            </div>
+            <div className="azu-field">صورة (اختياري، JPG أو PNG أو WebP حتى 3 ميجابايت)
+                {curImg && <img className="azu-admin-newsimg" src={curImg} alt="معاينة الصورة" />}
+                <input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickImg(e.target.files && e.target.files[0] || null)} aria-label="اختيار صورة الخبر" />
+                {(v.image_key || img) && !removeImg && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setImg(null); setRemoveImg(true); }}>إزالة الصورة</button>}
+                {curImg && <input className="azu-input" value={v.image_alt || ''} maxLength={200} placeholder="وصف الصورة (للقارئ الصوتي)" onChange={(e) => setV({ ...v, image_alt: e.target.value })} aria-label="وصف الصورة" />}
+            </div>
+            <div className="azu-admin-bar">
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'لحظات…' : editId === null ? 'نشر' : 'حفظ التعديل'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>إلغاء</button>
+            </div>
+        </div>}
+        <h4 className="azu-admin-h">الأخبار الحالية</h4>
+        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">لا توجد أخبار منشورة من اللوحة بعد.</p>}
+        {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title">{r.title}</span>
+                <span className="azu-admin-row-meta">{r.chip} · {fmtNewsDate(r.news_date)} · {r.status === 'live' ? 'منشور' : 'مخفي'}{r.image_key ? ' · بصورة' : ''}</span>
+            </div>
+            <div className="azu-admin-row-actions">
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>تعديل</button>
+                {confirmDel === r.id
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>تأكيد الحذف</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>إلغاء</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>حذف</button>}
+            </div>
+        </div>)}
+    </div>;
+}
+
+function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, facultyIds, requests, reload, go }: {
+    role: string; g: Grant[]; files: FileRow[]; mineFiles: FileRow[]; isSuper: boolean; isFacultyAdmin: boolean; facultyIds: string[];
+    requests: AdminRequest[]; reload: () => Promise<void>; go: (t: Tab) => void;
+}) {
+    const [audit, setAudit] = React.useState<AuditRow[] | null>(null);
+    const [spin, setSpin] = React.useState(false);
+    const [stamp, setStamp] = React.useState(() => Date.now());
+    React.useEffect(() => { if (isSuper) listAudit(6).then(setAudit).catch(() => setAudit([])); }, [isSuper, stamp]);
+    const refresh = async () => { setSpin(true); try { await reload(); } finally { setStamp(Date.now()); setSpin(false); } };
+    const pendingList = requests.filter((r) => r.status === 'pending');
+    const pending = pendingList.length;
+    const oldest = pendingList.reduce((m, r) => Math.min(m, new Date(r.created_at).getTime() || m), Date.now());
+    const oldDays = pending ? Math.floor((Date.now() - oldest) / 86400000) : 0;
+    const week = mineFiles.filter((f) => f.created_at && Date.now() - new Date(f.created_at).getTime() < 7 * 86400000).length;
+    const teamCount = isSuper ? g.length : g.filter((x) => facultyIds.includes(x.faculty) && x.scope !== 'faculty').length;
+    const byKind = FILE_KINDS.map((k) => ({ label: k.ar, n: mineFiles.filter((f) => f.kind === k.id).length })).filter((x) => x.n > 0);
+    const facMap = new Map<string, number>();
+    mineFiles.forEach((f) => facMap.set(f.faculty, (facMap.get(f.faculty) || 0) + 1));
+    const byFac = [...facMap.entries()].map(([id, n]) => ({ label: facultyName(id), n })).sort((a, b) => b.n - a.n);
+    const maxK = Math.max(1, ...byKind.map((x) => x.n));
+    const maxF = Math.max(1, ...byFac.map((x) => x.n));
+    const recent = [...mineFiles].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 5);
+    const Bars = ({ rows, max }: { rows: { label: string; n: number }[]; max: number }) => <div className="azu-admin-bars">
+        {rows.map((r) => <div key={r.label} className="azu-admin-bar-row">
+            <span className="azu-admin-bar-label">{r.label}</span>
+            <span className="azu-admin-bar-track" aria-hidden="true"><span className="azu-admin-bar-fill" style={{ width: `${Math.max(4, (r.n / max) * 100)}%` }} /></span>
+            <strong>{r.n}</strong>
+        </div>)}
+    </div>;
+    return <>
+        <div className="azu-admin-card" dir="rtl">
+            <div className="azu-admin-headrow">
+                <h3 className="azu-admin-h">مرحبًا، {role}</h3>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={refresh} disabled={spin}>{spin ? 'جارٍ التحديث…' : 'تحديث البيانات'}</button>
+            </div>
+            <div className="azu-admin-stats">
+                <div className="azu-admin-stat"><strong>{mineFiles.length}</strong><span>ملف ضمن نطاقك</span></div>
+                <div className="azu-admin-stat"><strong>{week}</strong><span>رُفع خلال 7 أيام</span></div>
+                {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{teamCount}</strong><span>مشرف</span></div>}
+                {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>طلب بانتظار موافقتك</span></div>}
+            </div>
+            {isSuper && pending > 0 && <div className="azu-admin-alert" role="status">
+                <span>{pending} طلب بانتظار قرارك{oldDays >= 2 ? `، أقدمها من ${oldDays} أيام` : ''}.</span>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => go('approvals')}>راجع الطلبات</button>
+            </div>}
+            <div className="azu-minihead">اختصارات</div>
+            <div className="azu-admin-chips">
+                <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>رفع ملف</button>
+                <button type="button" className="azu-admin-chip" onClick={() => go('files')}>الملفات</button>
+                <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>رفع الجدول</button>
+                {isSuper && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>سجل النشاط</button>}
+            </div>
+            {!isSuper && <><div className="azu-minihead">نطاق صلاحيتك</div>
+                <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
+        </div>
+        {mineFiles.length > 0 && <div className="azu-admin-card" dir="rtl">
+            <h3 className="azu-admin-h">توزيع الملفات</h3>
+            <div className="azu-admin-split">
+                <div><div className="azu-minihead">حسب النوع</div><Bars rows={byKind} max={maxK} /></div>
+                {byFac.length > 1 && <div><div className="azu-minihead">حسب الكلية</div><Bars rows={byFac} max={maxF} /></div>}
+            </div>
+        </div>}
+        {recent.length > 0 && <div className="azu-admin-card" dir="rtl">
+            <h3 className="azu-admin-h">آخر الملفات المرفوعة</h3>
+            {recent.map((f) => <div key={f.id} className="azu-admin-row">
+                <div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title">{f.title}</span>
+                    <span className="azu-admin-row-meta">{kindName(f.kind)} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}</span>
+                </div>
+            </div>)}
+        </div>}
+        {isSuper && audit && audit.length > 0 && <div className="azu-admin-card" dir="rtl">
+            <div className="azu-admin-headrow">
+                <h3 className="azu-admin-h">آخر نشاط</h3>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => go('audit')}>السجل كله</button>
+            </div>
+            {audit.map((r) => <div key={r.id} className="azu-admin-row">
+                <div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title">{auditAr(r.action)}</span>
+                    <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'النظام'}</bdi> · {fmtWhen(r.ts)}</span>
+                </div>
+            </div>)}
+        </div>}
+    </>;
 }
 
 /* الحسابات المسجلة: للسوبر أدمن فقط. القراءة محمية بسياسة RLS
@@ -825,7 +1203,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news';
 
 export function AdminPage() {
     const session = useAuth();
@@ -833,7 +1211,8 @@ export function AdminPage() {
     const [files, setFiles] = React.useState<FileRow[]>([]);
     const [requests, setRequests] = React.useState<AdminRequest[]>([]);
     const [loadErr, setLoadErr] = React.useState('');
-    const [tab, setTab] = React.useState<Tab>('overview');
+    const [tab, setTab] = React.useState<Tab>(() => { try { return (sessionStorage.getItem('azu_admin_tab') as Tab) || 'overview'; } catch { return 'overview'; } });
+    const pick = (t: Tab) => { setTab(t); try { sessionStorage.setItem('azu_admin_tab', t); } catch { /* storage blocked */ } if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); };
 
     const isSuper = session?.user.role === 'admin';
 
@@ -898,12 +1277,14 @@ export function AdminPage() {
             { id: 'approvals' as Tab, ar: isSuper ? 'الموافقات' : 'طلباتي', icon: 'shield', badge: isSuper ? pending : 0 },
         ] }] : []),
         ...(isSuper ? [{ ar: 'النظام', tabs: [
+            { id: 'news' as Tab, ar: 'الأخبار', icon: 'spark' },
             { id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' },
             { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' },
             { id: 'audit' as Tab, ar: 'سجل النشاط', icon: 'shield' },
         ] }] : []),
     ];
 
+    const cur: Tab = groups.some((gr) => gr.tabs.some((t) => t.id === tab)) ? tab : 'overview';
     return <section className="azu-section azu-flow">
         {head}
         {loadErr && <p className="azu-admin-err" dir="rtl" role="alert">{loadErr}</p>}
@@ -911,37 +1292,28 @@ export function AdminPage() {
             <nav className="azu-admin-nav" dir="rtl" aria-label="أقسام اللوحة">
                 {groups.map((gr, gi) => <React.Fragment key={gi}>
                     {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
-                    {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => setTab(t.id)}>
+                    {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}>
                         <Icon name={t.icon} size={16} /> <span>{t.ar}</span>
                         {!!t.badge && <span className="azu-admin-badge" aria-label={`${t.badge} طلب جديد`}>{t.badge}</span>}
                     </button>)}
                 </React.Fragment>)}
             </nav>
             <div className="azu-admin-main">
-                {tab === 'overview' && <div className="azu-admin-card" dir="rtl">
-                    <h3 className="azu-admin-h">مرحبًا، {role}</h3>
-                    <div className="azu-admin-stats">
-                        <div className="azu-admin-stat"><strong>{mineFiles.length}</strong><span>ملف ضمن نطاقك</span></div>
-                        {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{isSuper ? g.length : g.filter((x) => facultyIds.includes(x.faculty) && x.scope !== 'faculty').length}</strong><span>مشرف</span></div>}
-                        {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>طلب بانتظار موافقتك</span></div>}
-                    </div>
-                    {!isSuper && <><div className="azu-minihead">نطاق صلاحيتك</div>
-                        <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
-                    {isSuper && pending > 0 && <button type="button" className="azu-btn azu-btn-primary" onClick={() => setTab('approvals')}>راجع الطلبات ({pending})</button>}
-                </div>}
-                {tab === 'overview' && !isSuper && <TwoFactorCard />}
-                {tab === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
-                {tab === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
-                {tab === 'batch' && <BatchLinksAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
-                {tab === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} />}
-                {tab === 'admins' && isSuper && <GrantsManager grants={g} reload={reload} />}
-                {tab === 'admins' && isDeptAdmin && <FacultyAdminsPanel dept={deptGrant} grants={g} facultyIds={[deptGrant!.faculty]} requests={requests} reloadAll={reload} />}
-                {tab === 'admins' && isFacultyAdmin && <FacultyAdminsPanel grants={g} facultyIds={facultyIds} requests={requests} reloadAll={reload} />}
-                {tab === 'team' && teamTiers.length > 0 && <TeamPanel tiers={teamTiers} grants={g} requests={requests} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reload} />}
-                {tab === 'approvals' && (isSuper || isFacultyAdmin || isDeptAdmin) && <RequestsPanel requests={requests} isSuper={!!isSuper} reloadAll={reload} />}
-                {tab === 'accounts' && isSuper && <AccountsSection grants={g} />}
-                {tab === 'feedback' && isSuper && <FeedbackPanel />}
-                {tab === 'audit' && isSuper && <AuditPanel />}
+                {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} />}
+                {cur === 'overview' && !isSuper && <TwoFactorCard />}
+                {cur === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
+                {cur === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
+                {cur === 'batch' && <BatchLinksAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
+                {cur === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} />}
+                {cur === 'admins' && isSuper && <GrantsManager grants={g} reload={reload} />}
+                {cur === 'admins' && isDeptAdmin && <FacultyAdminsPanel dept={deptGrant} grants={g} facultyIds={[deptGrant!.faculty]} requests={requests} reloadAll={reload} />}
+                {cur === 'admins' && isFacultyAdmin && <FacultyAdminsPanel grants={g} facultyIds={facultyIds} requests={requests} reloadAll={reload} />}
+                {cur === 'team' && teamTiers.length > 0 && <TeamPanel tiers={teamTiers} grants={g} requests={requests} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reload} />}
+                {cur === 'approvals' && (isSuper || isFacultyAdmin || isDeptAdmin) && <RequestsPanel requests={requests} isSuper={!!isSuper} reloadAll={reload} />}
+                {cur === 'accounts' && isSuper && <AccountsSection grants={g} />}
+                {cur === 'feedback' && isSuper && <FeedbackPanel />}
+                {cur === 'audit' && isSuper && <AuditPanel />}
+                {cur === 'news' && isSuper && <NewsAdmin />}
             </div>
         </div>
     </section>;
