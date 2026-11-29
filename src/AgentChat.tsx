@@ -107,6 +107,19 @@ const nextId = (p: string) => `${p}${Date.now()}-${msgSeq++}`;
 
 export function AgentChat() {
     const [open, setOpen] = React.useState(false);
+    const [fabHide, setFabHide] = React.useState(false);
+    /* On phones the floating button slides away while scrolling down and returns on scroll up or after a short pause, so it never sits on top of controls. */
+    React.useEffect(() => {
+        if (!window.matchMedia('(max-width: 760px)').matches) return;
+        let last = window.scrollY, t = 0;
+        const on = () => {
+            const y = window.scrollY;
+            if (y > last + 6 && y > 120) setFabHide(true); else if (y < last - 6) setFabHide(false);
+            last = y; window.clearTimeout(t); t = window.setTimeout(() => setFabHide(false), 1200);
+        };
+        window.addEventListener('scroll', on, { passive: true });
+        return () => { window.removeEventListener('scroll', on); window.clearTimeout(t); };
+    }, []);
     const [messages, setMessages] = React.useState<AgentMessage[]>(loadSaved);
     const [draft, setDraft] = React.useState('');
     const [busy, setBusy] = React.useState(false);
@@ -191,7 +204,7 @@ export function AgentChat() {
     };
 
     return <>
-        {!isFileEnv() && <button type="button" className="azu-agent-fab" aria-label="مساعد AZU Science الذكي" aria-expanded={open} onClick={() => setOpen((o: boolean) => !o)}>
+        {!isFileEnv() && <button type="button" className={'azu-agent-fab' + (fabHide && !open ? ' is-away' : '')} aria-label="مساعد AZU Science الذكي" aria-expanded={open} onClick={() => setOpen((o: boolean) => !o)}>
             <AgentIcon name={open ? 'close' : 'spark'} size={open ? 22 : 26} />
         </button>}
         <dialog ref={dialogRef} className="azu-agent" aria-label="مساعد AZU Science الذكي"

@@ -112,6 +112,7 @@ export function PeriodicTablePage() {
 
         {mode === 'en' && <p className="azu-pt-note" dir="rtl">اللون الأزرق للسالبية الأقل، والأحمر للأعلى (مقياس باولنج). الرمادي: لا توجد بيانات.</p>}
 
+        <p className="azu-pt-hint azu-pt-note" dir="rtl">اسحب الجدول يمينًا ويسارًا لعرض كل العناصر.</p>
         <div className="azu-pt-scroll" dir="ltr">
             <div className="azu-pt-grid">
                 {els.map(cell)}

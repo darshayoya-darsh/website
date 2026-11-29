@@ -1541,3 +1541,20 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-3d-chip.is-on{background:#0b3d33;color:#fff;border-color:#0b3d33}
 .azu-3d-info h3{margin:.2rem 0}
 .azu-3d-gl{position:absolute;inset:0}
+
+/* ===== Responsive fixes (phone header, assistant button) ===== */
+.azu-agent-fab.is-away { transform: translateY(90px); opacity: 0; pointer-events: none; }
+.azu-agent-fab { transition: transform .25s ease, box-shadow .25s ease, opacity .2s ease; }
+@media (max-width: 620px) {
+    .azu-topbar { flex-wrap: nowrap; gap: 6px; }
+    .azu-brand { min-width: 0; gap: 8px; }
+    .azu-brand-text { min-width: 0; }
+    .azu-brand-name { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .azu-signin { width: 38px; height: 38px; padding: 0; justify-content: center; flex-shrink: 0; }
+    .azu-agent-fab { width: 50px; height: 50px; inset-inline-end: 14px; bottom: 14px; }
+}
+@media (max-width: 374px) { .azu-brand-text { display: none; } }
+.azu-lab-tabs .azu-admin-tab { white-space: normal; max-width: 100%; border-color: #d7dfd9; background: #fff; }
+.azu-lab-tabs .azu-admin-tab.is-on { background: #0f4a40; border-color: #0f4a40; color: #fff; }
+.azu-pt-hint { display: none; margin: 8px 0 0; }
+@media (max-width: 900px) { .azu-pt-hint { display: block; } }
