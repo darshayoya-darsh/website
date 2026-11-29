@@ -90,10 +90,9 @@ const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties
 const NEWS: { chip: string; date: string; title: string; text: string }[] = [];
 
 const STATS = [
-    { icon: 'books', value: String(RESOURCES.length), label: 'Research Sources' },
-    { icon: 'flask', value: String(RESEARCH_DISCIPLINES.length), label: 'Research Disciplines' },
-    { icon: 'code', value: String(SOFTWARE.length), label: 'Scientific Software' },
-    { icon: 'landmark', value: String(DEPARTMENTS.length), label: 'Departments' },
+    { icon: 'cap', value: '+5000', label: 'Students' },
+    { icon: 'landmark', value: '+10', label: 'Departments' },
+    { icon: 'users', value: '+500', label: 'Academic Staff' },
 ];
 
 /* ---------- Count-up stat ---------- */
@@ -103,11 +102,12 @@ function CountUp({ value }: { value: string }) {
     React.useEffect(() => {
         const el = ref.current;
         if (!el) return;
-        const m = value.match(/^([\d,]+)(.*)$/);
+        const m = value.match(/^\+?([\d,]+)(.*)$/);
         if (!m) { el.textContent = value; return; }
         const target = parseInt(m[1].replace(/,/g, ''), 10);
         const suffix = m[2] || '';
-        const fmt = (n: number) => n.toLocaleString('en-US') + suffix;
+        const lead = value.startsWith('+') ? '+' : '';
+        const fmt = (n: number) => lead + String(n) + suffix;
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(target); return; }
         let started = false;
         const start = () => {

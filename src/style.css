@@ -1595,3 +1595,6 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 @media (max-width: 480px) { .azu-batchbar { flex-direction: column; align-items: stretch; } .azu-batchbar-items { flex-direction: column; } .azu-batchbar-item { justify-content: center; } }
 
 @media (min-width: 980px) { .azu-cards:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr); } }
+
+@media (min-width: 860px) { .azu-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); } }
+.azu-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); padding-left: 14px; padding-right: 14px; }
