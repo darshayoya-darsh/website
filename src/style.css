@@ -1593,3 +1593,5 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-batchbar-item { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line, rgba(128,128,128,.28)); color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; }
 .azu-batchbar-item:hover { border-color: currentColor; }
 @media (max-width: 480px) { .azu-batchbar { flex-direction: column; align-items: stretch; } .azu-batchbar-items { flex-direction: column; } .azu-batchbar-item { justify-content: center; } }
+
+@media (min-width: 980px) { .azu-cards:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr); } }
