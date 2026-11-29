@@ -1583,3 +1583,6 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-sch-extra { font-size: 12.5px; color: #0f5a4e; text-decoration: underline; }
 .azu-sch-card { word-break: break-word; }
 @media (min-width: 1271px) and (max-width: 1500px) { .azu-nav { gap: 12px; } .azu-nav a { font-size: 13px; } }
+
+.azu-sch-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 6px; }
+.azu-sch-filter-lbl { font-size: 12px; font-weight: 800; color: #0f5a4e; margin-inline-end: 4px; }

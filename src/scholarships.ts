@@ -24,6 +24,8 @@ export const LEVEL_AR: Record<SchLevel, string> = { master: 'ماجستير', ph
 
 export interface Scholarship {
     id: string;
+    /** countries used by the filter chips */
+    cc: string[];
     name: string;
     ar: string;
     country: string;
@@ -42,7 +44,7 @@ export interface Scholarship {
 
 export const SCHOLARSHIPS: Scholarship[] = [
     {
-        id: 'fulbright-ma', name: 'Fulbright Egypt Master\'s Scholarship', ar: 'منحة فولبرايت مصر للماجستير', country: 'الولايات المتحدة',
+        id: 'fulbright-ma', cc: ['الولايات المتحدة'], name: 'Fulbright Egypt Master\'s Scholarship', ar: 'منحة فولبرايت مصر للماجستير', country: 'الولايات المتحدة',
         levels: ['master'], fields: 'all',
         coverage: ['ممولة بالكامل لمدة تصل إلى سنتين', 'مصروف شهري ورسوم دراسية وتأمين صحي وتذكرة سفر'],
         eligibility: ['مواطن مصري مقيم في مصر', 'في العلوم يلزم تقدير جيد جدا على الأقل', 'اللغة الإنجليزية: TOEFL iBT 80 أو IELTS 6.5 أو ITP 550 أو Duolingo 105 كحد أدنى'],
@@ -51,7 +53,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://fulbright-egypt.org/program/student/',
     },
     {
-        id: 'fulbright-js', name: 'Fulbright Egypt PhD Joint Supervision', ar: 'فولبرايت الإشراف المشترك للدكتوراه', country: 'الولايات المتحدة',
+        id: 'fulbright-js', cc: ['الولايات المتحدة'], name: 'Fulbright Egypt PhD Joint Supervision', ar: 'فولبرايت الإشراف المشترك للدكتوراه', country: 'الولايات المتحدة',
         levels: ['phd'], fields: 'all',
         coverage: ['ممولة بالكامل (راجع صفحة البرنامج لتفاصيل المخصصات)'],
         eligibility: ['طالب مسجل في برنامج دكتوراه في جامعة مصرية', 'وجود مشرف مشارك من جامعة أمريكية'],
@@ -59,7 +61,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         deadline: '', url: 'https://fulbright-egypt.org/program/js/',
     },
     {
-        id: 'gates-cambridge', name: 'Gates Cambridge Scholarship', ar: 'منحة جيتس كامبريدج', country: 'المملكة المتحدة',
+        id: 'gates-cambridge', cc: ['المملكة المتحدة'], name: 'Gates Cambridge Scholarship', ar: 'منحة جيتس كامبريدج', country: 'المملكة المتحدة',
         levels: ['phd', 'master'], fields: 'all',
         coverage: ['تغطي التكلفة الكاملة للدراسة في كامبريدج', 'بدل معيشة، وتمويل إضافي اختياري (حضور مؤتمرات، بدل أطفال)'],
         eligibility: ['مواطن من أي دولة خارج المملكة المتحدة', 'الدراسة في جامعة كامبريدج: دكتوراه أو MLitt أو ماجستير سنة واحدة'],
@@ -68,7 +70,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'شروط التقديم', url: 'https://www.gatescambridge.org/apply/eligibility/' },
     },
     {
-        id: 'chevening', name: 'Chevening Scholarships', ar: 'منحة شيفنينج', country: 'المملكة المتحدة',
+        id: 'chevening', cc: ['المملكة المتحدة'], name: 'Chevening Scholarships', ar: 'منحة شيفنينج', country: 'المملكة المتحدة',
         levels: ['master'], fields: 'all',
         coverage: ['الرسوم الدراسية', 'مصروف شهري', 'تذكرة سفر اقتصادية وبدل وصول ومغادرة وتكلفة التأشيرة'],
         eligibility: ['ماجستير لمدة سنة', 'خبرة عمل سنتان (2800 ساعة)', 'العودة لبلدك سنتين بعد المنحة'],
@@ -78,7 +80,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'ماذا تغطي المنحة', url: 'https://www.chevening.org/faqs/what-does-a-chevening-scholarship-cover/' },
     },
     {
-        id: 'swiss-esks', name: 'Swiss Government Excellence Scholarships', ar: 'المنحة الممتازة للحكومة السويسرية', country: 'سويسرا',
+        id: 'swiss-esks', cc: ['سويسرا'], name: 'Swiss Government Excellence Scholarships', ar: 'المنحة الممتازة للحكومة السويسرية', country: 'سويسرا',
         levels: ['phd', 'research'], fields: 'all',
         coverage: ['2450 فرنك سويسري شهريا', 'دكتوراه حتى 36 شهرا، أو بحث حتى 12 شهرا'],
         eligibility: ['حاصل على درجة الماجستير', 'السن 35 سنة أو أقل', 'مصر ضمن الدول المشاركة'],
@@ -87,7 +89,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'صفحة السفارة السويسرية في مصر', url: 'https://www.schweiz-aegypten.eda.admin.ch/en/scholarships' },
     },
     {
-        id: 'eiffel', name: 'Eiffel Excellence Scholarship', ar: 'منحة إيفل للتميز', country: 'فرنسا',
+        id: 'eiffel', cc: ['فرنسا'], name: 'Eiffel Excellence Scholarship', ar: 'منحة إيفل للتميز', country: 'فرنسا',
         levels: ['master', 'phd'], fields: 'all',
         coverage: ['منحة حكومية فرنسية (المبالغ في لائحة البرنامج الرسمية)'],
         eligibility: ['ماجستير: السن 29 سنة أو أقل', 'دكتوراه: السن 35 سنة أو أقل'],
@@ -97,7 +99,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'لائحة البرنامج 2027 (PDF)', url: 'https://www.campusfrance.org/system/files/medias/documents/2026-10/reglementation_bourse_eiffel_2027_EN.pdf' },
     },
     {
-        id: 'si-global', name: 'Swedish Institute Scholarships for Global Professionals', ar: 'منحة المعهد السويدي للمهنيين', country: 'السويد',
+        id: 'si-global', cc: ['السويد'], name: 'Swedish Institute Scholarships for Global Professionals', ar: 'منحة المعهد السويدي للمهنيين', country: 'السويد',
         levels: ['master'], fields: 'all',
         coverage: ['ممولة بالكامل: الرسوم الدراسية كاملة', '12000 كرونة سويدية شهريا', '15000 كرونة سويدية للسفر'],
         eligibility: ['مصر ضمن الدول المؤهلة', 'ماجستير في تخصصات منها العلوم والتقنية (STEM)', '3000 ساعة عمل قبل فبراير 2027'],
@@ -106,7 +108,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://si.se/en/apply/scholarships/swedish-institute-scholarships-for-global-professionals/',
     },
     {
-        id: 'stipendium-hungaricum', name: 'Stipendium Hungaricum', ar: 'المنحة المجرية', country: 'المجر',
+        id: 'stipendium-hungaricum', cc: ['المجر'], name: 'Stipendium Hungaricum', ar: 'المنحة المجرية', country: 'المجر',
         levels: ['master', 'phd'], fields: 'all',
         coverage: ['دراسة بدون رسوم', 'ماجستير: 43700 فورنت شهريا', 'سكن مجاني أو 40000 فورنت شهريا، وتأمين صحي'],
         eligibility: ['مصر ضمن الدول المرسلة في نداء 2026/27'],
@@ -115,7 +117,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'نداء الدكتوراه 2026/27 (PDF)', url: 'https://stipendiumhungaricum.hu/wp-content/uploads/2025/10/PhD_Call_for_Applications_2026_27.pdf' },
     },
     {
-        id: 'turkiye', name: 'Turkiye Scholarships (YTB)', ar: 'منحة تركيا', country: 'تركيا',
+        id: 'turkiye', cc: ['تركيا'], name: 'Turkiye Scholarships (YTB)', ar: 'منحة تركيا', country: 'تركيا',
         levels: ['master', 'phd'], fields: 'all',
         coverage: ['توزيع على جامعة وقسم', 'الرسوم الدراسية وسكن وتأمين صحي', 'سنة لغة تركية وتذكرة سفر مرة عند البدء ومرة عند التخرج', 'مصروف شهري: ماجستير 9500 ليرة، دكتوراه 13000 ليرة (المبالغ حسب الصفحة)'],
         eligibility: ['شروط التقدير واللغة تختلف حسب البرنامج (راجع الصفحة الرسمية)'],
@@ -124,7 +126,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www.turkiyeburslari.gov.tr/fulltimeprograms',
     },
     {
-        id: 'daad-stem', name: 'DAAD Study Scholarships for STEM Disciplines', ar: 'منح DAAD لماجستير العلوم والتقنية', country: 'ألمانيا',
+        id: 'daad-stem', cc: ['ألمانيا'], name: 'DAAD Study Scholarships for STEM Disciplines', ar: 'منح DAAD لماجستير العلوم والتقنية', country: 'ألمانيا',
         levels: ['master'], fields: 'all',
         coverage: ['992 يورو شهريا', 'تأمين صحي وحوادث ومسؤولية', 'بدل سفر (بطلب)', 'بدل دراسة سنوي 460 يورو', 'لا تغطي الرسوم الدراسية: لازم برنامج ماجستير بدون رسوم'],
         eligibility: ['طلاب متفوقون من الدول النامية والصاعدة (وجود مصر في القائمة غير موثق هنا، راجع الصفحة)', 'ماجستير كامل بدوام كامل في الرياضيات أو الحاسب أو العلوم الطبيعية أو الهندسة بجامعة حكومية ألمانية', 'آخر شهادة لا تزيد عن 6 سنوات تقريبا', 'غير مسموح بالتقديم لمن معه ماجستير بالفعل'],
@@ -133,7 +135,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=57742130',
     },
     {
-        id: 'daad-master', name: 'DAAD Study Scholarships: Master Studies, All Disciplines', ar: 'منح DAAD للماجستير في كل التخصصات', country: 'ألمانيا',
+        id: 'daad-master', cc: ['ألمانيا'], name: 'DAAD Study Scholarships: Master Studies, All Disciplines', ar: 'منح DAAD للماجستير في كل التخصصات', country: 'ألمانيا',
         levels: ['master'], fields: 'all',
         coverage: ['992 يورو شهريا', 'تأمين صحي وبدل سفر ودعم للغة الألمانية'],
         eligibility: ['أن تكون أنهيت البكالوريوس قبل بداية التمويل', 'صفحة DAAD العامة تذكر أن منح الماجستير موجهة خصوصا لمواطني الدول الصناعية، فأهلية المصريين غير مؤكدة وتحتاج مراجعة قاعدة المنح'],
@@ -142,7 +144,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=50026200',
     },
     {
-        id: 'daad-phd', name: 'DAAD Doctoral Programmes in Germany', ar: 'منح DAAD للدكتوراه في ألمانيا', country: 'ألمانيا',
+        id: 'daad-phd', cc: ['ألمانيا'], name: 'DAAD Doctoral Programmes in Germany', ar: 'منح DAAD للدكتوراه في ألمانيا', country: 'ألمانيا',
         levels: ['phd'], fields: 'all',
         coverage: ['1400 يورو شهريا', 'تأمين صحي وحوادث ومسؤولية', 'بدل سفر (بطلب)', 'بدل بحث سنوي 460 يورو'],
         eligibility: ['ماجستير بتقدير فوق المتوسط (أو بكالوريوس في حالات استثنائية)', 'آخر شهادة لا تزيد عن 6 سنوات تقريبا', 'لم يقم في ألمانيا أكثر من 15 شهرا عند الموعد'],
@@ -152,7 +154,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'نظرة عامة على منح DAAD', url: 'https://www.daad.de/en/studying-in-germany/scholarships/daad-scholarships/' },
     },
     {
-        id: 'daad-research', name: 'DAAD Research Grants in Germany', ar: 'منح DAAD للبحث في ألمانيا', country: 'ألمانيا',
+        id: 'daad-research', cc: ['ألمانيا'], name: 'DAAD Research Grants in Germany', ar: 'منح DAAD للبحث في ألمانيا', country: 'ألمانيا',
         levels: ['research'], fields: 'all',
         coverage: ['1400 يورو شهريا', 'تأمين صحي وبدل سفر (بطلب إذا زادت المدة عن 6 شهور)'],
         eligibility: ['طالب دكتوراه خارج ألمانيا، أو حاصل على الدكتوراه منذ 4 سنوات أو أقل', 'مشروع بحثي بالاتفاق مع مشرف علمي في ألمانيا'],
@@ -161,7 +163,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database.pdf?detail=57742121',
     },
     {
-        id: 'ernst-mach', name: 'Ernst Mach Grant (worldwide)', ar: 'منحة إرنست ماخ', country: 'النمسا',
+        id: 'ernst-mach', cc: ['النمسا'], name: 'Ernst Mach Grant (worldwide)', ar: 'منحة إرنست ماخ', country: 'النمسا',
         levels: ['phd', 'research'], fields: 'all',
         coverage: ['منحة بحثية من 1 إلى 9 شهور في جامعة نمساوية (قيمة المنحة غير مذكورة في الصفحة التي قرأناها، راجع الصفحة الرسمية)', 'الأسئلة الشائعة تنبه أن المنحة قد لا تغطي كل المصاريف'],
         eligibility: ['طلاب دكتوراه وخريجون وباحثون ما بعد الدكتوراه من جامعات خارج النمسا، من كل التخصصات', 'السن حتى 35 سنة', 'ليس لطلاب الجامعات النمساوية النظاميين'],
@@ -171,7 +173,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'إعلان OeAD لمنح 2027/28', url: 'https://oead.at/en/news/article/2026/09/oead-scholarship-programmes-and-further-grants-to-austria-for-2027-28' },
     },
     {
-        id: 'gks', name: 'Global Korea Scholarship (GKS) Graduate Degrees', ar: 'المنحة الكورية العالمية للدراسات العليا', country: 'كوريا الجنوبية',
+        id: 'gks', cc: ['كوريا الجنوبية'], name: 'Global Korea Scholarship (GKS) Graduate Degrees', ar: 'المنحة الكورية العالمية للدراسات العليا', country: 'كوريا الجنوبية',
         levels: ['master', 'phd'], fields: 'all',
         coverage: ['تذكرة طيران', 'تدريب على اللغة الكورية', 'الرسوم الدراسية', 'بدل شهري'],
         eligibility: ['السن أقل من 40 سنة', 'بكالوريوس أو ماجستير', 'معدل 80% على الأقل في آخر مرحلة دراسية'],
@@ -180,7 +182,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www.studyinkorea.go.kr/en/plan/scholarship.do',
     },
     {
-        id: 'mext', name: 'Japanese Government (MEXT) Scholarship: Research Students', ar: 'منحة الحكومة اليابانية (مونبوكاغاكوشو) لطلاب الأبحاث', country: 'اليابان',
+        id: 'mext', cc: ['اليابان'], name: 'Japanese Government (MEXT) Scholarship: Research Students', ar: 'منحة الحكومة اليابانية (مونبوكاغاكوشو) لطلاب الأبحاث', country: 'اليابان',
         levels: ['master', 'phd', 'research'], fields: 'all',
         coverage: ['143000 إلى 145000 ين شهريا', 'إعفاء من الرسوم الدراسية', 'تذكرة طيران ذهاب وعودة', 'حتى 6 شهور تدريب لغة يابانية عند الحاجة'],
         eligibility: ['السن أقل من 35 سنة', 'مؤهل للقبول في ماجستير أو دكتوراه بجامعة يابانية', 'امتحانات تأهيلية في اليابانية والإنجليزية عند الترشيح عبر السفارة'],
@@ -189,7 +191,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'دليل التقديم 2027 لطلاب الأبحاث (PDF)', url: 'https://www.studyinjapan.go.jp/en/_mt/2026/04/01-2027_Research_Guidelines_E.pdf' },
     },
     {
-        id: 'kaust', name: 'KAUST Fellowship (MS and PhD)', ar: 'زمالة جامعة الملك عبد الله (كاوست)', country: 'السعودية',
+        id: 'kaust', cc: ['السعودية'], name: 'KAUST Fellowship (MS and PhD)', ar: 'زمالة جامعة الملك عبد الله (كاوست)', country: 'السعودية',
         levels: ['master', 'phd'], fields: 'all',
         coverage: ['الرسوم الدراسية كاملة', 'مصروف سنوي 20000 دولار للماجستير و25000 إلى 30000 للدكتوراه', 'سكن أساسي وتأمين صحي وتكاليف الانتقال'],
         eligibility: ['بكالوريوس في مجال مرتبط للماجستير، وماجستير للدكتوراه', 'معدل 3.0 من 4 كحد أدنى', 'إثبات اللغة الإنجليزية', 'سن 18 سنة على الأقل'],
@@ -199,7 +201,26 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'مواعيد القبول', url: 'https://admissions.kaust.edu.sa/how-to-apply/admission-timelines' },
     },
     {
-        id: 'ictp-pgd', name: 'ICTP Postgraduate Diploma Programme', ar: 'دبلوم الدراسات العليا في ICTP', country: 'إيطاليا (تريستا)',
+        id: 'australia-awards', cc: ['أستراليا'], name: 'Australia Awards Scholarships (Africa)', ar: 'منح أستراليا (أفريقيا)', country: 'أستراليا',
+        levels: ['master'], fields: 'all',
+        coverage: ['الرسوم الدراسية كاملة', 'مساهمة في المعيشة', 'برنامج أكاديمي تمهيدي', 'تأمين صحي للطلاب الدوليين طوال المنحة'],
+        eligibility: ['مصر ضمن الدول الأفريقية المؤهلة', 'سن 25 سنة على الأقل في 1 فبراير 2027', '5 سنوات خبرة عمل على الأقل بعد التخرج في مجال الدراسة، وموظف وقت التقديم', 'لا يحمل ماجستير'],
+        conditions: ['ماجستير بالدراسة في جامعة أسترالية', 'مجالات الأولوية: الزراعة والأمن الغذائي، تغير المناخ، السياسة الخارجية، النوع والإعاقة، التعدين والطاقة'],
+        deadline: '', status: 'نداء الدفعة التي تبدأ في 2027 أغلق في 30 أبريل 2026. الصفحة الرسمية تحيل مواعيد 2027 إلى جهة الاتصال المحلية',
+        url: 'https://www.dfat.gov.au/sites/default/files/australia-awards-africa-information-for-intake.pdf',
+        extraUrl: { label: 'الدول المؤهلة', url: 'https://www.dfat.gov.au/people-to-people/australia-awards/participating-countries' },
+    },
+    {
+        id: 'nl-scholarship', cc: ['هولندا'], name: 'NL Scholarship', ar: 'منحة هولندا NL', country: 'هولندا',
+        levels: ['master'], fields: 'all',
+        coverage: ['5000 يورو في السنة الأولى. ليست منحة رسوم كاملة (دعم جزئي)'],
+        eligibility: ['جنسية من خارج المنطقة الاقتصادية الأوروبية', 'التقديم لبرنامج ماجستير (أو بكالوريوس) بدوام كامل في جامعة هولندية مشاركة', 'لا يحمل شهادة من مؤسسة تعليمية هولندية', 'شروط الجامعة نفسها'],
+        conditions: ['التمويل من وزارة التعليم الهولندية وجامعات مشاركة'],
+        deadline: 'باب التقديم لعام 2027-2028 مفتوح. التاريخ يحدده كل جامعة (غير مذكور في الصفحة)',
+        url: 'https://www.studyinnl.org/finances/nl-scholarship',
+    },
+    {
+        id: 'ictp-pgd', cc: ['إيطاليا'], name: 'ICTP Postgraduate Diploma Programme', ar: 'دبلوم الدراسات العليا في ICTP', country: 'إيطاليا (تريستا)',
         levels: ['diploma'], fields: ['physics', 'math', 'astromet'],
         coverage: ['دراسة بدون رسوم', 'حوالي 10 منح لكل تخصص تغطي السفر والمعيشة'],
         eligibility: ['ماجستير أو ما يعادله، أو بكالوريوس متميز جدا', 'السن عادة أقل من 28 سنة'],
@@ -208,7 +229,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'إعلان نداء التقديم', url: 'https://www.ictp.it/news/2026/11/call-applications-postgraduate-diploma-programme' },
     },
     {
-        id: 'psi', name: 'Perimeter Scholars International', ar: 'برنامج بيريميتر الدولي', country: 'كندا',
+        id: 'psi', cc: ['كندا'], name: 'Perimeter Scholars International', ar: 'برنامج بيريميتر الدولي', country: 'كندا',
         levels: ['master'], fields: ['physics'],
         coverage: ['ماجستير علوم في الفيزياء من جامعة واترلو', 'منح كاملة: رسوم وسكن ووجبات ومصروف وتأمين وسفر'],
         eligibility: ['درجة الفيزياء ليست شرطا صارما حسب الأسئلة الشائعة'],
@@ -216,7 +237,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         deadline: '24 يناير 2027', url: 'https://perimeterinstitute.ca/training/masters-program/psi-financial-support',
     },
     {
-        id: 'nucphys', name: 'Erasmus Mundus Master in Nuclear Physics', ar: 'ماجستير إيراسموس موندوس في الفيزياء النووية', country: 'إسبانيا وفرنسا',
+        id: 'nucphys', cc: ['إسبانيا', 'فرنسا', 'أوروبا (إيراسموس موندوس)'], name: 'Erasmus Mundus Master in Nuclear Physics', ar: 'ماجستير إيراسموس موندوس في الفيزياء النووية', country: 'إسبانيا وفرنسا',
         levels: ['master'], fields: ['physics'],
         coverage: ['برنامج سنتان (120 وحدة)', 'تكلفة المشاركة 18000 يورو للبرنامج كله، ومبلغ المنح غير مذكور في الصفحة (راجع الصفحة الرسمية)'],
         eligibility: ['راجع شروط القبول في صفحة التقديم'],
@@ -226,7 +247,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'الرسوم والتمويل', url: 'https://www.emm-nucphys.eu/en/application-admission/fees-funding' },
     },
     {
-        id: 'intermaths', name: 'InterMaths Erasmus Mundus Joint Master', ar: 'ماجستير إنترماثس إيراسموس موندوس', country: 'إيطاليا وأوروبا',
+        id: 'intermaths', cc: ['إيطاليا', 'أوروبا (إيراسموس موندوس)'], name: 'InterMaths Erasmus Mundus Joint Master', ar: 'ماجستير إنترماثس إيراسموس موندوس', country: 'إيطاليا وأوروبا',
         levels: ['master'], fields: ['math'],
         coverage: ['18 منحة كاملة', '1400 يورو شهريا', 'قيمة المساهمة 33600 يورو'],
         eligibility: ['بكالوريوس في الرياضيات أو الرياضيات التطبيقية أو الفيزياء أو الهندسة أو ما يشبهها بخلفية رياضية قوية', 'طلب واحد يشمل ثلاثة برامج ماجستير'],
@@ -235,7 +256,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www.intermaths.eu/erasmus-mundus/apply',
     },
     {
-        id: 'mathsdisc', name: 'MATHS-DISC Erasmus Mundus Joint Master', ar: 'ماجستير ماثس ديسك إيراسموس موندوس', country: 'أوروبا',
+        id: 'mathsdisc', cc: ['أوروبا (إيراسموس موندوس)'], name: 'MATHS-DISC Erasmus Mundus Joint Master', ar: 'ماجستير ماثس ديسك إيراسموس موندوس', country: 'أوروبا',
         levels: ['master'], fields: ['math'],
         coverage: ['حوالي 15 منحة إيراسموس موندوس و4 منح للمناطق المستهدفة سنويا', '1400 يورو شهريا لمدة 24 شهرا', 'بدون رسوم وتأمين شامل'],
         eligibility: ['بكالوريوس 180 وحدة على الأقل في الرياضيات أو مجال قريب (فيزياء، هندسة، حاسب، اقتصاد، إحصاء) بخلفية رياضية قوية'],
@@ -245,7 +266,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'طريقة التقديم', url: 'https://www.mathsdisc.eu/admission/how-to-apply/' },
     },
     {
-        id: 'aims', name: 'AIMS Structured Master\'s in Mathematical Sciences', ar: 'ماجستير AIMS في العلوم الرياضية', country: 'أفريقيا (مراكز AIMS)',
+        id: 'aims', cc: ['أفريقيا (مراكز AIMS)'], name: 'AIMS Structured Master\'s in Mathematical Sciences', ar: 'ماجستير AIMS في العلوم الرياضية', country: 'أفريقيا (مراكز AIMS)',
         levels: ['master'], fields: ['math'],
         coverage: ['منح كاملة للطلاب الأفارقة: سفر وسكن ومصروف، بدون رسوم دراسية'],
         eligibility: ['درجة 4 سنوات في الرياضيات أو علوم بمحتوى رياضي كبير', 'أهلية المصريين بالتحديد غير موثقة، راجع الصفحة'],
@@ -253,7 +274,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         deadline: '', url: 'https://aims.ac.za/faqs/',
     },
     {
-        id: 'tccm', name: 'TCCM Erasmus Mundus Master', ar: 'ماجستير الكيمياء النظرية والحسابية', country: 'أوروبا',
+        id: 'tccm', cc: ['أوروبا (إيراسموس موندوس)'], name: 'TCCM Erasmus Mundus Master', ar: 'ماجستير الكيمياء النظرية والحسابية', country: 'أوروبا',
         levels: ['master'], fields: ['chemistry', 'physics'],
         coverage: ['15 منحة ممولة بالكامل سنويا', 'رسوم التسجيل والتأمين الصحي وبدل معيشة 1400 يورو شهريا'],
         eligibility: ['بكالوريوس أو طالب سنة أخيرة في الكيمياء أو الفيزياء أو علم المواد', 'التخصصات الأخرى مقبولة مع مقررات تعويضية', 'شهادة لغة: IELTS 6.5 أو ما يعادله، ويعفى من درس بالإنجليزية'],
@@ -263,7 +284,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'شروط منحة إيراسموس موندوس', url: 'https://www.emtccm.org/scholarship-call/' },
     },
     {
-        id: 'mass', name: 'MASS Erasmus Mundus Astrophysics and Space Science', ar: 'ماجستير الفيزياء الفلكية وعلوم الفضاء', country: 'أوروبا',
+        id: 'mass', cc: ['أوروبا (إيراسموس موندوس)'], name: 'MASS Erasmus Mundus Astrophysics and Space Science', ar: 'ماجستير الفيزياء الفلكية وعلوم الفضاء', country: 'أوروبا',
         levels: ['master'], fields: ['astromet'],
         coverage: ['منحة إيراسموس موندوس: تكاليف المشاركة والتأمين و1400 يورو شهريا'],
         eligibility: ['راجع الصفحة الرسمية'],
@@ -272,7 +293,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www.master-mass.eu/call-for-applications/',
     },
     {
-        id: 'emerald', name: 'EMerald Erasmus Mundus in Georesources Engineering', ar: 'ماجستير هندسة الموارد الأرضية', country: 'بلجيكا وأوروبا',
+        id: 'emerald', cc: ['بلجيكا', 'أوروبا (إيراسموس موندوس)'], name: 'EMerald Erasmus Mundus in Georesources Engineering', ar: 'ماجستير هندسة الموارد الأرضية', country: 'بلجيكا وأوروبا',
         levels: ['master'], fields: ['geology'],
         coverage: ['منحة إيراسموس موندوس (قيمتها غير مؤكدة في صفحة الأسئلة الشائعة)'],
         eligibility: ['بكالوريوس هندسة مع أساسيات جيولوجيا (3 سنوات أو 180 وحدة) أو هندسة تعدين أو كيميائية أو جيولوجية أو معادن، أو ماجستير جيولوجيا', 'يلزم 22.5 وحدة رياضيات جامعية على الأقل'],
@@ -281,7 +302,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www.emerald.uliege.be/faqs/',
     },
     {
-        id: 'emabg', name: 'EMABG Animal Biodiversity and Genomics', ar: 'ماجستير التنوع الحيوي الحيواني والجينوميات', country: 'أوروبا',
+        id: 'emabg', cc: ['أوروبا (إيراسموس موندوس)'], name: 'EMABG Animal Biodiversity and Genomics', ar: 'ماجستير التنوع الحيوي الحيواني والجينوميات', country: 'أوروبا',
         levels: ['master'], fields: ['zoology'],
         coverage: ['منح إيراسموس موندوس (راجع صفحة المنح لقيمتها وهيكلها)'],
         eligibility: ['بكالوريوس 180 وحدة على الأقل في علوم الحيوان', 'IELTS أكاديمي 7 (6.5 في المحادثة) أو TOEFL iBT 92 (23 في المحادثة)'],
@@ -291,7 +312,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         extraUrl: { label: 'صفحة المنح', url: 'https://www.emabg.eu/scholarships/' },
     },
     {
-        id: 'planthealth', name: 'PlantHealth Erasmus Mundus Master', ar: 'ماجستير صحة النبات وأنظمة المحاصيل المستدامة', country: 'إسبانيا وأوروبا',
+        id: 'planthealth', cc: ['إسبانيا', 'أوروبا (إيراسموس موندوس)'], name: 'PlantHealth Erasmus Mundus Master', ar: 'ماجستير صحة النبات وأنظمة المحاصيل المستدامة', country: 'إسبانيا وأوروبا',
         levels: ['master'], fields: ['botmicro'],
         coverage: ['منح إيراسموس موندوس متاحة (قيمتها غير مذكورة في صفحة الإعلان)'],
         eligibility: ['راجع الصفحة الرسمية'],
@@ -308,7 +329,15 @@ export function openToAll() { return SCHOLARSHIPS.filter(s => s.fields === 'all'
 export interface CountryNote { country: string; text: string; url: string }
 /** Official findings that a country has no scholarship open to Egyptians, so nobody wastes time. */
 export const COUNTRY_NOTES: CountryNote[] = [
+    { country: 'فنلندا', text: 'لا توجد منح حكومية فنلندية للبكالوريوس أو الماجستير. بعض الجامعات تقدم إعفاءات رسوم خاصة بها، وأي إعلان عن منح حكومية فنلندية ممولة بالكامل مضلل حسب الموقع الرسمي.', url: 'https://www.studyinfinland.fi/news-events/scholarship-facts' },
+    { country: 'إيطاليا (Invest Your Talent)', text: 'منحة سفارة إيطاليا في القاهرة (مدتها 9 شهور) لبرامج الهندسة والتكنولوجيا المتقدمة والعمارة والاقتصاد فقط، ولا تشمل العلوم الأساسية. موعد دورة 2026 كان 11 مايو 2026 وقد انتهى.', url: 'https://ambilcairo.esteri.it/it/news/dall_ambasciata/2026/04/invest-your-talent-in-italy-applications-open-deadline-may-11th/' },
     { country: 'النرويج', text: 'الحكومة النرويجية لا تقدم منحا فردية لطلاب الدرجات العلمية. المتاح للطلاب من أي بلد هو منح إيراسموس موندوس المشتركة فقط، وهي موجودة في القائمة أعلاه.', url: 'https://studyinnorway.no/scholarships-degree-students' },
     { country: 'التشيك', text: 'منح الحكومة التشيكية للدول النامية في عام 2027/2028 محصورة في 13 دولة وليست مصر بينها.', url: 'https://profesnirozvoj.msmt.gov.cz/media/wp-content/uploads/2026/08/FAQ_2026-1.pdf' },
     { country: 'بولندا', text: 'برنامج بناخ للماجستير (NAWA) لعام 2026/27 محصور في قائمة دول ليست مصر بينها.', url: 'https://nawa.gov.pl/en/students/foreign-students/the-banach-scholarship-programme/information-for-applicants' },
 ];
+
+export function countriesOf(list: Scholarship[]): { name: string; n: number }[] {
+    const m = new Map<string, number>();
+    for (const s of list) for (const c of s.cc) m.set(c, (m.get(c) || 0) + 1);
+    return [...m.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'ar'));
+}

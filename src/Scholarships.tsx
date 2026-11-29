@@ -2,8 +2,8 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Reveal, Crumb } from './ui';
-import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, forSection, openToAll } from './scholarships';
-import type { Scholarship, SchSection } from './scholarships';
+import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll } from './scholarships';
+import type { Scholarship, SchSection, SchLevel } from './scholarships';
 
 function List({ title, items }: { title: string; items: string[] }) {
     if (!items.length) return null;
@@ -36,11 +36,38 @@ function SchCard({ s }: { s: Scholarship }) {
     </article>;
 }
 
+const LEVEL_ORDER: SchLevel[] = ['master', 'phd', 'diploma', 'research'];
+
+function Filters({ list, cty, lvl, setCty, setLvl }: { list: Scholarship[]; cty: string; lvl: string; setCty: (v: string) => void; setLvl: (v: string) => void }) {
+    const cs = countriesOf(list);
+    const ls = LEVEL_ORDER.map(l => ({ l, n: list.filter(s => s.levels.includes(l)).length })).filter(x => x.n > 0);
+    return <div className="azu-sch-filters" dir="rtl">
+        <div className="azu-sch-filter" role="group" aria-label="تصفية حسب الدرجة">
+            <span className="azu-sch-filter-lbl">الدرجة</span>
+            <button type="button" className={`azu-filter${lvl === '' ? ' is-on' : ''}`} onClick={() => setLvl('')}>الكل</button>
+            {ls.map(x => <button key={x.l} type="button" className={`azu-filter${lvl === x.l ? ' is-on' : ''}`} onClick={() => setLvl(x.l)}>{LEVEL_AR[x.l]} ({x.n})</button>)}
+        </div>
+        <div className="azu-sch-filter" role="group" aria-label="تصفية حسب الدولة">
+            <span className="azu-sch-filter-lbl">الدولة</span>
+            <button type="button" className={`azu-filter${cty === '' ? ' is-on' : ''}`} onClick={() => setCty('')}>الكل ({list.length})</button>
+            {cs.map(c => <button key={c.name} type="button" className={`azu-filter${cty === c.name ? ' is-on' : ''}`} onClick={() => setCty(c.name)}>{c.name} ({c.n})</button>)}
+        </div>
+    </div>;
+}
+
+function pass(s: Scholarship, cty: string, lvl: string) {
+    return (!cty || s.cc.includes(cty)) && (!lvl || s.levels.includes(lvl as SchLevel));
+}
+
 function Note() {
     return <p className="azu-sch-note" dir="rtl">كل بيان في هذه الصفحة مأخوذ من الصفحة الرسمية للمنحة بتاريخ {CHECKED_AR}. المواعيد والشروط بتتغير، فراجع الرابط الرسمي قبل التقديم. أي تفصيلة مش مذكورة في المصدر الرسمي تركناها بدل ما نخمّن.</p>;
 }
 
 export function ScholarshipsHub() {
+    const [cty, setCty] = React.useState('');
+    const [lvl, setLvl] = React.useState('');
+    const all = openToAll();
+    const shown = all.filter(s => pass(s, cty, lvl));
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Scholarships' }]} />
         <div className="azu-rh-head">
@@ -59,8 +86,9 @@ export function ScholarshipsHub() {
             </Link>)}
         </Reveal>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">منح مفتوحة لكل التخصصات ({openToAll().length})</div>
-            <Reveal stagger className="azu-rh-resgrid">{openToAll().map(s => <SchCard key={s.id} s={s} />)}</Reveal>
+            <div className="azu-minihead" dir="rtl">منح مفتوحة لكل التخصصات ({shown.length})</div>
+            <Filters list={all} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
+            <div className="azu-rh-resgrid">{shown.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-block">
             <div className="azu-minihead" dir="rtl">دول بحثنا فيها ولم نجد منحة متاحة للمصريين</div>
@@ -70,7 +98,13 @@ export function ScholarshipsHub() {
 }
 
 export function ScholarshipSection({ sec }: { sec: SchSection }) {
-    const mine = forSection(sec.id);
+    const [cty, setCty] = React.useState('');
+    const [lvl, setLvl] = React.useState('');
+    const own = forSection(sec.id);
+    const open = openToAll();
+    const pool = [...own, ...open];
+    const mine = own.filter(s => pass(s, cty, lvl));
+    const others = open.filter(s => pass(s, cty, lvl));
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Scholarships', to: '/scholarships' }, { label: sec.ar }]} />
         <div className="azu-rh-dishero">
@@ -82,15 +116,16 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
             </div>
         </div>
         <Note />
+        <Filters list={pool} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">منح خاصة بتخصص {sec.ar}</div>
+            <div className="azu-minihead" dir="rtl">منح خاصة بتخصص {sec.ar} ({mine.length})</div>
             {mine.length
-                ? <Reveal stagger className="azu-rh-resgrid">{mine.map(s => <SchCard key={s.id} s={s} />)}</Reveal>
-                : <p className="azu-sch-note" dir="rtl">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
+                ? <div className="azu-rh-resgrid">{mine.map(s => <SchCard key={s.id} s={s} />)}</div>
+                : (cty || lvl) ? <p className="azu-sch-note" dir="rtl">لا توجد منحة خاصة بهذا التخصص بهذه الاختيارات.</p> : <p className="azu-sch-note" dir="rtl">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">منح مفتوحة لكل التخصصات</div>
-            <Reveal stagger className="azu-rh-resgrid">{openToAll().map(s => <SchCard key={s.id} s={s} />)}</Reveal>
+            <div className="azu-minihead" dir="rtl">منح مفتوحة لكل التخصصات ({others.length})</div>
+            <div className="azu-rh-resgrid">{others.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-backrow">
             <Link to="/scholarships" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> كل التخصصات</Link>
