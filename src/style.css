@@ -1586,3 +1586,10 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 
 .azu-sch-filter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 6px; }
 .azu-sch-filter-lbl { font-size: 12px; font-weight: 800; color: #0f5a4e; margin-inline-end: 4px; }
+
+.azu-batchbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; width: 100%; margin-top: 14px; padding: 10px 16px; border: 1px solid var(--line, rgba(128,128,128,.28)); border-radius: 12px; background: var(--card, transparent); }
+.azu-batchbar-title { font-weight: 800; font-size: 14px; letter-spacing: .02em; }
+.azu-batchbar-items { display: flex; gap: 10px; flex-wrap: wrap; }
+.azu-batchbar-item { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--line, rgba(128,128,128,.28)); color: inherit; text-decoration: none; font-size: 14px; font-weight: 600; }
+.azu-batchbar-item:hover { border-color: currentColor; }
+@media (max-width: 480px) { .azu-batchbar { flex-direction: column; align-items: stretch; } .azu-batchbar-items { flex-direction: column; } .azu-batchbar-item { justify-content: center; } }

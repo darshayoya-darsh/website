@@ -17,6 +17,8 @@ import { ScheduleTool } from './ScheduleTool';
 import { LabPage } from './Lab';
 import { DictionaryPage } from './Dictionary';
 import { Icon, BrandIcon } from './Icon';
+import { loadBatchLinks } from './batchLinks';
+import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
@@ -591,7 +593,30 @@ function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year:
             <Link to={`${base}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${base}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
         </div>
+        <BatchBar faculty={faculty.id} dept={dept.id} year={year} section="" />
     </section>;
+}
+
+/* Batch community bar. Links are per section, read from the database; the bar shows only icons whose link is set. */
+function BatchBar({ faculty, dept, year, section }: { faculty: string; dept: string; year: number; section: string }) {
+    const [links, setLinks] = React.useState<BatchLinks | null>(null);
+    React.useEffect(() => {
+        let live = true;
+        setLinks(null);
+        loadBatchLinks({ faculty, category: 'basic', department: dept, year, track: section }).then(r => { if (live) setLinks(r); }).catch(() => { if (live) setLinks(null); });
+        return () => { live = false; };
+    }, [faculty, dept, year, section]);
+    const items = [
+        { href: links?.telegram_url ?? '', label: 'Telegram bot', icon: <BrandIcon name="telegram" size={22} /> },
+        { href: links?.whatsapp_url ?? '', label: 'Batch community', icon: <BrandIcon name="whatsapp" size={22} /> },
+    ].filter(i => /^https:\/\//.test(i.href));
+    if (!items.length) return null;
+    return <div className="azu-batchbar" dir="rtl" role="group" aria-label="مجتمع الدفعة">
+        <span className="azu-batchbar-title">مجتمع الدفعة</span>
+        <div className="azu-batchbar-items">
+            {items.map(i => <a key={i.label} href={i.href} target="_blank" rel="noopener noreferrer" className="azu-batchbar-item" dir="ltr">{i.icon}<span>{i.label}</span></a>)}
+        </div>
+    </div>;
 }
 
 function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: Dept; year: number; ti: number }) {
@@ -611,6 +636,7 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${tbase}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
         </div>
+        <BatchBar faculty={faculty.id} dept={dept.id} year={year} section={track.track} />
     </section>;
 }
 

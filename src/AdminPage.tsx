@@ -4,7 +4,7 @@ import { Icon } from './Icon';
 import { useAuth, mfaStatus, mfaEnroll, mfaVerify } from './auth';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { BYLAW } from './bylaw';
-import { ScheduleAdmin } from './ScheduleTool';
+import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
 import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, listFiles, listAccounts, canManage, canDelete,
@@ -930,7 +930,7 @@ export function AdminPage() {
                 </div>}
                 {tab === 'overview' && !isSuper && <TwoFactorCard />}
                 {tab === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
-                {tab === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
+                {tab === 'schedule' && <><ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} /><BatchLinksAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} /></>}
                 {tab === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} />}
                 {tab === 'admins' && isSuper && <GrantsManager grants={g} reload={reload} />}
                 {tab === 'admins' && isDeptAdmin && <FacultyAdminsPanel dept={deptGrant} grants={g} facultyIds={[deptGrant!.faculty]} requests={requests} reloadAll={reload} />}

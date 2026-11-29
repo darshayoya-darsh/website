@@ -11,6 +11,7 @@ import {
 } from './schedule';
 import type { SlotRow, SchedType } from './schedule';
 import { deleteFile } from './admin';
+import { loadBatchLinks, saveBatchLinks } from './batchLinks';
 import type { FileRow } from './admin';
 
 const EMPTY_TEXT = 'الجدول لسه ما اتضافش';
@@ -305,5 +306,48 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
             </div>}
         </>}
         {!ready && err && <p className="azu-admin-err" role="alert">{err}</p>}
+    </div>;
+}
+
+/* Admin: community links (WhatsApp community, Telegram bot) for one section of a batch.
+   Scope is enforced by the database exactly like schedules. Leaving both empty removes the row. */
+export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y: number) => boolean }) {
+    const [pick, setPick] = React.useState(blank);
+    const [wa, setWa] = React.useState('');
+    const [tg, setTg] = React.useState('');
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const secs = pick.category === 'basic' && pick.department && pick.year
+        ? (BYLAW[pick.department]?.[Number(pick.year)] ?? []).filter((x) => pick.faculty === 'boys-cairo' || !x.cairoOnly).length : 0;
+    const needTrack = secs > 1;
+    const ready = !!(pick.faculty && pick.department && pick.year && (!needTrack || pick.track));
+    const key = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year), track: needTrack ? pick.track : '' };
+    React.useEffect(() => {
+        setErr(''); setOk(''); setWa(''); setTg('');
+        if (!ready) return;
+        let live = true;
+        loadBatchLinks(key).then((r) => { if (live) { setWa(r?.whatsapp_url ?? ''); setTg(r?.telegram_url ?? ''); } }).catch(() => { if (live) setErr('تعذر تحميل الروابط.'); });
+        return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready]);
+    const save = async () => {
+        setErr(''); setOk(''); setBusy(true);
+        try { await saveBatchLinks(key, { whatsapp_url: wa, telegram_url: tg }); setOk(wa.trim() || tg.trim() ? 'تم الحفظ.' : 'تم مسح الروابط.'); }
+        catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحفظ.'); } finally { setBusy(false); }
+    };
+    return <div className="azu-admin-card" dir="rtl">
+        <h3 className="azu-admin-h">روابط مجتمع الدفعة</h3>
+        <p className="azu-admin-note">اختار الدفعة والشعبة اللي ضمن صلاحيتك، والصق رابط مجتمع واتساب ورابط بوت تيليجرام. الأيقونة بتظهر للطلاب بس لو الرابط موجود. سيب الخانتين فاضيتين لمسح الروابط.</p>
+        <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
+        {ready && <>
+            <div className="azu-admin-grid">
+                <label className="azu-field">رابط مجتمع واتساب<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://chat.whatsapp.com/..." value={wa} onChange={(e) => setWa(e.target.value)} /></label>
+                <label className="azu-field">رابط بوت تيليجرام<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://t.me/..." value={tg} onChange={(e) => setTg(e.target.value)} /></label>
+            </div>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>حفظ</button></p>
+            {err && <p className="azu-admin-err" role="alert">{err}</p>}
+            {ok && <p className="azu-sched-ok" role="status">{ok}</p>}
+        </>}
     </div>;
 }
