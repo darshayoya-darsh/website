@@ -291,7 +291,9 @@ export function AuthPage() {
         } catch (ex) {
             const e = ex as Error & { code?: string };
             setErr(e instanceof Error ? e.message : 'تعذر إتمام العملية. أعد المحاولة، وإن تكرر ذلك تواصل معنا من صفحة اتصل بنا.');
-            setUnconfirmed((e.code || '').includes('email_not_confirmed'));
+            const notConfirmed = (e.code || '').includes('email_not_confirmed');
+            setUnconfirmed(notConfirmed);
+            if (notConfirmed && mode === 'in') { setErr(''); setCodeMsg('حسابك لسه ما اتأكدش. اكتب الكود اللي وصلك على بريدك، أو اضغط "كود جديد".'); setConfirmSent(true); }
             setResent(false);
         } finally { setBusy(false); }
     };
