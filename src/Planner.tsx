@@ -211,7 +211,7 @@ export function PlannerPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Study Planner' }]} />
         <div className="azu-kicker">STUDY PLANNER</div>
-        <h2 className="azu-title">المنظم الدراسي</h2>
+        <h1 className="azu-title">المنظم الدراسي</h1>
         <p className="azu-lead">عدّ تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. المنظم والمؤقت يشتغلوا في متصفحك من غير حساب. سباق المذاكرة اختياري ولأعضاء المنصة بس.</p>
         <ExamsAndPlan />
         <Pomodoro />

@@ -213,7 +213,7 @@ export function ResearchAcademy() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Research Academy' }]} />
         <div className="azu-kicker">RESEARCH ACADEMY</div>
-        <h2 className="azu-title">أكاديمية البحث العلمي</h2>
+        <h1 className="azu-title">أكاديمية البحث العلمي</h1>
         <p className="azu-intro" dir="rtl">
             مسار تعليمي متدرج من 7 مراحل: من الطالب اللي ملوش خبرة في البحث، للطالب اللي عنده أساسيات وعايز يطوّرها.
             كل مرحلة ليها هدف واضح ونتيجة المفروض تطلع بيها قبل ما تنتقل للي بعدها.
@@ -284,7 +284,7 @@ export function ResearchLibrary() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Resources' }]} />
         <div className="azu-kicker">SCIENTIFIC RESOURCES</div>
-        <h2 className="azu-title">المكتبة العلمية</h2>
+        <h1 className="azu-title">المكتبة العلمية</h1>
         <p className="azu-intro" dir="rtl">
             كل مصدر هنا متسجل بنوعه (قاعدة بيانات، مستودع، دوريات، بيانات، أداة) وطبيعة الوصول ليه ومستوى المستخدم المناسب،
             عشان تعرف بالظبط إيه اللي بيديهولك وإيه اللي محتاج اشتراك أو حساب.
@@ -348,7 +348,7 @@ export function ResearchTools() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Research Tools' }]} />
         <div className="azu-kicker">RESEARCH TOOLS</div>
-        <h2 className="azu-title">أدوات الباحث العلمي</h2>
+        <h1 className="azu-title">أدوات الباحث العلمي</h1>
         <p className="azu-intro" dir="rtl">
             الأدوات مرتبة حسب وظيفتها في رحلة البحث: من اكتشاف الأبحاث لحد كتابة البحث وتنظيم مراجعه.
         </p>
@@ -383,7 +383,7 @@ export function ResearchJournals() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Journals' }]} />
         <div className="azu-kicker">SCIENTIFIC JOURNALS</div>
-        <h2 className="azu-title">الدوريات والمجلات العلمية</h2>
+        <h1 className="azu-title">الدوريات والمجلات العلمية</h1>
         <p className="azu-intro" dir="rtl">
             مش كل ورقة على الإنترنت بحث محكم. الفرق بين المجلة المحكمة والمستودع البحثي هو أول حاجة لازم تعرفها قبل ما تعتمد على أي مصدر أو تفكر تنشر.
         </p>

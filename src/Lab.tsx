@@ -59,7 +59,7 @@ export function LabPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Lab' }]} />
         <div className="azu-kicker">VIRTUAL LAB</div>
-        <h2 className="azu-title">المعمل</h2>
+        <h1 className="azu-title">المعمل</h1>
         <p className="azu-lead" dir="rtl">تجارب محاكاة مجانية من مصادر مختلفة مجمعة في مكان واحد، مقسمة حسب التخصص. اختار التجربة وشغّل المحاكاة هنا في الصفحة، أو افتح الرابط عند صاحبه. معظم المحتوى بالإنجليزية، وPhET بالعربي لمعظم محاكاته. المحاكاة بتساعدك على الفهم وما بتغنيش عن المعمل الحقيقي.</p>
         <div className="azu-lab-tabs" role="tablist" dir="rtl">
             {SECTIONS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => { setTab(t.id); setSubId(''); setQ(''); }}>{t.ar}</button>)}

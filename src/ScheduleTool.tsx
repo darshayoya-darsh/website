@@ -135,7 +135,7 @@ export function ScheduleTool() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'My Schedule' }]} />
         <div className="azu-kicker">MY SCHEDULE</div>
-        <h2 className="azu-title">جدولي</h2>
+        <h1 className="azu-title">جدولي</h1>
         <p className="azu-lead" dir="rtl">اختار كليتك وقسمك وفرقتك وشعبتك، وشوف جدول دفعتك. احفظه في حسابك أو نزّله على تقويم جوجل.</p>
         <div className="azu-admin-card" dir="rtl">
             <CohortPicker value={pick} onChange={setPick} />

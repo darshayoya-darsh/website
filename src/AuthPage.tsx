@@ -225,7 +225,7 @@ export function AuthPage() {
     if (session) {
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">STUDENT ACCOUNT</div>
-            <h2 className="azu-title">حسابي</h2>
+            <h1 className="azu-title">حسابي</h1>
             <div className="azu-auth-card" dir="rtl">
                 <div className="azu-auth-user">
                     <AvatarEditor />
@@ -259,7 +259,7 @@ export function AuthPage() {
         };
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">STUDENT ACCOUNT</div>
-            <h2 className="azu-title">أدخل كود التأكيد</h2>
+            <h1 className="azu-title">أدخل كود التأكيد</h1>
             <div className="azu-auth-card" dir="rtl">
                 <p className="azu-auth-note">أرسلنا كودًا من الأرقام إلى <bdi>{email}</bdi>. اكتبه هنا لتفعيل حسابك.</p>
                 <label className="azu-field">كود التأكيد
@@ -308,7 +308,7 @@ export function AuthPage() {
 
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">STUDENT ACCOUNT</div>
-        <h2 className="azu-title">{mode === 'in' ? 'تسجيل الدخول' : 'حساب جديد'}</h2>
+        <h1 className="azu-title">{mode === 'in' ? 'تسجيل الدخول' : 'حساب جديد'}</h1>
         <div className="azu-auth-card" dir="rtl">
             <div className="azu-auth-tabs" role="tablist">
                 <button type="button" role="tab" aria-selected={mode === 'in'} className={`azu-auth-tab${mode === 'in' ? ' is-on' : ''}`} onClick={() => { setMode('in'); setErr(''); }}>دخول</button>

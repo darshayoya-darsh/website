@@ -123,7 +123,7 @@ export function ExperiencesPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Experiences' }]} />
         <div className="azu-kicker">EXPERIENCES</div>
-        <h2 className="azu-title">تجارب وخبرات</h2>
+        <h1 className="azu-title">تجارب وخبرات</h1>
         <p className="azu-intro" dir="rtl">تجارب حقيقية من طلاب وخريجين في التدريب والمهارات والشغل. بتتراجع كلها قبل النشر.</p>
         {session?.user.role === 'admin' && <Review onChange={load} />}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}

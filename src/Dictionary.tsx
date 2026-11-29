@@ -251,7 +251,7 @@ export function DictionaryPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Dictionary' }]} />
         <div className="azu-kicker">SCIENTIFIC DICTIONARY</div>
-        <h2 className="azu-title">القاموس العلمي</h2>
+        <h1 className="azu-title">القاموس العلمي</h1>
         <p className="azu-lead" dir="rtl">مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر. التعريفات مكتوبة خصيصا للموقع وبتتراجع، ومش بديل عن الكتاب الجامعي والمحاضرة. بتغطي الفيزياء والكيمياء والفلك والأرصاد والنبات والميكروبيولوجي والرياضيات وعلوم الحاسب والجيولوجيا والحيوان.</p>
 
         <div dir="rtl">

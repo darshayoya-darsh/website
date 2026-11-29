@@ -86,7 +86,7 @@ export function PeriodicTablePage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Periodic Table' }]} />
         <div className="azu-kicker">PERIODIC TABLE</div>
-        <h2 className="azu-title">الجدول الدوري التفاعلي</h2>
+        <h1 className="azu-title">الجدول الدوري التفاعلي</h1>
         <p className="azu-lead">اضغط على أي عنصر لتشوف خصائصه. غيّر التلوين لتشوف الفئات، أو الحالة الفيزيائية عند أي درجة حرارة، أو السالبية الكهربية.</p>
 
         <div className="azu-pt-controls" dir="rtl">

@@ -129,7 +129,7 @@ export function Models3DPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: '3D Models' }]} />
         <div className="azu-kicker">3D MODELS</div>
-        <h2 className="azu-title">المجسمات ثلاثية الأبعاد</h2>
+        <h1 className="azu-title">المجسمات ثلاثية الأبعاد</h1>
         <p className="azu-lead">لف المجسم بإصبعك أو بالماوس، وكبّر وصغّر. جزيئات حقيقية من قاعدة بيانات البروتين، ومجسمات مركبات ومراصد من ناسا.</p>
         <div className="azu-pl-ctl" dir="rtl">
             <button type="button" className={'azu-pl-btn' + (tab === 'mol' ? '' : ' is-ghost')} onClick={() => setTab('mol')}>جزيئات حيوية</button>

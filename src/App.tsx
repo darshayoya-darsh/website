@@ -365,7 +365,7 @@ function Academic() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic' }]} />
         <div className="azu-kicker">ACADEMIC</div>
-        <h2 className="azu-title">اختر الكلية</h2>
+        <h1 className="azu-title">اختر الكلية</h1>
         <p className="azu-lead">المنصة بتغطي كليات العلوم الأربعة بجامعة الأزهر — اختار كليتك وابدأ.</p>
         <Reveal stagger className="azu-faculty-grid">
             {FACULTIES.map(f => <Link key={f.id} to={`/academic/${f.id}`} className="azu-faculty-card">
@@ -390,7 +390,7 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}` }]} />
         <div className="azu-kicker">{faculty.en.toUpperCase()} — {faculty.city === 'القاهرة' ? 'CAIRO' : 'ASSIUT'}</div>
-        <h2 className="azu-title" dir="rtl">علوم {faculty.ar.split(' ')[1]} — {faculty.city}</h2>
+        <h1 className="azu-title" dir="rtl">علوم {faculty.ar.split(' ')[1]} — {faculty.city}</h1>
         <p className="azu-lead">اختار نوع الدراسة اللي بتدور عليها.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-choice-grid">
@@ -414,7 +414,7 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'أقسام أساسية' }]} />
         <div className="azu-kicker">BASIC DEPARTMENTS</div>
-        <h2 className="azu-title" dir="rtl">الأقسام الأساسية</h2>
+        <h1 className="azu-title" dir="rtl">الأقسام الأساسية</h1>
         <p className="azu-lead">اختار قسمك عشان توصل للفرق والتخصصات.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-dept-list">
@@ -437,13 +437,13 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
     if (PREMIUM_SOON.includes(faculty.id)) return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة' }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
-        <h2 className="azu-title" dir="rtl">البرامج المتميزة</h2>
+        <h1 className="azu-title" dir="rtl">البرامج المتميزة</h1>
         <div className="azu-empty"><Icon name="spark" size={30} /><p>قريبًا.</p></div>
     </section>;
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة' }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
-        <h2 className="azu-title" dir="rtl">البرامج المتميزة</h2>
+        <h1 className="azu-title" dir="rtl">البرامج المتميزة</h1>
         <p className="azu-lead">برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية — اختار البرنامج عشان تشوف التفاصيل الكاملة.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-prog-grid">
@@ -486,7 +486,7 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة', to: `/academic/${faculty.id}/special` }, { label: program.ar }]} />
         <div className="azu-kicker">SPECIAL PROGRAM</div>
-        <h2 className="azu-title" dir="rtl">برنامج {program.ar}</h2>
+        <h1 className="azu-title" dir="rtl">برنامج {program.ar}</h1>
         <p className="azu-prog-hero-en">{program.en}</p>
         {stats.length > 0 && <Reveal stagger className="azu-progstats">
             {stats.map(s => <div key={s.label} className="azu-progstat">
@@ -524,7 +524,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'أقسام أساسية', to: `/academic/${faculty.id}/basic` }, { label: dept.ar }]} />
         <div className="azu-kicker">{dept.en.toUpperCase()}</div>
-        <h2 className="azu-title" dir="rtl">قسم {dept.ar}</h2>
+        <h1 className="azu-title" dir="rtl">قسم {dept.ar}</h1>
         {dept.intro && <p className="azu-intro" dir="rtl">{dept.intro}</p>}
         <p className="azu-lead azu-lead-space">اختار السنة الدراسية.</p>
         <Reveal stagger className="azu-year-grid">
@@ -597,7 +597,7 @@ function acadCrumb(faculty: Faculty, dept: Dept, year?: number, track?: { ti: nu
 function Flow404({ backTo, backLabel }: { backTo: string; backLabel: string }) {
     return <>
         <div className="azu-kicker">404</div>
-        <h2 className="azu-title">الصفحة غير موجودة.</h2>
+        <h1 className="azu-title">الصفحة غير موجودة.</h1>
         <p><Link to={backTo} className="azu-btn azu-btn-outline">{backLabel}</Link></p>
     </>;
 }
@@ -608,7 +608,7 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year}</div>
-        <h2 className="azu-title" dir="rtl">{dept.ar} — {YEAR_NAMES[year]}</h2>
+        <h1 className="azu-title" dir="rtl">{dept.ar} — {YEAR_NAMES[year]}</h1>
         <p className="azu-lead">اختار شعبتك.</p>
         <div className="azu-termbtns" dir="rtl">
             {tracks.map((t, ti) => <Link key={t.track} to={`${base}/track/${ti}`} className="azu-termbtn"><Icon name="cap" size={20} /> شعبة {t.track}</Link>)}
@@ -623,7 +623,7 @@ function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year:
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year}</div>
-        <h2 className="azu-title" dir="rtl">{dept.ar} — {YEAR_NAMES[year]}</h2>
+        <h1 className="azu-title" dir="rtl">{dept.ar} — {YEAR_NAMES[year]}</h1>
         <div className="azu-termbtns" dir="rtl">
             <Link to={`${base}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${base}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
@@ -666,7 +666,7 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year}</div>
-        <h2 className="azu-title" dir="rtl">شعبة {track.track} — {YEAR_NAMES[year]}</h2>
+        <h1 className="azu-title" dir="rtl">شعبة {track.track} — {YEAR_NAMES[year]}</h1>
         <div className="azu-termbtns" dir="rtl">
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${tbase}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
@@ -693,7 +693,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: ti ?? 0, name: track.track } : undefined, term)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year} — TERM {term}</div>
-        <h2 className="azu-title" dir="rtl">{tracks.length > 1 ? `شعبة ${track.track} — ` : ''}{YEAR_NAMES[year]} — {TERM_NAMES[term]}</h2>
+        <h1 className="azu-title" dir="rtl">{tracks.length > 1 ? `شعبة ${track.track} — ` : ''}{YEAR_NAMES[year]} — {TERM_NAMES[term]}</h1>
         {courses.length === 0
             ? <div className="azu-empty"><Icon name="books" size={30} /><p>قريبًا.</p></div>
             : <div className="azu-course-grid">
@@ -741,7 +741,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: trackIdx, name: track.track } : undefined, term, course[1])} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year} — TERM {term}</div>
-        <h2 className="azu-title" dir="rtl">{course[1]}</h2>
+        <h1 className="azu-title" dir="rtl">{course[1]}</h1>
         {course[0] && <div dir="rtl"><span className="azu-coursebtn-code">{course[0]}</span></div>}
         <div className="azu-res-grid" dir="rtl">
             {RESOURCE_TYPES.map(r => {
@@ -782,7 +782,7 @@ function ToolsHub() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools' }]} />
         <div className="azu-kicker">STUDENT TOOLS</div>
-        <h2 className="azu-title">أدوات الطالب</h2>
+        <h1 className="azu-title">أدوات الطالب</h1>
         <p className="azu-lead">خدمات ذكية تساعدك في رحلتك الدراسية.</p>
         <Reveal stagger className="azu-prog-grid">
             {ready.map(t => <Link key={t.to} to={t.to} className="azu-prog">
@@ -847,7 +847,7 @@ function Calculator() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'الحاسبة الأكاديمية' }]} />
         <div className="azu-kicker">ACADEMIC CALCULATOR</div>
-        <h2 className="azu-title">الحاسبة الأكاديمية</h2>
+        <h1 className="azu-title">الحاسبة الأكاديمية</h1>
         <p className="azu-lead">حاسبة GPA والتقديرات لبرامج الساعات المعتمدة — بدون تسجيل دخول وبياناتك مبتتسجلش.</p>
 
         <div className="azu-tabs">{tabBtn('gpa', 'حساب المعدل', 'calc')}{tabBtn('target', 'حاسبة الهدف', 'target')}</div>
@@ -944,7 +944,7 @@ function SoftwareHub() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'مكتبة البرامج العلمية' }]} />
         <div className="azu-kicker">SCIENTIFIC SOFTWARE HUB</div>
-        <h2 className="azu-title">مكتبة البرامج العلمية</h2>
+        <h1 className="azu-title">مكتبة البرامج العلمية</h1>
         <p className="azu-lead">البرامج اللي محتاجها في تخصصك: تعريفها واستخداماتها ومتطلباتها وروابطها الرسمية ومصادر تعلمها.</p>
         <div className="azu-filters">
             <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>كل التخصصات</button>
@@ -971,7 +971,7 @@ function SoftwarePage({ soft }: { soft: Software }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'مكتبة البرامج', to: '/tools/software' }, { label: soft.name }]} />
         <div className="azu-kicker">SOFTWARE — {d?.ar}</div>
-        <h2 className="azu-title">{soft.name}</h2>
+        <h1 className="azu-title">{soft.name}</h1>
         <Reveal stagger className="azu-progstats">
             <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label" dir="rtl">التخصص</div><div className="azu-progstat-value" dir="rtl">{d?.ar}</div></div>
             <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">الموقع الرسمي</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
@@ -1006,7 +1006,7 @@ function SimplePage({ kicker, title, icon, children }: { kicker: string; title: 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: title }]} />
         <div className="azu-kicker">{kicker}</div>
-        <h2 className="azu-title">{title}</h2>
+        <h1 className="azu-title">{title}</h1>
         <div className="azu-empty"><Icon name={icon} size={30} />{children}</div>
     </section>;
 }
@@ -1035,7 +1035,7 @@ function FaqPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'FAQ' }]} />
         <div className="azu-kicker">FAQ</div>
-        <h2 className="azu-title">الأسئلة الشائعة</h2>
+        <h1 className="azu-title">الأسئلة الشائعة</h1>
         <div className="azu-faq-list" dir="rtl" style={{ marginBottom: 20 }}>
             <h3 className="azu-subtitle">دليل الطالب الجديد في 4 خطوات</h3>
             <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
@@ -1090,7 +1090,7 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: isReport ? 'Report an Issue' : 'Contact Us' }]} />
         <div className="azu-kicker">{isReport ? 'REPORT AN ISSUE' : 'CONTACT US'}</div>
-        <h2 className="azu-title" dir="rtl">{isReport ? 'الإبلاغ عن مشكلة' : 'تواصل معنا'}</h2>
+        <h1 className="azu-title" dir="rtl">{isReport ? 'الإبلاغ عن مشكلة' : 'تواصل معنا'}</h1>
         {ready && <div className="azu-contact-lines" dir="rtl">
             <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>البريد الإلكتروني:</span> <a href={`mailto:${CONTACT_EMAIL}`} dir="ltr">{CONTACT_EMAIL}</a></p>
             <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>واتساب:</span> <a href="https://wa.me/201225728551" target="_blank" rel="noreferrer" dir="ltr">+20 122 572 8551</a></p>
@@ -1126,9 +1126,33 @@ function ConfirmedBanner() {
     </div>;
 }
 
+/* Each page gets its own tab title, taken from the page's h1 (R6). */
+const SITE_TITLE = 'AZU Science';
+function useRouteTitle() {
+    React.useEffect(() => {
+        let t: number | undefined;
+        const apply = () => {
+            window.clearTimeout(t);
+            t = window.setTimeout(() => {
+                const h = document.querySelector('main h1, h1');
+                const txt = h && (h.textContent || '').replace(/\s+/g, ' ').trim();
+                if (document.title.includes('·') && /^\d/.test(document.title)) return; // Planner timer owns the title
+                document.title = txt && txt !== SITE_TITLE ? `${txt} | ${SITE_TITLE}` : `${SITE_TITLE} | منصة طلاب كلية العلوم جامعة الأزهر`;
+            }, 120);
+        };
+        apply();
+        window.addEventListener('hashchange', apply);
+        window.addEventListener('popstate', apply);
+        const mo = new MutationObserver(apply);
+        mo.observe(document.body, { childList: true, subtree: true });
+        return () => { window.clearTimeout(t); window.removeEventListener('hashchange', apply); window.removeEventListener('popstate', apply); mo.disconnect(); };
+    }, []);
+}
+
 /* ---------- App ---------- */
 
 export function App() {
+    useRouteTitle();
     const NEWS = mergeNews(useLiveNews(), STATIC_NEWS);
     const academicRoutes = FACULTIES.flatMap(f => [
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
@@ -1193,7 +1217,7 @@ export function App() {
                 <Route path="/news" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: 'Home', to: '/' }, { label: 'News' }]} />
                     <div className="azu-kicker">LATEST UPDATES</div>
-                    <h2 className="azu-title">News &amp; Announcements</h2>
+                    <h1 className="azu-title">News &amp; Announcements</h1>
                     {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p dir="rtl">مفيش أخبار منشورة لسه. الإعلانات الرسمية للمنصة هتظهر هنا أول ما تتنشر.</p></div>}
                     <Reveal stagger className="azu-news-grid">
                         {NEWS.map(n => <article key={n.title} className="azu-news-card">

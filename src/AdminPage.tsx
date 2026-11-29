@@ -1231,7 +1231,7 @@ export function AdminPage() {
 
     const head = <>
         <div className="azu-kicker">ADMIN PORTAL</div>
-        <h2 className="azu-title">لوحة المشرفين</h2>
+        <h1 className="azu-title">لوحة المشرفين</h1>
     </>;
 
     if (!session) {
