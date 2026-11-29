@@ -1532,3 +1532,12 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-pl-board .r{min-width:1.8rem;font-weight:700}
 .azu-pl-board .n{flex:1;overflow-wrap:anywhere}
 .azu-pl-err{color:#a12a1f}
+
+/* 3D models */
+.azu-3d-stage{position:relative;width:100%;height:min(62vh,420px);min-height:280px;border:1px solid var(--line,#d9ded8);border-radius:14px;overflow:hidden;background:#f4f6f3;margin:1rem 0}
+.azu-3d-msg{position:absolute;inset:0;z-index:2;background:rgba(244,246,243,.85);display:grid;place-items:center;color:#4a5a52;text-align:center;padding:1rem}
+.azu-3d-pick{display:flex;flex-wrap:wrap;gap:.4rem;margin:1rem 0}
+.azu-3d-chip{border:1px solid var(--line,#cfd6cf);background:transparent;border-radius:999px;padding:.4rem .8rem;font:inherit;cursor:pointer}
+.azu-3d-chip.is-on{background:#0b3d33;color:#fff;border-color:#0b3d33}
+.azu-3d-info h3{margin:.2rem 0}
+.azu-3d-gl{position:absolute;inset:0}

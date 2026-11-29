@@ -25,6 +25,7 @@ import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJ
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
 const WORKER_URL = 'https://azu-science-agent.darshayoya.workers.dev';
 import { PeriodicTablePage } from './PeriodicTable';
+import { Models3DPage } from './Models3D';
 import { PlannerPage } from './Planner';
 import { fileUrl, FILE_KINDS, fmtSize, COURSE_BUTTONS, courseLabel } from './admin';
 import type { FileRow } from './admin';
@@ -710,6 +711,7 @@ function ToolsHub() {
         { to: '/tools/lab', icon: 'atom', title: 'المعمل', en: 'Virtual Lab', text: 'تجارب محاكاة للفيزياء والكيمياء والأحياء والتشريح والنبات من مصادر مجانية متعددة، بتشتغل جوه الموقع أو بروابط لأصحابها.' },
         { to: '/tools/dictionary', icon: 'books', title: 'القاموس العلمي', en: 'Scientific Dictionary', text: 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر، وبحث سريع وفلتر بالمجال، وتقدر تقترح مصطلح جديد.' },
         { to: '/tools/periodic', icon: 'atom', title: 'الجدول الدوري التفاعلي', en: 'Interactive Periodic Table', text: 'العناصر الـ118 بخصائصها، مع تلوين حسب الفئة أو الحالة الفيزيائية عند أي درجة حرارة أو السالبية الكهربية.' },
+        { to: '/tools/models', icon: 'atom', title: 'المجسمات ثلاثية الأبعاد', en: '3D Models', text: 'جزيئات حيوية حقيقية من قاعدة بيانات البروتين، ومجسمات مراصد ومركبات من ناسا، تلفها وتكبرها بنفسك.' },
         { to: '/tools/planner', icon: 'clock', title: 'المنظم الدراسي', en: 'Study Planner', text: 'عد تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. بياناتك في متصفحك فقط.' },
         { to: '/tools/software', icon: 'code', title: 'مكتبة البرامج العلمية', en: 'Scientific Software Hub', text: 'دليل البرامج المستخدمة في كل تخصص: تعريفها واستخداماتها ومتطلبات تشغيلها وروابطها الرسمية ومصادر تعلمها.' },
     ];
@@ -1096,6 +1098,7 @@ export function App() {
                 <Route path="/tools/lab" element={<LabPage />} />
                 <Route path="/tools/dictionary" element={<DictionaryPage />} />
                 <Route path="/tools/periodic" element={<PeriodicTablePage />} />
+                <Route path="/tools/models" element={<Models3DPage />} />
                 <Route path="/tools/planner" element={<PlannerPage />} />
                 <Route path="/tools/software" element={<SoftwareHub />} />
                 {SOFTWARE.map(s => <Route key={s.id} path={`/tools/software/${s.id}`} element={<SoftwarePage soft={s} />} />)}

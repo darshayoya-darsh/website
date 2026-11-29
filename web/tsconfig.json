@@ -14,6 +14,8 @@
     "baseUrl": ".",
     "paths": {
       "@app/router": ["src/router-shim.tsx"],
+      "3dmol": ["node_modules/3dmol/build/types/index.d.ts"],
+      "@google/model-viewer": ["node_modules/@google/model-viewer/lib/model-viewer.d.ts"],
       "pdf-lib": ["node_modules/pdf-lib/cjs/index.d.ts"],
       "react": ["node_modules/@types/react"],
       "react/jsx-runtime": ["node_modules/@types/react/jsx-runtime"],
