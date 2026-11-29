@@ -124,6 +124,81 @@ export const SCHOLARSHIPS: Scholarship[] = [
         url: 'https://www.turkiyeburslari.gov.tr/fulltimeprograms',
     },
     {
+        id: 'daad-stem', name: 'DAAD Study Scholarships for STEM Disciplines', ar: 'منح DAAD لماجستير العلوم والتقنية', country: 'ألمانيا',
+        levels: ['master'], fields: 'all',
+        coverage: ['992 يورو شهريا', 'تأمين صحي وحوادث ومسؤولية', 'بدل سفر (بطلب)', 'بدل دراسة سنوي 460 يورو', 'لا تغطي الرسوم الدراسية: لازم برنامج ماجستير بدون رسوم'],
+        eligibility: ['طلاب متفوقون من الدول النامية والصاعدة (وجود مصر في القائمة غير موثق هنا، راجع الصفحة)', 'ماجستير كامل بدوام كامل في الرياضيات أو الحاسب أو العلوم الطبيعية أو الهندسة بجامعة حكومية ألمانية', 'آخر شهادة لا تزيد عن 6 سنوات تقريبا', 'غير مسموح بالتقديم لمن معه ماجستير بالفعل'],
+        conditions: ['التمويل من 10 إلى 24 شهرا حسب مدة البرنامج', 'الطالب مسؤول عن التقديم للقبول في الجامعة الألمانية بنفسه', 'التقديم عبر بوابة DAAD'],
+        deadline: 'يتم تحديثه سنويا. راجع قاعدة المنح لتاريخ الدورة الحالية',
+        url: 'https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=57742130',
+    },
+    {
+        id: 'daad-master', name: 'DAAD Study Scholarships: Master Studies, All Disciplines', ar: 'منح DAAD للماجستير في كل التخصصات', country: 'ألمانيا',
+        levels: ['master'], fields: 'all',
+        coverage: ['992 يورو شهريا', 'تأمين صحي وبدل سفر ودعم للغة الألمانية'],
+        eligibility: ['أن تكون أنهيت البكالوريوس قبل بداية التمويل', 'صفحة DAAD العامة تذكر أن منح الماجستير موجهة خصوصا لمواطني الدول الصناعية، فأهلية المصريين غير مؤكدة وتحتاج مراجعة قاعدة المنح'],
+        conditions: ['الدورة الحالية تمول من أكتوبر 2027 لمدة 10 إلى 24 شهرا'],
+        deadline: '', status: 'موعد دورة 2027 كان 30 أكتوبر 2026 وقد انتهى. الدورة القادمة تحدد سنويا',
+        url: 'https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database?detail=50026200',
+    },
+    {
+        id: 'daad-phd', name: 'DAAD Doctoral Programmes in Germany', ar: 'منح DAAD للدكتوراه في ألمانيا', country: 'ألمانيا',
+        levels: ['phd'], fields: 'all',
+        coverage: ['1400 يورو شهريا', 'تأمين صحي وحوادث ومسؤولية', 'بدل سفر (بطلب)', 'بدل بحث سنوي 460 يورو'],
+        eligibility: ['ماجستير بتقدير فوق المتوسط (أو بكالوريوس في حالات استثنائية)', 'آخر شهادة لا تزيد عن 6 سنوات تقريبا', 'لم يقم في ألمانيا أكثر من 15 شهرا عند الموعد'],
+        conditions: ['حتى 4 سنوات (3 سنوات أولا ثم تمديد محتمل)', 'مشروع دكتوراه تحت إشراف أو برنامج دكتوراه منظم', 'صفحة DAAD العامة تقول إن منح الدكتوراه الكاملة تمنح لأغلب الدول وخصوصا النامية والصاعدة'],
+        deadline: 'التقديم من 1 يونيو حتى الموعد المعلن في قاعدة المنح (تحدث سنويا)',
+        url: 'https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database/?detail=57135739',
+        extraUrl: { label: 'نظرة عامة على منح DAAD', url: 'https://www.daad.de/en/studying-in-germany/scholarships/daad-scholarships/' },
+    },
+    {
+        id: 'daad-research', name: 'DAAD Research Grants in Germany', ar: 'منح DAAD للبحث في ألمانيا', country: 'ألمانيا',
+        levels: ['research'], fields: 'all',
+        coverage: ['1400 يورو شهريا', 'تأمين صحي وبدل سفر (بطلب إذا زادت المدة عن 6 شهور)'],
+        eligibility: ['طالب دكتوراه خارج ألمانيا، أو حاصل على الدكتوراه منذ 4 سنوات أو أقل', 'مشروع بحثي بالاتفاق مع مشرف علمي في ألمانيا'],
+        conditions: ['طلاب الدكتوراه: من 2 إلى 12 شهرا. ما بعد الدكتوراه: من 2 إلى 6 شهور', 'لا يصلح لمن يدرس الدكتوراه كلها داخل جامعة ألمانية'],
+        deadline: 'يحدث سنويا. راجع قاعدة المنح',
+        url: 'https://www2.daad.de/deutschland/stipendium/datenbank/en/21148-scholarship-database.pdf?detail=57742121',
+    },
+    {
+        id: 'ernst-mach', name: 'Ernst Mach Grant (worldwide)', ar: 'منحة إرنست ماخ', country: 'النمسا',
+        levels: ['phd', 'research'], fields: 'all',
+        coverage: ['منحة بحثية من 1 إلى 9 شهور في جامعة نمساوية (قيمة المنحة غير مذكورة في الصفحة التي قرأناها، راجع الصفحة الرسمية)', 'الأسئلة الشائعة تنبه أن المنحة قد لا تغطي كل المصاريف'],
+        eligibility: ['طلاب دكتوراه وخريجون وباحثون ما بعد الدكتوراه من جامعات خارج النمسا، من كل التخصصات', 'السن حتى 35 سنة', 'ليس لطلاب الجامعات النمساوية النظاميين'],
+        conditions: ['لا يمكن التمديد', 'برنامج مكمل منفصل لجامعات العلوم التطبيقية للطلاب من خارج أوروبا (موعده 1 فبراير 2027)'],
+        deadline: '1 ديسمبر 2026 الساعة 23:59 بتوقيت وسط أوروبا (للإقامة في العام الأكاديمي 2027/28)',
+        url: 'https://oead.at/en/study-research-teaching/overview-grants-and-scholarships/ernst-mach-grant/faq-ernst-mach-grant-worldwide',
+        extraUrl: { label: 'إعلان OeAD لمنح 2027/28', url: 'https://oead.at/en/news/article/2026/09/oead-scholarship-programmes-and-further-grants-to-austria-for-2027-28' },
+    },
+    {
+        id: 'gks', name: 'Global Korea Scholarship (GKS) Graduate Degrees', ar: 'المنحة الكورية العالمية للدراسات العليا', country: 'كوريا الجنوبية',
+        levels: ['master', 'phd'], fields: 'all',
+        coverage: ['تذكرة طيران', 'تدريب على اللغة الكورية', 'الرسوم الدراسية', 'بدل شهري'],
+        eligibility: ['السن أقل من 40 سنة', 'بكالوريوس أو ماجستير', 'معدل 80% على الأقل في آخر مرحلة دراسية'],
+        conditions: ['ماجستير سنتان ودكتوراه 3 سنوات، بعد سنة لغة', 'التقديم عن طريق مسار السفارة أو مسار الجامعة (راجع الصفحة)', 'مشاركة مصر في مسار السفارة وتفاصيلها غير موثقة هنا'],
+        deadline: 'الصفحة الرسمية تذكر فترة التقديم بالشهور فقط (فبراير إلى مارس) دون تاريخ دقيق',
+        url: 'https://www.studyinkorea.go.kr/en/plan/scholarship.do',
+    },
+    {
+        id: 'mext', name: 'Japanese Government (MEXT) Scholarship: Research Students', ar: 'منحة الحكومة اليابانية (مونبوكاغاكوشو) لطلاب الأبحاث', country: 'اليابان',
+        levels: ['master', 'phd', 'research'], fields: 'all',
+        coverage: ['143000 إلى 145000 ين شهريا', 'إعفاء من الرسوم الدراسية', 'تذكرة طيران ذهاب وعودة', 'حتى 6 شهور تدريب لغة يابانية عند الحاجة'],
+        eligibility: ['السن أقل من 35 سنة', 'مؤهل للقبول في ماجستير أو دكتوراه بجامعة يابانية', 'امتحانات تأهيلية في اليابانية والإنجليزية عند الترشيح عبر السفارة'],
+        conditions: ['الترشيح عبر السفارة اليابانية في بلدك أو عبر الجامعة', 'تفاصيل التقديم والمواعيد تحددها السفارة اليابانية في القاهرة (غير موثقة هنا)'],
+        deadline: '', url: 'https://www.studyinjapan.go.jp/en/planning/scholarships/mext-scholarships/',
+        extraUrl: { label: 'دليل التقديم 2027 لطلاب الأبحاث (PDF)', url: 'https://www.studyinjapan.go.jp/en/_mt/2026/04/01-2027_Research_Guidelines_E.pdf' },
+    },
+    {
+        id: 'kaust', name: 'KAUST Fellowship (MS and PhD)', ar: 'زمالة جامعة الملك عبد الله (كاوست)', country: 'السعودية',
+        levels: ['master', 'phd'], fields: 'all',
+        coverage: ['الرسوم الدراسية كاملة', 'مصروف سنوي 20000 دولار للماجستير و25000 إلى 30000 للدكتوراه', 'سكن أساسي وتأمين صحي وتكاليف الانتقال'],
+        eligibility: ['بكالوريوس في مجال مرتبط للماجستير، وماجستير للدكتوراه', 'معدل 3.0 من 4 كحد أدنى', 'إثبات اللغة الإنجليزية', 'سن 18 سنة على الأقل'],
+        conditions: ['كل مقبول يحصل على الزمالة تلقائيا (قد لا يشمل من لديه تمويل خارجي)', 'التخصصات المتاحة تراجع من موقع الجامعة'],
+        deadline: 'خريف 2027 (ماجستير وماجستير/دكتوراه ودكتوراه): 3 يناير 2027 (الجدول تقريبي وقد يتغير)',
+        url: 'https://admissions.kaust.edu.sa/fees-funding',
+        extraUrl: { label: 'مواعيد القبول', url: 'https://admissions.kaust.edu.sa/how-to-apply/admission-timelines' },
+    },
+    {
         id: 'ictp-pgd', name: 'ICTP Postgraduate Diploma Programme', ar: 'دبلوم الدراسات العليا في ICTP', country: 'إيطاليا (تريستا)',
         levels: ['diploma'], fields: ['physics', 'math', 'astromet'],
         coverage: ['دراسة بدون رسوم', 'حوالي 10 منح لكل تخصص تغطي السفر والمعيشة'],
@@ -229,3 +304,11 @@ export const SCHOLARSHIPS: Scholarship[] = [
 export function sectionById(id: string) { return SCH_SECTIONS.find(s => s.id === id); }
 export function forSection(id: SchId) { return SCHOLARSHIPS.filter(s => Array.isArray(s.fields) && s.fields.includes(id)); }
 export function openToAll() { return SCHOLARSHIPS.filter(s => s.fields === 'all'); }
+
+export interface CountryNote { country: string; text: string; url: string }
+/** Official findings that a country has no scholarship open to Egyptians, so nobody wastes time. */
+export const COUNTRY_NOTES: CountryNote[] = [
+    { country: 'النرويج', text: 'الحكومة النرويجية لا تقدم منحا فردية لطلاب الدرجات العلمية. المتاح للطلاب من أي بلد هو منح إيراسموس موندوس المشتركة فقط، وهي موجودة في القائمة أعلاه.', url: 'https://studyinnorway.no/scholarships-degree-students' },
+    { country: 'التشيك', text: 'منح الحكومة التشيكية للدول النامية في عام 2027/2028 محصورة في 13 دولة وليست مصر بينها.', url: 'https://profesnirozvoj.msmt.gov.cz/media/wp-content/uploads/2026/08/FAQ_2026-1.pdf' },
+    { country: 'بولندا', text: 'برنامج بناخ للماجستير (NAWA) لعام 2026/27 محصور في قائمة دول ليست مصر بينها.', url: 'https://nawa.gov.pl/en/students/foreign-students/the-banach-scholarship-programme/information-for-applicants' },
+];

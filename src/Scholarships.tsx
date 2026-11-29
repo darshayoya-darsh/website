@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Reveal, Crumb } from './ui';
-import { SCH_SECTIONS, SCHOLARSHIPS, LEVEL_AR, CHECKED_AR, forSection, openToAll } from './scholarships';
+import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, forSection, openToAll } from './scholarships';
 import type { Scholarship, SchSection } from './scholarships';
 
 function List({ title, items }: { title: string; items: string[] }) {
@@ -61,6 +61,10 @@ export function ScholarshipsHub() {
         <div className="azu-block">
             <div className="azu-minihead" dir="rtl">منح مفتوحة لكل التخصصات ({openToAll().length})</div>
             <Reveal stagger className="azu-rh-resgrid">{openToAll().map(s => <SchCard key={s.id} s={s} />)}</Reveal>
+        </div>
+        <div className="azu-block">
+            <div className="azu-minihead" dir="rtl">دول بحثنا فيها ولم نجد منحة متاحة للمصريين</div>
+            <div className="azu-sch-notes">{COUNTRY_NOTES.map(n => <p key={n.country} className="azu-sch-note" dir="rtl"><b>{n.country}:</b> {n.text} <a className="azu-sch-extra" href={n.url} target="_blank" rel="noreferrer">المصدر الرسمي</a></p>)}</div>
         </div>
     </section>;
 }
