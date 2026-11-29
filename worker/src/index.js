@@ -540,6 +540,81 @@ async function handleFileUrl(request, env, url) {
     return json({ url: `${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}?Authorization=${encodeURIComponent(auth.authorizationToken)}` });
 }
 
+/* ---------- News images (super admin writes; public reads through this proxy) ---------- */
+
+const NEWS_KEY = /^news\/[A-Za-z0-9._-]{1,120}$/;
+const NEWS_IMG_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const NEWS_IMG_MAX = 3 * 1024 * 1024;
+const NEWS_MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+
+/* Same database rule as every other super-only operation (aal2 + fresh TOTP). */
+async function isSuperUser(env, token) {
+    const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/is_super`, {
+        method: 'POST',
+        headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: '{}',
+    });
+    return r.ok && (await r.json()) === true;
+}
+
+async function newsAuth(request, env, tag, cap) {
+    const token = bearer(request);
+    if (!token) return { res: json({ error: 'سجّل دخولك أولًا.' }, 401) };
+    const user = await verifyUser(env, token);
+    if (!user) return { res: json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401) };
+    if (!(await isSuperUser(env, token))) return { res: json({ error: 'هذه العملية للسوبر أدمن فقط.' }, 403) };
+    if (await userRateLimited(env, `${user.id}:${tag}`, cap, 3_600_000, token)) return { res: json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429) };
+    return { token, user };
+}
+
+async function handleNewsImageUpload(request, env) {
+    const a = await newsAuth(request, env, 'newsimg', 40);
+    if (a.res) return a.res;
+    let form;
+    try { form = await request.formData(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    const file = form.get('file');
+    if (!file || typeof file === 'string') return json({ error: 'لا يوجد ملف.' }, 400);
+    const ext = ((file.name || '').match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+    if (!NEWS_MIME[ext] || (file.type && !NEWS_IMG_TYPES.has(file.type))) return json({ error: 'نوع الصورة غير مدعوم. JPG أو PNG أو WebP فقط.' }, 400);
+    if (file.size > NEWS_IMG_MAX) return json({ error: 'الصورة أكبر من 3 ميجابايت. صغّرها وأعد المحاولة.' }, 400);
+    if (!(await magicOk(file))) return json({ error: 'محتوى الملف لا يطابق نوعه. ارفع الصورة الأصلية.' }, 400);
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const key = `news/${Date.now()}-${rnd}.${ext}`;
+    try { await b2Upload(env, key, new File([await file.arrayBuffer()], key, { type: NEWS_MIME[ext] })); }
+    catch { return json({ error: 'تعذر رفع الصورة إلى التخزين. أعد المحاولة.' }, 502); }
+    return json({ ok: true, key });
+}
+
+async function handleNewsImageDelete(request, env) {
+    const a = await newsAuth(request, env, 'newsimgdel', 60);
+    if (a.res) return a.res;
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    const key = String(body?.key || '');
+    if (!NEWS_KEY.test(key)) return json({ error: 'معرّف غير صالح.' }, 400);
+    await b2DeleteByName(env, key).catch(() => {});
+    return json({ ok: true });
+}
+
+async function handleNewsImage(url, env) {
+    const key = url.searchParams.get('key') || '';
+    if (!NEWS_KEY.test(key)) return json({ error: 'not found' }, 404);
+    const ext = (key.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+    if (!NEWS_MIME[ext]) return json({ error: 'not found' }, 404);
+    let r = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const a = await b2Authorize(env);
+        r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${key}`, { headers: { Authorization: a.token } });
+        if (r.status === 401) { b2auth = null; continue; }
+        break;
+    }
+    if (!r || !r.ok) return json({ error: 'not found' }, 404);
+    return new Response(r.body, {
+        status: 200,
+        headers: cors({ 'Content-Type': NEWS_MIME[ext], 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' }),
+    });
+}
+
 /* ---------- Contact/report forms -> email via Brevo ----------
    The browser cannot send mail and Workers cannot open SMTP sockets, so the
    form posts here and the Worker calls Brevo's HTTP API. BREVO_API_KEY is a
@@ -782,6 +857,9 @@ export default {
             if (url.pathname === '/delete' && request.method === 'POST') return await handleDelete(request, env);
             if (url.pathname === '/file-url' && request.method === 'GET') return await handleFileUrl(request, env, url);
             if (url.pathname === '/files-list' && request.method === 'GET') return await handleFilesList(url, env);
+            if (url.pathname === '/news-image-upload' && request.method === 'POST') return await handleNewsImageUpload(request, env);
+            if (url.pathname === '/news-image-delete' && request.method === 'POST') return await handleNewsImageDelete(request, env);
+            if (url.pathname === '/news-image' && request.method === 'GET') return await handleNewsImage(url, env);
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/message') return await handleMessage(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env);
