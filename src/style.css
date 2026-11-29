@@ -1558,3 +1558,4 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-lab-tabs .azu-admin-tab.is-on { background: #0f4a40; border-color: #0f4a40; color: #fff; }
 .azu-pt-hint { display: none; margin: 8px 0 0; }
 @media (max-width: 900px) { .azu-pt-hint { display: block; } }
+.azu-pl-x{border:1px solid #c9a39d;background:#fff;color:#a12a1f;border-radius:8px;padding:.25rem .6rem;font:inherit;font-size:.8rem;cursor:pointer}

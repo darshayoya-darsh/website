@@ -24,6 +24,8 @@ export const setJoinedFlag = (v: boolean) => { if (joinedFlag === v) return; joi
 export const fetchMe = async (): Promise<Me> => { const r = await rpc<Me[]>('study_me'); const m = r[0]; setJoinedFlag(!!m?.joined); return m; };
 export const joinRace = async (nick: string) => { const n = await rpc<string>('study_join', { p_nick: nick }); setJoinedFlag(true); return n; };
 export const leaveRace = async () => { await rpc('study_leave'); setJoinedFlag(false); segmentOpen = false; };
+export const isModerator = () => rpc<boolean>('study_is_moderator');
+export const adminRemove = (nick: string) => rpc<number>('study_admin_remove', { p_nick: nick });
 export const fetchBoard = (period: 'week' | 'all') => rpc<Row[]>('study_leaderboard', { p_period: period });
 
 /* Called by the timer. Silent no-ops unless signed in and joined. */
