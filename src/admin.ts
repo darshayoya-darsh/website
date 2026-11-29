@@ -190,6 +190,8 @@ export interface UploadMeta {
 }
 
 export function validateUpload(file: File): string {
+    if (file.size > 25 * 1024 * 1024) return 'الملف أكبر من 25 ميجابايت. صغّره أو قسّمه وأعد المحاولة.';
+    if (file.size === 0) return 'الملف فاضي.';
     if (file.type && !/^(application\/(pdf|msword|vnd\.|)|image\/(jpeg|png|webp))/.test(file.type) && !ACCEPT_EXT.test(file.name)) {
         return 'نوع الملف غير مدعوم. PDF أو ملفات Office أو صور فقط.';
     }

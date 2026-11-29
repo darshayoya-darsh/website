@@ -214,6 +214,7 @@ async function handleFeedback(request, env) {
     return json({ ok: r.ok });
 }
 
+const COURSE_FILE_MAX = 25 * 1024 * 1024; // course files: 25 MB
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 2000;
 const RATE_PER_MIN = 150;   // per IP; a college Wi-Fi shares one IP across many students
@@ -424,6 +425,8 @@ async function handleUpload(request, env) {
     try { form = await request.formData(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
     const file = form.get('file');
     if (!file || typeof file === 'string') return json({ error: 'لا يوجد ملف.' }, 400);
+    if (file.size > COURSE_FILE_MAX) return json({ error: 'الملف أكبر من 25 ميجابايت. صغّره أو قسّمه وأعد المحاولة.' }, 400);
+    if (file.size === 0) return json({ error: 'الملف فاضي.' }, 400);
     if (file.type && !ALLOWED_TYPES.has(file.type)) {
         return json({ error: 'نوع الملف غير مدعوم. PDF أو ملفات Office أو صور فقط.' }, 400);
     }
