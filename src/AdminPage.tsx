@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from '@instinct/files';
+import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth } from './auth';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';

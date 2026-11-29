@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import { FileRouter } from '@instinct/files';
+import { FileRouter } from '@app/router';
 import { App } from './App';
 import './style.css';
 

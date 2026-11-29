@@ -2,60 +2,58 @@
 
 **العربية** | [English](#english)
 
-منصة طلابية لكليات العلوم الأربع بجامعة الأزهر (علوم بنين القاهرة، علوم بنات القاهرة، علوم بنين أسيوط، علوم بنات أسيوط). تجمع كل ما يحتاجه الطالب في رحلته الأكاديمية في مكان واحد: الأقسام والتخصصات، البرامج المتميزة بنظام الساعات المعتمدة، وأدوات الطالب مثل الحاسبة الأكاديمية ومكتبة البرامج العلمية.
+منصة طلابية لكليات العلوم الأربع بجامعة الأزهر (علوم بنين القاهرة، علوم بنات القاهرة، علوم بنين أسيوط، علوم بنات أسيوط). تجمع كل ما يحتاجه الطالب في مكان واحد: الأقسام والتخصصات، البرامج المتميزة بنظام الساعات المعتمدة، والمواد والملفات، وأدوات الطالب (الحاسبة الأكاديمية، الجداول، القاموس العلمي، المعمل، مكتبة البرامج)، ومساعد دراسي.
 
-بادرة طلابية — من الطلاب، للطلاب.
+بادرة طلابية: من الطلاب، للطلاب.
 
 ## محتويات المستودع
 
-- `src/App.tsx` — هيكل التطبيق والصفحات (React).
-- `src/data.ts` — نموذج المحتوى: الأقسام، التخصصات، البرامج المتميزة الثمانية، مقارنة تخصصات الحاسبات.
-- `src/style.css` — نظام التصميم الكامل (هوية AZU Science).
-- `src/photos/` — الصور المستخدمة في الموقع.
-- `docs/ROADMAP.md` — وثيقة خارطة الطريق الرسمية لتطوير المنصة على أربع مراحل.
+- `src/` — كود الواجهة (React + TypeScript): الصفحات، لوحة الإدارة، المساعد، القاموس (`dict*.ts`)، `data.ts` لمحتوى الأقسام، `style.css` للتصميم، `photos/` للصور.
+- `web/` — إعداد البناء (Vite) الذي يبني `src/` ويخرج إلى `web/dist`.
+- `worker/` — Cloudflare Worker للمساعد الدراسي (يعتمد على القاموس كمرجع)، مع حدود استخدام لكل IP.
+- `db/` — ملفات SQL لقاعدة بيانات Supabase (الجداول وسياسات RLS والصلاحيات)، مرتبة بالتاريخ.
+- `docs/` — خارطة الطريق والمراجعات.
 
 ## ملاحظات تقنية
 
-- التطبيق مبني بـ React ويعمل على منصة Instinct Files (الاستيراد من `@instinct/files`)، والنسخة المنشورة متاحة على رابط المنصة.
-- الموقع متاح أيضًا كنسخة مستقلة على GitHub Pages: يبنيها مجلد `web/` (Vite) من نفس ملفات `src/`، وتُنشر من فرع `gh-pages`.
-- التصميم عربي أولًا (RTL) مع دعم كامل للإنجليزية، ومتجاوب مع الشاشات الصغيرة.
-- بدون إيموجي في واجهة الموقع — أيقونات SVG فقط.
+- الواجهة: React + Vite، مع التوجيه عبر `react-router-dom` (باسم مستعار `@app/router` في `web/src/router-shim.tsx`).
+- الخلفية: Supabase (تسجيل الدخول، قاعدة البيانات، سياسات RLS)، وتخزين الملفات على Backblaze B2.
+- التصميم عربي أولًا (RTL) مع دعم للإنجليزية، ومتجاوب مع الشاشات الصغيرة. بدون إيموجي: أيقونات SVG فقط.
+- تعريفات القاموس مكتوبة داخليًا وتحتاج مراجعة علمية متخصصة.
 
-## النشر على GitHub Pages
+## البناء والنشر
 
-- النسخة المستقلة تعيش على: `https://darshayoya-darsh.github.io/website/`
+- الموقع: `https://darshayoya-darsh.github.io/website/`
 - للبناء محليًا: `cd web && npm install && npm run build`
-- النشر: محتويات `web/dist` تُدفع إلى فرع `gh-pages`. النشر التلقائي عبر GitHub Actions سيُفعّل لاحقًا (ملف الworkflow جاهز ويحتاج صلاحية `workflow` في التوكن أو إضافته من واجهة GitHub).
+- النشر يدوي حاليًا: محتويات `web/dist` تُدفع إلى فرع `gh-pages`.
+- الـWorker: `cd worker && npx wrangler deploy` (يحتاج حساب Cloudflare).
 
 ---
 
 ## English
 
-The student platform for the four Faculties of Science at Al-Azhar University (Boys/Girls, Cairo/Assiut). It brings together everything a student needs: departments and specializations, the eight credit-hour special programs, and student tools such as the academic calculator and the scientific software hub.
+A student platform for the four Faculties of Science at Al-Azhar University (Boys/Girls, Cairo/Assiut). It collects what a student needs in one place: departments and specializations, the credit-hour special programs, course materials, student tools (academic calculator, schedules, scientific dictionary, lab, software hub) and a study assistant.
 
-A student initiative — built by students, for students.
+A student initiative: built by students, for students.
 
 ### Repository contents
 
-- `src/App.tsx` — app structure and pages (React).
-- `src/data.ts` — content model: departments, specializations, the 8 special programs, computing-track comparison.
-- `src/style.css` — full design system (AZU Science identity).
-- `src/photos/` — site imagery.
-- `docs/ROADMAP.md` — the official 4-phase development roadmap.
+- `src/` — front-end code (React + TypeScript): pages, admin panel, assistant, dictionary (`dict*.ts`), `data.ts` for department content, `style.css`, `photos/`.
+- `web/` — Vite build setup that bundles `src/` into `web/dist`.
+- `worker/` — Cloudflare Worker for the study assistant (grounded on the dictionary), with per-IP rate limits.
+- `db/` — Supabase SQL migrations (tables, RLS policies, permissions), ordered by date.
+- `docs/` — roadmap and reviews.
 
 ### Technical notes
 
-- React app running on the Instinct Files platform (`@instinct/files` imports); the published version lives on the platform link.
-- The site also ships as a standalone build on GitHub Pages: `web/` (Vite) builds from the same `src/` files and deploys from the `gh-pages` branch.
-- Arabic-first RTL design with English support, fully responsive.
-- No emojis in the UI — SVG icons only.
+- Front end: React + Vite, routing through `react-router-dom` (aliased as `@app/router` in `web/src/router-shim.tsx`).
+- Back end: Supabase (auth, database, RLS), file storage on Backblaze B2.
+- Arabic-first RTL design with English support, fully responsive. No emojis: SVG icons only.
+- Dictionary definitions are written in-house and still need expert scientific review.
 
-### GitHub Pages
+### Build and deploy
 
-- Standalone build lives at: `https://darshayoya-darsh.github.io/website/`
+- Site: `https://darshayoya-darsh.github.io/website/`
 - Build locally: `cd web && npm install && npm run build`
-- Deploy: push the contents of `web/dist` to the `gh-pages` branch. Auto-deploy via GitHub Actions will be enabled later (the workflow file is ready and needs a token with the `workflow` scope, or adding it through the GitHub web UI).
-
----
-
-AZU Science — More Than a Student Platform. A Gateway to Science, Research & Opportunities.
+- Deployment is manual for now: push the contents of `web/dist` to the `gh-pages` branch.
+- Worker: `cd worker && npx wrangler deploy` (needs a Cloudflare account).

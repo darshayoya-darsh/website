@@ -13,7 +13,7 @@
     "esModuleInterop": true,
     "baseUrl": ".",
     "paths": {
-      "@instinct/files": ["src/platform-shim.tsx"],
+      "@app/router": ["src/router-shim.tsx"],
       "pdf-lib": ["node_modules/pdf-lib/cjs/index.d.ts"],
       "react": ["node_modules/@types/react"],
       "react/jsx-runtime": ["node_modules/@types/react/jsx-runtime"],

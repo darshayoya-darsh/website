@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from '@instinct/files';
+import { Link } from '@app/router';
 import { Crumb } from './ui';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { SUBJECTS, AREAS, verifyFor, loadSubject } from './dictData';

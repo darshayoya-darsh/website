@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, NavLink } from '@instinct/files';
+import { Link, NavLink } from '@app/router';
 import { Icon } from './Icon';
 import { searchAll, SEARCH_GROUP_ORDER } from './search';
 import { useAuth } from './auth';

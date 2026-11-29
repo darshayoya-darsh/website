@@ -1,9 +1,9 @@
 import React from 'react';
-import { CopyButton } from '@instinct/files';
+import { CopyButton } from '@app/router';
 import { useAuth } from './auth';
 import { agentProvider, AgentMessage, AgentSource } from './agent';
 
-/* The Instinct File viewer renders the page in a full-height frame where
+/* An embedded full-height viewer renders the page in a full-height frame where
    position:fixed follows the page, not the screen (web build sets no flag and
    keeps the floating button). In the File build src/main.tsx sets this flag,
    so the entry point is the topbar button instead, and the chat itself is a

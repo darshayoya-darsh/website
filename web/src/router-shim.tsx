@@ -1,11 +1,10 @@
-// Shim that maps the Instinct Files platform primitives onto react-router-dom,
-// so the same src/App.tsx runs both on files.instinct.com and as a standalone app.
+// Thin wrapper over react-router-dom used by the shared src/ files via the @app/router alias.
+// It keeps routing primitives in one place and uses HashRouter for GitHub Pages.
 import React from 'react';
 
 export { Link, NavLink, Route, Routes } from 'react-router-dom';
 
-/* The File-platform entry (src/main.tsx) renders <FileRouter>; on the
-   standalone build that is just the app router with its Pages basename. */
+/* src/main.tsx renders <FileRouter>; here it is a HashRouter. */
 import { HashRouter } from 'react-router-dom';
 export function FileRouter({ children }: { children: React.ReactNode }) {
     return <HashRouter>{children}</HashRouter>;

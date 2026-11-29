@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link } from '@instinct/files';
+import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Crumb } from './ui';
 import { useAuth } from './auth';

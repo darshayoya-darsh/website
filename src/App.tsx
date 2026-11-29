@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileCard, Link, NavLink, Route, Routes } from '@instinct/files';
+import { FileCard, Link, NavLink, Route, Routes } from '@app/router';
 import heroPhoto from './photos/hero-building.jpg';
 import logoImg from './photos/azu-logo.jpg';
 import aboutPhoto from './photos/founder-mustafa.jpg';
