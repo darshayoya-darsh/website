@@ -332,7 +332,7 @@ function Home() {
                 {NEWS.map(n => <article key={n.title} className="azu-news-card">
                     {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="صورة الخبر — قريبًا" ratio="16 / 9" />}
                     <div className="azu-news-body">
-                        <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date">{n.date}</span></div>
+                        <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="rtl">{n.date}</span></div>
                         <div className="azu-news-title" dir="rtl">{n.title}</div>
                         <p className="azu-news-text" dir="rtl">{n.text}</p>
                         <Link to="/news" className="azu-news-more">Read More <Icon name="arrow" size={14} /></Link>
@@ -1194,7 +1194,7 @@ export function App() {
                         {NEWS.map(n => <article key={n.title} className="azu-news-card">
                             {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="صورة الخبر — قريبًا" ratio="16 / 9" />}
                             <div className="azu-news-body">
-                                <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date">{n.date}</span></div>
+                                <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="rtl">{n.date}</span></div>
                                 <div className="azu-news-title" dir="rtl">{n.title}</div>
                                 <p className="azu-news-text" dir="rtl">{n.text}</p>
                                 {n.points && <ul className="azu-ticks azu-news-points" dir="rtl">{n.points.map(x => <li key={x}>{x}</li>)}</ul>}
