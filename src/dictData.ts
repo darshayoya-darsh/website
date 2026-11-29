@@ -43,7 +43,7 @@ const LOADERS: Record<Subject, (() => Mod)[]> = {
     botany: [() => import('./dictS_botany'), () => import('./dictX_botany_1')],
     micro: [() => import('./dictS_micro'), () => import('./dictX_micro_1')],
     math: [() => import('./dictS_math'), () => import('./dictX_math_1')],
-    cs: [() => import('./dictS_cs'), () => import('./dictX_cs_1')],
+    cs: [() => import('./dictS_cs'), () => import('./dictX_cs_1'), () => import('./dictX_cs_2')],
     geology: [() => import('./dictS_geology'), () => import('./dictX_geology_1')],
     zoology: [() => import('./dictS_zoology'), () => import('./dictX_zoology_1')],
 };
