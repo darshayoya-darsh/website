@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Crumb } from './ui';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { staleReload } from './reload';
 import { SUBJECTS, AREAS, verifyFor, loadSubject } from './dictData';
 import type { Term, Subject } from './dictData';
 
@@ -206,15 +207,24 @@ export function DictionaryPage() {
 
     const [base, setBase] = React.useState<Term[]>([]);
     const [loadErr, setLoadErr] = React.useState(false);
+    const [partial, setPartial] = React.useState(false);
     const [loading, setLoading] = React.useState(true);
+    const [attempt, setAttempt] = React.useState(0);
     React.useEffect(() => {
         let dead = false;
-        setLoading(true); setLoadErr(false);
+        setLoading(true); setLoadErr(false); setPartial(false);
         const ids = subject === 'all' ? SUBJECTS.map((s) => s.id) : [subject];
-        Promise.all(ids.map(loadSubject)).then((r) => { if (!dead) { setBase((prev) => { const keep = prev.filter((t) => !ids.includes(t.subject)); return [...keep, ...r.flat()]; }); setLoading(false); } })
-            .catch(() => { if (!dead) { setLoadErr(true); setLoading(false); } });
+        Promise.allSettled(ids.map(loadSubject)).then((res) => {
+            if (dead) return;
+            const ok = res.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+            const failed = res.filter((r) => r.status === 'rejected').length;
+            if (failed === res.length) { if (!staleReload()) { setLoadErr(true); } setLoading(false); return; }
+            setBase((prev) => { const keep = prev.filter((t) => !ids.includes(t.subject)); return [...keep, ...ok]; });
+            setPartial(failed > 0);
+            setLoading(false);
+        });
         return () => { dead = true; };
-    }, [subject]);
+    }, [subject, attempt]);
     const loggedRef = React.useRef<Set<string>>(new Set());
     const extraTerms: Term[] = extra.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject, area: r.area }));
     const extraEn = new Set(extraTerms.map((t) => t.en));
@@ -260,7 +270,8 @@ export function DictionaryPage() {
                 <button type="button" className={`azu-dict-letter${letter === 'all' ? ' is-on' : ''}`} onClick={() => { setLetter('all'); setLimit(PAGE); }}>All</button>
                 {letters.map((l) => <button key={l} type="button" className={`azu-dict-letter${letter === l ? ' is-on' : ''}`} onClick={() => { setLetter(l); setLimit(PAGE); }}>{l}</button>)}
             </div>
-            <p className="azu-admin-note" role="status">{loading ? 'جاري تحميل المصطلحات...' : loadErr ? 'تعذر تحميل المصطلحات، حدّث الصفحة.' : `${list.length} مصطلح من ${all.length}.`} لو بحثت عن مصطلح مش موجود، بيتسجل نص البحث بس (بدون أي بيانات عنك) عشان نعرف نضيف إيه.</p>
+            <p className="azu-admin-note" role="status">{loading ? 'جاري تحميل المصطلحات...' : loadErr ? 'تعذر تحميل المصطلحات. اضغط حاول تاني.' : `${list.length} مصطلح من ${all.length}.`} لو بحثت عن مصطلح مش موجود، بيتسجل نص البحث بس (بدون أي بيانات عنك) عشان نعرف نضيف إيه.</p>
+            {!loading && (loadErr || partial) && <div className="azu-pl-ctl"><p className="azu-admin-note">{partial ? 'بعض الأقسام لم تتحمل.' : ''}</p><button type="button" className="azu-pl-btn" onClick={() => setAttempt((n) => n + 1)}>حاول تاني</button></div>}
         </div>
 
         <div className="azu-dict-list" dir="rtl">

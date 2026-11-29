@@ -1559,3 +1559,4 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-pt-hint { display: none; margin: 8px 0 0; }
 @media (max-width: 900px) { .azu-pt-hint { display: block; } }
 .azu-pl-x{border:1px solid #c9a39d;background:#fff;color:#a12a1f;border-radius:8px;padding:.25rem .6rem;font:inherit;font-size:.8rem;cursor:pointer}
+.azu-3d-rot{position:absolute;bottom:10px;inset-inline-start:10px;z-index:2}

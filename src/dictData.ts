@@ -48,8 +48,22 @@ const LOADERS: Record<Subject, (() => Mod)[]> = {
     zoology: [() => import('./dictS_zoology'), () => import('./dictX_zoology_1')],
 };
 const cache = new Map<Subject, Promise<Term[]>>();
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/* One chunk, up to 3 tries with a short pause. */
+const loadChunk = async (f: () => Mod): Promise<Term[]> => {
+    let last: unknown;
+    for (let i = 0; i < 3; i++) {
+        try { return (await f()).default; } catch (e) { last = e; await wait(400 * (i + 1)); }
+    }
+    throw last;
+};
 export const loadSubject = (s: Subject): Promise<Term[]> => {
     let p = cache.get(s);
-    if (!p) { p = Promise.all(LOADERS[s].map((f) => f())).then((ms) => ms.flatMap((m) => m.default)); cache.set(s, p); }
+    if (!p) {
+        p = Promise.all(LOADERS[s].map(loadChunk)).then((ms) => ms.flat());
+        /* A failure is never kept: the next call tries again. */
+        p.catch(() => { if (cache.get(s) === p) cache.delete(s); });
+        cache.set(s, p);
+    }
     return p;
 };

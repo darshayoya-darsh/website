@@ -47,7 +47,7 @@ function MolViewer({ mol }: { mol: Mol }) {
     const view = React.useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
     const [state, setState] = React.useState<'load' | 'ok' | 'err'>('load');
     const [kind, setKind] = React.useState<Kind>('cartoon');
-    const [spin, setSpin] = React.useState(true);
+    const [spin, setSpin] = React.useState(false);
 
     /* One viewer (one WebGL context) for the life of the page; models are swapped inside it. */
     React.useEffect(() => () => {
@@ -79,7 +79,17 @@ function MolViewer({ mol }: { mol: Mol }) {
         else v.setStyle({}, { sphere: { scale: 0.35 } });
         v.zoomTo(); v.render();
     }, [kind, state, mol.id]);
-    React.useEffect(() => { const v = view.current; if (!v || state !== 'ok') return; if (spin) v.spin('y', 0.6); else v.spin(false); }, [spin, state, mol.id]);
+    /* Spin only while the user asked for it AND the viewer is on screen and the tab is visible. */
+    const [onScreen, setOnScreen] = React.useState(true);
+    React.useEffect(() => {
+        const el = box.current; if (!el) return;
+        const vis = () => setOnScreen(!document.hidden && seen.current);
+        const seen = { current: true };
+        const io = typeof IntersectionObserver !== 'undefined' ? new IntersectionObserver((es) => { seen.current = es[0].isIntersecting; vis(); }, { threshold: 0.05 }) : null;
+        io?.observe(el); document.addEventListener('visibilitychange', vis);
+        return () => { io?.disconnect(); document.removeEventListener('visibilitychange', vis); };
+    }, []);
+    React.useEffect(() => { const v = view.current; if (!v || state !== 'ok') return; if (spin && onScreen) v.spin('y', 0.6); else v.spin(false); }, [spin, onScreen, state, mol.id]);
 
     return <div>
         <div className="azu-3d-stage" role="img" aria-label={mol.en}>
@@ -95,6 +105,7 @@ function MolViewer({ mol }: { mol: Mol }) {
 }
 
 function CraftViewer({ c }: { c: Craft }) {
+    const [rotate, setRotate] = React.useState(false);
     const [ready, setReady] = React.useState(false);
     const [err, setErr] = React.useState(false);
     const ref = React.useRef<HTMLElement | null>(null);
@@ -104,8 +115,9 @@ function CraftViewer({ c }: { c: Craft }) {
         const bad = () => setErr(true); el.addEventListener('error', bad); return () => el.removeEventListener('error', bad);
     }, [ready, c.f]);
     return <div className="azu-3d-stage">
-        {ready && React.createElement('model-viewer', { key: c.f, ref, src: NASA(c.f), alt: c.en, 'camera-controls': '', 'auto-rotate': '', 'shadow-intensity': '0.6', exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
+        {ready && React.createElement('model-viewer', { key: c.f, ref, src: NASA(c.f), alt: c.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
         {(!ready || err) && <span className="azu-3d-msg">{err ? 'تعذر تحميل المجسم الآن. جرّب تاني بعد شوية.' : 'جارٍ التحميل...'}</span>}
+        <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? 'إيقاف الدوران' : 'دوران'}</button>
     </div>;
 }
 
