@@ -1,6 +1,7 @@
 import React from 'react';
 import { FileCard, Link, NavLink, Route, Routes } from '@app/router';
 import heroPhoto from './photos/hero-building.webp';
+import newsStdf from './photos/news-stdf-call5.webp';
 import logoImg from './photos/azu-logo.jpg';
 import aboutPhoto from './photos/founder-mustafa.jpg';
 
@@ -87,7 +88,25 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
 }
 const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties || d.onlyFaculties.includes(facultyId));
 
-const NEWS: { chip: string; date: string; title: string; text: string }[] = [];
+type NewsItem = { chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string; points?: string[]; source?: { label: string; href: string } };
+const NEWS: NewsItem[] = [{
+    chip: 'فرصة تمويل بحثي',
+    date: '29 نوفمبر 2026',
+    title: 'فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية (STDF)',
+    text: 'أعلنت هيئة تمويل العلوم والتكنولوجيا والابتكار فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية في الكيمياء والفيزياء والجيولوجيا والرياضيات، بتمويل يصل إلى 3 ملايين جنيه للمشروع. آخر موعد للتقدم 4 يناير 2027 الساعة الثانية ظهرًا بتوقيت القاهرة.',
+    image: newsStdf,
+    imageAlt: 'إعلان هيئة تمويل العلوم والتكنولوجيا والابتكار عن فتح باب التقدم لبرنامج دعم أبحاث العلوم الأساسية: تمويل يصل إلى 3 مليون جنيه وآخر موعد 4 يناير 2027',
+    points: [
+        'الهدف: تحفيز البحث العلمي وبناء مجموعات بحثية مبتكرة قادرة على مواجهة التحديات، وتطوير القدرات البحثية وتعزيز تنافسية البحث العلمي في مصر.',
+        'المجالات: الكيمياء والفيزياء والجيولوجيا والرياضيات، مع أولوية خاصة للأبحاث في الفيزياء الكمية والرياضيات التطبيقية.',
+        'الباحث الرئيسي: مصري الجنسية، حاصل على الدكتوراه، ومنتمٍ إلى إحدى الجامعات أو المراكز أو المعاهد البحثية المصرية، وله سجل بحثي متميز.',
+        'الفريق البحثي: باحث آخر على الأقل حاصل على الدكتوراه إلى جانب الباحث الرئيسي، بحد أقصى 6 أعضاء، على أن يمثل الباحثون الشباب 50% على الأقل من الفريق (طلاب المرحلة الجامعية والدراسات العليا وأعضاء هيئة التدريس الشباب).',
+        'يجب تحديد أدوار ومسؤوليات أعضاء الفريق بوضوح، بما يضمن تكامل التخصصات والخبرات وعدم تكرارها.',
+        'التمويل: حتى 3 ملايين جنيه مصري للمشروع الواحد. مدة التنفيذ: من سنتين إلى ثلاث سنوات.',
+        'آخر موعد للتقدم: 4 يناير 2027، الساعة الثانية ظهرًا بتوقيت القاهرة.',
+    ],
+    source: { label: 'القواعد والشروط التفصيلية على موقع الهيئة (STDF)', href: 'https://stdf.eg/web/grants/open' },
+}];
 
 const STATS = [
     { icon: 'cap', value: '+5000', label: 'Students' },
@@ -311,12 +330,12 @@ function Home() {
             {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p dir="rtl">مفيش أخبار منشورة لسه. الإعلانات الرسمية للمنصة هتظهر هنا أول ما تتنشر.</p></div>}
             <Reveal stagger className="azu-news-grid">
                 {NEWS.map(n => <article key={n.title} className="azu-news-card">
-                    <PhotoSlot label="صورة الخبر — قريبًا" ratio="16 / 9" />
+                    {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="صورة الخبر — قريبًا" ratio="16 / 9" />}
                     <div className="azu-news-body">
                         <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date">{n.date}</span></div>
-                        <div className="azu-news-title">{n.title}</div>
-                        <p className="azu-news-text">{n.text}</p>
-                        <span className="azu-news-more">Read More <Icon name="arrow" size={14} /></span>
+                        <div className="azu-news-title" dir="rtl">{n.title}</div>
+                        <p className="azu-news-text" dir="rtl">{n.text}</p>
+                        <Link to="/news" className="azu-news-more">Read More <Icon name="arrow" size={14} /></Link>
                     </div>
                 </article>)}
             </Reveal>
@@ -1173,11 +1192,13 @@ export function App() {
                     {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p dir="rtl">مفيش أخبار منشورة لسه. الإعلانات الرسمية للمنصة هتظهر هنا أول ما تتنشر.</p></div>}
                     <Reveal stagger className="azu-news-grid">
                         {NEWS.map(n => <article key={n.title} className="azu-news-card">
-                            <PhotoSlot label="صورة الخبر — قريبًا" ratio="16 / 9" />
+                            {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="صورة الخبر — قريبًا" ratio="16 / 9" />}
                             <div className="azu-news-body">
                                 <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date">{n.date}</span></div>
-                                <div className="azu-news-title">{n.title}</div>
-                                <p className="azu-news-text">{n.text}</p>
+                                <div className="azu-news-title" dir="rtl">{n.title}</div>
+                                <p className="azu-news-text" dir="rtl">{n.text}</p>
+                                {n.points && <ul className="azu-ticks azu-news-points" dir="rtl">{n.points.map(x => <li key={x}>{x}</li>)}</ul>}
+                                {n.source && <a className="azu-news-more" href={n.source.href} target="_blank" rel="noopener noreferrer" dir="rtl">{n.source.label} <Icon name="arrow" size={14} /></a>}
                             </div>
                         </article>)}
                     </Reveal>

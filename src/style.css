@@ -1598,3 +1598,8 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 
 @media (min-width: 860px) { .azu-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); } }
 .azu-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); padding-left: 14px; padding-right: 14px; }
+
+.azu-news-img { display: block; width: 100%; height: auto; background: #f4f1ea; }
+.azu-news-card { overflow: hidden; }
+.azu-news-points { margin: 0 0 14px; font-size: 13px; }
+.azu-news-points li { margin-bottom: 6px; }
