@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "vite build && node scripts/make404.mjs",
+    "build": "vite build && node scripts/make404.mjs && node scripts/makeSeo.mjs",
     "preview": "vite preview"
   },
   "dependencies": {
