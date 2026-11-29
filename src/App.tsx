@@ -381,7 +381,7 @@ function Academic() {
    Science Boys Cairo structure and data everywhere; this note says so. */
 function CairoDataNote({ faculty }: { faculty: Faculty }) {
     if (faculty.id === 'boys-cairo') return null;
-    return <p className="azu-admin-note" dir="rtl">المعروض حاليًا هيكل وبيانات كلية العلوم بنين القاهرة مؤقتًا؛ هتتحدث صفحات {faculty.ar} ببياناتها أول ما لوائحها توصل.</p>;
+    return <p className="azu-admin-note" dir="rtl">الشعب والأقسام هنا حسب لائحة {faculty.ar}. أما المقررات داخل كل شعبة فهي حاليًا من لائحة كلية العلوم بنين القاهرة، وهتتحدث بمقررات {faculty.ar} أول ما توصل.</p>;
 }
 
 function FacultyPage({ faculty }: { faculty: Faculty }) {
