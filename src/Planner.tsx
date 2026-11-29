@@ -1,5 +1,7 @@
 import React from 'react';
 import { Crumb } from './ui';
+import { StudyRace } from './StudyRace';
+import { raceStart, raceStop } from './studyRace';
 
 /* "المنظم الدراسي": exam countdown, a simple study plan and a Pomodoro timer.
    Everything stays in this browser (localStorage). No account, nothing is sent anywhere. */
@@ -158,11 +160,13 @@ function Pomodoro() {
             if (rem > 0) { setLeft(rem); return; }
             beep();
             if (phase === 'work') {
+                raceStop();
                 setDone((d) => d + 1);
                 const next: Phase = round % 4 === 0 ? 'long' : 'short';
                 setPhase(next); setLeft(dur(next)); endRef.current = Date.now() + dur(next);
             } else {
                 setPhase('work'); setRound((r) => r + 1); setLeft(dur('work')); endRef.current = Date.now() + dur('work');
+                raceStart(dur('work') / 1000);
             }
         }, 250);
         return () => clearInterval(t);
@@ -174,9 +178,9 @@ function Pomodoro() {
         return () => { document.title = 'AZU Science'; };
     }, [left, running, phase]);
 
-    const start = () => { endRef.current = Date.now() + left; setRunning(true); };
-    const pause = () => { setLeft(Math.max(0, endRef.current - Date.now())); setRunning(false); };
-    const reset = () => { setRunning(false); setPhase('work'); setRound(1); setDone(0); setLeft(w * 60000); };
+    const start = () => { endRef.current = Date.now() + left; setRunning(true); if (phase === 'work') raceStart(left / 1000); };
+    const pause = () => { raceStop(); setLeft(Math.max(0, endRef.current - Date.now())); setRunning(false); };
+    const reset = () => { raceStop(); setRunning(false); setPhase('work'); setRound(1); setDone(0); setLeft(w * 60000); };
     const apply = (set: (n: number) => void, v: number, p: Phase) => { const n = Math.min(120, Math.max(1, Math.round(v) || 1)); set(n); if (!running && phase === p) setLeft(n * 60000); };
     const t = split(left);
     const total = dur(phase);
@@ -208,8 +212,9 @@ export function PlannerPage() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Study Planner' }]} />
         <div className="azu-kicker">STUDY PLANNER</div>
         <h2 className="azu-title">المنظم الدراسي</h2>
-        <p className="azu-lead">عدّ تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. كله يشتغل في متصفحك ولا يحتاج حسابًا.</p>
+        <p className="azu-lead">عدّ تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. المنظم والمؤقت يشتغلوا في متصفحك من غير حساب. سباق المذاكرة اختياري ولأعضاء المنصة بس.</p>
         <ExamsAndPlan />
         <Pomodoro />
+        <StudyRace />
     </section>;
 }

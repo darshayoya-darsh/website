@@ -1,0 +1,44 @@
+import React from 'react';
+import { getAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+
+/* Study race client. Only people who joined send anything to the server; the local planner never depends on it. */
+
+async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
+    const token = await ensureFreshToken();
+    let r: Response;
+    try {
+        r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
+    } catch { throw new Error('تعذر الاتصال بالخادم. جرّب تاني.'); }
+    const data = await r.json().catch(() => null);
+    if (!r.ok) throw new Error((data && (data.message as string)) || 'حصل خطأ، جرّب تاني.');
+    return data as T;
+}
+
+export type Me = { joined: boolean; nickname: string | null; week_minutes: number; total_minutes: number };
+export type Row = { rank: number; nickname: string; minutes: number; is_me: boolean };
+
+let joinedFlag = false;
+let segmentOpen = false;
+const subs = new Set<() => void>();
+export const setJoinedFlag = (v: boolean) => { if (joinedFlag === v) return; joinedFlag = v; subs.forEach((f) => f()); };
+export const fetchMe = async (): Promise<Me> => { const r = await rpc<Me[]>('study_me'); const m = r[0]; setJoinedFlag(!!m?.joined); return m; };
+export const joinRace = async (nick: string) => { const n = await rpc<string>('study_join', { p_nick: nick }); setJoinedFlag(true); return n; };
+export const leaveRace = async () => { await rpc('study_leave'); setJoinedFlag(false); segmentOpen = false; };
+export const fetchBoard = (period: 'week' | 'all') => rpc<Row[]>('study_leaderboard', { p_period: period });
+
+/* Called by the timer. Silent no-ops unless signed in and joined. */
+export function raceStart(seconds: number) {
+    if (!joinedFlag || !getAuth()) return;
+    segmentOpen = true;
+    rpc('study_start', { p_seconds: Math.max(60, Math.round(seconds)) }).catch(() => { segmentOpen = false; });
+}
+export function raceStop() {
+    if (!segmentOpen) return;
+    segmentOpen = false;
+    rpc('study_stop').then(() => subs.forEach((f) => f())).catch(() => { /* nothing to credit */ });
+}
+export function useRaceTick() {
+    const [n, set] = React.useState(0);
+    React.useEffect(() => { const f = () => set((x) => x + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
+    return n;
+}

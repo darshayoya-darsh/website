@@ -1519,3 +1519,16 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
     .azu-pl-list li .azu-pl-cd, .azu-pl-list li .azu-pl-done { grid-column: 1 / -1; grid-row: 2; }
     .azu-pl-clock { font-size: 54px; }
 }
+
+/* Study race */
+.azu-pl-race{margin-top:2rem}
+.azu-pl-card{border:1px solid var(--line,#d9ded8);border-radius:14px;padding:1rem;display:grid;gap:.75rem;background:var(--card,#fff)}
+.azu-pl-card input[type=text],.azu-pl-card input:not([type]){width:100%;padding:.6rem .75rem;border:1px solid var(--line,#cfd6cf);border-radius:10px;font:inherit;margin-top:.3rem}
+.azu-pl-chk{display:flex;gap:.5rem;align-items:flex-start;font-size:.9rem}
+.azu-pl-chk input{margin-top:.25rem}
+.azu-pl-board{list-style:none;margin:1rem 0;padding:0;display:grid;gap:.4rem}
+.azu-pl-board li{display:flex;gap:.75rem;align-items:center;border:1px solid var(--line,#d9ded8);border-radius:10px;padding:.55rem .8rem}
+.azu-pl-board li.is-me{border-color:#0b3d33;background:rgba(11,61,51,.07);font-weight:600}
+.azu-pl-board .r{min-width:1.8rem;font-weight:700}
+.azu-pl-board .n{flex:1;overflow-wrap:anywhere}
+.azu-pl-err{color:#a12a1f}
