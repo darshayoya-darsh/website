@@ -4,7 +4,7 @@ import { Icon } from './Icon';
 import { Crumb } from './ui';
 import { useAuth } from './auth';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES } from './data';
-import { BYLAW } from './bylaw';
+import { bylawTracksFor } from './bylaw';
 import {
     DAY_ORDER, DAY_AR, KIND_AR, SCHED_AR, fmtTime, loadSchedule, addSlot, deleteSlot, getSaved, saveCohort, buildIcs,
     loadScheduleFiles, uploadScheduleFile, fileUrl, isoDay,
@@ -33,7 +33,7 @@ export function CohortPicker({ value, onChange, yearFilter }: {
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(v.faculty));
     const list = v.category === 'special' ? PROGRAMS : depts;
     const sections = v.category === 'basic' && v.department && v.year
-        ? (BYLAW[v.department]?.[Number(v.year)] ?? []).filter((t) => v.faculty === 'boys-cairo' || !t.cairoOnly).map((t) => t.track)
+        ? bylawTracksFor(v.faculty, v.department, Number(v.year)).map((t) => t.track)
         : [];
     const years = [1, 2, 3, 4].filter((y) => !yearFilter || !v.faculty || !v.department || yearFilter(v.faculty, v.department, y));
     return <div className="azu-admin-grid" dir="rtl">
@@ -80,7 +80,7 @@ export function ScheduleTool() {
 
     const cohortReady = !!(pick.faculty && pick.department && pick.year);
     const sections = pick.category === 'basic' && cohortReady
-        ? (BYLAW[pick.department]?.[Number(pick.year)] ?? []).filter((t) => pick.faculty === 'boys-cairo' || !t.cairoOnly).length : 0;
+        ? bylawTracksFor(pick.faculty, pick.department, Number(pick.year)).length : 0;
     const needTrack = sections > 1;
     const ready = cohortReady && (!needTrack || !!pick.track);
 
@@ -319,7 +319,7 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
     const [ok, setOk] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const secs = pick.category === 'basic' && pick.department && pick.year
-        ? (BYLAW[pick.department]?.[Number(pick.year)] ?? []).filter((x) => pick.faculty === 'boys-cairo' || !x.cairoOnly).length : 0;
+        ? bylawTracksFor(pick.faculty, pick.department, Number(pick.year)).length : 0;
     const needTrack = secs > 1;
     const ready = !!(pick.faculty && pick.department && pick.year && (!needTrack || pick.track));
     const key = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year), track: needTrack ? pick.track : '' };

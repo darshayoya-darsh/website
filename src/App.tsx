@@ -7,7 +7,7 @@ import aboutPhoto from './photos/founder-mustafa.jpg';
 /* ---------- Data ---------- */
 
 import { DEPARTMENTS, PROGRAMS, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES, CONTACT_EMAIL } from './data';
-import { BYLAW, COURSE_FILES, RESOURCE_TYPES } from './bylaw';
+import { bylawTracksFor, COURSE_FILES, RESOURCE_TYPES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
 import { AuthPage } from './AuthPage';
@@ -549,7 +549,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
 }
 
 function bylawTracks(facultyId: string, deptId: string, year: number) {
-    return (BYLAW[deptId]?.[year] ?? []).filter(t => facultyId === 'boys-cairo' || !t.cairoOnly);
+    return bylawTracksFor(facultyId, deptId, year);
 }
 
 function yearBase(faculty: Faculty, dept: Dept, year: number) {

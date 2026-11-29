@@ -243,3 +243,14 @@ export const RESOURCE_TYPES: { id: ResourceKind; ar: string; icon: string }[] = 
     { id: 'book', ar: 'كتاب الكلية', icon: 'landmark' },
 ];
 export const COURSE_FILES: Record<string, Partial<Record<ResourceKind, CourseFile[]>>> = {};
+
+/* Divisions shown for a faculty. Cairo boys shows the full bylaw. Other faculties hide
+   Cairo-only divisions. Cairo girls has its own list: no astronomy, meteorology or
+   marine & fisheries divisions, and year 2 physics & math is one division. */
+export function bylawTracksFor(facultyId: string, deptId: string, year: number): BylawTrack[] {
+  const base = (BYLAW[deptId]?.[year] ?? []).filter((t) => facultyId === 'boys-cairo' || !t.cairoOnly);
+  if (facultyId !== 'girls-cairo') return base;
+  return base
+    .filter((t) => !/علوم البحار|الفلك|الأرصاد/.test(t.track))
+    .map((t) => (deptId === 'physics-math' && year === 2 && t.track === 'الفيزياء والرياضيات' ? { ...t, track: 'العلوم الفيزيائية والرياضية' } : t));
+}

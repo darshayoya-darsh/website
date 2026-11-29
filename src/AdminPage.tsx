@@ -3,7 +3,7 @@ import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, mfaStatus, mfaEnroll, mfaVerify } from './auth';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
-import { BYLAW } from './bylaw';
+import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
 import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
@@ -129,7 +129,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const courseOpts = React.useMemo(() => {
         if (category !== 'basic' || !department || !year) return [] as { label: string; sub: string }[];
         const seen = new Set<string>(); const out: { label: string; sub: string }[] = [];
-        const tr = (BYLAW[department]?.[Number(year)] ?? []).filter((t) => faculty === 'boys-cairo' || !t.cairoOnly);
+        const tr = bylawTracksFor(faculty, department, Number(year));
         for (const t of tr) for (const term of [1, 2]) for (const c of (term === 1 ? t.t1 : t.t2)) {
             const label = courseLabel(c);
             if (seen.has(label)) continue;

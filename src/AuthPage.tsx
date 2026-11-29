@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, signIn, signUp, signOut, resendConfirmation, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
-import { BYLAW } from './bylaw';
+import { bylawTracksFor } from './bylaw';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
@@ -112,7 +112,7 @@ function AccountDetails() {
     const tracks = category === 'special' ? PROGRAMS : depts;
     /* Tracks (شعب) come only from the bylaw for the chosen department and year. */
     const bylawTracks = category === 'basic' && dept && year
-        ? (BYLAW[dept]?.[Number(year)] ?? []).filter((t) => faculty === 'boys-cairo' || !t.cairoOnly)
+        ? bylawTracksFor(faculty, dept, Number(year))
         : [];
     const run = async (k: string, fn: () => Promise<void>, done: string) => {
         setBusy(k); setMsg(null);
