@@ -102,7 +102,7 @@ export const DEPARTMENTS: Dept[] = [
     },
     {
         id: 'geology', ar: 'جيولوجيا', en: 'Geology', icon: 'rock',
-        onlyFaculties: ['boys-cairo'],
+        onlyFaculties: ['boys-cairo', 'boys-assiut'],
         years: { 1: ['الجيولوجيا'], 2: ['الجيولوجي', 'الجيولوجي / كيمياء'], 3: GEO_SPEC, 4: GEO_SPEC },
         intro: 'قسم الجيولوجيا هو تخصص علوم الأرض: بيدرس كل ما يتعلق بالأرض والجبال والبحار والمحيطات وتاريخها، وبيهتم بالتحري عن أهم الموارد الطبيعية مثل النفط والمعادن والمياه والصخور والحفريات.',
         specDetails: {

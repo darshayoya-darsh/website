@@ -249,6 +249,7 @@ export const COURSE_FILES: Record<string, Partial<Record<ResourceKind, CourseFil
    marine & fisheries divisions, and year 2 physics & math is one division. */
 export function bylawTracksFor(facultyId: string, deptId: string, year: number): BylawTrack[] {
   const base = (BYLAW[deptId]?.[year] ?? []).filter((t) => facultyId === 'boys-cairo' || !t.cairoOnly);
+  if (facultyId === 'boys-assiut') return baFilter(base, deptId, year);
   if (facultyId !== 'girls-cairo' && facultyId !== 'girls-assiut') return base;
   return gcFilter(base, deptId, year);
 }
@@ -260,4 +261,21 @@ function gcFilter(base: BylawTrack[], deptId: string, year: number): BylawTrack[
   if (deptId === 'biology') return year >= 3 ? keep(/^الميكروبيولوجي الخاص$/) : year === 2 ? keep(/^البيولوجي$/) : base;
   if (deptId === 'physics-math') return year >= 3 ? keep(/^الفيزياء الخاصة$/) : year === 2 ? keep(/^الفيزياء والرياضيات$/) : base;
   return base;
+}
+
+// بنين أسيوط: قائمة شعب خاصة بها (حسب لايحة الفرع). المواد داخل كل شعبة كما هي، ولا تُخترع مواد.
+const BA_TRACKS: Record<string, Record<number, string[]>> = {
+  chemistry: { 2: ['الكيمياء الخاصة والتطبيقية'], 3: ['الكيمياء الخاصة', 'الكيمياء التطبيقية'], 4: ['الكيمياء الخاصة', 'الكيمياء التطبيقية'] },
+  biology: {
+    2: ['البيولوجي', 'البيولوجي / كيمياء'],
+    3: ['النبات الخاص', 'النبات / الكيمياء', 'الميكروبيولوجي الخاص', 'الميكروبيولوجي / الكيمياء', 'علم الحيوان الخاص', 'علم الحيوان / الكيمياء', 'علوم البحار والأسماك الخاصة', 'علوم البحار والأسماك / الكيمياء'],
+    4: ['النبات الخاص', 'النبات / الكيمياء', 'الميكروبيولوجي الخاص', 'الميكروبيولوجي / الكيمياء', 'علم الحيوان الخاص', 'علم الحيوان / الكيمياء', 'علوم البحار والأسماك الخاصة', 'علوم البحار والأسماك / الكيمياء'],
+  },
+  geology: { 2: ['الجيولوجي'], 3: ['الجيولوجيا الخاصة', 'الجيوفيزياء'], 4: ['الجيولوجيا الخاصة', 'الجيوفيزياء'] },
+  'physics-math': { 2: ['الفيزياء والرياضيات'], 3: ['الفيزياء الخاصة', 'الرياضيات الخاصة', 'الرياضيات البحتة وعلوم الحاسب'], 4: ['الفيزياء الخاصة', 'الرياضيات الخاصة', 'الرياضيات البحتة وعلوم الحاسب'] },
+};
+function baFilter(base: BylawTrack[], deptId: string, year: number): BylawTrack[] {
+  const names = BA_TRACKS[deptId]?.[year];
+  if (!names) return base;
+  return names.map((n) => base.find((t) => t.track === n)).filter((t): t is BylawTrack => !!t);
 }
