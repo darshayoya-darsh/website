@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth } from './auth';
+import { useAuth, mfaStatus, mfaEnroll, mfaVerify } from './auth';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { BYLAW } from './bylaw';
 import { ScheduleAdmin } from './ScheduleTool';
@@ -789,6 +789,42 @@ function FeedbackPanel() {
     </div>;
 }
 
+/* Optional two-step sign-in for scoped admins. Nothing is enforced here: it only lets an admin
+   add an authenticator app. */
+function TwoFactorCard() {
+    const [st, setSt] = React.useState<'load' | 'on' | 'off' | 'err'>('load');
+    const [enr, setEnr] = React.useState<{ id: string; qr: string; secret: string } | null>(null);
+    const [code, setCode] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const [err, setErr] = React.useState('');
+    React.useEffect(() => { mfaStatus().then((m) => setSt(m.factorId ? 'on' : 'off')).catch(() => setSt('err')); }, []);
+    if (st === 'load' || st === 'err') return null;
+    const start = async () => { setErr(''); setBusy(true); try { setEnr(await mfaEnroll()); } catch (x) { setErr(x instanceof Error ? x.message : 'تعذر البدء. أعد المحاولة.'); } setBusy(false); };
+    const verify = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!enr || !/^\d{6}$/.test(code.trim())) { setErr('اكتب الكود المكوّن من ٦ أرقام.'); return; }
+        setBusy(true); setErr('');
+        try { await mfaVerify(enr.id, code); setSt('on'); setEnr(null); setCode(''); } catch (x) { setErr(x instanceof Error ? x.message : 'تعذر التحقق.'); }
+        setBusy(false);
+    };
+    return <div className="azu-admin-card" dir="rtl">
+        <h3 className="azu-admin-h">التحقق بخطوتين</h3>
+        {st === 'on' && <p className="azu-admin-ok">مفعّل على حسابك. شكرًا.</p>}
+        {st === 'off' && !enr && <>
+            <p className="azu-admin-note">اختياري الآن: فعّل تطبيق مصادقة (Google Authenticator أو Microsoft Authenticator) لحماية حسابك كمشرف. لن يتغير شيء في دخولك أو صلاحياتك.</p>
+            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={start}>{busy ? 'لحظات…' : 'تفعيل التحقق بخطوتين'}</button>
+        </>}
+        {enr && <form onSubmit={verify} className="azu-flow">
+            <p className="azu-admin-note">امسح الرمز من تطبيق المصادقة، أو اكتب المفتاح يدويًا، ثم اكتب الكود الظاهر في التطبيق.</p>
+            {enr.qr && <img src={enr.qr} alt="رمز QR لتطبيق المصادقة" width={180} height={180} style={{ display: 'block', background: '#fff' }} />}
+            <p dir="ltr" style={{ wordBreak: 'break-all', fontFamily: 'monospace' }}>{enr.secret}</p>
+            <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
+            <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>تحقق وفعّل</button>
+        </form>}
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+    </div>;
+}
+
 type Tab = 'overview' | 'schedule' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit';
 
 export function AdminPage() {
@@ -892,6 +928,7 @@ export function AdminPage() {
                         <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
                     {isSuper && pending > 0 && <button type="button" className="azu-btn azu-btn-primary" onClick={() => setTab('approvals')}>راجع الطلبات ({pending})</button>}
                 </div>}
+                {tab === 'overview' && !isSuper && <TwoFactorCard />}
                 {tab === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
                 {tab === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
                 {tab === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} />}
