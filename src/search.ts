@@ -44,6 +44,7 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
     for (const s of SOFTWARE) push('البرامج العلمية', s.name, SOFTWARE_DISCIPLINES.find(d => d.id === s.disc)?.ar, `/tools/software/${s.id}`, 'برنامج علمي software');
 
     push('الصفحات', 'الجدول الدوري التفاعلي', 'العناصر الـ118 وخصائصها وتلوين حسب الفئة والحالة والسالبية', '/tools/periodic', 'جدول دوري عناصر periodic table elements chemistry');
+    push('الصفحات', 'المنظم الدراسي', 'عد تنازلي للامتحانات وخطة مذاكرة ومؤقت بومودورو', '/tools/planner', 'منظم دراسي امتحانات مذاكرة بومودورو planner pomodoro countdown exam study');
     push('الصفحات', 'القاموس العلمي', 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف', '/tools/dictionary', 'قاموس مصطلحات dictionary glossary terms');
     push('الصفحات', 'المعمل', 'محاكاة فيزياء وكيمياء تفاعلية ومعامل افتراضية للنبات والحيوان والتشريح', '/tools/lab', 'معمل محاكاة PhET virtual lab simulation تجارب');
     push('الصفحات', 'جدولي', 'جدول المحاضرات حسب القسم والفرقة والشعبة، حفظ وتنزيل لتقويم جوجل', '/tools/schedule', 'جدول محاضرات schedule timetable تقويم');

@@ -1,0 +1,215 @@
+import React from 'react';
+import { Crumb } from './ui';
+
+/* "المنظم الدراسي": exam countdown, a simple study plan and a Pomodoro timer.
+   Everything stays in this browser (localStorage). No account, nothing is sent anywhere. */
+
+type Exam = { id: string; name: string; at: string; level: 1 | 2 | 3 };
+const KEY_EXAMS = 'azu.planner.exams.v1';
+const KEY_HOURS = 'azu.planner.hours.v1';
+const KEY_POMO = 'azu.planner.pomo.v1';
+const LEVEL_AR = { 1: 'سهلة', 2: 'متوسطة', 3: 'صعبة' } as const;
+
+function load<T>(k: string, d: T): T {
+    try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; }
+}
+function save(k: string, v: unknown) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* storage full or blocked */ } }
+
+function useNow(ms = 1000) {
+    const [n, setN] = React.useState(() => Date.now());
+    React.useEffect(() => { const t = setInterval(() => setN(Date.now()), ms); return () => clearInterval(t); }, [ms]);
+    return n;
+}
+
+function split(ms: number) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+}
+const two = (n: number) => String(n).padStart(2, '0');
+
+/* ---------- Exams and countdown ---------- */
+function Countdown({ at, now }: { at: string; now: number }) {
+    const left = new Date(at).getTime() - now;
+    if (left <= 0) return <span className="azu-pl-done">انتهى الموعد</span>;
+    const t = split(left);
+    return <span className="azu-pl-cd" dir="ltr" aria-label={`متبقي ${t.d} يوم و${t.h} ساعة و${t.m} دقيقة`}>
+        <b>{t.d}</b>d <b>{two(t.h)}</b>h <b>{two(t.m)}</b>m <b>{two(t.s)}</b>s
+    </span>;
+}
+
+/* Weighted split of each day's hours between the exams still ahead.
+   Weight = difficulty / days left (closer and harder exams get more time). No study on an exam's own day. */
+function makePlan(exams: Exam[], hours: number, from: Date) {
+    const startDay = new Date(from.getFullYear(), from.getMonth(), from.getDate());
+    const dayMs = 86400000;
+    const rows: { date: Date; parts: { name: string; h: number }[] }[] = [];
+    for (let i = 0; i < 7; i++) {
+        const day = new Date(startDay.getTime() + i * dayMs);
+        const live = exams.map((e) => {
+            const ed = new Date(e.at); const examDay = new Date(ed.getFullYear(), ed.getMonth(), ed.getDate());
+            const left = Math.round((examDay.getTime() - day.getTime()) / dayMs);
+            return { e, left };
+        }).filter((x) => x.left >= 1);
+        if (!live.length) { rows.push({ date: day, parts: [] }); continue; }
+        const w = live.map((x) => x.e.level / x.left);
+        const tot = w.reduce((a, b) => a + b, 0);
+        rows.push({ date: day, parts: live.map((x, k) => ({ name: x.e.name, h: Math.round((hours * w[k] / tot) * 10) / 10 })) });
+    }
+    return rows;
+}
+
+function ExamsAndPlan() {
+    const now = useNow();
+    const [exams, setExams] = React.useState<Exam[]>(() => load<Exam[]>(KEY_EXAMS, []));
+    const [hours, setHours] = React.useState<number>(() => load<number>(KEY_HOURS, 4));
+    const [name, setName] = React.useState('');
+    const [date, setDate] = React.useState('');
+    const [time, setTime] = React.useState('09:00');
+    const [level, setLevel] = React.useState<1 | 2 | 3>(2);
+    const [err, setErr] = React.useState('');
+
+    React.useEffect(() => { save(KEY_EXAMS, exams); }, [exams]);
+    React.useEffect(() => { save(KEY_HOURS, hours); }, [hours]);
+
+    const add = (ev: React.FormEvent) => {
+        ev.preventDefault();
+        const nm = name.trim();
+        if (!nm) { setErr('اكتب اسم المادة.'); return; }
+        if (!date) { setErr('اختر تاريخ الامتحان.'); return; }
+        const at = new Date(`${date}T${time || '09:00'}`);
+        if (isNaN(at.getTime())) { setErr('التاريخ غير صحيح.'); return; }
+        if (exams.length >= 30) { setErr('الحد الأقصى 30 امتحانًا.'); return; }
+        setErr('');
+        setExams([...exams, { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), name: nm.slice(0, 60), at: at.toISOString(), level }].sort((a, b) => a.at.localeCompare(b.at)));
+        setName('');
+    };
+    const del = (id: string) => setExams(exams.filter((e) => e.id !== id));
+
+    const upcoming = exams.filter((e) => new Date(e.at).getTime() > now);
+    const plan = React.useMemo(() => makePlan(upcoming, hours, new Date(now)), [exams, hours, Math.floor(now / 3600000)]);
+    const fmtDay = (d: Date) => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    return <>
+        <h3 className="azu-pl-h">امتحاناتك والعد التنازلي</h3>
+        <form className="azu-pl-form" onSubmit={add} dir="rtl">
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم المادة" aria-label="اسم المادة" maxLength={60} />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="تاريخ الامتحان" />
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="وقت الامتحان" />
+            <select value={level} onChange={(e) => setLevel(Number(e.target.value) as 1 | 2 | 3)} aria-label="صعوبة المادة">
+                {([1, 2, 3] as const).map((l) => <option key={l} value={l}>صعوبة: {LEVEL_AR[l]}</option>)}
+            </select>
+            <button type="submit" className="azu-pl-btn">إضافة</button>
+        </form>
+        {err && <p className="azu-pl-err" role="alert" dir="rtl">{err}</p>}
+        {!exams.length && <p className="azu-pt-note" dir="rtl">لسه ما أضفتش امتحانات. أضف أول امتحان من النموذج فوق.</p>}
+        <ul className="azu-pl-list" dir="rtl">
+            {exams.map((e) => <li key={e.id}>
+                <div><b>{e.name}</b><span>{new Date(e.at).toLocaleString('ar-EG', { dateStyle: 'full', timeStyle: 'short' })} · {LEVEL_AR[e.level]}</span></div>
+                <Countdown at={e.at} now={now} />
+                <button type="button" className="azu-pl-x" onClick={() => del(e.id)} aria-label={`حذف ${e.name}`}>حذف</button>
+            </li>)}
+        </ul>
+
+        <h3 className="azu-pl-h">خطة المذاكرة المقترحة</h3>
+        <div className="azu-pl-hours" dir="rtl">
+            <label htmlFor="pl-h">ساعات المذاكرة المتاحة يوميًا: <b>{hours}</b></label>
+            <input id="pl-h" type="range" min={1} max={12} step={0.5} value={hours} onChange={(e) => setHours(Number(e.target.value))} />
+        </div>
+        {!upcoming.length ? <p className="azu-pt-note" dir="rtl">أضف امتحانًا قادمًا لتظهر الخطة.</p> : <div className="azu-pl-plan" dir="rtl">
+            {plan.map((r, i) => <div key={i} className="azu-pl-day">
+                <b>{i === 0 ? 'النهارده' : fmtDay(r.date)}</b>
+                {r.parts.length ? <ul>{r.parts.map((p) => <li key={p.name + p.h}><span>{p.name}</span><span dir="ltr">{p.h} h</span></li>)}</ul> : <span className="azu-pt-note">لا توجد امتحانات قادمة بعد هذا اليوم.</span>}
+            </div>)}
+        </div>}
+        <p className="azu-pt-note" dir="rtl">الخطة اقتراح بسيط وليست جدولًا رسميًا: توزع ساعاتك اليومية على الامتحانات القادمة، والأقرب والأصعب ياخد وقت أكبر. لا تُذاكر في يوم الامتحان نفسه. عدّل الصعوبة والساعات حسب احتياجك. بياناتك محفوظة في متصفحك فقط.</p>
+    </>;
+}
+
+/* ---------- Pomodoro ---------- */
+type Phase = 'work' | 'short' | 'long';
+const PHASE_AR: Record<Phase, string> = { work: 'مذاكرة', short: 'راحة قصيرة', long: 'راحة طويلة' };
+
+function beep() {
+    try {
+        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+        const ctx = new Ctx(); const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(ctx.destination);
+        o.start(); setTimeout(() => { o.stop(); ctx.close(); }, 450);
+    } catch { /* audio not available */ }
+}
+
+function Pomodoro() {
+    const cfg = React.useMemo(() => load<{ w: number; s: number; l: number }>(KEY_POMO, { w: 25, s: 5, l: 15 }), []);
+    const [w, setW] = React.useState(cfg.w), [s, setS] = React.useState(cfg.s), [l, setL] = React.useState(cfg.l);
+    const [phase, setPhase] = React.useState<Phase>('work');
+    const [round, setRound] = React.useState(1);
+    const [done, setDone] = React.useState(0);
+    const [running, setRunning] = React.useState(false);
+    const [left, setLeft] = React.useState(cfg.w * 60000);
+    const endRef = React.useRef(0);
+
+    React.useEffect(() => { save(KEY_POMO, { w, s, l }); }, [w, s, l]);
+    const dur = (p: Phase) => (p === 'work' ? w : p === 'short' ? s : l) * 60000;
+
+    React.useEffect(() => {
+        if (!running) return;
+        const t = setInterval(() => {
+            const rem = endRef.current - Date.now();
+            if (rem > 0) { setLeft(rem); return; }
+            beep();
+            if (phase === 'work') {
+                setDone((d) => d + 1);
+                const next: Phase = round % 4 === 0 ? 'long' : 'short';
+                setPhase(next); setLeft(dur(next)); endRef.current = Date.now() + dur(next);
+            } else {
+                setPhase('work'); setRound((r) => r + 1); setLeft(dur('work')); endRef.current = Date.now() + dur('work');
+            }
+        }, 250);
+        return () => clearInterval(t);
+    }, [running, phase, round, w, s, l]);
+
+    React.useEffect(() => {
+        const t = split(left);
+        document.title = running ? `${two(t.m)}:${two(t.s)} · ${PHASE_AR[phase]}` : 'AZU Science';
+        return () => { document.title = 'AZU Science'; };
+    }, [left, running, phase]);
+
+    const start = () => { endRef.current = Date.now() + left; setRunning(true); };
+    const pause = () => { setLeft(Math.max(0, endRef.current - Date.now())); setRunning(false); };
+    const reset = () => { setRunning(false); setPhase('work'); setRound(1); setDone(0); setLeft(w * 60000); };
+    const apply = (set: (n: number) => void, v: number, p: Phase) => { const n = Math.min(120, Math.max(1, Math.round(v) || 1)); set(n); if (!running && phase === p) setLeft(n * 60000); };
+    const t = split(left);
+    const total = dur(phase);
+    const pct = Math.max(0, Math.min(100, ((total - left) / total) * 100));
+
+    return <>
+        <h3 className="azu-pl-h">مؤقت بومودورو</h3>
+        <div className={'azu-pl-pomo is-' + phase} dir="rtl">
+            <div className="azu-pl-phase">{PHASE_AR[phase]} · الجولة {round}</div>
+            <div className="azu-pl-clock" dir="ltr" role="timer" aria-live="off">{two(t.m)}:{two(t.s)}</div>
+            <div className="azu-pl-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div>
+            <div className="azu-pl-ctl">
+                {running ? <button type="button" className="azu-pl-btn" onClick={pause}>إيقاف مؤقت</button> : <button type="button" className="azu-pl-btn" onClick={start}>{left < total ? 'متابعة' : 'ابدأ'}</button>}
+                <button type="button" className="azu-pl-btn is-ghost" onClick={reset}>إعادة ضبط</button>
+            </div>
+            <p className="azu-pt-note">جولات المذاكرة المكتملة: <b>{done}</b></p>
+        </div>
+        <div className="azu-pl-cfg" dir="rtl">
+            <label>مذاكرة (دقيقة) <input type="number" min={1} max={120} value={w} onChange={(e) => apply(setW, Number(e.target.value), 'work')} /></label>
+            <label>راحة قصيرة <input type="number" min={1} max={120} value={s} onChange={(e) => apply(setS, Number(e.target.value), 'short')} /></label>
+            <label>راحة طويلة <input type="number" min={1} max={120} value={l} onChange={(e) => apply(setL, Number(e.target.value), 'long')} /></label>
+        </div>
+        <p className="azu-pt-note" dir="rtl">بعد كل 4 جولات مذاكرة تأتي راحة طويلة. يصدر المؤقت نغمة قصيرة عند نهاية كل مرحلة، وبيفضل يعد حتى لو التبويب في الخلفية.</p>
+    </>;
+}
+
+export function PlannerPage() {
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Study Planner' }]} />
+        <div className="azu-kicker">STUDY PLANNER</div>
+        <h2 className="azu-title">المنظم الدراسي</h2>
+        <p className="azu-lead">عدّ تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. كله يشتغل في متصفحك ولا يحتاج حسابًا.</p>
+        <ExamsAndPlan />
+        <Pomodoro />
+    </section>;
+}
