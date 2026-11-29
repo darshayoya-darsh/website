@@ -250,18 +250,14 @@ export const COURSE_FILES: Record<string, Partial<Record<ResourceKind, CourseFil
 export function bylawTracksFor(facultyId: string, deptId: string, year: number): BylawTrack[] {
   const base = (BYLAW[deptId]?.[year] ?? []).filter((t) => facultyId === 'boys-cairo' || !t.cairoOnly);
   if (facultyId !== 'girls-cairo') return base;
-  if (deptId === 'physics-math' && (year === 3 || year === 4)) return gcPhysicsMath(base, year);
-  return base
-    .filter((t) => !/علوم البحار|الفلك|الأرصاد/.test(t.track))
-    .map((t) => (deptId === 'physics-math' && year === 2 && t.track === 'الفيزياء والرياضيات' ? { ...t, track: 'العلوم الفيزيائية والرياضية' } : t));
+  return gcFilter(base, deptId, year);
 }
 
-// بنات القاهرة: فيزياء ورياضيات حسب مخطط الكلية. الشعب بلا مواد في اللائحة المتاحة تظهر فارغة (قريبًا) بدون اختراع مواد.
-function gcPhysicsMath(base: BylawTrack[], year: number): BylawTrack[] {
-  const by = (n: string) => base.find((t) => t.track === n);
-  const soon = (track: string): BylawTrack => ({ track, t1: [], t2: [] });
-  const out: (BylawTrack | undefined)[] = year === 3
-    ? [soon('الفيزياء الخاصة والحيوية'), by('الرياضيات البحتة وعلوم الحاسب')]
-    : [by('الفيزياء الحيوية'), by('الفيزياء الخاصة'), soon('علوم الحاسب'), soon('الرياضيات البحتة')];
-  return out.filter((t): t is BylawTrack => !!t);
+// بنات القاهرة: قائمة شعب خاصة بها (حسب لايحة الكلية). المواد داخل كل شعبة كما هي، ولا تُخترع مواد.
+function gcFilter(base: BylawTrack[], deptId: string, year: number): BylawTrack[] {
+  const keep = (re: RegExp) => base.filter((t) => re.test(t.track));
+  if (deptId === 'chemistry') return year >= 3 ? keep(/^الكيمياء (الخاصة|التطبيقية)$/) : year === 2 ? keep(/الخاصة والتطبيقية/) : base;
+  if (deptId === 'biology') return year >= 3 ? keep(/^الميكروبيولوجي الخاص$/) : year === 2 ? keep(/^البيولوجي$/) : base;
+  if (deptId === 'physics-math') return year >= 3 ? keep(/^الفيزياء الخاصة$/) : year === 2 ? keep(/^الفيزياء والرياضيات$/) : base;
+  return base;
 }
