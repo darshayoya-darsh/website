@@ -249,7 +249,7 @@ export const COURSE_FILES: Record<string, Partial<Record<ResourceKind, CourseFil
    marine & fisheries divisions, and year 2 physics & math is one division. */
 export function bylawTracksFor(facultyId: string, deptId: string, year: number): BylawTrack[] {
   const base = (BYLAW[deptId]?.[year] ?? []).filter((t) => facultyId === 'boys-cairo' || !t.cairoOnly);
-  if (facultyId !== 'girls-cairo') return base;
+  if (facultyId !== 'girls-cairo' && facultyId !== 'girls-assiut') return base;
   return gcFilter(base, deptId, year);
 }
 
