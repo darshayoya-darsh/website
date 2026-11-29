@@ -425,7 +425,9 @@ async function handleUpload(request, env) {
     }
 
     const safeName = cleanText(file.name, 80).replace(/[^\w.؀-ۿ-]+/g, '_') || 'file';
-    const key = `${faculty}/${department}/${year}/${Date.now()}-${safeName}`;
+    /* B2 "folders" are key prefixes: faculty / category / department / year / course / kind / file. Older files keep the key stored in the database. */
+    const seg = (v) => String(v).replace(/[^\w\u0600-\u06FF-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'x';
+    const key = `${seg(faculty)}/${seg(category)}/${seg(department)}/y${year}/${seg(course)}/${seg(kind)}/${Date.now()}-${safeName}`;
     let uploaded;
     try {
         uploaded = await b2Upload(env, key, file);
