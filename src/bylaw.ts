@@ -251,11 +251,39 @@ export function bylawTracksFor(facultyId: string, deptId: string, year: number):
   const base = (BYLAW[deptId]?.[year] ?? []).filter((t) => facultyId === 'boys-cairo' || !t.cairoOnly);
   if (facultyId === 'boys-assiut') return baFilter(base, deptId, year);
   if (facultyId !== 'girls-cairo' && facultyId !== 'girls-assiut') return base;
-  return gcFilter(base, deptId, year);
+  return facultyId === 'girls-cairo' ? gcFilterNew(base, deptId, year) : gaFilter(base, deptId, year);
 }
 
-// بنات القاهرة: قائمة شعب خاصة بها (حسب لايحة الكلية). المواد داخل كل شعبة كما هي، ولا تُخترع مواد.
-function gcFilter(base: BylawTrack[], deptId: string, year: number): BylawTrack[] {
+// بنات القاهرة: شعب حسب لائحة علوم بنات القاهرة (المخطط المعتمد من المستخدم).
+// [اسم الشعبة عند البنات, اسم الشعبة النظيرة في بنين القاهرة أو null]. المواد تؤخذ من النظيرة في بنين.
+// null = لا يوجد نظير مطابق في بنين، فتظهر الشعبة بلا مواد (قريبًا) ولا تُخترع مواد.
+// السنة الرابعة: المخطط يعرض حتى السنة الثالثة (وتفريع الفيزياء والرياضيات للرابعة)، فتأخذ باقي الأقسام تقسيم السنة الثالثة نفسه.
+type GcRow = [string, string | null];
+const GC_BIO_Y3: GcRow[] = [
+  ['حيوان كيمياء', 'علم الحيوان / الكيمياء'], ['نبات كيمياء', 'النبات / الكيمياء'], ['ميكرو كيمياء', 'الميكروبيولوجي / الكيمياء'], ['حشرات كيمياء', 'علم الحشرات / الكيمياء'],
+  ['حيوان خاص', 'علم الحيوان الخاص'], ['نبات خاص', 'النبات الخاص'], ['ميكرو خاص', 'الميكروبيولوجي الخاص'], ['حشرات خاص', 'علم الحشرات الخاص'],
+];
+const GC_CHEM_Y3: GcRow[] = [['خاصة', 'الكيمياء الخاصة'], ['تطبيقية', 'الكيمياء التطبيقية'], ['كيمياء حيوي', 'الكيمياء الحيوية']];
+const GC: Record<string, Record<number, GcRow[]>> = {
+  chemistry: { 2: [['خاصة وتطبيقية', 'الكيمياء الخاصة والتطبيقية'], ['كيمياء حيوي', 'الكيمياء الحيوية']], 3: GC_CHEM_Y3, 4: GC_CHEM_Y3 },
+  biology: { 2: [['بايو كيمياء', 'البيولوجي / كيمياء'], ['بايو خاص', 'البيولوجي']], 3: GC_BIO_Y3, 4: GC_BIO_Y3 },
+  'physics-math': {
+    2: [['الفيزياء والرياضيات', 'الفيزياء والرياضيات']],
+    3: [['فيزياء خاصة وحيوية', null], ['رياضة بحتة وعلوم حاسب', 'الرياضيات البحتة وعلوم الحاسب']],
+    4: [['فيزياء حيوي', 'الفيزياء الحيوية'], ['فيزياء خاصة', 'الفيزياء الخاصة'], ['علوم حاسب', null], ['رياضة بحتة', null]],
+  },
+};
+function gcFilterNew(base: BylawTrack[], deptId: string, year: number): BylawTrack[] {
+  const rows = GC[deptId]?.[year];
+  if (!rows) return base;
+  return rows.map(([name, src]) => {
+    const t = src ? base.find((x) => x.track === src) : undefined;
+    return { track: name, t1: t ? t.t1 : [], t2: t ? t.t2 : [] };
+  });
+}
+
+// بنات أسيوط: القائمة السابقة كما هي (لم تتغير).
+function gaFilter(base: BylawTrack[], deptId: string, year: number): BylawTrack[] {
   const keep = (re: RegExp) => base.filter((t) => re.test(t.track));
   if (deptId === 'chemistry') return year >= 3 ? keep(/^الكيمياء (الخاصة|التطبيقية)$/) : year === 2 ? keep(/الخاصة والتطبيقية/) : base;
   if (deptId === 'biology') return year >= 3 ? keep(/^الميكروبيولوجي الخاص$/) : year === 2 ? keep(/^البيولوجي$/) : base;

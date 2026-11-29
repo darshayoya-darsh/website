@@ -695,7 +695,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year} — TERM {term}</div>
         <h1 className="azu-title" dir="rtl">{tracks.length > 1 ? `شعبة ${track.track} — ` : ''}{YEAR_NAMES[year]} — {TERM_NAMES[term]}</h1>
         {courses.length === 0
-            ? <div className="azu-empty"><Icon name="books" size={30} /><p>قريبًا.</p></div>
+            ? <div className="azu-empty"><Icon name="books" size={30} /><p>قريبًا. لم تُوثَّق مواد هذه الشعبة بعد.</p></div>
             : <div className="azu-course-grid">
                 {courses.map((c, ci) => <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="rtl">
                     <span className="azu-coursebtn-name">{c[1]}</span>
