@@ -258,7 +258,9 @@ export function bylawTracksFor(facultyId: string, deptId: string, year: number):
 // [اسم الشعبة عند البنات, اسم الشعبة النظيرة في بنين القاهرة أو null]. المواد تؤخذ من النظيرة في بنين.
 // null = لا يوجد نظير مطابق في بنين، فتظهر الشعبة بلا مواد (قريبًا) ولا تُخترع مواد.
 // السنة الرابعة: المخطط يعرض حتى السنة الثالثة (وتفريع الفيزياء والرياضيات للرابعة)، فتأخذ باقي الأقسام تقسيم السنة الثالثة نفسه.
-type GcRow = [string, string | null];
+// المصدر: اسم شعبة نظيرة، أو أكثر من شعبة (اتحاد بلا تكرار)، أو شعبة مدمجة مع فلتر على كود المادة (ر = رياضة بحتة، زع = علوم حاسب، والمواد الشرعية بلا كود تدخل في الاثنين).
+type GcSrc = string | string[] | { from: string; code: 'ر' | 'زع' };
+type GcRow = [string, GcSrc | null];
 const GC_BIO_Y3: GcRow[] = [
   ['حيوان كيمياء', 'علم الحيوان / الكيمياء'], ['نبات كيمياء', 'النبات / الكيمياء'], ['ميكرو كيمياء', 'الميكروبيولوجي / الكيمياء'], ['حشرات كيمياء', 'علم الحشرات / الكيمياء'],
   ['حيوان خاص', 'علم الحيوان الخاص'], ['نبات خاص', 'النبات الخاص'], ['ميكرو خاص', 'الميكروبيولوجي الخاص'], ['حشرات خاص', 'علم الحشرات الخاص'],
@@ -269,16 +271,22 @@ const GC: Record<string, Record<number, GcRow[]>> = {
   biology: { 2: [['بايو كيمياء', 'البيولوجي / كيمياء'], ['بايو خاص', 'البيولوجي']], 3: GC_BIO_Y3, 4: GC_BIO_Y3 },
   'physics-math': {
     2: [['الفيزياء والرياضيات', 'الفيزياء والرياضيات']],
-    3: [['فيزياء خاصة وحيوية', null], ['رياضة بحتة وعلوم حاسب', 'الرياضيات البحتة وعلوم الحاسب']],
-    4: [['فيزياء حيوي', 'الفيزياء الحيوية'], ['فيزياء خاصة', 'الفيزياء الخاصة'], ['علوم حاسب', null], ['رياضة بحتة', null]],
+    3: [['فيزياء خاصة وحيوية', ['الفيزياء الخاصة', 'الفيزياء الحيوية']], ['رياضة بحتة وعلوم حاسب', 'الرياضيات البحتة وعلوم الحاسب']],
+    4: [['فيزياء حيوي', 'الفيزياء الحيوية'], ['فيزياء خاصة', 'الفيزياء الخاصة'], ['علوم حاسب', { from: 'الرياضيات البحتة وعلوم الحاسب', code: 'زع' }], ['رياضة بحتة', { from: 'الرياضيات البحتة وعلوم الحاسب', code: 'ر' }]],
   },
 };
 function gcFilterNew(base: BylawTrack[], deptId: string, year: number): BylawTrack[] {
   const rows = GC[deptId]?.[year];
   if (!rows) return base;
+  const find = (n: string) => base.find((x) => x.track === n);
+  const uniq = (l: BylawCourse[]) => l.filter((c, i) => l.findIndex((d) => d[0] === c[0] && d[1] === c[1]) === i);
+  const pick = (l: BylawCourse[], code: string) => l.filter((c) => c[0] === '' || (code === 'زع' ? c[0].startsWith('زع') : c[0].startsWith('ر') && !c[0].startsWith('زع')));
   return rows.map(([name, src]) => {
-    const t = src ? base.find((x) => x.track === src) : undefined;
-    return { track: name, t1: t ? t.t1 : [], t2: t ? t.t2 : [] };
+    if (!src) return { track: name, t1: [], t2: [] };
+    if (typeof src === 'string') { const t = find(src); return { track: name, t1: t ? t.t1 : [], t2: t ? t.t2 : [] }; }
+    if (Array.isArray(src)) { const ts = src.map(find).filter((t): t is BylawTrack => !!t); return { track: name, t1: uniq(ts.flatMap((t) => t.t1)), t2: uniq(ts.flatMap((t) => t.t2)) }; }
+    const t = find(src.from);
+    return { track: name, t1: t ? pick(t.t1, src.code) : [], t2: t ? pick(t.t2, src.code) : [] };
   });
 }
 
