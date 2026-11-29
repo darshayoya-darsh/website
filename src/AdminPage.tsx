@@ -825,7 +825,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit';
 
 export function AdminPage() {
     const session = useAuth();
@@ -889,6 +889,7 @@ export function AdminPage() {
             { id: 'upload', ar: 'رفع ملف', icon: 'upload' },
             { id: 'files', ar: 'الملفات', icon: 'books' },
             { id: 'schedule', ar: 'رفع الجدول', icon: 'clock' },
+            { id: 'batch', ar: 'روابط مجتمع الدفعة', icon: 'users' },
         ] },
         ...(mgr ? [{ ar: 'الفريق', tabs: [
             { id: 'admins' as Tab, ar: 'إضافة مشرف', icon: 'user' },
@@ -930,7 +931,8 @@ export function AdminPage() {
                 </div>}
                 {tab === 'overview' && !isSuper && <TwoFactorCard />}
                 {tab === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
-                {tab === 'schedule' && <><ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} /><BatchLinksAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} /></>}
+                {tab === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
+                {tab === 'batch' && <BatchLinksAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
                 {tab === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} />}
                 {tab === 'admins' && isSuper && <GrantsManager grants={g} reload={reload} />}
                 {tab === 'admins' && isDeptAdmin && <FacultyAdminsPanel dept={deptGrant} grants={g} facultyIds={[deptGrant!.faculty]} requests={requests} reloadAll={reload} />}
