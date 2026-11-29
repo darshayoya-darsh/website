@@ -380,7 +380,7 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
             <Link to={`/academic/${faculty.id}/special`} className="azu-choice">
                 <span className="azu-choice-icon"><Icon name="spark" size={28} /></span>
                 <span className="azu-choice-title" dir="rtl">برامج متميزة</span>
-                <span className="azu-choice-text">{PROGRAMS.length} برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية — من الكيمياء الحيوية للحوسبة الذكية.</span>
+                <span className="azu-choice-text">{PREMIUM_SOON.includes(faculty.id) ? 'قريبًا.' : `${PROGRAMS.length} برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية — من الكيمياء الحيوية للحوسبة الذكية.`}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>
         </Reveal>
@@ -408,7 +408,15 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
     </section>;
 }
 
+const PREMIUM_SOON = ['girls-assiut'];
+
 function SpecialPrograms({ faculty }: { faculty: Faculty }) {
+    if (PREMIUM_SOON.includes(faculty.id)) return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة' }]} />
+        <div className="azu-kicker">SPECIAL PROGRAMS</div>
+        <h2 className="azu-title" dir="rtl">البرامج المتميزة</h2>
+        <div className="azu-empty"><Icon name="spark" size={30} /><p>قريبًا.</p></div>
+    </section>;
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة' }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
@@ -1102,7 +1110,7 @@ export function App() {
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
         <Route key={`${f.id}-basic`} path={`/academic/${f.id}/basic`} element={<BasicDepartments faculty={f} />} />,
         <Route key={`${f.id}-special`} path={`/academic/${f.id}/special`} element={<SpecialPrograms faculty={f} />} />,
-        ...PROGRAMS.map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={<ProgramPage faculty={f} program={p} />} />),
+        ...PROGRAMS.map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={PREMIUM_SOON.includes(f.id) ? <SpecialPrograms faculty={f} /> : <ProgramPage faculty={f} program={p} />} />),
         ...deptsFor(f.id).flatMap(d => [
             <Route key={`${f.id}-${d.id}`} path={`/academic/${f.id}/basic/${d.id}`} element={<DepartmentPage faculty={f} dept={d} />} />,
             ...[1, 2, 3, 4].flatMap(y => {
