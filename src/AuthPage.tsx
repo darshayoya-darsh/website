@@ -207,7 +207,7 @@ function AccountDetails() {
 }
 
 /* Turn on only after the Supabase Recovery email template sends a numeric code ({{ .Token }}). */
-const FORGOT_ENABLED = false;
+const FORGOT_ENABLED = true;
 
 export function AuthPage() {
     const session = useAuth();
