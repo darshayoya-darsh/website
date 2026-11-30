@@ -518,6 +518,10 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
     </section>;
 }
 
+/* Department pages show only: breadcrumb, title, intro and the 4 year cards.
+   Extra blocks stay in the code behind this flag for an easy rollback. */
+const SHOW_DEPT_EXTRAS = false;
+
 function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'أقسام أساسية', to: `/academic/${faculty.id}/basic` }, { label: dept.ar }]} />
@@ -532,8 +536,8 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
-        <LiveFiles faculty={faculty.id} track={dept.id} ar={`قسم ${dept.ar}`} />
-        {dept.compare && <div className="azu-block">
+        {SHOW_DEPT_EXTRAS && <LiveFiles faculty={faculty.id} track={dept.id} ar={`قسم ${dept.ar}`} />}
+        {SHOW_DEPT_EXTRAS && dept.compare && <div className="azu-block">
             <div className="azu-minihead" dir="rtl">الفرق بين الشعب</div>
             <div className="azu-vs" dir="rtl">
                 <div className="azu-vs-col">
@@ -547,13 +551,13 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
                 </div>
             </div>
         </div>}
-        {dept.diplomas && <div className="azu-block">
+        {SHOW_DEPT_EXTRAS && dept.diplomas && <div className="azu-block">
             <div className="azu-minihead" dir="rtl">الدبلومات المتاحة في الجيولوجيا</div>
             <Reveal stagger className="azu-chip-grid">
                 {dept.diplomas.map(d => <span key={d} className="azu-chip2" dir="rtl">{d}</span>)}
             </Reveal>
         </div>}
-        {dept.lists && dept.lists.map(l => <div key={l.title} className="azu-block">
+        {SHOW_DEPT_EXTRAS && dept.lists && dept.lists.map(l => <div key={l.title} className="azu-block">
             <div className="azu-minihead" dir="rtl">{l.title}</div>
             <ul className="azu-ticks" dir="rtl">{l.items.map(x => <li key={x}>{x}</li>)}</ul>
         </div>)}
