@@ -1656,3 +1656,12 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-opp-guide ul { margin: 0; padding-inline-start: 20px; line-height: 1.9; font-size: 13.5px; color: #3a4742; }
 .azu-opp-sources { margin-top: 10px; font-size: 12.5px; color: #5b6f69; display: flex; gap: 10px; flex-wrap: wrap; }
 .azu-opp-sources a { color: #146b5d; text-decoration: underline; }
+.azu-acc-chips { flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.azu-acc-group { margin-top: 16px; }
+.azu-acc-group { margin-top: 22px; }
+.azu-acc-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 8px; background: #f6f1e1; border: 1px solid #e6dfcc; border-inline-start: 4px solid #0b3d33; border-radius: 10px; }
+.azu-acc-ico { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #0b3d33; color: #fff; flex: none; }
+.azu-acc-ttl { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.azu-acc-ttl small { font-size: 12px; color: #857a5e; }
+.azu-acc-count { min-width: 30px; text-align: center; font-weight: 800; font-size: 14px; color: #0b3d33; background: #fff; border: 1px solid #d9cfae; border-radius: 999px; padding: 3px 10px; flex: none; }
+.azu-acc-chips button { white-space: nowrap; }

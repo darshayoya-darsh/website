@@ -1210,36 +1210,73 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         catch { return ''; }
     };
 
+    /* UI grouping only: the group comes from the existing grants and role; nothing here changes either. */
+    type Grp = 'super' | 'faculty' | 'track' | 'cohort' | 'student';
+    const GROUPS: { id: Grp; ar: string; icon: string; desc: string }[] = [
+        { id: 'super', ar: 'سوبر أدمن', icon: 'shield', desc: 'كل الصلاحيات على المنصة' },
+        { id: 'faculty', ar: 'أدمن كلية', icon: 'target', desc: 'مشرفو الكلية كلها' },
+        { id: 'track', ar: 'أدمن قسم', icon: 'briefcase', desc: 'مشرفو قسم واحد' },
+        { id: 'cohort', ar: 'أدمن دفعة', icon: 'users', desc: 'مشرفو دفعة واحدة' },
+        { id: 'student', ar: 'طلاب عاديين', icon: 'user', desc: 'حسابات بدون صلاحيات إدارية' },
+    ];
+    const [grp, setGrp] = React.useState<Grp | 'all'>('all');
+    const myGrants = (a: AccountRow) => grants.filter((g) => (g.email || '').toLowerCase() === (a.email || '').toLowerCase());
+    const groupOf = (a: AccountRow): Grp => {
+        if (a.role === 'admin') return 'super';
+        const gs = myGrants(a);
+        if (gs.some((g) => g.scope === 'faculty')) return 'faculty';
+        if (gs.some((g) => g.scope === 'track')) return 'track';
+        if (gs.some((g) => g.scope === 'cohort')) return 'cohort';
+        return 'student';
+    };
+    const buckets: Record<Grp, AccountRow[]> = { super: [], faculty: [], track: [], cohort: [], student: [] };
+    shown.forEach((a: AccountRow) => buckets[groupOf(a)].push(a));
+    const visible = GROUPS.filter((g) => (grp === 'all' || grp === g.id) && (buckets[g.id].length > 0 || grp === g.id));
+
+    const renderRow = (a: AccountRow) => {
+        const gs = myGrants(a);
+        return <div key={a.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title">
+                    {a.full_name || 'بدون اسم'}
+                    {a.role === 'admin' && <span className="azu-tag">مشرف</span>}
+                </span>
+                <span className="azu-admin-row-meta" dir="ltr">{a.email}</span>
+                {academic(a) && <span className="azu-admin-row-meta">{academic(a)}</span>}
+                {gs.map((g) => <span key={g.id} className="azu-admin-row-meta">صلاحية مشرف: {scopeLabel(g)}</span>)}
+                <span className="azu-admin-row-meta">سجّل: {fmtDate(a.created_at)}</span>
+            </div>
+            {root && a.email !== me && <div className="azu-admin-row-actions">
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busyId === a.id} onClick={() => toggleSuper(a)}>
+                    {a.role === 'admin' ? 'إزالة سوبر أدمن' : 'ترقية لسوبر أدمن'}
+                </button>
+            </div>}
+        </div>;
+    };
+
     return <div className="azu-admin-card" dir="rtl">
         <h3 className="azu-admin-h">الحسابات المسجلة{accounts ? ` (${accounts.length})` : ''}</h3>
-        <p className="azu-admin-note">كل الحسابات المسجلة على المنصة، الأحدث أولًا.</p>
+        <p className="azu-admin-note">كل الحسابات المسجلة على المنصة، مقسمة حسب نوع الحساب. التقسيم للعرض فقط ولا يغيّر أي صلاحية.</p>
         <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالاسم أو البريد…"
             value={q} onChange={(e) => setQ(e.target.value)} />
+        <div className="azu-admin-row-actions azu-acc-chips" role="tablist" aria-label="نوع الحساب">
+            <button type="button" role="tab" aria-selected={grp === 'all'} className={`azu-btn azu-btn-sm ${grp === 'all' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp('all')}>الكل ({shown.length})</button>
+            {GROUPS.map((g) => <button key={g.id} type="button" role="tab" aria-selected={grp === g.id} className={`azu-btn azu-btn-sm ${grp === g.id ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp(g.id)}>{g.ar} ({buckets[g.id].length})</button>)}
+        </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!accounts && !err && <p className="azu-admin-note">لحظات…</p>}
-        <div className="azu-admin-grants">
-            {shown.map((a: AccountRow) => {
-                const grant = grants.find((g) => g.email === a.email);
-                return <div key={a.id} className="azu-admin-row">
-                    <div className="azu-admin-row-main">
-                        <span className="azu-admin-row-title">
-                            {a.full_name || 'بدون اسم'}
-                            {a.role === 'admin' && <span className="azu-tag">مشرف</span>}
-                        </span>
-                        <span className="azu-admin-row-meta" dir="ltr">{a.email}</span>
-                        {academic(a) && <span className="azu-admin-row-meta">{academic(a)}</span>}
-                        {grant && <span className="azu-admin-row-meta">صلاحية مشرف: {scopeLabel(grant)}</span>}
-                        <span className="azu-admin-row-meta">سجّل: {fmtDate(a.created_at)}</span>
-                    </div>
-                    {root && a.email !== me && <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busyId === a.id} onClick={() => toggleSuper(a)}>
-                            {a.role === 'admin' ? 'إزالة سوبر أدمن' : 'ترقية لسوبر أدمن'}
-                        </button>
-                    </div>}
-                </div>;
-            })}
-            {accounts && shown.length === 0 && <p className="azu-admin-note">لا نتائج مطابقة.</p>}
-        </div>
+        {accounts && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={g.ar}>
+            <header className="azu-acc-head">
+                <span className="azu-acc-ico" aria-hidden="true"><Icon name={g.icon} size={18} /></span>
+                <span className="azu-acc-ttl"><h4 className="azu-admin-h">{g.ar}</h4><small>{g.desc}</small></span>
+                <span className="azu-acc-count" aria-label={`العدد ${buckets[g.id].length}`}>{buckets[g.id].length}</span>
+            </header>
+            <div className="azu-admin-grants">
+                {buckets[g.id].map(renderRow)}
+                {buckets[g.id].length === 0 && <p className="azu-admin-note">لا توجد حسابات في هذه المجموعة.</p>}
+            </div>
+        </section>)}
+        {accounts && shown.length === 0 && <p className="azu-admin-note">لا نتائج مطابقة.</p>}
     </div>;
 }
 
