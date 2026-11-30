@@ -231,6 +231,7 @@ function Footer() {
                     <a className="azu-social-link" href="https://www.facebook.com/share/199wGysPX5/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><BrandIcon name="facebook" size={20} /></a>
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="Instagram"><BrandIcon name="instagram" size={20} /></span><em>قريبًا</em></span>
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={20} /></span><em>قريبًا</em></span>
+                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="YouTube"><BrandIcon name="youtube" size={20} /></span><em>قريبًا</em></span>
                 </div>
                 <span className="azu-footer-line">Together for a brighter scientific future.</span>
             </div>
@@ -1081,7 +1082,7 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         {ready && <div className="azu-contact-lines" dir="rtl">
             <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>البريد الإلكتروني:</span> <a href={`mailto:${CONTACT_EMAIL}`} dir="ltr">{CONTACT_EMAIL}</a></p>
             <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>واتساب:</span> <a href="https://wa.me/201225728551" target="_blank" rel="noreferrer" dir="ltr">+20 122 572 8551</a></p>
-            <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>فيسبوك:</span> <a href="https://www.facebook.com/share/199wGysPX5/" target="_blank" rel="noopener noreferrer" dir="ltr">facebook.com/share/1Fz3pSC22J</a></p>
+            <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>فيسبوك:</span> <a href="https://www.facebook.com/share/199wGysPX5/" target="_blank" rel="noopener noreferrer" dir="ltr">facebook.com/share/199wGysPX5</a></p>
         </div>}
         <div className="azu-form" dir="rtl">
             <label className="azu-field">الاسم
