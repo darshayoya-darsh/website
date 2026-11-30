@@ -471,8 +471,6 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
                     <div className="azu-compare-name" dir="rtl">{c.name}</div>
                     <div className="azu-compare-tag" dir="rtl">{c.tag}</div>
                     <p className="azu-compare-study" dir="rtl">{c.study}</p>
-                    <div className="azu-minihead" dir="rtl">مجالات العمل</div>
-                    <ul className="azu-ticks" dir="rtl">{c.careers.map(x => <li key={x}>{x}</li>)}</ul>
                     <div className="azu-compare-verdict" dir="rtl">{c.verdict}</div>
                 </div>)}
             </Reveal>
@@ -511,12 +509,6 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
         {program.gains && <div className="azu-block">
             <div className="azu-minihead" dir="rtl">ماذا تكتسب؟</div>
             <ul className="azu-ticks" dir="rtl">{program.gains.map(x => <li key={x}>{x}</li>)}</ul>
-        </div>}
-        {program.careers && <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">مجالات العمل بعد التخرج</div>
-            <Reveal stagger className="azu-chip-grid">
-                {program.careers.map(c => <span key={c} className="azu-chip2" dir="rtl">{c}</span>)}
-            </Reveal>
         </div>}
         {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>التفاصيل الكاملة للبرنامج — قريبًا.</p></div>}
         <LiveFiles faculty={faculty.id} track={program.id} ar={`برنامج ${program.ar}`} />
@@ -563,15 +555,6 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
             <div className="azu-minihead" dir="rtl">{l.title}</div>
             <ul className="azu-ticks" dir="rtl">{l.items.map(x => <li key={x}>{x}</li>)}</ul>
         </div>)}
-        {dept.careers && <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">مجالات العمل</div>
-            <Reveal stagger className="azu-career-grid">
-                {dept.careers.map(c => <div key={c.title} className="azu-career">
-                    <div className="azu-career-title" dir="rtl">{c.title}</div>
-                    <ul className="azu-ticks" dir="rtl">{c.items.map(x => <li key={x}>{x}</li>)}</ul>
-                </div>)}
-            </Reveal>
-        </div>}
     </section>;
 }
 
