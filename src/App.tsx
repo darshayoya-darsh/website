@@ -26,6 +26,7 @@ import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
+import { SuggestionsPage } from './Suggestions';
 import { OpportunitiesPage } from './Opportunities';
 import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
@@ -224,7 +225,7 @@ function Footer() {
                 <Link to="/about">About</Link>
                 <Link to="/faq">FAQ</Link>
                 <Link to="/contact">Contact Us</Link>
-                <Link to="/report">Report an Issue</Link>
+                <Link to="/suggestions">Suggestions</Link>
             </div>
             <div className="azu-footer-col">
                 <div className="azu-footer-head">Follow Us</div>
@@ -1248,6 +1249,7 @@ export function App() {
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
                 <Route path="/report" element={<MessagePage kind="report" />} />
+                <Route path="/suggestions" element={<SuggestionsPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title="Page Not Found" icon="search"><p>الصفحة غير موجودة.</p><p><Link to="/" className="azu-btn azu-btn-outline">العودة للرئيسية</Link></p></SimplePage>} />
             </Routes>
             <Footer />

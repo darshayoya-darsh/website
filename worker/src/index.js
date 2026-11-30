@@ -588,6 +588,55 @@ async function handleNewsImageUpload(request, env) {
     return json({ ok: true, key });
 }
 
+/* ---------- Suggestion attachments (private, images only, 2MB) ----------
+   Upload: any signed-in user (submission itself is gated server-side by
+   sugg_submit: completed study data + daily cap). View: super admin only. */
+const SUGG_KEY = /^sugg\/[0-9a-f-]{36}\/[a-z0-9-]{1,80}\.(jpg|jpeg|png|webp)$/;
+const SUGG_IMG_MAX = 2 * 1024 * 1024;
+
+async function handleSuggImageUpload(request, env) {
+    const token = bearer(request);
+    if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
+    const user = await verifyUser(env, token);
+    if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
+    if (await userRateLimited(env, `${user.id}:suggimg`, 20, 3_600_000, token)) return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
+    let form;
+    try { form = await request.formData(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    const file = form.get('file');
+    if (!file || typeof file === 'string') return json({ error: 'لا يوجد ملف.' }, 400);
+    const ext = ((file.name || '').match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+    if (!NEWS_MIME[ext] || (file.type && !NEWS_IMG_TYPES.has(file.type))) return json({ error: 'نوع الصورة غير مدعوم. JPG أو PNG أو WebP فقط.' }, 400);
+    if (file.size > SUGG_IMG_MAX) return json({ error: 'الصورة أكبر من 2 ميجابايت. صغّرها وأعد المحاولة.' }, 400);
+    if (!(await magicOk(file))) return json({ error: 'محتوى الملف لا يطابق نوعه. ارفع الصورة الأصلية.' }, 400);
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const key = `sugg/${user.id}/${Date.now()}-${rnd}.${ext}`;
+    try { await b2Upload(env, key, new File([await file.arrayBuffer()], key, { type: NEWS_MIME[ext] })); }
+    catch { return json({ error: 'تعذر رفع الصورة إلى التخزين. أعد المحاولة.' }, 502); }
+    return json({ ok: true, key });
+}
+
+async function handleSuggImage(request, env) {
+    const url = new URL(request.url);
+    const token = bearer(request);
+    if (!token || !(await isSuperUser(env, token))) return json({ error: 'not found' }, 404);
+    const key = url.searchParams.get('key') || '';
+    if (!SUGG_KEY.test(key)) return json({ error: 'not found' }, 404);
+    const ext = (key.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+    if (!NEWS_MIME[ext]) return json({ error: 'not found' }, 404);
+    let r = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const a = await b2Authorize(env);
+        r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${key}`, { headers: { Authorization: a.token } });
+        if (r.status === 401) { b2auth = null; continue; }
+        break;
+    }
+    if (!r || !r.ok) return json({ error: 'not found' }, 404);
+    return new Response(r.body, {
+        status: 200,
+        headers: cors({ 'Content-Type': NEWS_MIME[ext], 'Cache-Control': 'private, max-age=3600', 'X-Content-Type-Options': 'nosniff' }),
+    });
+}
+
 async function handleNewsImageDelete(request, env) {
     const a = await newsAuth(request, env, 'newsimgdel', 60);
     if (a.res) return a.res;
@@ -863,6 +912,8 @@ export default {
             if (url.pathname === '/news-image-upload' && request.method === 'POST') return await handleNewsImageUpload(request, env);
             if (url.pathname === '/news-image-delete' && request.method === 'POST') return await handleNewsImageDelete(request, env);
             if (url.pathname === '/news-image' && request.method === 'GET') return await handleNewsImage(url, env);
+            if (url.pathname === '/sugg-image-upload' && request.method === 'POST') return await handleSuggImageUpload(request, env);
+            if (url.pathname === '/sugg-image' && request.method === 'GET') return await handleSuggImage(request, env);
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/message') return await handleMessage(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env);

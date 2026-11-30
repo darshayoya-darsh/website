@@ -17,6 +17,7 @@ import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow,
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
+import { SuggAdmin } from './AdminSugg';
 import { ComAdmin } from './AdminCom';
 import { AcadAdmin } from './AdminAcad';
 
@@ -1348,7 +1349,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1426,6 +1427,7 @@ export function AdminPage() {
             { id: 'opps' as Tab, ar: 'الفرص', icon: 'briefcase' },
             { id: 'sch' as Tab, ar: 'المنح الدراسية', icon: 'cap' },
             { id: 'exp' as Tab, ar: 'التجارب', icon: 'users' },
+            { id: 'sugg' as Tab, ar: 'المقترحات', icon: 'megaphone' },
             { id: 'acad' as Tab, ar: 'المقررات والشعب', icon: 'cap' },
             { id: 'com' as Tab, ar: 'المجتمع', icon: 'users' },
             { id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' },
@@ -1467,6 +1469,7 @@ export function AdminPage() {
                 {cur === 'opps' && isSuper && <OppAdmin />}
                 {cur === 'sch' && isSuper && <SchAdmin />}
                 {cur === 'exp' && isSuper && <ExpAdmin />}
+                {cur === 'sugg' && isSuper && <SuggAdmin />}
                 {cur === 'com' && isSuper && <ComAdmin />}
                 {cur === 'acad' && isSuper && <AcadAdmin />}
             </div>

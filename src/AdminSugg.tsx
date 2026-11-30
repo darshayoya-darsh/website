@@ -1,0 +1,108 @@
+import React from 'react';
+import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
+
+/* لوحة صندوق المقترحات — سوبر أدمن فقط (RLS يفرض ذلك أيضًا). */
+
+const STATUS_FLOW: SuggStatus[] = ['received', 'reviewing', 'working', 'done', 'closed'];
+
+function fmtDate(iso: string): string {
+    try { return new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    catch { return iso; }
+}
+
+export function SuggAdmin() {
+    const [rows, setRows] = React.useState<SuggRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const [flt, setFlt] = React.useState<'all' | SuggStatus>('all');
+    const [cat, setCat] = React.useState<'all' | SuggCategory>('all');
+    const [q, setQ] = React.useState('');
+    const [showArchived, setShowArchived] = React.useState(false);
+    const [busy, setBusy] = React.useState(false);
+    const [openId, setOpenId] = React.useState<number | null>(null);
+    const [notes, setNotes] = React.useState('');
+    const [imgUrl, setImgUrl] = React.useState('');
+    const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
+
+    const load = React.useCallback(() => suggListAdmin().then(setRows).catch(() => setErr('تعذر تحميل المقترحات. أعد المحاولة.')), []);
+    React.useEffect(() => { load(); }, [load]);
+    React.useEffect(() => () => { if (imgUrl) URL.revokeObjectURL(imgUrl); }, [imgUrl]);
+
+    const act = async (fn: () => Promise<void>, done: string) => {
+        setBusy(true); setErr(''); setOk('');
+        try { await fn(); setOk(done); setConfirmDel(null); await load(); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'تعذر تنفيذ الإجراء. أعد المحاولة.'); }
+        finally { setBusy(false); }
+    };
+
+    const open = async (r: SuggRow) => {
+        if (openId === r.id) { setOpenId(null); if (imgUrl) { URL.revokeObjectURL(imgUrl); setImgUrl(''); } return; }
+        setOpenId(r.id); setNotes(r.admin_notes || '');
+        if (imgUrl) { URL.revokeObjectURL(imgUrl); setImgUrl(''); }
+        if (r.attachment_key) { try { setImgUrl(await suggImageUrl(r.attachment_key)); } catch { /* attachment unavailable */ } }
+    };
+
+    const count = (s: SuggStatus) => (rows || []).filter((r) => r.status === s && !r.archived).length;
+    const needle = q.trim().toLowerCase();
+    const shown = (rows || []).filter((r) =>
+        (showArchived ? r.archived : !r.archived) &&
+        (flt === 'all' || r.status === flt) &&
+        (cat === 'all' || r.category === cat) &&
+        (!needle || r.ref.toLowerCase().includes(needle) || r.title.toLowerCase().includes(needle)));
+    const total = (rows || []).filter((r) => !r.archived).length;
+
+    return <div className="azu-admin-panel">
+        <h3 className="azu-admin-h">صندوق المقترحات{rows ? ` (${total})` : ''}</h3>
+        <p className="azu-admin-note">للسوبر أدمن فقط. الرد على أصحاب المقترحات يدوي بالبريد الظاهر في التفاصيل.</p>
+        {rows && <p className="azu-admin-note">الإحصائيات: استلام {count('received')} · مراجعة {count('reviewing')} · عمل {count('working')} · منفذ {count('done')} · مغلق {count('closed')} · مؤرشف {(rows || []).filter((r) => r.archived).length}</p>}
+        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
+            {([['all', `الكل (${total})`], ...STATUS_FLOW.map((s) => [s, `${SUGG_STATUS_AR[s]} (${count(s)})`] as const)] as const).map(([k, l]) =>
+                <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k as 'all' | SuggStatus)}>{l}</button>)}
+        </div>
+        <div className="azu-admin-grid">
+            <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالرقم المرجعي أو العنوان…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <select className="azu-input" value={cat} onChange={(e) => setCat(e.target.value as 'all' | SuggCategory)}>
+                <option value="all">كل الأنواع</option>
+                {(Object.keys(SUGG_CAT_AR) as SuggCategory[]).map((c) => <option key={c} value={c}>{SUGG_CAT_AR[c]}</option>)}
+            </select>
+        </div>
+        <label className="azu-admin-note" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> عرض المؤرشف
+        </label>
+        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {rows && shown.length === 0 && <p className="azu-admin-note">لا توجد مقترحات مطابقة.</p>}
+        {shown.map((r) => <div key={r.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title">{r.title}</span>
+                <span className="azu-admin-row-meta" dir="ltr">{r.ref}</span>
+                <span className="azu-admin-row-meta">{SUGG_CAT_AR[r.category] || r.category} · {r.target_section} · {SUGG_STATUS_AR[r.status] || r.status} · {fmtDate(r.created_at)}</span>
+                {openId === r.id && <div dir="rtl" style={{ display: 'grid', gap: 8 }}>
+                    <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.description}</span>
+                    <span className="azu-admin-row-meta">الاسم: {r.contact_name} · البريد: <span dir="ltr">{r.contact_email}</span></span>
+                    {r.attachment_key && (imgUrl
+                        ? <a href={imgUrl} target="_blank" rel="noopener noreferrer"><img src={imgUrl} alt="مرفق المقترح" style={{ maxWidth: '100%', borderRadius: 8 }} /></a>
+                        : <span className="azu-admin-row-meta">جارٍ فتح المرفق…</span>)}
+                    <label className="azu-field">ملاحظات إدارية داخلية<textarea className="azu-input" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+                    <div className="azu-admin-row-actions">
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSaveNotes(r.id, notes.trim()), 'تم حفظ الملاحظات.')}>حفظ الملاحظات</button>
+                    </div>
+                </div>}
+            </div>
+            <div className="azu-admin-row-actions">
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? 'إخفاء' : 'التفاصيل'}</button>
+                {r.status === 'received' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'reviewing'), 'أصبح قيد المراجعة.')}>بدء المراجعة</button>}
+                {r.status === 'reviewing' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'working'), 'أصبح جارٍ العمل عليه.')}>بدء التنفيذ</button>}
+                {r.status === 'working' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'done'), 'تم التنفيذ.')}>تم التنفيذ</button>}
+                {(r.status === 'received' || r.status === 'reviewing') && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'closed'), 'تم إغلاق الطلب.')}>إغلاق</button>}
+                {!r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, true), 'تمت الأرشفة.')}>أرشفة</button>}
+                {r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, false), 'تم إلغاء الأرشفة.')}>إلغاء الأرشفة</button>}
+                {confirmDel === r.id
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => suggDelete(r.id), 'تم حذف المقترح نهائيًا.')}>تأكيد الحذف</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>إلغاء</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>حذف</button>}
+            </div>
+        </div>)}
+    </div>;
+}

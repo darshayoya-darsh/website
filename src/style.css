@@ -1454,6 +1454,17 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-heart.is-on svg { fill: #b3543f; }
 .azu-heart-n { min-width: 1ch; text-align: center; }
 
+/* ---------- Suggestion box ---------- */
+.azu-sugg-ref { font-size: 24px; font-weight: 700; letter-spacing: 1px; color: #0c3a34; background: #f3eedd; border: 1px dashed #b8ab86; border-radius: 10px; padding: 12px; text-align: center; margin: 8px 0; }
+.azu-sugg-track { display: flex; gap: 8px; align-items: stretch; }
+.azu-sugg-track .azu-input { flex: 1 1 auto; min-width: 0; }
+.azu-sugg-result { border-top: 1px solid #e6dfcc; margin-top: 12px; padding-top: 12px; }
+.azu-sugg-result-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.azu-sugg-history { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.azu-sugg-history li { display: flex; justify-content: space-between; gap: 10px; border-right: 3px solid #0c3a34; padding: 6px 10px 6px 0; background: #faf7ec; border-radius: 6px; font-size: 13.5px; }
+.azu-sugg-history-status { font-weight: 600; color: #0c3a34; }
+.azu-sugg-history-at { color: #6b6a5f; font-size: 12.5px; }
+
 /* ---------- Periodic table ---------- */
 .azu-pt-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 10px; }
 .azu-pt-search { flex: 1 1 220px; min-width: 0; padding: 10px 14px; border: 1px solid #d9cfb2; border-radius: 10px; background: #fffdf7; font: inherit; }
