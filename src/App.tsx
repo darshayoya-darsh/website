@@ -703,6 +703,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
 function useCourseLive(faculty: string, dept: string, year: number, label: string) {
     const [rows, setRows] = React.useState<FileRow[]>([]);
     const [msg, setMsg] = React.useState('');
+    const [needSignIn, setNeedSignIn] = React.useState(false);
     React.useEffect(() => {
         let on = true;
         const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=created_at.desc&limit=100`;
@@ -710,11 +711,11 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
         return () => { on = false; };
     }, [faculty, dept, year, label]);
     const open = async (id: number) => {
-        setMsg('');
-        if (!getAuth()) { setMsg('تحميل الملفات يتطلب تسجيل الدخول.'); return; }
+        setMsg(''); setNeedSignIn(false);
+        if (!getAuth()) { setNeedSignIn(true); return; }
         try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(ex instanceof Error ? ex.message : 'تعذر فتح الملف.'); }
     };
-    return { rows: rows as (FileRow & { kind: string })[], open, msg };
+    return { rows: rows as (FileRow & { kind: string })[], open, msg, needSignIn };
 }
 
 function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: Dept; year: number; term: number; ti?: number }) {
@@ -755,6 +756,8 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                 </div>;
             })}
         </div>
+        {live.needSignIn && <p className="azu-admin-note" dir="rtl" role="status">تحميل الملفات يتطلب حسابًا. <Link to="/signin">سجّل دخولك</Link> ثم أعد المحاولة.</p>}
+        {live.msg && <p className="azu-admin-err" dir="rtl" role="alert">{live.msg}</p>}
     </section>;
 }
 
