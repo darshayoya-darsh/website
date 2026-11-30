@@ -371,3 +371,31 @@ export async function deleteExp(id: number): Promise<void> {
     const r = await rest(`/experiences?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
     if (!r.ok) throw new Error('delete');
 }
+
+/* ---------- academic courses and divisions (super admin only; RLS enforces it) ---------- */
+export type AcadAdminRow = { id: number; faculty: string; dept: string; year: number; track: string; track_pos: number; term: number; pos: number; code: string; name: string };
+const acadQ = (f: string, d: string, y: number) => `faculty=eq.${encodeURIComponent(f)}&dept=eq.${encodeURIComponent(d)}&year=eq.${y}`;
+export async function acadList(f: string, d: string, y: number): Promise<AcadAdminRow[]> {
+    const r = await rest(`/academic_courses?select=id,faculty,dept,year,track,track_pos,term,pos,code,name&${acadQ(f, d, y)}&order=track_pos.asc,term.asc,pos.asc&limit=1000`);
+    if (!r.ok) throw new Error('acad');
+    return r.json();
+}
+async function acadWrite(path: string, method: string, body?: unknown): Promise<void> {
+    const r = await rest(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('acad-write');
+}
+export const acadAdd = (v: Omit<AcadAdminRow, 'id'>) => acadWrite('/academic_courses', 'POST', v);
+export const acadEdit = (id: number, v: { code: string; name: string }) => acadWrite(`/academic_courses?id=eq.${id}`, 'PATCH', v);
+export const acadDelete = (id: number) => acadWrite(`/academic_courses?id=eq.${id}`, 'DELETE');
+export const acadRenameTrack = (f: string, d: string, y: number, from: string, to: string) =>
+    acadWrite(`/academic_courses?${acadQ(f, d, y)}&track=eq.${encodeURIComponent(from)}`, 'PATCH', { track: to });
+export const acadDeleteTrack = (f: string, d: string, y: number, track: string) =>
+    acadWrite(`/academic_courses?${acadQ(f, d, y)}&track=eq.${encodeURIComponent(track)}`, 'DELETE');
+export const acadSetTrackPos = (f: string, d: string, y: number, track: string, pos: number) =>
+    acadWrite(`/academic_courses?${acadQ(f, d, y)}&track=eq.${encodeURIComponent(track)}`, 'PATCH', { track_pos: pos });
+/* Swap two courses' order inside one track and term (the unique index needs a free slot in between). */
+export async function acadSwapPos(a: AcadAdminRow, b: AcadAdminRow): Promise<void> {
+    await acadWrite(`/academic_courses?id=eq.${a.id}`, 'PATCH', { pos: 199 });
+    await acadWrite(`/academic_courses?id=eq.${b.id}`, 'PATCH', { pos: a.pos });
+    await acadWrite(`/academic_courses?id=eq.${a.id}`, 'PATCH', { pos: b.pos });
+}

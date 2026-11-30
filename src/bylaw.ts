@@ -247,7 +247,14 @@ export const COURSE_FILES: Record<string, Partial<Record<ResourceKind, CourseFil
 /* Divisions shown for a faculty. Cairo boys shows the full bylaw. Other faculties hide
    Cairo-only divisions. Cairo girls has its own list: no astronomy, meteorology or
    marine & fisheries divisions, and year 2 physics & math is one division. */
+/* Live copy from the academic_courses table (see acadStore.ts). Null until it loads or if loading fails: then the code below is used. */
+let ACAD: Map<string, BylawTrack[]> | null = null;
+export function setAcad(m: Map<string, BylawTrack[]> | null) { ACAD = m; }
 export function bylawTracksFor(facultyId: string, deptId: string, year: number): BylawTrack[] {
+  if (ACAD) return ACAD.get(`${facultyId}|${deptId}|${year}`) ?? [];
+  return bylawTracksFromCode(facultyId, deptId, year);
+}
+export function bylawTracksFromCode(facultyId: string, deptId: string, year: number): BylawTrack[] {
   const base = (BYLAW[deptId]?.[year] ?? []).filter((t) => facultyId === 'boys-cairo' || !t.cairoOnly);
   if (facultyId === 'boys-assiut') return baFilter(base, deptId, year);
   if (facultyId !== 'girls-cairo' && facultyId !== 'girls-assiut') return base;

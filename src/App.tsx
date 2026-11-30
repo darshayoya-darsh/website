@@ -9,6 +9,7 @@ import aboutPhoto from './photos/founder-mustafa.jpg';
 /* ---------- Data ---------- */
 
 import { DEPARTMENTS, PROGRAMS, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES, CONTACT_EMAIL } from './data';
+import { useAcad } from './acadStore';
 import { bylawTracksFor, COURSE_FILES, RESOURCE_TYPES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
@@ -1156,6 +1157,7 @@ function useRouteTitle() {
 
 export function App() {
     useRouteTitle();
+    useAcad();
     const NEWS = mergeNews(useLiveNews(), STATIC_NEWS);
     const academicRoutes = FACULTIES.flatMap(f => [
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
