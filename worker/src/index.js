@@ -791,8 +791,12 @@ async function handleFilesList(url, env) {
     const key = 'fl:' + q;
     const hdr = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30' };
     try { const hit = await env.AZU_CACHE.get(key); if (hit) return new Response(hit, { headers: cors(hdr) }); } catch { /* cache miss */ }
-    const r = await fetch(`${env.SUPA_URL}/rest/v1/${q}`, { headers: { apikey: env.SUPA_KEY } });
-    if (!r.ok) return json([], 200);
+    let r;
+    try { r = await fetch(`${env.SUPA_URL}/rest/v1/${q}`, { headers: { apikey: env.SUPA_KEY } }); }
+    catch { return json({ error: 'upstream unavailable' }, 502); }
+    /* Never turn an upstream error into an empty list: the page would show "no files" for a real outage.
+       A 502 lets the client fall back to reading Supabase directly or show a real error. */
+    if (!r.ok) return json({ error: 'upstream error', status: r.status }, 502);
     const body = await r.text();
     try { await env.AZU_CACHE.put(key, body, { expirationTtl: 60 }); } catch { /* ignore */ }
     return new Response(body, { headers: cors(hdr) });

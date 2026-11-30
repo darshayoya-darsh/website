@@ -59,9 +59,9 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
         fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(track)}`)
             .then((r) => { if (!r.ok) throw new Error('x'); return r; })
             .catch(() => fetch(q, { headers: { apikey: SUPA_KEY } }))
-            .then((r) => (r.ok ? r.json() : []))
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
             .then((d) => { if (on) setRows(Array.isArray(d) ? d : []); })
-            .catch(() => { if (on) setRows([]); });
+            .catch(() => { if (on) { setRows([]); setErr('تعذر تحميل قائمة الملفات الآن. أعد تحميل الصفحة بعد قليل.'); } });
         return () => { on = false; };
     }, [faculty, track]);
 
@@ -707,7 +707,7 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     React.useEffect(() => {
         let on = true;
         const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=created_at.desc&limit=100`;
-        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : []).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => {});
+        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg('تعذر تحميل قائمة الملفات الآن. أعد تحميل الصفحة بعد قليل.'); });
         return () => { on = false; };
     }, [faculty, dept, year, label]);
     const open = async (id: number) => {
