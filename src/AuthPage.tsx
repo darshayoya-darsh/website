@@ -206,6 +206,9 @@ function AccountDetails() {
     </>;
 }
 
+/* Turn on only after the Supabase Recovery email template sends a numeric code ({{ .Token }}). */
+const FORGOT_ENABLED = false;
+
 export function AuthPage() {
     const session = useAuth();
     // First-time visitors land on "حساب جديد"; anyone who has an account lands on "دخول".
@@ -370,7 +373,7 @@ export function AuthPage() {
             else {
                 const r = await signUp(name.trim(), email.trim(), pw);
                 if (r === 'confirm') setConfirmSent(true);
-                else if (r === 'exists') { setMode('in'); setPw(''); setPw2(''); setErr('هذا البريد مسجل بالفعل. سجّل دخولك، أو اضغط "نسيت كلمة المرور؟" لو نسيتها.'); }
+                else if (r === 'exists') { setMode('in'); setPw(''); setPw2(''); setErr(FORGOT_ENABLED ? 'هذا البريد مسجل بالفعل. سجّل دخولك، أو اضغط "نسيت كلمة المرور؟" لو نسيتها.' : 'هذا البريد مسجل بالفعل. سجّل دخولك بدل إنشاء حساب جديد.'); }
             }
         } catch (ex) {
             const e = ex as Error & { code?: string };
@@ -413,7 +416,7 @@ export function AuthPage() {
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>
                     {busy ? 'لحظات…' : mode === 'in' ? 'تسجيل الدخول' : 'إنشاء الحساب'}
                 </button>
-                {mode === 'in' && <button type="button" className="azu-auth-link" onClick={() => { setErr(''); setCodeMsg(''); setCode(''); setReset('email'); }}>نسيت كلمة المرور؟</button>}
+                {FORGOT_ENABLED && mode === 'in' && <button type="button" className="azu-auth-link" onClick={() => { setErr(''); setCodeMsg(''); setCode(''); setReset('email'); }}>نسيت كلمة المرور؟</button>}
             </form>
             <p className="azu-auth-fine">بالتسجيل أنت توافق على استخدام بريدك لإنشاء حسابك على المنصة فقط.</p>
         </div>
