@@ -90,6 +90,11 @@ export async function addGrant(g: Omit<Grant, 'id'>): Promise<void> {
     await rest('/admin_grants', { method: 'POST', body: JSON.stringify(g) });
 }
 
+/* Atomic promote (cohort -> dept -> faculty): one DB transaction, super admin only. */
+export async function promoteGrant(id: number): Promise<void> {
+    await rest('/rpc/promote_grant', { method: 'POST', body: JSON.stringify({ p_grant_id: id }) });
+}
+
 export async function removeGrant(id: number): Promise<void> {
     await rest(`/admin_grants?id=eq.${id}`, { method: 'DELETE' });
 }

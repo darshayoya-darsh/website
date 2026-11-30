@@ -7,7 +7,7 @@ import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
 import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
-    myGrants, addGrant, removeGrant, listFiles, listAccounts, canManage, canDelete,
+    myGrants, addGrant, removeGrant, promoteGrant, listFiles, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
     uploadCourseFile, deleteFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow,
     NEWS_CHIPS, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
@@ -617,7 +617,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                 if (tier === 'faculty') { await setSuper(g.email, true); setOk('تمت الترقية إلى سوبر أدمن.'); }
                 else {
                     const up = { email: g.email, scope: (tier === 'cohort' ? 'track' : 'faculty') as Scope, faculty: g.faculty, category: g.category, track: tier === 'cohort' ? g.track : null, year: null, perms: 'full' as const };
-                    if (direct) { await addGrant(up); await removeGrant(g.id); setOk('تمت الترقية.'); }
+                    if (direct) { await promoteGrant(g.id); setOk('تمت الترقية.'); }
                     else { await requestAdd(up); await requestRemove(g.id); setOk('أُرسل طلبان للسوبر أدمن: إضافة المستوى الأعلى وإزالة القديم. يُنفَّذان بعد موافقته.'); }
                 }
             }
