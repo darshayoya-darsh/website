@@ -221,6 +221,7 @@ function Footer() {
             </div>
             <div className="azu-footer-col">
                 <div className="azu-footer-head">Support</div>
+                <Link to="/about">About</Link>
                 <Link to="/faq">FAQ</Link>
                 <Link to="/contact">Contact Us</Link>
                 <Link to="/report">Report an Issue</Link>
