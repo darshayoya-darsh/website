@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signIn, signUp, signOut, resendConfirmation, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
+import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
 import { bylawTracksFor } from './bylaw';
 import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
@@ -225,6 +225,9 @@ export function AuthPage() {
     const [wait, setWait] = React.useState(0);
     React.useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
     React.useEffect(() => { if (confirmSent) setWait(60); }, [confirmSent]);
+    /* Forgot password: 'email' -> 'code' -> 'new'. */
+    const [reset, setReset] = React.useState<null | 'email' | 'code' | 'new'>(null);
+    const [rTok, setRTok] = React.useState<{ at: string; rt: string } | null>(null);
 
     if (session) {
         return <section className="azu-section azu-flow">
@@ -242,6 +245,74 @@ export function AuthPage() {
                 <AdminLink />
                 <AccountDetails />
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>تسجيل الخروج</button>
+            </div>
+        </section>;
+    }
+
+    if (reset) {
+        const back = () => { setReset(null); setErr(''); setCodeMsg(''); setCode(''); setPw(''); setPw2(''); setRTok(null); setMode('in'); };
+        const sendCode = async (first: boolean) => {
+            setErr(''); setCodeMsg('');
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr('اكتب بريدًا إلكترونيًا صحيحًا، مثل name@gmail.com.'); return; }
+            setBusy(true);
+            try {
+                await requestPasswordReset(email.trim());
+                setWait(60); setReset('code');
+                setCodeMsg(first ? 'لو البريد مسجل عندنا هيوصلك كود خلال دقيقة. راجع صندوق Spam أيضًا.' : 'لو البريد مسجل عندنا هيوصلك كود جديد. راجع صندوق Spam أيضًا.');
+            } catch (ex) { setWait(60); setErr(ex instanceof Error && ex.message ? ex.message : 'تعذر الإرسال الآن. أعد المحاولة بعد قليل.'); }
+            finally { setBusy(false); }
+        };
+        const checkCode = async () => {
+            setErr(''); setCodeMsg('');
+            if (code.replace(/\D/g, '').length < 6) { setErr('اكتب الكود المكوّن من الأرقام المرسل إلى بريدك.'); return; }
+            setBusy(true);
+            try { setRTok(await verifyResetCode(email.trim(), code)); setReset('new'); setPw(''); setPw2(''); }
+            catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر إتمام العملية. أعد المحاولة.'); }
+            finally { setBusy(false); }
+        };
+        const saveNew = async () => {
+            setErr('');
+            if (pw.length < 8) { setErr('كلمة المرور ٨ أحرف على الأقل.'); return; }
+            if (pw !== pw2) { setErr('كلمتا المرور غير متطابقتين.'); return; }
+            if (!rTok) { setErr('انتهت الجلسة. ابدأ من جديد.'); return; }
+            setBusy(true);
+            try { await setNewPasswordWithToken(rTok, pw); setReset(null); setPw(''); setPw2(''); setCode(''); setRTok(null); }
+            catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر حفظ كلمة المرور. أعد المحاولة.'); }
+            finally { setBusy(false); }
+        };
+        return <section className="azu-section azu-flow">
+            <div className="azu-kicker">STUDENT ACCOUNT</div>
+            <h1 className="azu-title">{reset === 'new' ? 'كلمة مرور جديدة' : 'استعادة كلمة المرور'}</h1>
+            <div className="azu-auth-card" dir="rtl">
+                {reset === 'email' && <>
+                    <p className="azu-auth-note">اكتب بريدك وهنبعتلك كود مكوّن من أرقام لتغيير كلمة المرور.</p>
+                    <label className="azu-field">البريد الإلكتروني
+                        <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCode(true); } }} placeholder="name@example.com" />
+                    </label>
+                    {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => sendCode(true)}>{busy ? 'لحظات…' : 'إرسال الكود'}</button>
+                </>}
+                {reset === 'code' && <>
+                    <p className="azu-auth-note">اكتب الكود المرسل إلى <bdi>{email}</bdi>.</p>
+                    <label className="azu-field">الكود
+                        <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } }} />
+                    </label>
+                    {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                    {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={checkCode}>{busy ? 'لحظات…' : 'تأكيد الكود'}</button>
+                    <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={() => sendCode(false)}>{wait > 0 ? `إرسال كود جديد بعد ${wait} ثانية` : 'إرسال كود جديد'}</button>
+                </>}
+                {reset === 'new' && <>
+                    <label className="azu-field">كلمة المرور الجديدة
+                        <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} />
+                    </label>
+                    <label className="azu-field">تأكيد كلمة المرور
+                        <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveNew(); } }} minLength={8} />
+                    </label>
+                    {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={saveNew}>{busy ? 'لحظات…' : 'حفظ كلمة المرور'}</button>
+                </>}
+                <button type="button" className="azu-btn azu-btn-outline" onClick={back}>العودة لتسجيل الدخول</button>
             </div>
         </section>;
     }
@@ -299,6 +370,7 @@ export function AuthPage() {
             else {
                 const r = await signUp(name.trim(), email.trim(), pw);
                 if (r === 'confirm') setConfirmSent(true);
+                else if (r === 'exists') { setMode('in'); setPw(''); setPw2(''); setErr('هذا البريد مسجل بالفعل. سجّل دخولك، أو اضغط "نسيت كلمة المرور؟" لو نسيتها.'); }
             }
         } catch (ex) {
             const e = ex as Error & { code?: string };
@@ -341,6 +413,7 @@ export function AuthPage() {
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>
                     {busy ? 'لحظات…' : mode === 'in' ? 'تسجيل الدخول' : 'إنشاء الحساب'}
                 </button>
+                {mode === 'in' && <button type="button" className="azu-auth-link" onClick={() => { setErr(''); setCodeMsg(''); setCode(''); setReset('email'); }}>نسيت كلمة المرور؟</button>}
             </form>
             <p className="azu-auth-fine">بالتسجيل أنت توافق على استخدام بريدك لإنشاء حسابك على المنصة فقط.</p>
         </div>

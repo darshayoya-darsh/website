@@ -78,8 +78,11 @@ export function getAuth(): AuthSession | null { return session; }
 
 async function api(path: string, body?: Record<string, unknown>, token?: string) {
     let r: Response;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 15000);
     try {
         r = await fetch(`${SUPA_URL}${path}`, {
+            signal: ctl.signal,
             method: body ? 'POST' : 'GET',
             headers: {
                 apikey: SUPA_KEY,
@@ -89,8 +92,8 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
             body: body ? JSON.stringify(body) : undefined,
         });
     } catch {
-        throw new Error('تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.');
-    }
+        throw new Error(ctl.signal.aborted ? 'الاتصال بطيء والخادم لم يرد. أعد المحاولة بعد لحظات.' : 'تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.');
+    } finally { clearTimeout(timer); }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
         const code = (data.error_code || data.error || '') as string;
@@ -110,6 +113,7 @@ function arError(code: string, msg: string, status = 0): string {
     if (has('invalid login', 'invalid_credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد منهما وحاول مرة أخرى.';
     if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return 'هذا البريد مسجل بالفعل. جرّب تسجيل الدخول، أو استخدم بريدًا آخر.';
     if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return 'البريد الإلكتروني غير صالح. تأكد من كتابته بشكل صحيح.';
+    if (has('known to be weak', 'pwned', 'easy to guess')) return 'كلمة المرور سهلة أو شائعة. اختر كلمة أقوى: ٨ أحرف على الأقل مع حروف وأرقام.';
     if (has('weak_password', 'at least 6', 'password should', 'password is too')) return 'كلمة المرور ضعيفة. استخدم ٨ أحرف على الأقل.';
     if (has('same_password')) return 'كلمة المرور الجديدة لازم تكون مختلفة عن القديمة.';
     if (has('email_not_confirmed', 'not confirmed')) return 'حسابك لم يُؤكَّد بعد. اكتب كود التأكيد المرسل إلى بريدك.';
@@ -152,13 +156,16 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
 
 /* Returns 'in' when email confirmation is off (session issued right away),
    'confirm' when the project requires confirming the email first. */
-export async function signUp(fullName: string, email: string, password: string): Promise<'in' | 'confirm'> {
+export async function signUp(fullName: string, email: string, password: string): Promise<'in' | 'confirm' | 'exists'> {
     const data = await api(`/auth/v1/signup${REDIRECT_Q}`, { email, password, data: { full_name: fullName } });
     if (data.access_token) {
         const u = await loadProfile(data.access_token, data.user);
         setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
         return 'in';
     }
+    /* For an email that already has a confirmed account Supabase returns a fake user with no identities
+       and sends no email. Checked live on 2026-11-30. */
+    if (Array.isArray(data.identities) && data.identities.length === 0) return 'exists';
     return 'confirm';
 }
 
@@ -386,4 +393,27 @@ export async function mfaVerify(factorId: string, code: string): Promise<void> {
     const u = await loadProfile(d.access_token, d.user || (await api('/auth/v1/user', undefined, d.access_token)));
     setSession({ access_token: d.access_token, refresh_token: d.refresh_token, user: u });
     markTabVerified(d.access_token);
+}
+
+/* ---------- Forgot password (code by email, same style as the signup code) ---------- */
+/* Supabase answers the same way whether or not the email has an account. */
+export async function requestPasswordReset(email: string): Promise<void> {
+    await api(`/auth/v1/recover${REDIRECT_Q}`, { email });
+}
+/* Checks the emailed code. Returns a short-lived token and does NOT sign the visitor in yet:
+   the new password is set first, so a rejected password does not burn the code. */
+export async function verifyResetCode(email: string, code: string): Promise<{ at: string; rt: string }> {
+    const data = await api('/auth/v1/verify', { type: 'recovery', email, token: code.replace(/\s+/g, '') });
+    return { at: data.access_token as string, rt: data.refresh_token as string };
+}
+export async function setNewPasswordWithToken(tk: { at: string; rt: string }, newPassword: string): Promise<AuthUser> {
+    const token = tk.at;
+    const data = await api('/auth/v1/user', undefined, token).then(async (u) => {
+        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error('تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.'); });
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status)); }
+        return u;
+    });
+    const u = await loadProfile(token, data);
+    setSession({ access_token: token, refresh_token: tk.rt, user: u });
+    return u;
 }
