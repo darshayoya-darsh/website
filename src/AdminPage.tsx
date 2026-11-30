@@ -13,6 +13,8 @@ import {
     NEWS_CHIPS, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
+import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
+import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
@@ -549,6 +551,7 @@ const AUDIT_AR: Record<string, string> = {
     'admin_requests.insert': 'إرسال طلب', 'admin_requests.update': 'قرار على طلب', 'profiles.role_change': 'تغيير سوبر أدمن',
     'schedules.insert': 'إضافة في الجدول', 'schedules.update': 'تعديل الجدول', 'schedules.delete': 'حذف من الجدول',
     'news.insert': 'نشر خبر', 'news.update': 'تعديل خبر', 'news.delete': 'حذف خبر',
+    'opportunities.insert': 'إضافة فرصة', 'opportunities.update': 'تعديل فرصة', 'opportunities.delete': 'حذف فرصة',
 };
 const auditAr = (a: string) => AUDIT_AR[a] || a;
 const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
@@ -799,7 +802,7 @@ function AuditPanel() {
         if (r.action.startsWith('files')) return `${d.title || ''} · ${d.course || ''} · ${d.dept || ''} سنة ${d.year ?? ''}`;
         if (r.action.startsWith('admin_grants')) return `${d.email || ''} · ${d.scope || ''} · ${d.perms || ''}`;
         if (r.action.startsWith('admin_requests')) return `${d.action || ''} ${d.target || ''} · ${d.status || ''}`;
-        if (r.action.startsWith('news')) return `${d.title || ''}`;
+        if (r.action.startsWith('news') || r.action.startsWith('opportunities')) return `${d.title || ''}`;
         if (r.action === 'profiles.role_change') return `${d.email || ''} : ${d.from || ''} إلى ${d.to || ''}`;
         return '';
     };
@@ -970,6 +973,105 @@ function NewsAdmin() {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
                 <span className="azu-admin-row-meta">{r.chip} · {fmtNewsDate(r.news_date)} · {r.status === 'live' ? 'منشور' : 'مخفي'}{r.image_key ? ' · بصورة' : ''}</span>
+            </div>
+            <div className="azu-admin-row-actions">
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>تعديل</button>
+                {confirmDel === r.id
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>تأكيد الحذف</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>إلغاء</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>حذف</button>}
+            </div>
+        </div>)}
+    </div>;
+}
+
+/* إدارة الفرص: للسوبر أدمن فقط (RLS في قاعدة البيانات). لا تُنشر فرصة إلا بعد التحقق من مصدرها الرسمي. */
+const emptyOpp = (): OppInput => ({ section: 'scholarships_training', title: '', org: '', kind: null, description: '', specialties: [], audience: null, conditions: null, opens_at: null, closes_at: null, apply_url: null, source_url: '', last_verified: todayCairo(), status: 'hidden' });
+function OppAdmin() {
+    const [rows, setRows] = React.useState<OppRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const [open, setOpen] = React.useState(false);
+    const [editId, setEditId] = React.useState<number | null>(null);
+    const [v, setV] = React.useState<OppInput>(emptyOpp());
+    const [specText, setSpecText] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
+    const load = React.useCallback(() => listOppsAdmin().then(setRows).catch(() => setErr('تعذر تحميل الفرص. أعد المحاولة.')), []);
+    React.useEffect(() => { load(); }, [load]);
+    const reset = () => { setOpen(false); setEditId(null); setV(emptyOpp()); setSpecText(''); };
+    const startEdit = (r: OppRow) => { setEditId(r.id); setOpen(true); setOk(''); setErr(''); setV({ section: r.section, title: r.title, org: r.org, kind: r.kind, description: r.description, specialties: r.specialties || [], audience: r.audience, conditions: r.conditions, opens_at: r.opens_at, closes_at: r.closes_at, apply_url: r.apply_url, source_url: r.source_url, last_verified: r.last_verified, status: r.status }); setSpecText((r.specialties || []).join('، ')); };
+    const clean = (x: string | null) => { const t = (x || '').trim(); return t ? t : null; };
+    const submit = async () => {
+        setErr(''); setOk('');
+        const title = v.title.trim(), org = v.org.trim(), description = v.description.trim();
+        if (title.length < 4 || title.length > 200) { setErr('العنوان من 4 إلى 200 حرف.'); return; }
+        if (org.length < 2 || org.length > 160) { setErr('اسم الجهة من 2 إلى 160 حرف.'); return; }
+        if (description.length < 10 || description.length > 4000) { setErr('الوصف من 10 إلى 4000 حرف.'); return; }
+        const apply = clean(v.apply_url), source = (v.source_url || '').trim();
+        if (!isHttps(source)) { setErr('رابط المصدر الرسمي مطلوب ولازم يبدأ بـ https://'); return; }
+        if (apply && !isHttps(apply)) { setErr('رابط التقديم لازم يبدأ بـ https://'); return; }
+        if (v.opens_at && v.closes_at && v.closes_at < v.opens_at) { setErr('موعد الإغلاق قبل موعد البداية.'); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.last_verified)) { setErr('اختار تاريخ آخر تحقق.'); return; }
+        const specialties = specText.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
+        const payload: OppInput = { ...v, title, org, description, specialties, kind: clean(v.kind), audience: clean(v.audience), conditions: clean(v.conditions), opens_at: v.opens_at || null, closes_at: v.closes_at || null, apply_url: apply, source_url: source };
+        setBusy(true);
+        try { await saveOpp(editId, payload); setOk(editId === null ? 'تمت إضافة الفرصة.' : 'تم حفظ التعديل.'); reset(); await load(); }
+        catch { setErr('تعذر حفظ الفرصة. تأكد من البيانات وأعد المحاولة.'); } finally { setBusy(false); }
+    };
+    const remove = async (r: OppRow) => {
+        setBusy(true); setErr(''); setOk('');
+        try { await deleteOpp(r.id); setOk('تم حذف الفرصة.'); setConfirmDel(null); if (editId === r.id) reset(); await load(); }
+        catch { setErr('تعذر حذف الفرصة. أعد المحاولة.'); } finally { setBusy(false); }
+    };
+    const preview = oppState(v);
+    return <div className="azu-admin-panel">
+        <h3 className="azu-admin-h">الفرص</h3>
+        <p className="azu-admin-note">لا تنشر فرصة إلا بعد التحقق من مصدرها الرسمي. الحالة (متاحة، تغلق قريبًا، منتهية، قريبًا) تُحسب تلقائيًا من التواريخ. الفرصة بلا موعد إغلاق موثق تظهر "راجع المصدر".</p>
+        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setOpen(true); setOk(''); setErr(''); setV(emptyOpp()); setSpecText(''); setEditId(null); }}>فرصة جديدة</button>}
+        {open && <div className="azu-admin-newsform">
+            <h4 className="azu-admin-h">{editId === null ? 'فرصة جديدة' : 'تعديل الفرصة'}</h4>
+            <div className="azu-admin-row2">
+                <label className="azu-field">القسم
+                    <select className="azu-input" value={v.section} onChange={(e) => setV({ ...v, section: e.target.value as OppRow['section'] })}>{OPP_SECTIONS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}</select>
+                </label>
+                <label className="azu-field">النشر
+                    <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as OppRow['status'] })}><option value="published">منشورة</option><option value="hidden">مخفية (مسودة)</option></select>
+                </label>
+            </div>
+            <label className="azu-field">العنوان<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} /></label>
+            <div className="azu-admin-row2">
+                <label className="azu-field">الجهة<input className="azu-input" value={v.org} maxLength={160} onChange={(e) => setV({ ...v, org: e.target.value })} /></label>
+                <label className="azu-field">النوع (اختياري)<input className="azu-input" value={v.kind || ''} maxLength={60} onChange={(e) => setV({ ...v, kind: e.target.value })} placeholder="منحة، تدريب، مسابقة…" /></label>
+            </div>
+            <label className="azu-field">الوصف<textarea className="azu-input" rows={4} value={v.description} maxLength={4000} onChange={(e) => setV({ ...v, description: e.target.value })} /></label>
+            <label className="azu-field">التخصصات المستهدفة (مفصولة بفاصلة)<input className="azu-input" value={specText} onChange={(e) => setSpecText(e.target.value)} /></label>
+            <div className="azu-admin-row2">
+                <label className="azu-field">الفئة المستهدفة<input className="azu-input" value={v.audience || ''} maxLength={200} onChange={(e) => setV({ ...v, audience: e.target.value })} /></label>
+            </div>
+            <label className="azu-field">الشروط<textarea className="azu-input" rows={3} value={v.conditions || ''} maxLength={2000} onChange={(e) => setV({ ...v, conditions: e.target.value })} /></label>
+            <div className="azu-admin-row2">
+                <label className="azu-field">يبدأ التقديم (اختياري)<input className="azu-input" type="date" value={v.opens_at || ''} onChange={(e) => setV({ ...v, opens_at: e.target.value || null })} /></label>
+                <label className="azu-field">آخر موعد (اتركه فاضي لو غير موثق)<input className="azu-input" type="date" value={v.closes_at || ''} onChange={(e) => setV({ ...v, closes_at: e.target.value || null })} /></label>
+                <label className="azu-field">آخر تحقق من المصدر<input className="azu-input" type="date" value={v.last_verified} onChange={(e) => setV({ ...v, last_verified: e.target.value })} /></label>
+            </div>
+            <label className="azu-field">رابط التقديم (https، اختياري)<input className="azu-input" dir="ltr" inputMode="url" value={v.apply_url || ''} onChange={(e) => setV({ ...v, apply_url: e.target.value })} placeholder="https://" /></label>
+            <label className="azu-field">رابط المصدر الرسمي (https، مطلوب)<input className="azu-input" dir="ltr" inputMode="url" value={v.source_url} onChange={(e) => setV({ ...v, source_url: e.target.value })} placeholder="https://" /></label>
+            <p className="azu-admin-note" role="status">الحالة المحسوبة الآن: <b>{OPP_STATE_AR[preview]}</b></p>
+            <div className="azu-admin-bar">
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'لحظات…' : editId === null ? 'إضافة' : 'حفظ التعديل'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>إلغاء</button>
+            </div>
+        </div>}
+        <h4 className="azu-admin-h">الفرص الحالية</h4>
+        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">لا توجد فرص بعد.</p>}
+        {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title">{r.title}</span>
+                <span className="azu-admin-row-meta">{OPP_SECTIONS.find((s) => s.id === r.section)?.ar} · {r.org} · {OPP_STATE_AR[oppState(r)]} · {r.status === 'published' ? 'منشورة' : 'مخفية'}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>تعديل</button>
@@ -1203,7 +1305,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1278,6 +1380,7 @@ export function AdminPage() {
         ] }] : []),
         ...(isSuper ? [{ ar: 'النظام', tabs: [
             { id: 'news' as Tab, ar: 'الأخبار', icon: 'spark' },
+            { id: 'opps' as Tab, ar: 'الفرص', icon: 'briefcase' },
             { id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' },
             { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' },
             { id: 'audit' as Tab, ar: 'سجل النشاط', icon: 'shield' },
@@ -1314,6 +1417,7 @@ export function AdminPage() {
                 {cur === 'feedback' && isSuper && <FeedbackPanel />}
                 {cur === 'audit' && isSuper && <AuditPanel />}
                 {cur === 'news' && isSuper && <NewsAdmin />}
+                {cur === 'opps' && isSuper && <OppAdmin />}
             </div>
         </div>
     </section>;

@@ -25,6 +25,7 @@ import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
+import { OpportunitiesPage } from './Opportunities';
 import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
 import { ScholarshipsHub, ScholarshipSection } from './Scholarships';
@@ -1213,7 +1214,7 @@ export function App() {
                 {RESEARCH_DISCIPLINES.map(d => <Route key={d.id} path={`/research/discipline/${d.id}`} element={<ResearchDiscipline disc={d} />} />)}
                 <Route path="/scholarships" element={<ScholarshipsHub />} />
                 {SCH_SECTIONS.map(d => <Route key={d.id} path={`/scholarships/${d.id}`} element={<ScholarshipSection sec={d} />} />)}
-                <Route path="/opportunities" element={<SimplePage kicker="OPPORTUNITIES" title="Opportunities" icon="briefcase"><p>قريبًا.</p></SimplePage>} />
+                <Route path="/opportunities" element={<OpportunitiesPage />} />
                 <Route path="/news" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: 'Home', to: '/' }, { label: 'News' }]} />
                     <div className="azu-kicker">LATEST UPDATES</div>

@@ -316,3 +316,22 @@ export async function deleteNewsImage(key: string): Promise<void> {
     const at = await ensureFreshToken();
     await fetch(`${WORKER}/news-image-delete`, { method: 'POST', headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ key }) }).catch(() => undefined);
 }
+
+/* ---------- Opportunities (super admin only; enforced by RLS) ---------- */
+import type { OppRow, OppInput } from './opportunities';
+import { OPP_COLS } from './opportunities';
+export async function listOppsAdmin(): Promise<OppRow[]> {
+    const r = await rest(`/opportunities?select=${OPP_COLS}&order=created_at.desc,id.desc&limit=500`);
+    if (!r.ok) throw new Error('opps');
+    return r.json();
+}
+export async function saveOpp(id: number | null, v: OppInput): Promise<void> {
+    const r = id === null
+        ? await rest('/opportunities', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } })
+        : await rest(`/opportunities?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('save');
+}
+export async function deleteOpp(id: number): Promise<void> {
+    const r = await rest(`/opportunities?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('delete');
+}
