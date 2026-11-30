@@ -3,6 +3,7 @@ import { Link, NavLink } from '@app/router';
 import { Icon } from './Icon';
 import { searchAll, SEARCH_GROUP_ORDER } from './search';
 import { useAuth } from './auth';
+import { useAcad } from './acadStore';
 import { Avatar } from './Avatar';
 
 /* Native <dialog> modals: they live in the browser top layer, so they stay
@@ -73,7 +74,9 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
     const [q, setQ] = React.useState(initial);
     const inputRef = React.useRef<HTMLInputElement>(null);
     React.useEffect(() => { window.setTimeout(() => inputRef.current?.focus(), 60); }, []);
-    const results = searchAll(q);
+    const acadVer = useAcad();
+    const me = useAuth();
+    const results = searchAll(q, acadVer, me?.user.faculty);
     const byGroup: Record<string, typeof results> = {};
     for (const r of results) (byGroup[r.g] ??= []).push(r);
     return <dialog ref={ref} className="azu-searchdlg" aria-label="بحث شامل" onClick={(e) => { if (e.target === ref.current) onClose(); }}>

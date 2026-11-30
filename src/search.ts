@@ -1,8 +1,8 @@
 import { DEPARTMENTS, PROGRAMS, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
-import { BYLAW } from './bylaw';
+import { bylawTracksFor } from './bylaw';
 import { RESEARCH_DISCIPLINES, RESOURCES, KIND_LABEL, discAr } from './research';
 
-export type SearchItem = { g: string; t: string; s?: string; to: string; k: string };
+export type SearchItem = { g: string; t: string; s?: string; to: string; k: string; f?: string };
 
 export const normAr = (s: string) => s.toLowerCase()
     .replace(/[ً-ْٰـ]/g, '')
@@ -19,26 +19,7 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
 
     for (const f of FACULTIES) push('الكليات', `علوم ${f.ar.split(' ')[1]} — ${f.city}`, f.en, `/academic/${f.id}`, 'كلية علوم');
 
-    for (const d of DEPARTMENTS) {
-        push('الأقسام', d.ar, d.en, `/academic/boys-cairo/basic/${d.id}`, `قسم ${d.ar}`);
-        for (const y of [1, 2, 3, 4]) {
-            const tracks = BYLAW[d.id]?.[y] ?? [];
-            tracks.forEach((tr, ti) => {
-                for (const term of [1, 2]) {
-                    const courses = term === 1 ? tr.t1 : tr.t2;
-                    courses.forEach((c, ci) => {
-                        const sub = `${d.ar} — ${YEAR_NAMES[y]} — ${TERM_NAMES[term]}${tracks.length > 1 ? ` — شعبة ${tr.track}` : ''}`;
-                        const cbase = tracks.length > 1
-                            ? `/academic/boys-cairo/basic/${d.id}/year/${y}/track/${ti}/term/${term}`
-                            : `/academic/boys-cairo/basic/${d.id}/year/${y}/term/${term}`;
-                        push('المواد الدراسية', c[1], [c[0], sub].filter(Boolean).join(' · '),
-                            `${cbase}/course/${ci}`,
-                            `مادة ${c[0] ?? ''}`);
-                    });
-                }
-            });
-        }
-    }
+    for (const d of DEPARTMENTS) push('الأقسام', d.ar, d.en, `/academic/boys-cairo/basic/${d.id}`, `قسم ${d.ar}`);
 
     for (const p of PROGRAMS) push('البرامج المتميزة', p.ar, p.en, `/academic/boys-cairo/special/${p.id}`, 'برنامج');
     for (const s of SOFTWARE) push('البرامج العلمية', s.name, SOFTWARE_DISCIPLINES.find(d => d.id === s.disc)?.ar, `/tools/software/${s.id}`, 'برنامج علمي software');
@@ -78,8 +59,45 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
     return items;
 })();
 
-export function searchAll(query: string): SearchItem[] {
+/* Course results come from the same per-faculty source the course pages use (live academic_courses table,
+   built-in bylaw only until it loads), so every faculty is searchable and every link opens that faculty's page.
+   Rebuilt only when the live data version changes. */
+let courseCache: { ver: number; items: SearchItem[] } | null = null;
+function courseItems(ver: number): SearchItem[] {
+    if (courseCache && courseCache.ver === ver) return courseCache.items;
+    const items: SearchItem[] = [];
+    for (const f of FACULTIES) {
+        const fl = `علوم ${f.ar.split(' ')[1]} — ${f.city}`;
+        for (const d of DEPARTMENTS) for (const y of [1, 2, 3, 4]) {
+            const tracks = bylawTracksFor(f.id, d.id, y);
+            tracks.forEach((tr, ti) => {
+                for (const term of [1, 2]) {
+                    const courses = term === 1 ? tr.t1 : tr.t2;
+                    courses.forEach((c, ci) => {
+                        const sub = `${d.ar} — ${YEAR_NAMES[y]} — ${TERM_NAMES[term]}${tracks.length > 1 ? ` — شعبة ${tr.track}` : ''} — ${fl}`;
+                        const cbase = tracks.length > 1
+                            ? `/academic/${f.id}/basic/${d.id}/year/${y}/track/${ti}/term/${term}`
+                            : `/academic/${f.id}/basic/${d.id}/year/${y}/term/${term}`;
+                        items.push({ g: 'المواد الدراسية', t: c[1], s: [c[0], sub].filter(Boolean).join(' · '), to: `${cbase}/course/${ci}`, k: normAr(`${c[1]} ${c[0] ?? ''} ${sub} مادة`), f: f.id });
+                    });
+                }
+            });
+        }
+    }
+    courseCache = { ver, items };
+    return items;
+}
+
+/* `faculty` (the signed-in student's own faculty, if set) puts that faculty's courses first. */
+export function searchAll(query: string, ver = 0, faculty?: string | null): SearchItem[] {
     const tokens = normAr(query).split(' ').filter(Boolean);
     if (!tokens.length) return [];
-    return SEARCH_ITEMS.filter(i => tokens.every(t => i.k.includes(t)));
+    const match = (i: SearchItem) => tokens.every(t => i.k.includes(t));
+    const courses = courseItems(ver).filter(match);
+    if (faculty) courses.sort((a, b) => Number(b.f === faculty) - Number(a.f === faculty));
+    const rest = SEARCH_ITEMS.filter(match).map(i => {
+        const m = faculty && faculty !== 'boys-cairo' && i.g === 'الأقسام' ? i.to.match(/^\/academic\/boys-cairo\/basic\/([a-z-]+)$/) : null;
+        return m && [1, 2, 3, 4].some(y => bylawTracksFor(faculty!, m[1], y).length) ? { ...i, to: `/academic/${faculty}/basic/${m[1]}` } : i;
+    });
+    return [...courses, ...rest];
 }
