@@ -117,7 +117,7 @@ function arError(code: string, msg: string, status = 0): string {
     if (has('weak_password', 'at least 6', 'password should', 'password is too')) return 'كلمة المرور ضعيفة. استخدم ٨ أحرف على الأقل.';
     if (has('same_password')) return 'كلمة المرور الجديدة لازم تكون مختلفة عن القديمة.';
     if (has('email_not_confirmed', 'not confirmed')) return 'حسابك لم يُؤكَّد بعد. اكتب كود التأكيد المرسل إلى بريدك.';
-    if (has('otp_expired', 'token has expired', 'expired')) return 'انتهت صلاحية الكود. اطلب كودًا جديدًا وأدخله بسرعة.';
+    if (has('otp_expired', 'token has expired', 'expired')) return 'الكود غير صحيح أو انتهت صلاحيته. راجع الأرقام، أو اطلب كودًا جديدًا.';
     if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return 'الكود غير صحيح. راجع الأرقام وحاول مرة أخرى.';
     if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return 'محاولات كثيرة في وقت قصير. انتظر دقيقة ثم أعد المحاولة.';
     if (has('signup_disabled', 'signups not allowed')) return 'التسجيل مغلق مؤقتًا. حاول لاحقًا.';
