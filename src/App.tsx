@@ -29,7 +29,8 @@ import { OpportunitiesPage } from './Opportunities';
 import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
 import { ScholarshipsHub, ScholarshipSection } from './Scholarships';
-import { SCH_SECTIONS, SCHOLARSHIPS } from './scholarships';
+import { SCH_SECTIONS } from './scholarships';
+import { useScholarships } from './schStore';
 const WORKER_URL = 'https://azu-science-agent.darshayoya.workers.dev';
 import { PeriodicTablePage } from './PeriodicTable';
 import { Models3DPage } from './Models3D';
@@ -112,10 +113,10 @@ const STATIC_NEWS: NewsItem[] = [{
 
 /* Counters come from the platform's own data, so every number is verifiable
    (no unsourced claims about student or staff counts). */
-const STATS = [
+const statsFor = (nSch: number) => [
     { icon: 'landmark', value: String(FACULTIES.length), label: 'Faculties' },
     { icon: 'cap', value: String(DEPARTMENTS.length), label: 'Departments' },
-    { icon: 'users', value: String(SCHOLARSHIPS.length), label: 'Verified Scholarships' },
+    { icon: 'users', value: String(nSch), label: 'Verified Scholarships' },
 ];
 
 /* ---------- Count-up stat ---------- */
@@ -259,6 +260,7 @@ const CATEGORIES = [
 ];
 
 function Home() {
+    const schList = useScholarships();
     const NEWS = mergeNews(useLiveNews(), STATIC_NEWS);
     const bgRef = React.useRef<HTMLDivElement>(null);
     React.useEffect(() => {
@@ -316,7 +318,7 @@ function Home() {
         </section>
 
         <Reveal stagger className="azu-stats">
-            {STATS.map(s => <div key={s.label} className="azu-stat">
+            {statsFor(schList.length).map(s => <div key={s.label} className="azu-stat">
                 <Icon name={s.icon} size={26} />
                 <div className="azu-stat-value"><CountUp value={s.value} /></div>
                 <div className="azu-stat-label">{s.label}</div>

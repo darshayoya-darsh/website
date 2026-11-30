@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 import { Reveal, Crumb } from './ui';
 import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
+import { useScholarships } from './schStore';
 
 function List({ title, items }: { title: string; items: string[] }) {
     if (!items.length) return null;
@@ -64,6 +65,7 @@ function Note() {
 }
 
 export function ScholarshipsHub() {
+    useScholarships();
     const [cty, setCty] = React.useState('');
     const [lvl, setLvl] = React.useState('');
     const all = openToAll();
@@ -98,6 +100,7 @@ export function ScholarshipsHub() {
 }
 
 export function ScholarshipSection({ sec }: { sec: SchSection }) {
+    useScholarships();
     const [cty, setCty] = React.useState('');
     const [lvl, setLvl] = React.useState('');
     const own = forSection(sec.id);

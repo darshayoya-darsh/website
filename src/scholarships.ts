@@ -416,8 +416,13 @@ export const SCHOLARSHIPS: Scholarship[] = [
 ];
 
 export function sectionById(id: string) { return SCH_SECTIONS.find(s => s.id === id); }
-export function forSection(id: SchId) { return SCHOLARSHIPS.filter(s => Array.isArray(s.fields) && s.fields.includes(id)); }
-export function openToAll() { return SCHOLARSHIPS.filter(s => s.fields === 'all'); }
+/* The live list: starts as the built-in list and is replaced by the rows published from the admin panel
+   (see schStore.ts). Kept here so the build-time SEO pages can still import this file without browser code. */
+let CURRENT: Scholarship[] = SCHOLARSHIPS;
+export function setScholarships(list: Scholarship[]) { CURRENT = list; }
+export function currentScholarships() { return CURRENT; }
+export function forSection(id: SchId) { return CURRENT.filter(s => Array.isArray(s.fields) && s.fields.includes(id)); }
+export function openToAll() { return CURRENT.filter(s => s.fields === 'all'); }
 
 export interface CountryNote { country: string; text: string; url: string }
 /** Official findings that a country has no scholarship open to Egyptians, so nobody wastes time. */

@@ -335,3 +335,23 @@ export async function deleteOpp(id: number): Promise<void> {
     const r = await rest(`/opportunities?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
     if (!r.ok) throw new Error('delete');
 }
+
+/* ---------- scholarships (super admin only; RLS enforces it) ---------- */
+import { SCH_COLS, type SchRow } from './schStore';
+export type SchInput = Omit<SchRow, never>;
+export async function listSchAdmin(): Promise<SchRow[]> {
+    const r = await rest(`/scholarships?select=${SCH_COLS}&order=sort.asc,id.asc&limit=500`);
+    if (!r.ok) throw new Error('sch');
+    return r.json();
+}
+export async function saveSch(isNew: boolean, v: SchRow): Promise<void> {
+    const { id, ...rest_ } = v;
+    const r = isNew
+        ? await rest('/scholarships', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } })
+        : await rest(`/scholarships?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(rest_), headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('save');
+}
+export async function deleteSch(id: string): Promise<void> {
+    const r = await rest(`/scholarships?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('delete');
+}
