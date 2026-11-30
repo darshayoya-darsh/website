@@ -3,8 +3,8 @@
 
 -- 1. Admin set differs from the approved baseline (update the list only with the owner's approval).
 select 'admin_set_changed' as alert, email, role from profiles
- where role = 'admin' and email not in ('mustafatitios.u@gmail.com','mustafa.m.b.cr7@gmail.com');
-select 'admin_missing' as alert, e as email from (values ('mustafatitios.u@gmail.com'),('mustafa.m.b.cr7@gmail.com')) v(e)
+ where role = 'admin' and email not in ('mustafatitios.u@gmail.com');
+select 'admin_missing' as alert, e as email from (values ('mustafatitios.u@gmail.com')) v(e)
  where not exists (select 1 from profiles p where p.email = v.e and p.role = 'admin');
 
 -- 2. Any admin without a verified TOTP factor.
