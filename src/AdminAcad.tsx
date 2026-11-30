@@ -56,15 +56,29 @@ export function AcadAdmin() {
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions">
-            {sel(fac, setFac, FACULTIES.map((f) => [f.id, f.ar]))}
+            {sel(fac, setFac, FACULTIES.map((f) => [f.id, `${f.ar} - ${f.city}`]))}
             {sel(dept, setDept, DEPTS.map((d) => [d.id, d.ar]))}
             {sel(year, (v) => setYear(Number(v)), [1, 2, 3, 4].map((y) => [y, YEAR_NAMES[y]]))}
         </div>
+        {rows && !add && <div className="azu-admin-row-actions" style={{ margin: '4px 0 10px' }}>
+            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => setAdd({ track: '', term: 1, code: '', name: '', newTrack: true })}>إضافة شعبة جديدة</button>
+        </div>}
+        {add && <div className="azu-admin-row" style={{ display: 'block' }}>
+            <p className="azu-admin-note"><b>{add.newTrack ? 'شعبة جديدة (لازم مادة أولى)' : `مادة جديدة في ${add.track}`}</b></p>
+            {add.newTrack && <input className="azu-input" dir="rtl" maxLength={120} placeholder="اسم الشعبة" value={add.track} onChange={(e) => setAdd({ ...add, track: e.target.value })} />}
+            {add.newTrack && sel(add.term, (v) => setAdd({ ...add, term: Number(v) }), [[1, 'الفصل الأول'], [2, 'الفصل الثاني']])}
+            <input className="azu-input" dir="rtl" maxLength={30} placeholder="الكود (اختياري)" value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
+            <input className="azu-input" dir="rtl" maxLength={200} placeholder="اسم المادة" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
+            <div className="azu-admin-row-actions">
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>إضافة</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>إلغاء</button></div>
+        </div>}
         {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
         {rows && tracks.length === 0 && <p className="azu-admin-note">لا توجد شعب أو مواد لهذه السنة.</p>}
-        {tracks.map((t, i) => <div key={t.name} className="azu-admin-row" style={{ display: 'block' }}>
-            <div className="azu-admin-row-main"><span className="azu-admin-row-title">{t.name}</span></div>
-            <div className="azu-admin-row-actions">
+        {tracks.map((t, i) => <div key={t.name} className="azu-admin-track">
+            <div className="azu-admin-track-head">
+                <span className="azu-admin-track-title">{t.name}</span>
+                <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === 0} onClick={() => moveTrack(i, -1)} aria-label="رفع الشعبة">رفع</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === tracks.length - 1} onClick={() => moveTrack(i, 1)} aria-label="تنزيل الشعبة">تنزيل</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setRen({ from: t.name, to: t.name })}>إعادة تسمية</button>
@@ -72,6 +86,7 @@ export function AcadAdmin() {
                     ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDeleteTrack(fac, dept, year, t.name), 'تم حذف الشعبة.')}>تأكيد حذف الشعبة بمواده</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>إلغاء</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('T' + t.name)}>حذف الشعبة</button>}
+                </div>
             </div>
             {ren && ren.from === t.name && <div className="azu-admin-row-actions">
                 <input className="azu-input" dir="rtl" maxLength={120} value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label="اسم الشعبة الجديد" />
@@ -79,8 +94,8 @@ export function AcadAdmin() {
                     onClick={() => run(() => acadRenameTrack(fac, dept, year, ren.from, ren.to.trim()), 'تمت إعادة التسمية.')}>حفظ</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>إلغاء</button>
             </div>}
-            {[1, 2].map((term) => <div key={term}>
-                <p className="azu-admin-note"><b>الفصل {term === 1 ? 'الأول' : 'الثاني'}</b> ({t.terms[term].length})</p>
+            {[1, 2].map((term) => <div key={term} className="azu-admin-term">
+                <p className="azu-admin-term-head">الفصل {term === 1 ? 'الأول' : 'الثاني'} ({t.terms[term].length})</p>
                 {t.terms[term].map((c, ci, list) => <div key={c.id} className="azu-admin-row">
                     {edit && edit.id === c.id
                         ? <div className="azu-admin-row-main">
@@ -103,16 +118,5 @@ export function AcadAdmin() {
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setAdd({ track: t.name, term, code: '', name: '', newTrack: false })}>إضافة مادة للفصل {term === 1 ? 'الأول' : 'الثاني'}</button>
             </div>)}
         </div>)}
-        {rows && !add && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => setAdd({ track: '', term: 1, code: '', name: '', newTrack: true })}>إضافة شعبة جديدة</button>}
-        {add && <div className="azu-admin-row" style={{ display: 'block' }}>
-            <p className="azu-admin-note"><b>{add.newTrack ? 'شعبة جديدة (لازم مادة أولى)' : `مادة جديدة في ${add.track}`}</b></p>
-            {add.newTrack && <input className="azu-input" dir="rtl" maxLength={120} placeholder="اسم الشعبة" value={add.track} onChange={(e) => setAdd({ ...add, track: e.target.value })} />}
-            {add.newTrack && sel(add.term, (v) => setAdd({ ...add, term: Number(v) }), [[1, 'الفصل الأول'], [2, 'الفصل الثاني']])}
-            <input className="azu-input" dir="rtl" maxLength={30} placeholder="الكود (اختياري)" value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
-            <input className="azu-input" dir="rtl" maxLength={200} placeholder="اسم المادة" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
-            <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>إضافة</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>إلغاء</button></div>
-        </div>}
     </div>;
 }
