@@ -221,6 +221,10 @@ export function AuthPage() {
     const [confirmSent, setConfirmSent] = React.useState(false);
     const [code, setCode] = React.useState('');
     const [codeMsg, setCodeMsg] = React.useState('');
+    /* Supabase allows one code per account every 60 seconds, so the resend button waits too. */
+    const [wait, setWait] = React.useState(0);
+    React.useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
+    React.useEffect(() => { if (confirmSent) setWait(60); }, [confirmSent]);
 
     if (session) {
         return <section className="azu-section azu-flow">
@@ -253,8 +257,8 @@ export function AuthPage() {
         };
         const doResend = async () => {
             setErr(''); setCodeMsg(''); setBusy(true);
-            try { await resendConfirmation(email.trim()); setCodeMsg('أرسلنا كودًا جديدًا إلى بريدك.'); }
-            catch { setErr('تعذر الإرسال الآن؛ أعد المحاولة بعد قليل.'); }
+            try { await resendConfirmation(email.trim()); setCodeMsg('أرسلنا كودًا جديدًا إلى بريدك. راجع صندوق Spam أيضًا.'); setWait(60); }
+            catch (ex) { setWait(60); setErr(`${ex instanceof Error && ex.message ? ex.message : 'تعذر الإرسال الآن.'} الكود الأول اللي وصلك لسه صالح، وراجع صندوق Spam.`); }
             finally { setBusy(false); }
         };
         return <section className="azu-section azu-flow">
@@ -270,7 +274,8 @@ export function AuthPage() {
                 {err && <div className="azu-auth-err" role="alert">{err}</div>}
                 {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={doVerify}>{busy ? 'لحظات…' : 'تأكيد'}</button>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={doResend}>إرسال كود جديد</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={doResend}>{wait > 0 ? `إرسال كود جديد بعد ${wait} ثانية` : 'إرسال كود جديد'}</button>
+                <p className="azu-auth-note">لو الكود ما وصلش، استنى دقيقة وراجع صندوق Spam أو الترويجات قبل ما تطلب كودًا جديدًا.</p>
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setConfirmSent(false); setCode(''); setErr(''); setMode('in'); }}>العودة لتسجيل الدخول</button>
             </div>
         </section>;
