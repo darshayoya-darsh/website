@@ -17,6 +17,7 @@ import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow,
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
+import { ComAdmin } from './AdminCom';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
@@ -1346,7 +1347,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1424,6 +1425,7 @@ export function AdminPage() {
             { id: 'opps' as Tab, ar: 'الفرص', icon: 'briefcase' },
             { id: 'sch' as Tab, ar: 'المنح الدراسية', icon: 'cap' },
             { id: 'exp' as Tab, ar: 'التجارب', icon: 'users' },
+            { id: 'com' as Tab, ar: 'المجتمع', icon: 'users' },
             { id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' },
             { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' },
             { id: 'audit' as Tab, ar: 'سجل النشاط', icon: 'shield' },
@@ -1463,6 +1465,7 @@ export function AdminPage() {
                 {cur === 'opps' && isSuper && <OppAdmin />}
                 {cur === 'sch' && isSuper && <SchAdmin />}
                 {cur === 'exp' && isSuper && <ExpAdmin />}
+                {cur === 'com' && isSuper && <ComAdmin />}
             </div>
         </div>
     </section>;
