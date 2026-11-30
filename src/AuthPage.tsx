@@ -211,8 +211,8 @@ const FORGOT_ENABLED = true;
 
 export function AuthPage() {
     const session = useAuth();
-    // First-time visitors land on "حساب جديد"; anyone who has an account lands on "دخول".
-    const [mode, setMode] = React.useState<'in' | 'up'>(() => hasAccountFlag() ? 'in' : 'up');
+    // The page opens on "دخول" for everyone; "حساب جديد" is one tap away.
+    const [mode, setMode] = React.useState<'in' | 'up'>('in');
     const [name, setName] = React.useState('');
     const [email, setEmail] = React.useState('');
     const [pw, setPw] = React.useState('');
@@ -350,6 +350,7 @@ export function AuthPage() {
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={doVerify}>{busy ? 'لحظات…' : 'تأكيد'}</button>
                 <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={doResend}>{wait > 0 ? `إرسال كود جديد بعد ${wait} ثانية` : 'إرسال كود جديد'}</button>
                 <p className="azu-auth-note">لو الكود ما وصلش، استنى دقيقة وراجع صندوق Spam أو الترويجات قبل ما تطلب كودًا جديدًا.</p>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => { setConfirmSent(false); setCode(''); setErr(''); setCodeMsg(''); setPw(''); setPw2(''); setMode('up'); }}>كتبت بريدي غلط؟ عدّله</button>
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setConfirmSent(false); setCode(''); setErr(''); setMode('in'); }}>العودة لتسجيل الدخول</button>
             </div>
         </section>;
