@@ -472,7 +472,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
                     <div className="azu-compare-name" dir="rtl">{c.name}</div>
                     <div className="azu-compare-tag" dir="rtl">{c.tag}</div>
                     <p className="azu-compare-study" dir="rtl">{c.study}</p>
-                    <div className="azu-compare-verdict" dir="rtl">{c.verdict}</div>
+                    {c.verdict && <div className="azu-compare-verdict" dir="rtl">{c.verdict}</div>}
                 </div>)}
             </Reveal>
         </div>
