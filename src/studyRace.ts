@@ -22,7 +22,7 @@ let segmentOpen = false;
 const subs = new Set<() => void>();
 export const setJoinedFlag = (v: boolean) => { if (joinedFlag === v) return; joinedFlag = v; subs.forEach((f) => f()); };
 export const fetchMe = async (): Promise<Me> => { const r = await rpc<Me[]>('study_me'); const m = r[0]; setJoinedFlag(!!m?.joined); return m; };
-export const joinRace = async (nick: string) => { const n = await rpc<string>('study_join', { p_nick: nick }); setJoinedFlag(true); return n; };
+export const joinRace = async () => { const n = await rpc<string>('study_join', {}); setJoinedFlag(true); return n; };
 export const leaveRace = async () => { await rpc('study_leave'); setJoinedFlag(false); segmentOpen = false; };
 export const isModerator = () => rpc<boolean>('study_is_moderator');
 export const adminRemove = (nick: string) => rpc<number>('study_admin_remove', { p_nick: nick });
@@ -44,3 +44,7 @@ export function useRaceTick() {
     React.useEffect(() => { const f = () => set((x) => x + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
     return n;
 }
+
+export type AdminBoardRow = { user_id: string; name: string; total_minutes: number };
+export const adminBoard = () => rpc<AdminBoardRow[]>('study_admin_board');
+export const adminRemoveUser = (id: string) => rpc<number>('study_admin_remove_user', { p_user: id });
