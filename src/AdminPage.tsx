@@ -16,6 +16,7 @@ import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { SchAdmin } from './AdminSch';
+import { ExpAdmin } from './AdminExp';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
@@ -552,6 +553,7 @@ const AUDIT_AR: Record<string, string> = {
     'admin_requests.insert': 'إرسال طلب', 'admin_requests.update': 'قرار على طلب', 'profiles.role_change': 'تغيير سوبر أدمن',
     'schedules.insert': 'إضافة في الجدول', 'schedules.update': 'تعديل الجدول', 'schedules.delete': 'حذف من الجدول',
     'news.insert': 'نشر خبر', 'news.update': 'تعديل خبر', 'news.delete': 'حذف خبر',
+    'experiences.update': 'قرار على تجربة', 'experiences.delete': 'حذف تجربة',
     'scholarships.insert': 'إضافة منحة', 'scholarships.update': 'تعديل منحة', 'scholarships.delete': 'حذف منحة',
     'opportunities.insert': 'إضافة فرصة', 'opportunities.update': 'تعديل فرصة', 'opportunities.delete': 'حذف فرصة',
 };
@@ -1344,7 +1346,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1421,6 +1423,7 @@ export function AdminPage() {
             { id: 'news' as Tab, ar: 'الأخبار', icon: 'spark' },
             { id: 'opps' as Tab, ar: 'الفرص', icon: 'briefcase' },
             { id: 'sch' as Tab, ar: 'المنح الدراسية', icon: 'cap' },
+            { id: 'exp' as Tab, ar: 'التجارب', icon: 'users' },
             { id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' },
             { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' },
             { id: 'audit' as Tab, ar: 'سجل النشاط', icon: 'shield' },
@@ -1459,6 +1462,7 @@ export function AdminPage() {
                 {cur === 'news' && isSuper && <NewsAdmin />}
                 {cur === 'opps' && isSuper && <OppAdmin />}
                 {cur === 'sch' && isSuper && <SchAdmin />}
+                {cur === 'exp' && isSuper && <ExpAdmin />}
             </div>
         </div>
     </section>;

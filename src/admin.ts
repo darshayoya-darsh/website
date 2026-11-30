@@ -355,3 +355,19 @@ export async function deleteSch(id: string): Promise<void> {
     const r = await rest(`/scholarships?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
     if (!r.ok) throw new Error('delete');
 }
+
+/* ---------- experiences moderation (super admin only; RLS enforces it) ---------- */
+export type ExpAdminRow = { id: number; created_at: string; title: string; field: string; place: string; body: string; author_name: string | null; author_kind: string; status: string };
+export async function listExpAdmin(): Promise<ExpAdminRow[]> {
+    const r = await rest('/experiences?select=id,created_at,title,field,place,body,author_name,author_kind,status&order=created_at.desc&limit=300');
+    if (!r.ok) throw new Error('exp');
+    return r.json();
+}
+export async function setExpStatus(id: number, status: 'published' | 'rejected' | 'pending'): Promise<void> {
+    const r = await rest(`/experiences?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status, reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('status');
+}
+export async function deleteExp(id: number): Promise<void> {
+    const r = await rest(`/experiences?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('delete');
+}
