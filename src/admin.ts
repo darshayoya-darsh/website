@@ -375,6 +375,28 @@ export async function deleteExp(id: number): Promise<void> {
 /* ---------- academic courses and divisions (super admin only; RLS enforces it) ---------- */
 export type AcadAdminRow = { id: number; faculty: string; dept: string; year: number; track: string; track_pos: number; term: number; pos: number; code: string; name: string };
 const acadQ = (f: string, d: string, y: number) => `faculty=eq.${encodeURIComponent(f)}&dept=eq.${encodeURIComponent(d)}&year=eq.${y}`;
+/* Resource categories (course-page buttons): super admin manages them, everyone reads. */
+export interface ResCatRow { id: string; ar: string; icon: string; pos: number; }
+export async function resCatsList(): Promise<ResCatRow[]> {
+    const r = await rest('/resource_categories?select=id,ar,icon,pos&order=pos.asc');
+    return r.json();
+}
+export async function resCatAdd(row: ResCatRow): Promise<void> {
+    await rest('/resource_categories', { method: 'POST', body: JSON.stringify(row) });
+}
+export async function resCatUpdate(id: string, patch: { ar?: string; icon?: string; pos?: number }): Promise<void> {
+    await rest(`/resource_categories?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+}
+export async function resCatDelete(id: string): Promise<void> {
+    await rest(`/resource_categories?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+/* Live files under a category; used to block deleting a category that still has files. */
+export async function resCatHasFiles(kind: string): Promise<boolean> {
+    const r = await rest(`/files?select=id&kind=eq.${encodeURIComponent(kind)}&status=eq.live&limit=1`);
+    const j = await r.json();
+    return Array.isArray(j) && j.length > 0;
+}
+
 export async function acadList(f: string, d: string, y: number): Promise<AcadAdminRow[]> {
     const r = await rest(`/academic_courses?select=id,faculty,dept,year,track,track_pos,term,pos,code,name&${acadQ(f, d, y)}&order=track_pos.asc,term.asc,pos.asc&limit=1000`);
     if (!r.ok) throw new Error('acad');

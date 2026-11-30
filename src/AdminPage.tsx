@@ -20,6 +20,8 @@ import { ExpAdmin } from './AdminExp';
 import { SuggAdmin } from './AdminSugg';
 import { ComAdmin } from './AdminCom';
 import { AcadAdmin } from './AdminAcad';
+import { ResCatsAdmin } from './AdminResCats';
+import { useResCats, getResCats, loadResCats } from './resStore';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
@@ -32,7 +34,7 @@ const deptName = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || id;
 const progName = (id: string) => PROGRAMS.find((p) => p.id === id)?.ar || id;
 const trackName = (category: string, id: string) => category === 'special' ? progName(id) : deptName(id);
 const trackKind = (category: string) => category === 'special' ? 'برنامج' : 'قسم';
-const kindName = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || (id === 'sched_lecture' ? 'جدول المحاضرات' : id === 'sched_exam' ? 'جدول الامتحانات' : id);
+const kindName = (id: string) => getResCats().find((k) => k.id === id)?.ar || FILE_KINDS.find((k) => k.id === id)?.ar || (id === 'sched_lecture' ? 'جدول المحاضرات' : id === 'sched_exam' ? 'جدول الامتحانات' : id);
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
     if (g.scope === 'faculty') return `كلية ${facultyName(g.faculty)}`;
@@ -115,6 +117,7 @@ function Select({ value, onChange, children, label }: {
 }
 
 function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: boolean; onUploaded: (f: FileRow) => void }) {
+    const cats = useResCats();
     const [faculty, setFaculty] = React.useState('');
     const [category, setCategory] = React.useState<'basic' | 'special'>('basic');
     const [department, setDepartment] = React.useState('');
@@ -213,7 +216,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             </label>}
         <div className="azu-field">يتحط في أنهي زرار جوه المقرر؟
             <div className="azu-filters">
-                {COURSE_BUTTONS.map((b) => <button key={b.kind} type="button" className={`azu-filter${kind === b.kind ? ' is-on' : ''}`} onClick={() => setKind(b.kind)}>{b.ar}</button>)}
+                {cats.map((b) => <button key={b.id} type="button" className={`azu-filter${kind === b.id ? ' is-on' : ''}`} onClick={() => setKind(b.id)}>{b.ar}</button>)}
             </div>
         </div>
         <label className="azu-field">عنوان الملف (اختياري؛ يُستخدم اسم الملف تلقائيًا)
@@ -1349,7 +1352,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'rescats';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1374,6 +1377,7 @@ export function AdminPage() {
     }, []);
 
     React.useEffect(() => { if (session) reload(); }, [session, reload]);
+    React.useEffect(() => { void loadResCats(); }, []);
 
     const head = <>
         <div className="azu-kicker">ADMIN PORTAL</div>
@@ -1429,6 +1433,7 @@ export function AdminPage() {
             { id: 'exp' as Tab, ar: 'التجارب', icon: 'users' },
             { id: 'sugg' as Tab, ar: 'المقترحات', icon: 'megaphone' },
             { id: 'acad' as Tab, ar: 'المقررات والشعب', icon: 'cap' },
+            { id: 'rescats' as Tab, ar: 'فئات الملفات', icon: 'books' },
             { id: 'com' as Tab, ar: 'المجتمع', icon: 'users' },
             { id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' },
             { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' },
@@ -1472,6 +1477,7 @@ export function AdminPage() {
                 {cur === 'sugg' && isSuper && <SuggAdmin />}
                 {cur === 'com' && isSuper && <ComAdmin />}
                 {cur === 'acad' && isSuper && <AcadAdmin />}
+                {cur === 'rescats' && isSuper && <ResCatsAdmin />}
             </div>
         </div>
     </section>;

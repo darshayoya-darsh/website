@@ -99,6 +99,7 @@ let catalogCache = { at: 0, text: '' };
 async function fileCatalog(env) {
     if (catalogCache.text && Date.now() - catalogCache.at < 300_000) return catalogCache.text;
     try {
+        const kmap = await kindMap(env);
         const r = await fetch(`${env.SUPA_URL}/rest/v1/files?status=eq.live&select=faculty,department,year,course_code,title,kind&order=created_at.desc&limit=120`, {
             headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}` },
         });
@@ -108,7 +109,7 @@ async function fileCatalog(env) {
         if (!Array.isArray(rows) || !rows.length) {
             text = 'لا توجد ملفات مرفوعة حتى الآن؛ تُضاف تباعًا.';
         } else {
-            const lines = rows.map((f) => `- ${f.course_code}: ${f.title} (${KIND_AR[f.kind] || f.kind}، ${DEPT_AR[f.department] || f.department}، ${YEAR_AR[f.year] || f.year}، ${FACULTY_AR[f.faculty] || f.faculty})`);
+            const lines = rows.map((f) => `- ${f.course_code}: ${f.title} (${kmap[f.kind] || KIND_AR[f.kind] || f.kind}، ${DEPT_AR[f.department] || f.department}، ${YEAR_AR[f.year] || f.year}، ${FACULTY_AR[f.faculty] || f.faculty})`);
             text = `عدد الملفات المتاحة الآن ${rows.length}:\n${lines.join('\n')}`;
         }
         catalogCache = { at: Date.now(), text };
@@ -234,6 +235,26 @@ const ALLOWED_TYPES = new Set([
     'image/webp',
 ]);
 const FILE_KINDS = new Set(['exam', 'lecture', 'slides', 'book', 'other', 'sched_lecture', 'sched_exam']);
+const KIND_ALWAYS = new Set(['other', 'sched_lecture', 'sched_exam']);
+let kindsCache = { at: 0, map: null };
+/* Course-page categories live in the resource_categories table (super admin managed); cache 5 minutes. */
+async function kindMap(env) {
+    if (kindsCache.map && Date.now() - kindsCache.at < 300000) return kindsCache.map;
+    try {
+        const r = await fetch(`${env.SUPA_URL}/rest/v1/resource_categories?select=id,ar&order=pos.asc`, {
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}` },
+        });
+        if (r.ok) {
+            const j = await r.json();
+            if (Array.isArray(j) && j.length) {
+                const map = Object.fromEntries(j.map((x) => [x.id, x.ar]));
+                kindsCache = { at: Date.now(), map };
+                return map;
+            }
+        }
+    } catch { /* keep cache */ }
+    return kindsCache.map || KIND_AR;
+}
 
 /* Sliding-window rate limits stored in the database (rate_buckets +
    rate_hit RPC), so limits hold across all worker isolates. Fails open on a
@@ -440,8 +461,9 @@ async function handleUpload(request, env) {
     const year = Number(form.get('year'));
     const course = cleanText(form.get('course_code'), 150);
     const title = cleanText(form.get('title'), 200) || cleanText(file.name, 200);
-    const kind = cleanText(form.get('kind'), 20);
-    if (!faculty || !department || !['basic', 'special'].includes(category) || !(year >= 1 && year <= 4) || !course || !FILE_KINDS.has(kind)) {
+    const kind = cleanText(form.get('kind'), 40);
+    const kinds = await kindMap(env);
+    if (!faculty || !department || !['basic', 'special'].includes(category) || !(year >= 1 && year <= 4) || !course || !(kind in kinds || KIND_ALWAYS.has(kind))) {
         return json({ error: 'أكمل كل الحقول المطلوبة.' }, 400);
     }
 

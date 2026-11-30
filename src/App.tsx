@@ -10,7 +10,7 @@ import aboutPhoto from './photos/founder-mustafa.jpg';
 
 import { DEPARTMENTS, PROGRAMS, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES, CONTACT_EMAIL } from './data';
 import { useAcad } from './acadStore';
-import { bylawTracksFor, COURSE_FILES, RESOURCE_TYPES } from './bylaw';
+import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
 import { AuthPage } from './AuthPage';
@@ -37,7 +37,8 @@ const WORKER_URL = 'https://azu-science-agent.darshayoya.workers.dev';
 import { PeriodicTablePage } from './PeriodicTable';
 import { Models3DPage } from './Models3D';
 import { PlannerPage } from './Planner';
-import { fileUrl, FILE_KINDS, fmtSize, COURSE_BUTTONS, courseLabel } from './admin';
+import { fileUrl, FILE_KINDS, fmtSize, courseLabel } from './admin';
+import { useResCats } from './resStore';
 import type { FileRow } from './admin';
 import type { Dept, Program, SpecDetail, Track, Term, ListSection, Software, Faculty } from './data';
 
@@ -732,16 +733,16 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     </section>;
     const files = COURSE_FILES[`${dept.id}/${year}/${term}/${trackIdx}/${ci}`] ?? {};
     const live = useCourseLive(faculty.id, dept.id, year, courseLabel(course));
+    const resCats = useResCats();
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: trackIdx, name: track.track } : undefined, term, course[1])} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year} — TERM {term}</div>
         <h1 className="azu-title" dir="rtl">{course[1]}</h1>
         {course[0] && <div dir="rtl"><span className="azu-coursebtn-code">{course[0]}</span></div>}
         <div className="azu-res-grid" dir="rtl">
-            {RESOURCE_TYPES.map(r => {
+            {resCats.map(r => {
                 const list = files[r.id] ?? [];
-                const kindId = COURSE_BUTTONS.find(b => b.res === r.id)?.kind;
-                const lf = live.rows.filter(f => f.kind === kindId);
+                const lf = live.rows.filter(f => f.kind === r.id);
                 return <div key={r.id} className="azu-res">
                     <Icon name={r.icon} size={24} />
                     <span className="azu-res-name">{r.ar}</span>
