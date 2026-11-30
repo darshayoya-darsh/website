@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Crumb } from './ui';
+import { Icon } from './Icon';
 
 /* "تجارب وخبرات": students and graduates share real experience (training, skills, work).
    Entries are published only after the super admin approves them (table experiences, RLS). */
@@ -22,7 +23,7 @@ async function call(path: string, init: RequestInit = {}, authed = false): Promi
     return r;
 }
 
-function ExpCard({ e, children }: { e: Exp; children?: React.ReactNode }) {
+function ExpCard({ e, children, reaction }: { e: Exp; children?: React.ReactNode; reaction?: React.ReactNode }) {
     const [open, setOpen] = React.useState(false);
     const long = e.body.length > 260;
     return <article className="azu-exp" dir="rtl">
@@ -30,9 +31,22 @@ function ExpCard({ e, children }: { e: Exp; children?: React.ReactNode }) {
         <h3 className="azu-exp-title">{e.title}</h3>
         <p className="azu-exp-body">{open || !long ? e.body : e.body.slice(0, 260) + '…'}</p>
         {long && <button type="button" className="azu-exp-more" onClick={() => setOpen(!open)}>{open ? 'عرض أقل' : 'اقرأ المزيد'}</button>}
-        <div className="azu-exp-by">{e.author_name ? `${e.author_name} · ` : ''}{KIND_AR[e.author_kind]}</div>
+        {reaction ? <div className="azu-exp-foot">
+            <div className="azu-exp-by">{e.author_name ? `${e.author_name} · ` : ''}{KIND_AR[e.author_kind]}</div>
+            {reaction}
+        </div> : <div className="azu-exp-by">{e.author_name ? `${e.author_name} · ` : ''}{KIND_AR[e.author_kind]}</div>}
         {children}
     </article>;
+}
+
+/* One heart per registered user per experience; the count is kept server-side
+   (table experience_hearts + security-definer RPCs, RLS) so nobody can fake it. */
+function HeartBtn({ n, mine, busy, onToggle }: { n: number; mine: boolean; busy: boolean; onToggle: () => void }) {
+    return <button type="button" className={`azu-heart${mine ? ' is-on' : ''}`} disabled={busy} onClick={onToggle}
+        aria-pressed={mine} aria-label={mine ? 'إزالة الإعجاب' : 'أعجبني'} title={mine ? 'إزالة الإعجاب' : 'أعجبني'}>
+        <Icon name="heart" size={17} />
+        <span className="azu-heart-n">{n}</span>
+    </button>;
 }
 
 function ShareForm({ onDone }: { onDone: () => void }) {
@@ -113,10 +127,32 @@ export function ExperiencesPage() {
     const [err, setErr] = React.useState('');
     const [field, setField] = React.useState('');
     const [place, setPlace] = React.useState('');
+    const [hearts, setHearts] = React.useState<Record<number, { n: number; mine: boolean }> | null>(null);
+    const [heartBusy, setHeartBusy] = React.useState(0);
+    const [heartMsg, setHeartMsg] = React.useState('');
     const load = React.useCallback(() => {
         call(`/experiences?select=${COLS}&status=eq.published&order=created_at.desc&limit=200`).then((r) => r.json()).then(setRows).catch(() => setErr('تعذر تحميل التجارب الآن. جرّب بعد قليل.'));
     }, []);
+    const loadHearts = React.useCallback(() => {
+        call('/rpc/exp_heart_counts', { method: 'POST' }, !!session).then((r) => r.json()).then((h: { exp_id: number; n: number; mine: boolean }[]) => {
+            const m: Record<number, { n: number; mine: boolean }> = {};
+            h.forEach((x) => { m[x.exp_id] = { n: x.n, mine: x.mine }; });
+            setHearts(m);
+        }).catch(() => { setHearts(null); setHeartMsg('تعذر تحميل التفاعلات. أعد تحميل الصفحة للمحاولة.'); });
+    }, [session?.user.id]);
     React.useEffect(() => { load(); }, [load]);
+    React.useEffect(() => { loadHearts(); }, [loadHearts]);
+    const toggleHeart = async (id: number) => {
+        setHeartMsg('');
+        if (!session) { setHeartMsg('سجّل دخولك الأول عشان تتفاعل.'); return; }
+        if (heartBusy) return;
+        setHeartBusy(id);
+        try {
+            const res: { n: number; mine: boolean }[] = await (await call('/rpc/exp_heart_toggle', { method: 'POST', body: JSON.stringify({ p_id: id }) }, true)).json();
+            if (res[0]) setHearts((h) => ({ ...h, [id]: { n: res[0].n, mine: res[0].mine } }));
+        } catch (e) { loadHearts(); setHeartMsg(e instanceof Error ? e.message : 'حدث خطأ.'); }
+        setHeartBusy(0);
+    };
     const fields = [...new Set((rows || []).map((r) => r.field))];
     const places = [...new Set((rows || []).map((r) => r.place))];
     const shown = (rows || []).filter((r) => (!field || r.field === field) && (!place || r.place === place));
@@ -138,7 +174,10 @@ export function ExperiencesPage() {
         {!rows && !err && <p className="azu-admin-note" dir="rtl">لحظات…</p>}
         {rows && rows.length === 0 && <p className="azu-sched-empty" dir="rtl">لسه مفيش تجارب منشورة. التجارب الأولى جاية قريب، وتقدر تشارك تجربتك من تحت.</p>}
         {rows && rows.length > 0 && shown.length === 0 && <p className="azu-sched-empty" dir="rtl">مفيش تجارب بالاختيار ده.</p>}
-        <div className="azu-exp-grid">{shown.map((e) => <ExpCard key={e.id} e={e} />)}</div>
+        <div className="azu-exp-grid">{shown.map((e) => <ExpCard key={e.id} e={e} reaction={hearts &&
+            <HeartBtn n={hearts[e.id]?.n ?? 0} mine={!!hearts[e.id]?.mine} busy={heartBusy === e.id} onToggle={() => toggleHeart(e.id)} />
+        } />)}</div>
+        {heartMsg && <p className="azu-admin-note" role="status" dir="rtl">{heartMsg} {!session && <Link to="/signin">تسجيل الدخول</Link>}</p>}
         <ShareForm onDone={() => undefined} />
     </section>;
 }

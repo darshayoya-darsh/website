@@ -1444,7 +1444,15 @@ a.azu-social-link:hover { background: #e6efe9; transform: translateY(-2px); }
 .azu-exp-title { margin: 0; font-size: 17px; color: #0c3a34; }
 .azu-exp-body { margin: 0; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; }
 .azu-exp-more { align-self: flex-start; background: none; border: none; color: #0c3a34; text-decoration: underline; cursor: pointer; font: inherit; font-size: 13px; padding: 6px 0; min-height: 36px; }
-.azu-exp-by { font-size: 12.5px; color: #6b6a5f; margin-top: auto; }
+.azu-exp-by { font-size: 12.5px; color: #6b6a5f; }
+.azu-exp-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; flex-wrap: wrap; }
+.azu-heart { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid #e6dfcc; border-radius: 999px; padding: 6px 12px; min-height: 36px; cursor: pointer; font: inherit; font-size: 13px; color: #6b6a5f; }
+.azu-heart:hover:not(:disabled) { border-color: #b3543f; color: #b3543f; }
+.azu-heart:focus-visible { outline: 2px solid #0c3a34; outline-offset: 2px; }
+.azu-heart:disabled { opacity: .6; cursor: wait; }
+.azu-heart.is-on { color: #b3543f; border-color: #b3543f; }
+.azu-heart.is-on svg { fill: #b3543f; }
+.azu-heart-n { min-width: 1ch; text-align: center; }
 
 /* ---------- Periodic table ---------- */
 .azu-pt-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 10px; }
