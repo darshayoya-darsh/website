@@ -33,5 +33,4 @@
 - اكتب ملخص الشهر (3 سطور) في `docs/` أو في المحادثة مع المالك: ما اتفحص وما اتغير وما فاضل.
 
 ## Launch checklist notes
-- Delete the test opportunity (id 73, title starts with "[تجربة]") before launch, on the owner's word.
 - Scholarships now live in the `scholarships` table (super admin only). The SEO static pages are built from the code list until `makeSeo` is rebuilt; rebuild after editing scholarships.
