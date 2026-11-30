@@ -255,6 +255,8 @@ export function bylawTracksFor(facultyId: string, deptId: string, year: number):
   return bylawTracksFromCode(facultyId, deptId, year);
 }
 export function bylawTracksFromCode(facultyId: string, deptId: string, year: number): BylawTrack[] {
+  // Geology exists only at the boys' faculties (approved by Mustafa 2026-11-30).
+  if (deptId === 'geology' && facultyId !== 'boys-cairo' && facultyId !== 'boys-assiut') return [];
   const base = (BYLAW[deptId]?.[year] ?? []).filter((t) => facultyId === 'boys-cairo' || !t.cairoOnly);
   if (facultyId === 'boys-assiut') return baFilter(base, deptId, year);
   if (facultyId !== 'girls-cairo' && facultyId !== 'girls-assiut') return base;

@@ -1,12 +1,17 @@
 import React from 'react';
 import { FACULTIES, YEAR_NAMES } from './data';
-import { BYLAW } from './bylaw';
+import { BYLAW, bylawTracksFromCode } from './bylaw';
 import { loadAcad } from './acadStore';
 import { acadList, acadAdd, acadEdit, acadDelete, acadRenameTrack, acadDeleteTrack, acadSetTrackPos, acadSwapPos, type AcadAdminRow } from './admin';
 
 const DEPTS: { id: string; ar: string }[] = [
     { id: 'physics-math', ar: 'فيزياء ورياضيات' }, { id: 'chemistry', ar: 'كيمياء' }, { id: 'geology', ar: 'جيولوجيا' }, { id: 'biology', ar: 'بيولوجي' },
 ].filter((d) => d.id in BYLAW);
+
+/* Bylaw course code: 1-4 Arabic letters + 3 digits, optionally dual like ك101/ك102. Empty allowed. */
+const CODE_RE = /^[\u0621-\u064A]{1,4}[0-9]{3}(\/[\u0621-\u064A]{1,4}[0-9]{3})?$/;
+const codeOk = (c: string) => c === '' || CODE_RE.test(c);
+const norm = (x: string) => x.trim().replace(/\s+/g, ' ');
 
 /* Super admin: edit the courses and divisions of every faculty. Each faculty has its own independent copy. The database allows only super admins. */
 export function AcadAdmin() {
@@ -34,12 +39,19 @@ export function AcadAdmin() {
         if (!t) { t = { name: r.track, pos: r.track_pos, terms: { 1: [], 2: [] } }; tracks.push(t); }
         t.terms[r.term].push(r);
     }
+    const isDup = (track: string, term: number, name: string, code: string, exceptId?: number) =>
+        (rows || []).some((r) => r.track === track && r.term === term && r.id !== exceptId &&
+            (code ? r.code.trim() === code : norm(r.name) === norm(name)));
+    const officialTracks = bylawTracksFromCode(fac, dept, year).map((t) => t.track);
+    const officialNames = [...new Set(bylawTracksFromCode(fac, dept, year).flatMap((t) => [...t.t1, ...t.t2].map((c) => c[1])))] as string[];
     const nextPos = (track: string, term: number) => Math.max(-1, ...(rows || []).filter((r) => r.track === track && r.term === term).map((r) => r.pos)) + 1;
     const saveAdd = () => {
         if (!add) return;
         const name = add.name.trim(), track = add.track.trim(), code = add.code.trim();
         if (!name || !track) { setErr('اكتب اسم الشعبة واسم المادة.'); return; }
         if (add.newTrack && tracks.some((t) => t.name === track)) { setErr('اسم الشعبة موجود بالفعل.'); return; }
+        if (!codeOk(code)) { setErr('صيغة الكود غير مطابقة للائحة. مثال صحيح: ر151 أو ك101/ك102.'); return; }
+        if (isDup(add.track, add.term, name, code)) { setErr('المادة موجودة بالفعل في هذه الشعبة وهذا الفصل.'); return; }
         const tp = add.newTrack ? Math.max(-1, ...tracks.map((t) => t.pos)) + 1 : tracks.find((t) => t.name === track)?.pos ?? 0;
         void run(() => acadAdd({ faculty: fac, dept, year, track, track_pos: tp, term: add.term, pos: nextPos(track, add.term), code, name }), 'تمت الإضافة.');
     };
@@ -55,9 +67,11 @@ export function AcadAdmin() {
         <p className="azu-admin-note">لكل كلية نسختها المستقلة: تعديل مادة في كلية ما بيتنقلش لكلية تانية، وتتعدل في كل كلية لوحدها. التعديل بيظهر في الموقع فورًا.</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        <datalist id="acad-course-names">{officialNames.map((n) => <option key={n} value={n} />)}</datalist>
+        <datalist id="acad-track-names">{officialTracks.map((n) => <option key={n} value={n} />)}</datalist>
         <div className="azu-admin-row-actions">
-            {sel(fac, setFac, FACULTIES.map((f) => [f.id, `${f.ar} - ${f.city}`]))}
-            {sel(dept, setDept, DEPTS.map((d) => [d.id, d.ar]))}
+            {sel(fac, (v) => { setFac(v); if (dept === 'geology' && v.startsWith('girls')) setDept(DEPTS[0].id); }, FACULTIES.map((f) => [f.id, `${f.ar} - ${f.city}`]))}
+            {sel(dept, setDept, DEPTS.filter((d) => !(d.id === 'geology' && fac.startsWith('girls'))).map((d) => [d.id, d.ar]))}
             {sel(year, (v) => setYear(Number(v)), [1, 2, 3, 4].map((y) => [y, YEAR_NAMES[y]]))}
         </div>
         {rows && !add && <div className="azu-admin-row-actions" style={{ margin: '4px 0 10px' }}>
@@ -65,10 +79,18 @@ export function AcadAdmin() {
         </div>}
         {add && <div className="azu-admin-row" style={{ display: 'block' }}>
             <p className="azu-admin-note"><b>{add.newTrack ? 'شعبة جديدة (لازم مادة أولى)' : `مادة جديدة في ${add.track}`}</b></p>
-            {add.newTrack && <input className="azu-input" dir="rtl" maxLength={120} placeholder="اسم الشعبة" value={add.track} onChange={(e) => setAdd({ ...add, track: e.target.value })} />}
+            {add.newTrack && (() => {
+                const avail = officialTracks.filter((n) => !tracks.some((t) => t.name === n));
+                const custom = add.track !== '' && !avail.includes(add.track);
+                return <>
+                    {sel(custom ? '__custom' : add.track, (v) => setAdd({ ...add, track: v === '__custom' ? ' ' : v }),
+                        [['', 'اختر الشعبة الرسمية…'], ...avail.map((n): [string, string] => [n, n]), ['__custom', 'شعبة مخصصة (خارج اللائحة)']])}
+                    {custom && <input className="azu-input" dir="rtl" maxLength={120} placeholder="اسم الشعبة المخصصة" value={add.track.trim()} onChange={(e) => setAdd({ ...add, track: e.target.value || ' ' })} />}
+                </>;
+            })()}
             {add.newTrack && sel(add.term, (v) => setAdd({ ...add, term: Number(v) }), [[1, 'الفصل الأول'], [2, 'الفصل الثاني']])}
             <input className="azu-input" dir="rtl" maxLength={30} placeholder="الكود (اختياري)" value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
-            <input className="azu-input" dir="rtl" maxLength={200} placeholder="اسم المادة" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
+            <input className="azu-input" dir="rtl" maxLength={200} placeholder="اسم المادة" list="acad-course-names" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>إضافة</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>إلغاء</button></div>
@@ -89,7 +111,7 @@ export function AcadAdmin() {
                 </div>
             </div>
             {ren && ren.from === t.name && <div className="azu-admin-row-actions">
-                <input className="azu-input" dir="rtl" maxLength={120} value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label="اسم الشعبة الجديد" />
+                <input className="azu-input" dir="rtl" maxLength={120} list="acad-track-names" value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label="اسم الشعبة الجديد" />
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !ren.to.trim() || (ren.to.trim() !== t.name && tracks.some((x) => x.name === ren.to.trim()))}
                     onClick={() => run(() => acadRenameTrack(fac, dept, year, ren.from, ren.to.trim()), 'تمت إعادة التسمية.')}>حفظ</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>إلغاء</button>
@@ -100,9 +122,13 @@ export function AcadAdmin() {
                     {edit && edit.id === c.id
                         ? <div className="azu-admin-row-main">
                             <input className="azu-input" dir="rtl" maxLength={30} placeholder="الكود" value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value })} />
-                            <input className="azu-input" dir="rtl" maxLength={200} placeholder="اسم المادة" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+                            <input className="azu-input" dir="rtl" maxLength={200} placeholder="اسم المادة" list="acad-course-names" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
                             <div className="azu-admin-row-actions">
-                                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.name.trim()} onClick={() => run(() => acadEdit(c.id, { code: edit.code.trim(), name: edit.name.trim() }), 'تم الحفظ.')}>حفظ</button>
+                                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.name.trim()} onClick={() => {
+                                if (!codeOk(edit.code.trim())) { setErr('صيغة الكود غير مطابقة للائحة. مثال صحيح: ر151 أو ك101/ك102.'); return; }
+                                if (isDup(c.track, c.term, edit.name, edit.code.trim(), c.id)) { setErr('المادة موجودة بالفعل في هذه الشعبة وهذا الفصل.'); return; }
+                                void run(() => acadEdit(c.id, { code: edit.code.trim(), name: edit.name.trim() }), 'تم الحفظ.');
+                            }}>حفظ</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>إلغاء</button></div></div>
                         : <><div className="azu-admin-row-main"><span className="azu-admin-row-title">{c.name}</span><span className="azu-admin-row-meta">{c.code || 'بدون كود'}</span></div>
                             <div className="azu-admin-row-actions">
