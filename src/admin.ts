@@ -168,8 +168,9 @@ export async function listAccounts(): Promise<AccountRow[]> {
     return r.json();
 }
 
-export async function listFiles(): Promise<FileRow[]> {
-    const r = await rest('/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&order=created_at.desc&limit=300');
+export const FILES_FETCH = 300;
+export async function listFiles(offset = 0): Promise<FileRow[]> {
+    const r = await rest(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&order=created_at.desc,id.desc&limit=${FILES_FETCH}&offset=${offset}`);
     return r.json();
 }
 

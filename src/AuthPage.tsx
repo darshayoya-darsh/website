@@ -413,7 +413,7 @@ export function AuthPage() {
                     onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch { setErr('تعذر الإرسال الآن؛ أعد المحاولة بعد قليل.'); } finally { setBusy(false); } }}>
                     إعادة إرسال بريد التأكيد
                 </button>}
-                {unconfirmed && resent && <p className="azu-auth-note">تم إرسال بريد التأكيد مرة أخرى إلى <bdi>{email}</bdi>. افتحه واضغط الرابط ثم سجّل دخولك.</p>}
+                {unconfirmed && resent && <p className="azu-auth-note">تم إرسال بريد التأكيد مرة أخرى إلى <bdi>{email}</bdi>. افتحه وخد منه رمز التأكيد وادخله هنا، وبعدها سجّل دخولك.</p>}
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>
                     {busy ? 'لحظات…' : mode === 'in' ? 'تسجيل الدخول' : 'إنشاء الحساب'}
                 </button>

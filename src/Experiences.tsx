@@ -41,11 +41,11 @@ function ExpCard({ e, children, reaction }: { e: Exp; children?: React.ReactNode
 
 /* One heart per registered user per experience; the count is kept server-side
    (table experience_hearts + security-definer RPCs, RLS) so nobody can fake it. */
-function HeartBtn({ n, mine, busy, onToggle }: { n: number; mine: boolean; busy: boolean; onToggle: () => void }) {
-    return <button type="button" className={`azu-heart${mine ? ' is-on' : ''}`} disabled={busy} onClick={onToggle}
+function HeartBtn({ n, mine, busy, onToggle }: { n: number | null; mine: boolean; busy: boolean; onToggle: () => void }) {
+    return <button type="button" className={`azu-heart${mine ? ' is-on' : ''}`} disabled={busy || n === null} onClick={onToggle}
         aria-pressed={mine} aria-label={mine ? 'إزالة الإعجاب' : 'أعجبني'} title={mine ? 'إزالة الإعجاب' : 'أعجبني'}>
         <Icon name="heart" size={17} />
-        <span className="azu-heart-n">{n}</span>
+        <span className="azu-heart-n">{n === null ? '–' : n}</span>
     </button>;
 }
 
@@ -174,8 +174,8 @@ export function ExperiencesPage() {
         {!rows && !err && <p className="azu-admin-note" dir="rtl">لحظات…</p>}
         {rows && rows.length === 0 && <p className="azu-sched-empty" dir="rtl">لسه مفيش تجارب منشورة. التجارب الأولى جاية قريب، وتقدر تشارك تجربتك من تحت.</p>}
         {rows && rows.length > 0 && shown.length === 0 && <p className="azu-sched-empty" dir="rtl">مفيش تجارب بالاختيار ده.</p>}
-        <div className="azu-exp-grid">{shown.map((e) => <ExpCard key={e.id} e={e} reaction={hearts &&
-            <HeartBtn n={hearts[e.id]?.n ?? 0} mine={!!hearts[e.id]?.mine} busy={heartBusy === e.id} onToggle={() => toggleHeart(e.id)} />
+        <div className="azu-exp-grid">{shown.map((e) => <ExpCard key={e.id} e={e} reaction={
+            <HeartBtn n={hearts ? (hearts[e.id]?.n ?? 0) : null} mine={!!hearts?.[e.id]?.mine} busy={heartBusy === e.id} onToggle={() => toggleHeart(e.id)} />
         } />)}</div>
         {heartMsg && <p className="azu-admin-note" role="status" dir="rtl">{heartMsg} {!session && <Link to="/signin">تسجيل الدخول</Link>}</p>}
         <ShareForm onDone={() => undefined} />

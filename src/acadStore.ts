@@ -13,7 +13,7 @@ export function buildAcad(rows: AcadRow[]): Map<string, BylawTrack[]> {
         const k = `${r.faculty}|${r.dept}|${r.year}`;
         if (!m.has(k)) m.set(k, new Map());
         const tm = m.get(k)!;
-        if (!tm.has(r.track_pos)) tm.set(r.track_pos, { track: r.track, t1: [], t2: [], _p: r.track_pos });
+        if (!tm.has(r.track_pos)) tm.set(r.track_pos, { track: r.track.replace(/^شعبة\s+/, ''), t1: [], t2: [], _p: r.track_pos });
         (r.term === 1 ? tm.get(r.track_pos)!.t1 : tm.get(r.track_pos)!.t2).push([r.code, r.name]);
     }
     const out = new Map<string, BylawTrack[]>();

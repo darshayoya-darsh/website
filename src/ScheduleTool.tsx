@@ -228,8 +228,9 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
             setOk('تم رفع الجدول وهيظهر للطلاب.'); setFile(null); setLabel(''); if (fileRef.current) fileRef.current.value = ''; reload();
         } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الرفع.'); } finally { setBusy(false); }
     };
+    const [confirmDel, setConfirmDel] = React.useState('');
     const delFile = async (id: number) => {
-        setErr(''); setOk('');
+        setErr(''); setOk(''); setConfirmDel('');
         try { await deleteFile(id); setFiles(files.filter((f) => f.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحذف.'); }
     };
     const add = async () => {
@@ -249,7 +250,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
         } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذرت الإضافة.'); } finally { setBusy(false); }
     };
     const del = async (id: number) => {
-        setErr(''); setOk('');
+        setErr(''); setOk(''); setConfirmDel('');
         try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحذف.'); }
     };
     const typed = rows.filter((r) => r.sched_type === stype);
@@ -273,7 +274,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
             {files.length > 0 && <div className="azu-sched">
                 {files.map((f) => <div key={f.id} className="azu-sched-slot">
                     <span className="azu-sched-course">{f.title}<small> {f.course_code.includes(':') ? `· ${f.course_code.split(':')[1]}` : ''}</small></span>
-                    <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => delFile(f.id)}>حذف</button>
+                    {confirmDel === `f${f.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => delFile(f.id)}>تأكيد الحذف</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>إلغاء</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`f${f.id}`)}>حذف</button>}
                 </div>)}
             </div>}
 
@@ -301,7 +302,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 {typed.map((s) => <div key={s.id} className="azu-sched-slot">
                     <span className="azu-sched-time">{stype === 'exam' ? <bdi dir="ltr">{s.exam_date}</bdi> : DAY_AR[s.day]} <bdi dir="ltr">{fmtTime(s.start_time)}-{fmtTime(s.end_time)}</bdi></span>
                     <span className="azu-sched-course">{s.course}<small> {stype === 'lecture' ? KIND_AR[s.kind] : ''}{s.track ? ` · ${s.track}` : ''}{s.room ? ` · ${s.room}` : ''}</small></span>
-                    <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => del(s.id)}>حذف</button>
+                    {confirmDel === `s${s.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => del(s.id)}>تأكيد الحذف</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>إلغاء</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`s${s.id}`)}>حذف</button>}
                 </div>)}
             </div>}
         </>}

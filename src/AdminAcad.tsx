@@ -47,7 +47,7 @@ export function AcadAdmin() {
     const nextPos = (track: string, term: number) => Math.max(-1, ...(rows || []).filter((r) => r.track === track && r.term === term).map((r) => r.pos)) + 1;
     const saveAdd = () => {
         if (!add) return;
-        const name = add.name.trim(), track = add.track.trim(), code = add.code.trim();
+        const name = add.name.trim(), track = add.track.trim().replace(/^شعبة\s+/, ''), code = add.code.trim();
         if (!name || !track) { setErr('اكتب اسم الشعبة واسم المادة.'); return; }
         if (add.newTrack && tracks.some((t) => t.name === track)) { setErr('اسم الشعبة موجود بالفعل.'); return; }
         if (!codeOk(code)) { setErr('صيغة الكود غير مطابقة للائحة. مثال صحيح: ر151 أو ك101/ك102.'); return; }

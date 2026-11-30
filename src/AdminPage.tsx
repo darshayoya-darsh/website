@@ -7,7 +7,7 @@ import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
 import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
-    myGrants, addGrant, removeGrant, promoteGrant, listFiles, listAccounts, canManage, canDelete,
+    myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
     uploadCourseFile, deleteFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow,
     NEWS_CHIPS, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
@@ -245,7 +245,8 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
 
 const FILES_PAGE = 25;
 
-function FilesList({ grants, isSuper, files, setFiles }: {
+function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
+    hasMore?: boolean; onMore?: () => Promise<void>;
     grants: Grant[]; isSuper: boolean; files: FileRow[]; setFiles: (f: FileRow[]) => void;
 }) {
     const [confirmId, setConfirmId] = React.useState(0);
@@ -364,6 +365,7 @@ function FilesList({ grants, isSuper, files, setFiles }: {
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmId(f.id)}>حذف</button>}
             </div>
         </div>)}
+        {list.length <= visible.length && hasMore && onMore && <button type="button" className="azu-btn azu-btn-outline" onClick={() => void onMore()}>تحميل ملفات أقدم</button>}
         {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>عرض المزيد ({list.length - visible.length} متبقي)</button>}
         {confirmId !== 0 && <ConfirmDialog title="حذف الملف" text={`سيُحذف «${files.find((x) => x.id === confirmId)?.title || ''}» نهائيًا ولن يظهر للطلاب. لا يمكن التراجع.`}
             confirmLabel="تأكيد الحذف" busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
@@ -1191,9 +1193,10 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     const [root, setRoot] = React.useState(false);
     const [busyId, setBusyId] = React.useState('');
     React.useEffect(() => { isRoot().then(setRoot); }, []);
+    const [superAsk, setSuperAsk] = React.useState<AccountRow | null>(null);
     const toggleSuper = async (a: AccountRow) => {
         const on = a.role !== 'admin';
-        if (!window.confirm(on ? `ترقية ${a.email} إلى سوبر أدمن بكل الصلاحيات؟` : `إزالة صلاحية السوبر أدمن من ${a.email}؟`)) return;
+        setSuperAsk(null);
         setBusyId(a.id); setErr('');
         try { await setSuper(a.email, on); setAccounts(await listAccounts()); }
         catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر التنفيذ.'); }
@@ -1257,7 +1260,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
                 <span className="azu-admin-row-meta">سجّل: {fmtDate(a.created_at)}</span>
             </div>
             {root && a.email !== me && <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busyId === a.id} onClick={() => toggleSuper(a)}>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busyId === a.id} onClick={() => setSuperAsk(a)}>
                     {a.role === 'admin' ? 'إزالة سوبر أدمن' : 'ترقية لسوبر أدمن'}
                 </button>
             </div>}
@@ -1266,6 +1269,10 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
 
     return <div className="azu-admin-card" dir="rtl">
         <h3 className="azu-admin-h">الحسابات المسجلة{accounts ? ` (${accounts.length})` : ''}</h3>
+        {superAsk && <ConfirmDialog title={superAsk.role === 'admin' ? 'إزالة سوبر أدمن' : 'ترقية لسوبر أدمن'}
+            text={superAsk.role === 'admin' ? `ستُسحب صلاحية السوبر أدمن من ${superAsk.email}.` : `سيصبح ${superAsk.email} سوبر أدمن بكل الصلاحيات.`}
+            confirmLabel={superAsk.role === 'admin' ? 'تأكيد الإزالة' : 'تأكيد الترقية'} busy={busyId === superAsk.id}
+            onConfirm={() => void toggleSuper(superAsk)} onCancel={() => setSuperAsk(null)} />}
         <p className="azu-admin-note">كل الحسابات المسجلة على المنصة، مقسمة حسب نوع الحساب. التقسيم للعرض فقط ولا يغيّر أي صلاحية.</p>
         <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالاسم أو البريد…"
             value={q} onChange={(e) => setQ(e.target.value)} />
@@ -1365,10 +1372,18 @@ export function AdminPage() {
 
     const isSuper = session?.user.role === 'admin';
 
+    const [filesMore, setFilesMore] = React.useState(false);
+    const loadMoreFiles = async () => {
+        try {
+            const more = await listFiles(files.length);
+            setFiles((cur) => { const seen = new Set(cur.map((x) => x.id)); return [...cur, ...more.filter((x) => !seen.has(x.id))]; });
+            setFilesMore(more.length >= FILES_FETCH);
+        } catch (ex) { setLoadErr(ex instanceof Error ? ex.message : 'تعذر تحميل المزيد.'); }
+    };
     const reload = React.useCallback(async () => {
         try {
             const [g, f] = await Promise.all([myGrants(), listFiles()]);
-            setGrants(g); setFiles(f);
+            setGrants(g); setFiles(f); setFilesMore(f.length >= FILES_FETCH);
             /* Requests exist only after the approval migration; before it, hide the feature. */
             listRequests().then(setRequests).catch(() => setRequests([]));
         } catch (ex) {
@@ -1461,7 +1476,7 @@ export function AdminPage() {
                 {cur === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
                 {cur === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
                 {cur === 'batch' && <BatchLinksAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
-                {cur === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} />}
+                {cur === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} hasMore={filesMore} onMore={loadMoreFiles} />}
                 {cur === 'admins' && isSuper && <GrantsManager grants={g} reload={reload} />}
                 {cur === 'admins' && isDeptAdmin && <FacultyAdminsPanel dept={deptGrant} grants={g} facultyIds={[deptGrant!.faculty]} requests={requests} reloadAll={reload} />}
                 {cur === 'admins' && isFacultyAdmin && <FacultyAdminsPanel grants={g} facultyIds={facultyIds} requests={requests} reloadAll={reload} />}
