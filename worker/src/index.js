@@ -95,13 +95,16 @@ function relevantTerms(q, limit = 6) {
     return top.length ? '\n' + top.join('\n') : 'لا يوجد مصطلح مطابق في القاموس لهذا السؤال.';
 }
 
-let catalogCache = { at: 0, text: '' };
-async function fileCatalog(env) {
-    if (catalogCache.text && Date.now() - catalogCache.at < 300_000) return catalogCache.text;
+/* Cohort-scoped catalog: read with the student's own token, so row-level security returns only their cohort's files. Cached per user. */
+const catalogByUser = new Map();
+async function fileCatalog(env, token, uid) {
+    const hit = catalogByUser.get(uid);
+    if (hit && Date.now() - hit.at < 300_000) return hit.text;
+    const catalogCache = { at: 0, text: '' };
     try {
-        const kmap = await kindMap(env);
+        const kmap = await kindMap(env, token);
         const r = await fetch(`${env.SUPA_URL}/rest/v1/files?status=eq.live&select=faculty,department,year,course_code,title,kind&order=created_at.desc&limit=120`, {
-            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}` },
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}` },
         });
         if (!r.ok) return catalogCache.text;
         const rows = await r.json();
@@ -112,8 +115,9 @@ async function fileCatalog(env) {
             const lines = rows.map((f) => `- ${f.course_code}: ${f.title} (${kmap[f.kind] || KIND_AR[f.kind] || f.kind}، ${DEPT_AR[f.department] || f.department}، ${YEAR_AR[f.year] || f.year}، ${FACULTY_AR[f.faculty] || f.faculty})`);
             text = `عدد الملفات المتاحة الآن ${rows.length}:\n${lines.join('\n')}`;
         }
-        catalogCache = { at: Date.now(), text };
-    } catch { /* keep the cached/empty catalog */ }
+        catalogByUser.set(uid, { at: Date.now(), text });
+        return text;
+    } catch { /* empty catalog */ }
     return catalogCache.text;
 }
 
@@ -121,11 +125,11 @@ async function fileCatalog(env) {
    stored in the knowledge_docs table; cached per isolate for 5 minutes.
    Readable through the publishable key (public program info, RLS read-only). */
 let knowledgeCache = { at: 0, docs: [] };
-async function loadKnowledge(env) {
+async function loadKnowledge(env, token) {
     if (knowledgeCache.docs.length && Date.now() - knowledgeCache.at < 300_000) return knowledgeCache.docs;
     try {
         const r = await fetch(`${env.SUPA_URL}/rest/v1/knowledge_docs?select=slug,title,body,source_url&order=updated_at.desc&limit=60`, {
-            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}` },
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}` },
         });
         if (!r.ok) return knowledgeCache.docs;
         const rows = await r.json();
@@ -238,11 +242,11 @@ const FILE_KINDS = new Set(['exam', 'lecture', 'slides', 'book', 'other', 'sched
 const KIND_ALWAYS = new Set(['other', 'sched_lecture', 'sched_exam']);
 let kindsCache = { at: 0, map: null };
 /* Course-page categories live in the resource_categories table (super admin managed); cache 5 minutes. */
-async function kindMap(env) {
+async function kindMap(env, token) {
     if (kindsCache.map && Date.now() - kindsCache.at < 300000) return kindsCache.map;
     try {
         const r = await fetch(`${env.SUPA_URL}/rest/v1/resource_categories?select=id,ar&order=pos.asc`, {
-            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}` },
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token || env.SUPA_KEY}` },
         });
         if (r.ok) {
             const j = await r.json();
@@ -828,7 +832,10 @@ function streamReply(upstream, docs, onFinal) {
    Students all fetch the same lists; serve them from KV for 60 s instead of
    hitting Supabase for every page view (saves egress and requests). */
 const SAFE_ID = /^[A-Za-z0-9_-]{1,40}$/;
-async function handleFilesList(url, env) {
+async function handleFilesList(request, url, env) {
+    /* No guests: signed-in only, read with the student's token so RLS returns only their cohort (no shared cache). */
+    const tk = bearer(request);
+    if (!tk || !(await verifyUser(env, tk))) return json({ error: 'unauthorized' }, 401);
     const f = url.searchParams.get('faculty') || '', d = url.searchParams.get('dept') || '';
     const yr = url.searchParams.get('year'), course = url.searchParams.get('course');
     if (!SAFE_ID.test(f) || !SAFE_ID.test(d)) return json({ error: 'bad params' }, 400);
@@ -842,16 +849,14 @@ async function handleFilesList(url, env) {
     }
     const key = 'fl:' + q;
     const hdr = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30' };
-    try { const hit = await env.AZU_CACHE.get(key); if (hit) return new Response(hit, { headers: cors(hdr) }); } catch { /* cache miss */ }
     let r;
-    try { r = await fetch(`${env.SUPA_URL}/rest/v1/${q}`, { headers: { apikey: env.SUPA_KEY } }); }
+    try { r = await fetch(`${env.SUPA_URL}/rest/v1/${q}`, { headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${tk}` } }); }
     catch { return json({ error: 'upstream unavailable' }, 502); }
     /* Never turn an upstream error into an empty list: the page would show "no files" for a real outage.
        A 502 lets the client fall back to reading Supabase directly or show a real error. */
     if (!r.ok) return json({ error: 'upstream error', status: r.status }, 502);
     const body = await r.text();
-    try { await env.AZU_CACHE.put(key, body, { expirationTtl: 60 }); } catch { /* ignore */ }
-    return new Response(body, { headers: cors(hdr) });
+    return new Response(body, { headers: cors({ ...hdr, 'Cache-Control': 'private, no-store' }) });
 }
 
 /* ---------- AI answer cache: repeated single-turn questions cost no model quota ---------- */
@@ -871,6 +876,10 @@ async function handleAgent(request, env) {
     if (await rateLimited(env, ip)) {
         return json({ text: 'عدد الطلبات كبير الآن. جرّب مرة أخرى بعد قليل.', sources: [] }, 200);
     }
+    /* No guests: the assistant answers signed-in students only. */
+    const agentToken = bearer(request);
+    const agentUser = agentToken ? await verifyUser(env, agentToken) : null;
+    if (!agentUser?.id) return json({ error: 'سجّل دخولك لاستخدام المساعد.' }, 401);
 
     // POST carries { messages: [{role, text}] } in the body. No GET variant:
     // conversation text must never appear in a URL (logs, history).
@@ -897,7 +906,7 @@ async function handleAgent(request, env) {
     if (cacheKey) {
         try { const hit = await env.AZU_CACHE.get(cacheKey); if (hit) return json(JSON.parse(hit)); } catch { /* miss */ }
     }
-    const [catalog, allDocs] = await Promise.all([fileCatalog(env), loadKnowledge(env)]);
+    const [catalog, allDocs] = await Promise.all([fileCatalog(env, agentToken, agentUser.id), loadKnowledge(env, agentToken)]);
     const lastQ = history[history.length - 1].content;
     const docs = selectKnowledge(allDocs, lastQ + ' ' + (history.length > 1 ? history[history.length - 2].content : ''), profile);
     const knowledge = docs.map((d) => `[${d.slug}] ${d.title}:\n${d.body}`).join('\n\n');
@@ -986,7 +995,7 @@ export default {
             if (url.pathname === '/upload' && request.method === 'POST') return await handleUpload(request, env);
             if (url.pathname === '/delete' && request.method === 'POST') return await handleDelete(request, env);
             if (url.pathname === '/file-url' && request.method === 'GET') return await handleFileUrl(request, env, url);
-            if (url.pathname === '/files-list' && request.method === 'GET') return await handleFilesList(url, env);
+            if (url.pathname === '/files-list' && request.method === 'GET') return await handleFilesList(request, url, env);
             if (url.pathname === '/file-view' && request.method === 'GET') return await handleFileView(request, env, url);
             if (url.pathname === '/news-image-upload' && request.method === 'POST') return await handleNewsImageUpload(request, env);
             if (url.pathname === '/news-image-delete' && request.method === 'POST') return await handleNewsImageDelete(request, env);
