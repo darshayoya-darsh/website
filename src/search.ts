@@ -21,7 +21,8 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
 
     for (const d of DEPARTMENTS) push('الأقسام', d.ar, d.en, `/academic/boys-cairo/basic/${d.id}`, `قسم ${d.ar}`);
 
-    for (const p of PROGRAMS) push('البرامج المتميزة', p.ar, p.en, `/academic/boys-cairo/special/${p.id}`, 'برنامج');
+    // Program pages are closed for now, so they are not listed in search.
+    // for (const p of PROGRAMS) push('البرامج المتميزة', p.ar, p.en, `/academic/boys-cairo/special/${p.id}`, 'برنامج');
     for (const s of SOFTWARE) push('البرامج العلمية', s.name, SOFTWARE_DISCIPLINES.find(d => d.id === s.disc)?.ar, `/tools/software/${s.id}`, 'برنامج علمي software');
 
     push('الصفحات', 'الجدول الدوري التفاعلي', 'العناصر الـ118 وخصائصها وتلوين حسب الفئة والحالة والسالبية', '/tools/periodic', 'جدول دوري عناصر periodic table elements chemistry');

@@ -1725,3 +1725,4 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-viewer-img { height: auto; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.18); }
 .azu-admin-edit { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .azu-admin-edit .azu-input { flex: 1; min-width: 140px; }
+.azu-prog[aria-disabled="true"] { cursor: default; pointer-events: none; transform: none; }

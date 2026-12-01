@@ -440,6 +440,8 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
     </section>;
 }
 
+/* Program detail pages are closed (Mustafa, Dec 1). The page code stays for recovery; flip to true to reopen. */
+const PROGRAM_PAGES_OPEN = false;
 const PREMIUM_SOON = ['girls-assiut'];
 
 function SpecialPrograms({ faculty }: { faculty: Faculty }) {
@@ -453,19 +455,18 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة' }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
         <h1 className="azu-title" dir="rtl">البرامج المتميزة</h1>
-        <p className="azu-lead">برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية — اختار البرنامج عشان تشوف التفاصيل الكاملة.</p>
+        <p className="azu-lead">برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية. تفاصيل البرامج قريبًا.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-prog-grid">
-            {programsFor(faculty.id).map(p => <Link key={p.id} to={`/academic/${faculty.id}/special/${p.id}`} className="azu-prog">
+            {programsFor(faculty.id).map(p => <div key={p.id} className="azu-prog" aria-disabled="true">
                 <span className="azu-prog-icon"><Icon name="spark" size={22} /></span>
                 <span className="azu-prog-names">
                     <span className="azu-prog-ar" dir="rtl">{p.ar}</span>
                     <span className="azu-prog-en">{p.en}</span>
                 </span>
                 <span className="azu-prog-facts">{[p.hours, p.lang ? `الدراسة: ${p.lang}` : ''].filter(Boolean).join(' · ')}</span>
-                {p.pending && <span className="azu-tag">التفاصيل بتتجهز</span>}
-                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
-            </Link>)}
+                <span className="azu-tag">قريبًا</span>
+            </div>)}
         </Reveal>
 
         {faculty.id !== 'girls-cairo' && <div className="azu-compare">
@@ -1187,7 +1188,7 @@ export function App() {
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
         <Route key={`${f.id}-basic`} path={`/academic/${f.id}/basic`} element={<BasicDepartments faculty={f} />} />,
         <Route key={`${f.id}-special`} path={`/academic/${f.id}/special`} element={<SpecialPrograms faculty={f} />} />,
-        ...programsFor(f.id).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={PREMIUM_SOON.includes(f.id) ? <SpecialPrograms faculty={f} /> : <ProgramPage faculty={f} program={p} />} />),
+        ...(PROGRAM_PAGES_OPEN ? programsFor(f.id) : []).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={PREMIUM_SOON.includes(f.id) ? <SpecialPrograms faculty={f} /> : <ProgramPage faculty={f} program={p} />} />),
         ...deptsFor(f.id).flatMap(d => [
             <Route key={`${f.id}-${d.id}`} path={`/academic/${f.id}/basic/${d.id}`} element={<DepartmentPage faculty={f} dept={d} />} />,
             ...[1, 2, 3, 4].flatMap(y => {
