@@ -64,7 +64,8 @@ export function profileComplete(u: { faculty?: string | null; department?: strin
     if (!u.faculty || !u.department || !u.year) return false;
     const isProg = programsFor(u.faculty).some((p) => p.id === u.department);
     const tr = isProg ? [] : bylawTracksFor(u.faculty, u.department, u.year);
-    return tr.length === 0 || tr.some((t) => t.track === u.track);
+    /* One track for the cohort means the profile is already complete: only a real choice needs picking. */
+    return tr.length <= 1 || tr.some((t) => t.track === u.track);
 }
 
 export const PENDING_KEY = 'azu_pending_profile';
