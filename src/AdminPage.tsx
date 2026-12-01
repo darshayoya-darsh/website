@@ -9,7 +9,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow,
+    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow,
     NEWS_CHIPS, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -125,6 +125,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const [course, setCourse] = React.useState('');
     const [kind, setKind] = React.useState('');
     const [title, setTitle] = React.useState('');
+    const [order, setOrder] = React.useState('');
     const [file, setFile] = React.useState<File | null>(null);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
@@ -174,9 +175,10 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             const row = await uploadCourseFile({
                 faculty, category, department, year: Number(year),
                 course_code: course.trim(), title: title.trim() || file.name, kind,
+                sort_order: /^\d{1,4}$/.test(order.trim()) ? Number(order.trim()) : undefined,
             }, toSend);
             setOk(`تم رفع «${row.title}» وأصبح متاحًا للطلاب.${note}`);
-            setFile(null); setTitle(''); setCourse(''); setKind('');
+            setFile(null); setTitle(''); setOrder(''); setCourse(''); setKind('');
             onUploaded(row);
         } catch (ex) {
             setErr(ex instanceof Error ? ex.message : 'تعذر رفع الملف. أعد المحاولة.');
@@ -222,6 +224,9 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         <label className="azu-field">عنوان الملف (اختياري؛ يُستخدم اسم الملف تلقائيًا)
             <input className="azu-input" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={enter} placeholder="مثال: امتحان منتصف العام ٢٠٢٥" />
         </label>
+        <label className="azu-field">رقم الترتيب داخل التصنيف (اختياري؛ لو سبته فاضي يتحط في الآخر)
+            <input className="azu-input" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={enter} placeholder="مثال: 1 للمحاضرة الأولى" />
+        </label>
         <input ref={inputRef} type="file" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
             onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ''; setFile(f); setErr(f ? validateUpload(f) : ''); }} />
         <div className="azu-admin-filepick">
@@ -263,6 +268,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     const [sel, setSel] = React.useState<Set<number>>(new Set());
     const [bulkAsk, setBulkAsk] = React.useState(false);
     const [bulkBusy, setBulkBusy] = React.useState(false);
+    const [editId, setEditId] = React.useState(0);
+    const [editVal, setEditVal] = React.useState('');
     const mine = React.useMemo(() => files.filter((f) => canManage(grants, isSuper, f.faculty, f.department, f.year)), [files, grants, isSuper]);
     const facs = [...new Set(mine.map((f) => f.faculty))];
     const deps = [...new Set(mine.filter((f) => !fac || f.faculty === fac).map((f) => f.department))];
@@ -310,6 +317,30 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         if (done.length) setOk(`تم حذف ${done.length} ملف.`);
         if (fail) setErr(`تعذر حذف ${fail} ملف${lastErr ? `: ${lastErr}` : '.'}`);
     };
+    const groupOf = (f: FileRow) => files
+        .filter((g) => g.faculty === f.faculty && (g.category || 'basic') === (f.category || 'basic') && g.department === f.department && g.year === f.year && g.course_code === f.course_code && g.kind === f.kind)
+        .sort((x, y) => ((x.sort_order ?? 0) - (y.sort_order ?? 0)) || (x.id - y.id));
+    const move = async (f: FileRow, dir: -1 | 1) => {
+        const g = groupOf(f); const i = g.findIndex((x) => x.id === f.id); const o = g[i + dir];
+        if (!o) return;
+        setBusyId(f.id); setErr(''); setOk('');
+        try {
+            /* Renumber the group 1..n so equal or zero values never block a swap. */
+            const order = g.map((x) => x.id); order.splice(i, 1); order.splice(i + dir, 0, f.id);
+            const next = new Map(order.map((id, k) => [id, k + 1]));
+            for (const x of g) if ((x.sort_order ?? 0) !== next.get(x.id)) await patchFile(x.id, { sort_order: next.get(x.id) });
+            setFiles(files.map((x) => next.has(x.id) ? { ...x, sort_order: next.get(x.id) } : x));
+        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر تغيير الترتيب.'); }
+        finally { setBusyId(0); }
+    };
+    const saveName = async (id: number) => {
+        const t = editVal.trim();
+        if (!t || t.length > 200) { setErr('الاسم مطلوب (حتى 200 حرف).'); return; }
+        setBusyId(id); setErr(''); setOk('');
+        try { await patchFile(id, { title: t }); setFiles(files.map((x) => x.id === id ? { ...x, title: t } : x)); setEditId(0); }
+        catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر تعديل الاسم.'); }
+        finally { setBusyId(0); }
+    };
     const toggle = (id: number) => setSel((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
     const allVisibleSel = visible.filter(deletable).length > 0 && visible.filter(deletable).every((f) => sel.has(f.id));
     const toggleAll = () => setSel((c) => {
@@ -354,13 +385,22 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {visible.map((f) => <div key={f.id} className="azu-admin-row">
             {deletable(f) && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(f.id)} onChange={() => toggle(f.id)} aria-label={`تحديد ${f.title}`} />}
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title">{f.title}</span>
+                {editId === f.id
+                    ? <span className="azu-admin-edit">
+                        <input className="azu-input" dir="rtl" value={editVal} maxLength={200} onChange={(e) => setEditVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void saveName(f.id); if (e.key === 'Escape') setEditId(0); }} aria-label="الاسم الجديد" autoFocus />
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busyId === f.id} onClick={() => void saveName(f.id)}>حفظ</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEditId(0)}>إلغاء</button>
+                    </span>
+                    : <span className="azu-admin-row-title">{f.title}</span>}
                 <span className="azu-admin-row-meta">
-                    {kindName(f.kind)} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
+                    {kindName(f.kind)} · ترتيب {f.sort_order ?? 0} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
                 </span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)} disabled={busyId === f.id}>فتح</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setEditId(f.id); setEditVal(f.title); }} disabled={busyId === f.id}>تسمية</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, -1)} disabled={busyId === f.id} aria-label={`رفع ${f.title} لأعلى في الترتيب`}>↑</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, 1)} disabled={busyId === f.id} aria-label={`خفض ${f.title} لأسفل في الترتيب`}>↓</button>
                 {deletable(f) &&
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmId(f.id)}>حذف</button>}
             </div>

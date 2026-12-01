@@ -295,7 +295,8 @@ function cors(extra = {}) {
         'Access-Control-Allow-Origin': ALLOWED_ORIGIN,
         'Vary': 'Origin',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
+        'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length',
         ...extra,
     };
 }
@@ -487,12 +488,23 @@ async function handleUpload(request, env) {
         return json({ error: 'تعذر رفع الملف إلى التخزين. أعد المحاولة.' }, 502);
     }
 
+    const ext = ((file.name || '').match(/\.([A-Za-z0-9]{1,5})$/) || [])[1]?.toLowerCase() || null;
+    /* Order inside a category: explicit number if sent, else after the last item. */
+    let sortOrder = parseInt(String(form.get('sort_order') ?? ''), 10);
+    if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 9999) {
+        sortOrder = 1;
+        try {
+            const last = await restFiles(env, token, `?faculty=eq.${encodeURIComponent(faculty)}&department=eq.${encodeURIComponent(department)}&year=eq.${year}&course_code=eq.${encodeURIComponent(course)}&kind=eq.${encodeURIComponent(kind)}&select=sort_order&order=sort_order.desc&limit=1`);
+            const lr = last.ok ? await last.json() : [];
+            if (lr[0] && Number.isInteger(lr[0].sort_order)) sortOrder = Math.min(lr[0].sort_order + 1, 9999);
+        } catch { /* keep default */ }
+    }
     const ins = await restFiles(env, token, '', {
         method: 'POST',
         headers: { Prefer: 'return=representation' },
         body: JSON.stringify({
             faculty, department, year, category,
-            course_code: course, title, kind,
+            course_code: course, title, kind, ext, sort_order: sortOrder,
             b2_key: key, size_bytes: file.size,
             uploaded_by: user.id, status: 'live',
         }),
@@ -563,6 +575,46 @@ async function handleFileUrl(request, env, url) {
     const a = await b2Authorize(env);
     const name = row.b2_key.split('/').map(encodeURIComponent).join('/');
     return json({ url: `${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}?Authorization=${encodeURIComponent(auth.authorizationToken)}` });
+}
+
+const VIEW_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+
+/* In-site viewer feed: streams a PDF or image of a live file to the signed-in caller, with Range support
+   so the PDF viewer loads only the pages being read. Same access rule as /file-url. Other types are not served here. */
+async function handleFileView(request, env, url) {
+    const token = bearer(request);
+    if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
+    const user = await verifyUser(env, token);
+    if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
+    if (await userRateLimited(env, `${user.id}:view`, 600, 3_600_000, token)) {
+        return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
+    }
+    const id = Number(url.searchParams.get('id'));
+    if (!id) return json({ error: 'معرّف غير صالح.' }, 400);
+    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,category,b2_key,status`);
+    const rows = got.ok ? await got.json() : [];
+    const row = rows[0];
+    if (!row) return json({ error: 'الملف غير موجود.' }, 404);
+    if (row.status !== 'live' && !(await canManage(env, token, row.faculty, row.department, row.year, 'can_manage_cat', row.category))) {
+        return json({ error: 'الملف غير متاح.' }, 403);
+    }
+    const ext = (row.b2_key.match(/\.([A-Za-z0-9]+)$/) || [])[1]?.toLowerCase() || '';
+    const mime = VIEW_MIME[ext];
+    if (!mime) return json({ error: 'هذا النوع يُنزَّل ولا يُعرض داخل الموقع.' }, 415);
+    const range = request.headers.get('Range');
+    let r = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const a = await b2Authorize(env);
+        const name = row.b2_key.split('/').map(encodeURIComponent).join('/');
+        r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}`, { headers: range ? { Authorization: a.token, Range: range } : { Authorization: a.token } });
+        if (r.status === 401) { b2auth = null; continue; }
+        break;
+    }
+    if (!r || !(r.status === 200 || r.status === 206)) return json({ error: 'تعذر تحميل الملف الآن.' }, 502);
+    const h = { 'Content-Type': mime, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes' };
+    const cl = r.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
+    const cr = r.headers.get('Content-Range'); if (cr) h['Content-Range'] = cr;
+    return new Response(r.body, { status: r.status, headers: cors(h) });
 }
 
 /* ---------- News images (super admin writes; public reads through this proxy) ---------- */
@@ -784,7 +836,7 @@ async function handleFilesList(url, env) {
     if (course !== null) {
         const y = Number(yr);
         if (!Number.isInteger(y) || y < 0 || y > 9 || course.length > 80) return json({ error: 'bad params' }, 400);
-        q = `files?select=id,title,kind,size_bytes&faculty=eq.${f}&department=eq.${d}&year=eq.${y}&course_code=eq.${encodeURIComponent(course)}&status=eq.live&order=created_at.desc&limit=100`;
+        q = `files?select=id,title,kind,size_bytes,ext,sort_order&faculty=eq.${f}&department=eq.${d}&year=eq.${y}&course_code=eq.${encodeURIComponent(course)}&status=eq.live&order=sort_order.asc,id.asc&limit=100`;
     } else {
         q = `files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&faculty=eq.${f}&department=eq.${d}&status=eq.live&order=year.asc,created_at.desc&limit=200`;
     }
@@ -935,6 +987,7 @@ export default {
             if (url.pathname === '/delete' && request.method === 'POST') return await handleDelete(request, env);
             if (url.pathname === '/file-url' && request.method === 'GET') return await handleFileUrl(request, env, url);
             if (url.pathname === '/files-list' && request.method === 'GET') return await handleFilesList(url, env);
+            if (url.pathname === '/file-view' && request.method === 'GET') return await handleFileView(request, env, url);
             if (url.pathname === '/news-image-upload' && request.method === 'POST') return await handleNewsImageUpload(request, env);
             if (url.pathname === '/news-image-delete' && request.method === 'POST') return await handleNewsImageDelete(request, env);
             if (url.pathname === '/news-image' && request.method === 'GET') return await handleNewsImage(url, env);

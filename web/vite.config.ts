@@ -10,6 +10,7 @@ export default defineConfig({
             '3dmol': fileURLToPath(new URL('./node_modules/3dmol/build/3Dmol-min.js', import.meta.url)),
             '@google/model-viewer': fileURLToPath(new URL('./node_modules/@google/model-viewer/dist/model-viewer.min.js', import.meta.url)),
             'pdf-lib': fileURLToPath(new URL('./node_modules/pdf-lib/es/index.js', import.meta.url)),
+            'pdfjs-lib': fileURLToPath(new URL('./node_modules/pdfjs-dist/build/pdf.min.js', import.meta.url)),
             '@app/router': fileURLToPath(new URL('./src/router-shim.tsx', import.meta.url)),
         },
     },

@@ -1,0 +1,144 @@
+import React from 'react';
+import { ensureFreshToken } from './auth';
+import { fileUrl } from './admin';
+
+const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+
+export interface ViewItem { id: number; title: string; ext: string | null; }
+export const VIEWABLE = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
+
+type PdfDoc = { numPages: number; getPage: (n: number) => Promise<any>; destroy: () => void };
+
+async function loadPdfLib(): Promise<any> {
+    const lib: any = await import('pdfjs-lib');
+    const pdfjs = lib.default && lib.default.getDocument ? lib.default : lib;
+    if (!pdfjs.GlobalWorkerOptions.workerSrc) {
+        pdfjs.GlobalWorkerOptions.workerSrc = '/website/pdf.worker.min.js';
+    }
+    return pdfjs;
+}
+
+function PdfPage({ doc, n, width, zoom, ratio, onVisible }: { doc: PdfDoc; n: number; width: number; zoom: number; ratio: number; onVisible: (n: number) => void }) {
+    const box = React.useRef<HTMLDivElement>(null);
+    const canvas = React.useRef<HTMLCanvasElement>(null);
+    const [seen, setSeen] = React.useState(false);
+    const w = Math.max(200, Math.round(width * zoom));
+    React.useEffect(() => {
+        const el = box.current; if (!el) return;
+        const io = new IntersectionObserver((es) => {
+            es.forEach(e => { if (e.isIntersecting) { setSeen(true); } });
+        }, { rootMargin: '700px 0px' });
+        io.observe(el);
+        const io2 = new IntersectionObserver((es) => { es.forEach(e => { if (e.isIntersecting) onVisible(n); }); }, { threshold: 0.4 });
+        io2.observe(el);
+        return () => { io.disconnect(); io2.disconnect(); };
+    }, [n, onVisible]);
+    React.useEffect(() => {
+        if (!seen) return;
+        let task: any = null, dead = false;
+        (async () => {
+            try {
+                const page = await doc.getPage(n);
+                const base = page.getViewport({ scale: 1 });
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const vp = page.getViewport({ scale: (w / base.width) * dpr });
+                const c = canvas.current; if (!c || dead) return;
+                c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+                c.style.width = `${w}px`; c.style.height = `${Math.floor(vp.height / dpr)}px`;
+                task = page.render({ canvasContext: c.getContext('2d'), viewport: vp });
+                await task.promise;
+            } catch { /* cancelled or page failed */ }
+        })();
+        return () => { dead = true; if (task) { try { task.cancel(); } catch { /* ignore */ } } };
+    }, [seen, doc, n, w]);
+    return <div ref={box} className="azu-pdf-page" style={{ width: w, minHeight: Math.round(w * ratio) }}>
+        {seen ? <canvas ref={canvas} aria-label={`صفحة ${n}`} /> : <span className="azu-pdf-wait">{n}</span>}
+    </div>;
+}
+
+export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => void }) {
+    const isPdf = item.ext === 'pdf';
+    const [state, setState] = React.useState<'loading' | 'ready' | 'error'>('loading');
+    const [err, setErr] = React.useState('');
+    const [doc, setDoc] = React.useState<PdfDoc | null>(null);
+    const [img, setImg] = React.useState('');
+    const [ratio, setRatio] = React.useState(1.414);
+    const [width, setWidth] = React.useState(320);
+    const [zoom, setZoom] = React.useState(1);
+    const [cur, setCur] = React.useState(1);
+    const body = React.useRef<HTMLDivElement>(null);
+
+    const fit = React.useCallback(() => {
+        const el = body.current; if (!el) return;
+        setWidth(Math.max(240, Math.min(el.clientWidth - 24, 980)));
+    }, []);
+    React.useEffect(() => {
+        fit(); window.addEventListener('resize', fit);
+        return () => window.removeEventListener('resize', fit);
+    }, [fit, state]);
+
+    React.useEffect(() => {
+        const prev = document.body.style.overflow; document.body.style.overflow = 'hidden';
+        const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', key);
+        return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', key); };
+    }, [onClose]);
+
+    React.useEffect(() => {
+        let dead = false; let pdf: PdfDoc | null = null; let obj = '';
+        (async () => {
+            try {
+                const at = await ensureFreshToken();
+                const url = `${WORKER}/file-view?id=${item.id}`;
+                if (isPdf) {
+                    const pdfjs = await loadPdfLib();
+                    const task = pdfjs.getDocument({ url, httpHeaders: { Authorization: `Bearer ${at}` }, rangeChunkSize: 131072, disableAutoFetch: true, disableStream: false, isEvalSupported: false });
+                    pdf = await task.promise as PdfDoc;
+                    if (dead) { pdf.destroy(); return; }
+                    const p1 = await pdf.getPage(1); const v = p1.getViewport({ scale: 1 });
+                    setRatio(v.height / v.width); setDoc(pdf); setState('ready');
+                } else {
+                    const r = await fetch(url, { headers: { Authorization: `Bearer ${at}` } });
+                    if (!r.ok) throw new Error('x');
+                    obj = URL.createObjectURL(await r.blob());
+                    if (dead) { URL.revokeObjectURL(obj); return; }
+                    setImg(obj); setState('ready');
+                }
+            } catch (e) {
+                if (!dead) { setErr('تعذر فتح الملف داخل الموقع. جرّب زر التنزيل.'); setState('error'); }
+            }
+        })();
+        return () => { dead = true; if (pdf) { try { pdf.destroy(); } catch { /* ignore */ } } if (obj) URL.revokeObjectURL(obj); };
+    }, [item.id, isPdf]);
+
+    const download = async () => {
+        try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر التنزيل.'); }
+    };
+    const onVisible = React.useCallback((n: number) => setCur(n), []);
+    const total = doc ? doc.numPages : 0;
+    const zoomBy = (d: number) => setZoom(z => Math.min(3, Math.max(0.6, Math.round((z + d) * 100) / 100)));
+
+    return <div className="azu-viewer" role="dialog" aria-modal="true" aria-label={item.title} dir="rtl">
+        <div className="azu-viewer-bar">
+            <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>إغلاق</button>
+            <span className="azu-viewer-title">{item.title}</span>
+            <div className="azu-viewer-tools">
+                {isPdf && state === 'ready' && total > 0 && <span className="azu-viewer-pg" dir="ltr">{cur} / {total}</span>}
+                {state === 'ready' && <>
+                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label="تصغير" onClick={() => zoomBy(-0.2)}>-</button>
+                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label="تكبير" onClick={() => zoomBy(0.2)}>+</button>
+                </>}
+                <button type="button" className="azu-btn azu-btn-outline" onClick={download}>تنزيل</button>
+            </div>
+        </div>
+        <div className="azu-viewer-body" ref={body}>
+            {state === 'loading' && <p className="azu-admin-note" role="status">جارٍ فتح الملف…</p>}
+            {state === 'error' && <p className="azu-admin-err" role="alert">{err}</p>}
+            {state === 'ready' && isPdf && doc && <div className="azu-pdf-col">
+                {Array.from({ length: total }, (_, i) => <div key={i} data-pg={i + 1}><PdfPage doc={doc} n={i + 1} width={width} zoom={zoom} ratio={ratio} onVisible={onVisible} /></div>)}
+            </div>}
+            {state === 'ready' && !isPdf && img && <div className="azu-pdf-col"><img src={img} alt={item.title} className="azu-viewer-img" style={{ width: Math.round(width * zoom), maxWidth: 'none' }} /></div>}
+            {state === 'ready' && err && <p className="azu-admin-err" role="alert">{err}</p>}
+        </div>
+    </div>;
+}

@@ -38,6 +38,7 @@ import { PeriodicTablePage } from './PeriodicTable';
 import { Models3DPage } from './Models3D';
 import { PlannerPage } from './Planner';
 import { fileUrl, FILE_KINDS, fmtSize, courseLabel } from './admin';
+import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { useResCats } from './resStore';
 import type { FileRow } from './admin';
 import type { Dept, Program, SpecDetail, Track, Term, ListSection, Software, Faculty } from './data';
@@ -706,7 +707,7 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     const [needSignIn, setNeedSignIn] = React.useState(false);
     React.useEffect(() => {
         let on = true;
-        const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=created_at.desc&limit=100`;
+        const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes,ext,sort_order&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=sort_order.asc,id.asc&limit=100`;
         fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg('تعذر تحميل قائمة الملفات الآن. أعد تحميل الصفحة بعد قليل.'); });
         return () => { on = false; };
     }, [faculty, dept, year, label]);
@@ -732,32 +733,61 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <Flow404 backTo={`${base}/${term}`} backLabel={`العودة لمواد ${TERM_NAMES[term]}`} />
     </section>;
-    const files = COURSE_FILES[`${dept.id}/${year}/${term}/${trackIdx}/${ci}`] ?? {};
+    const files = (COURSE_FILES[`${dept.id}/${year}/${term}/${trackIdx}/${ci}`] ?? {}) as Record<string, { title: string; url: string }[]>;
     const live = useCourseLive(faculty.id, dept.id, year, courseLabel(course));
     const resCats = useResCats();
+    const [catId, setCatId] = React.useState<string | null>(null);
+    const [viewing, setViewing] = React.useState<ViewItem | null>(null);
+    const sortLive = (rows: (FileRow & { kind: string })[]) => [...rows].sort((a, b) => ((a.sort_order ?? 0) - (b.sort_order ?? 0)) || (a.id - b.id));
+    const openItem = (f: FileRow & { kind: string }) => {
+        if (!getAuth()) { live.open(f.id); return; }
+        if (f.ext && VIEWABLE.has(f.ext)) setViewing({ id: f.id, title: f.title, ext: f.ext });
+        else live.open(f.id);
+    };
+    const cat = resCats.find(r => r.id === catId) || null;
+    const catStatic = cat ? (files[cat.id] ?? []) : [];
+    const catLive = cat ? sortLive(live.rows.filter(f => f.kind === cat.id)) : [];
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: trackIdx, name: track.track } : undefined, term, course[1])} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year} — TERM {term}</div>
         <h1 className="azu-title" dir="rtl">{course[1]}</h1>
         {course[0] && <div dir="rtl"><span className="azu-coursebtn-code">{course[0]}</span></div>}
-        <div className="azu-res-grid" dir="rtl">
+        {!cat && <div className="azu-res-grid" dir="rtl">
             {resCats.map(r => {
-                const list = files[r.id] ?? [];
-                const lf = live.rows.filter(f => f.kind === r.id);
-                return <div key={r.id} className="azu-res">
-                    <Icon name={r.icon} size={24} />
-                    <span className="azu-res-name">{r.ar}</span>
-                    {list.length === 0 && lf.length === 0
-                        ? <span className="azu-tag">قريبًا</span>
-                        : <div className="azu-res-links">
-                            {list.map(f => <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="azu-res-link">{f.title}</a>)}
-                            {lf.map(f => <button key={f.id} type="button" className="azu-res-link azu-res-filebtn" onClick={() => live.open(f.id)}>{f.title} ({fmtSize(f.size_bytes)})</button>)}
-                        </div>}
-                </div>;
+                const count = (files[r.id] ?? []).length + live.rows.filter(f => f.kind === r.id).length;
+                return count === 0
+                    ? <div key={r.id} className="azu-res">
+                        <Icon name={r.icon} size={24} />
+                        <span className="azu-res-name">{r.ar}</span>
+                        <span className="azu-tag">قريبًا</span>
+                    </div>
+                    : <button key={r.id} type="button" className="azu-res azu-res-open" onClick={() => setCatId(r.id)}>
+                        <Icon name={r.icon} size={24} />
+                        <span className="azu-res-name">{r.ar}</span>
+                        <span className="azu-res-count">{count === 1 ? 'عنصر واحد' : `${count} عناصر`}</span>
+                    </button>;
             })}
-        </div>
-        {live.needSignIn && <p className="azu-admin-note" dir="rtl" role="status">تحميل الملفات يتطلب حسابًا. <Link to="/signin">سجّل دخولك</Link> ثم أعد المحاولة.</p>}
+        </div>}
+        {cat && <div dir="rtl">
+            <div className="azu-items-head">
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => setCatId(null)}>رجوع للتصنيفات</button>
+                <h2 className="azu-items-title">{cat.ar}</h2>
+            </div>
+            <div className="azu-items-grid">
+                {catStatic.map(f => <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="azu-item">
+                    <span className="azu-item-badge">رابط</span>
+                    <span className="azu-item-title">{f.title}</span>
+                </a>)}
+                {catLive.map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
+                    <span className="azu-item-badge">{(f.ext || 'ملف').toUpperCase()}</span>
+                    <span className="azu-item-title">{f.title}</span>
+                    <span className="azu-item-meta">{fmtSize(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · يُفتح داخل الموقع' : ' · تنزيل'}</span>
+                </button>)}
+            </div>
+        </div>}
+        {live.needSignIn && <p className="azu-admin-note" dir="rtl" role="status">فتح الملفات يتطلب حسابًا. <Link to="/signin">سجّل دخولك</Link> ثم أعد المحاولة.</p>}
         {live.msg && <p className="azu-admin-err" dir="rtl" role="alert">{live.msg}</p>}
+        {viewing && <ItemViewer item={viewing} onClose={() => setViewing(null)} />}
     </section>;
 }
 

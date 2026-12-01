@@ -32,6 +32,8 @@ export interface FileRow {
     size_bytes: number;
     status: string;
     created_at: string;
+    ext?: string | null;
+    sort_order?: number;
 }
 
 export const FILE_KINDS: { id: string; ar: string }[] = [
@@ -170,7 +172,7 @@ export async function listAccounts(): Promise<AccountRow[]> {
 
 export const FILES_FETCH = 300;
 export async function listFiles(offset = 0): Promise<FileRow[]> {
-    const r = await rest(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&order=created_at.desc,id.desc&limit=${FILES_FETCH}&offset=${offset}`);
+    const r = await rest(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at,ext,sort_order&order=created_at.desc,id.desc&limit=${FILES_FETCH}&offset=${offset}`);
     return r.json();
 }
 
@@ -193,6 +195,7 @@ export interface UploadMeta {
     course_code: string;
     title: string;
     kind: string;
+    sort_order?: number;
 }
 
 export function validateUpload(file: File): string {
@@ -213,6 +216,7 @@ export async function uploadCourseFile(meta: UploadMeta, file: File): Promise<Fi
     form.set('course_code', meta.course_code);
     form.set('title', meta.title);
     form.set('kind', meta.kind);
+    if (meta.sort_order !== undefined) form.set('sort_order', String(meta.sort_order));
     form.set('file', file);
     const at = await ensureFreshToken();
     const r = await fetch(`${WORKER}/upload`, {
@@ -426,4 +430,10 @@ export async function acadSwapPos(a: AcadAdminRow, b: AcadAdminRow): Promise<voi
     await acadWrite(`/academic_courses?id=eq.${a.id}`, 'PATCH', { pos: 199 });
     await acadWrite(`/academic_courses?id=eq.${b.id}`, 'PATCH', { pos: a.pos });
     await acadWrite(`/academic_courses?id=eq.${a.id}`, 'PATCH', { pos: b.pos });
+}
+
+export async function patchFile(id: number, patch: { title?: string; sort_order?: number }): Promise<void> {
+    const r = await rest(`/files?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=representation' } });
+    const rows = await r.json().catch(() => []);
+    if (!Array.isArray(rows) || rows.length === 0) throw new Error('ما اتعدّلش. تأكد من صلاحياتك.');
 }
