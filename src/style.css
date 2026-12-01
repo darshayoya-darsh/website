@@ -1710,12 +1710,12 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-item-meta { font-size: 12px; color: #6b6a5c; }
 @media (min-width: 640px) { .azu-items-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (min-width: 1000px) { .azu-items-grid { grid-template-columns: repeat(4, 1fr); } }
-.azu-viewer { position: fixed; inset: 0; z-index: 120; background: #f1ecde; display: flex; flex-direction: column; }
+.azu-viewer { position: fixed; inset: 0; z-index: 2000; background: #f1ecde; display: flex; flex-direction: column; }
 .azu-viewer-bar { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #0c3a34; color: #f5f0e6; flex-wrap: wrap; }
 .azu-viewer-title { flex: 1; min-width: 120px; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .azu-viewer-tools { display: flex; align-items: center; gap: 8px; }
 .azu-viewer-pg { font-size: 13px; min-width: 52px; text-align: center; }
-.azu-viewer .azu-btn-outline { background: transparent; color: #f5f0e6; border-color: rgba(245,240,230,.5); padding: 7px 14px; }
+.azu-viewer .azu-btn, .azu-viewer .azu-btn-outline { background: transparent !important; color: #f5f0e6 !important; border: 1px solid rgba(245,240,230,.5) !important; padding: 7px 14px; }
 .azu-viewer-zoom { width: 36px; height: 36px; border: 1px solid rgba(245,240,230,.5); background: transparent; color: #f5f0e6; font-size: 20px; border-radius: 10px; cursor: pointer; }
 .azu-viewer-body { flex: 1; overflow: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
 .azu-pdf-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
