@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { ensureFreshToken } from './auth';
 import { fileUrl } from './admin';
 
@@ -118,7 +119,7 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
     const total = doc ? doc.numPages : 0;
     const zoomBy = (d: number) => setZoom(z => Math.min(3, Math.max(0.6, Math.round((z + d) * 100) / 100)));
 
-    return <div className="azu-viewer" role="dialog" aria-modal="true" aria-label={item.title} dir="rtl">
+    return createPortal(<div className="azu-viewer" role="dialog" aria-modal="true" aria-label={item.title} dir="rtl">
         <div className="azu-viewer-bar">
             <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>إغلاق</button>
             <span className="azu-viewer-title">{item.title}</span>
@@ -140,5 +141,5 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
             {state === 'ready' && !isPdf && img && <div className="azu-pdf-col"><img src={img} alt={item.title} className="azu-viewer-img" style={{ width: Math.round(width * zoom), maxWidth: 'none' }} /></div>}
             {state === 'ready' && err && <p className="azu-admin-err" role="alert">{err}</p>}
         </div>
-    </div>;
+    </div>, document.body);
 }
