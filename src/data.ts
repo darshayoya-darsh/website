@@ -461,3 +461,10 @@ export const TERM_NAMES: Record<number, string> = { 1: 'الفصل الدراس�
 
 /* Destination for Contact / Report messages; empty until an official address is set. */
 export const CONTACT_EMAIL: string = 'darsh.nassar.cr7@gmail.com';
+
+/* Special programs per faculty. Girls Cairo has three (stated by Mustafa, not from the bylaws). */
+const GIRLS_CAIRO_PROGRAMS = ['chem-industrial', 'rad-physics', 'bio-analysis'];
+export function programsFor(facultyId: string): Program[] {
+    if (facultyId === 'girls-cairo') return GIRLS_CAIRO_PROGRAMS.map((id) => PROGRAMS.find((p) => p.id === id)!).filter(Boolean);
+    return PROGRAMS;
+}

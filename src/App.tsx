@@ -8,7 +8,7 @@ import aboutPhoto from './photos/founder-mustafa.jpg';
 
 /* ---------- Data ---------- */
 
-import { DEPARTMENTS, PROGRAMS, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES, CONTACT_EMAIL } from './data';
+import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES, CONTACT_EMAIL } from './data';
 import { useAcad } from './acadStore';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
@@ -412,7 +412,7 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
             <Link to={`/academic/${faculty.id}/special`} className="azu-choice">
                 <span className="azu-choice-icon"><Icon name="spark" size={28} /></span>
                 <span className="azu-choice-title" dir="rtl">برامج متميزة</span>
-                <span className="azu-choice-text">{PREMIUM_SOON.includes(faculty.id) ? 'قريبًا.' : `${PROGRAMS.length} برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية — من الكيمياء الحيوية للحوسبة الذكية.`}</span>
+                <span className="azu-choice-text">{PREMIUM_SOON.includes(faculty.id) ? 'قريبًا.' : `${programsFor(faculty.id).length === 3 ? "ثلاثة" : programsFor(faculty.id).length} برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية${faculty.id === "girls-cairo" ? "." : " — من الكيمياء الحيوية للحوسبة الذكية."}`}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>
         </Reveal>
@@ -456,7 +456,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
         <p className="azu-lead">برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية — اختار البرنامج عشان تشوف التفاصيل الكاملة.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-prog-grid">
-            {PROGRAMS.map(p => <Link key={p.id} to={`/academic/${faculty.id}/special/${p.id}`} className="azu-prog">
+            {programsFor(faculty.id).map(p => <Link key={p.id} to={`/academic/${faculty.id}/special/${p.id}`} className="azu-prog">
                 <span className="azu-prog-icon"><Icon name="spark" size={22} /></span>
                 <span className="azu-prog-names">
                     <span className="azu-prog-ar" dir="rtl">{p.ar}</span>
@@ -468,7 +468,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
             </Link>)}
         </Reveal>
 
-        <div className="azu-compare">
+        {faculty.id !== 'girls-cairo' && <div className="azu-compare">
             <div className="azu-kicker">COMPARE</div>
             <h3 className="azu-subtitle" dir="rtl">محتار تختار إيه؟ مقارنة تخصصات البرمجة والسوفتوير</h3>
             <Reveal stagger className="azu-compare-grid">
@@ -479,7 +479,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
                     {c.verdict && <div className="azu-compare-verdict" dir="rtl">{c.verdict}</div>}
                 </div>)}
             </Reveal>
-        </div>
+        </div>}
     </section>;
 }
 
@@ -1187,7 +1187,7 @@ export function App() {
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
         <Route key={`${f.id}-basic`} path={`/academic/${f.id}/basic`} element={<BasicDepartments faculty={f} />} />,
         <Route key={`${f.id}-special`} path={`/academic/${f.id}/special`} element={<SpecialPrograms faculty={f} />} />,
-        ...PROGRAMS.map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={PREMIUM_SOON.includes(f.id) ? <SpecialPrograms faculty={f} /> : <ProgramPage faculty={f} program={p} />} />),
+        ...programsFor(f.id).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={PREMIUM_SOON.includes(f.id) ? <SpecialPrograms faculty={f} /> : <ProgramPage faculty={f} program={p} />} />),
         ...deptsFor(f.id).flatMap(d => [
             <Route key={`${f.id}-${d.id}`} path={`/academic/${f.id}/basic/${d.id}`} element={<DepartmentPage faculty={f} dept={d} />} />,
             ...[1, 2, 3, 4].flatMap(y => {

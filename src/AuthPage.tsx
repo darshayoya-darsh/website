@@ -3,7 +3,7 @@ import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
 import { bylawTracksFor } from './bylaw';
-import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES } from './data';
+import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
 
@@ -109,7 +109,7 @@ function AccountDetails() {
     if (!u) return null;
 
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(faculty));
-    const tracks = category === 'special' ? PROGRAMS : depts;
+    const tracks = category === 'special' ? programsFor(faculty) : depts;
     /* Tracks (شعب) come only from the bylaw for the chosen department and year. */
     const bylawTracks = category === 'basic' && dept && year
         ? bylawTracksFor(faculty, dept, Number(year))

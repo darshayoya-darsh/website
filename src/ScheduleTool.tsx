@@ -3,7 +3,7 @@ import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Crumb } from './ui';
 import { useAuth } from './auth';
-import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES } from './data';
+import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import {
     DAY_ORDER, DAY_AR, KIND_AR, SCHED_AR, fmtTime, loadSchedule, addSlot, deleteSlot, getSaved, saveCohort, buildIcs,
@@ -31,7 +31,7 @@ export function CohortPicker({ value, onChange, yearFilter }: {
 }) {
     const v = value;
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(v.faculty));
-    const list = v.category === 'special' ? PROGRAMS : depts;
+    const list = v.category === 'special' ? programsFor(v.faculty) : depts;
     const sections = v.category === 'basic' && v.department && v.year
         ? bylawTracksFor(v.faculty, v.department, Number(v.year)).map((t) => t.track)
         : [];

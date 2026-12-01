@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, mfaStatus, mfaEnroll, mfaVerify } from './auth';
-import { DEPARTMENTS, PROGRAMS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
+import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
 import {
@@ -133,7 +133,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const inputRef = React.useRef<HTMLInputElement>(null);
 
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(faculty));
-    const tracks = category === 'special' ? PROGRAMS : depts;
+    const tracks = category === 'special' ? programsFor(faculty) : depts;
     const allowed = (f: string, d: string, y: number) => canManage(grants, isSuper, f, d, y);
     const years = [1, 2, 3, 4].filter((y) => !faculty || !department || allowed(faculty, department, y));
 
@@ -428,7 +428,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     const [ok, setOk] = React.useState('');
 
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(faculty));
-    const tracks = category === 'special' ? PROGRAMS : depts;
+    const tracks = category === 'special' ? programsFor(faculty) : depts;
     const ready = email.includes('@') && faculty && (scope === 'faculty' || (department && (scope === 'track' || year)));
 
     const add = async () => {
@@ -519,7 +519,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
     const [ok, setOk] = React.useState('');
 
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(faculty));
-    const tracks = category === 'special' ? PROGRAMS : depts;
+    const tracks = category === 'special' ? programsFor(faculty) : depts;
     const ready = email.includes('@') && faculty && department && (scope === 'track' || year);
     const mine = dept
         ? grants.filter((g) => g.scope === 'cohort' && g.faculty === dept.faculty && g.category === dept.category && g.track === dept.track)
