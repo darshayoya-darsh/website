@@ -1726,3 +1726,7 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-admin-edit { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .azu-admin-edit .azu-input { flex: 1; min-width: 140px; }
 .azu-prog[aria-disabled="true"] { cursor: default; pointer-events: none; transform: none; }
+
+.azu-welcome { min-height: 0 !important; padding-bottom: 0 !important; margin-bottom: 0 !important; }
+.azu-welcome-links { text-align: center; margin: 4px 0 40px; font-size: 14px; }
+.azu-welcome-links a { color: #0f5a4e; font-weight: 700; }

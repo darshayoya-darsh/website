@@ -14,7 +14,7 @@ const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
 const LS_KEY = 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = 'azu_has_account';
 
-export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; }
+export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; }
 export interface AuthSession { access_token: string; refresh_token: string; user: AuthUser; justConfirmed?: boolean; }
 
 let session: AuthSession | null = null;
@@ -72,7 +72,7 @@ if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boole
     const orig = window.fetch.bind(window);
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-        if (session && url.startsWith(`${SUPA_URL}/rest/v1/`)) {
+        if (session && (url.startsWith(`${SUPA_URL}/rest/v1/`) || url.startsWith('https://azu-science-agent.darshayoya.workers.dev/'))) {
             const h = new Headers(init?.headers || (typeof input !== 'string' && !(input instanceof URL) ? input.headers : undefined));
             if (!h.has('Authorization') || h.get('Authorization') === `Bearer ${SUPA_KEY}`) {
                 let at = session.access_token;
@@ -156,16 +156,21 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
     let fullName = user?.user_metadata?.full_name || '';
     let avatarPath: string | null = null;
     let faculty: string | null = null, department: string | null = null, year: number | null = null, track: string | null = null;
+    let status = 'active';
     try {
-        const rows = await api(`/rest/v1/profiles?id=eq.${user.id}&select=full_name,role,avatar_path,faculty,department,year,track`, undefined, access_token);
+        const base = 'full_name,role,avatar_path,faculty,department,year,track';
+        /* `status` exists after the no-guests migration; before it the first query fails and the plain one is used. */
+        const rows = await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status`, undefined, access_token)
+            .catch(() => api(`/rest/v1/profiles?id=eq.${user.id}&select=${base}`, undefined, access_token));
         if (Array.isArray(rows) && rows[0]) {
             role = rows[0].role || 'student';
             fullName = rows[0].full_name || fullName;
             avatarPath = rows[0].avatar_path || null;
+            status = rows[0].status === 'suspended' ? 'suspended' : 'active';
             faculty = rows[0].faculty || null; department = rows[0].department || null; year = rows[0].year || null; track = rows[0].track || null;
         }
     } catch { /* profile row may lag the signup trigger by a beat */ }
-    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track };
+    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status };
 }
 
 export async function signIn(email: string, password: string): Promise<AuthUser> {

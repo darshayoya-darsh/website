@@ -23,7 +23,7 @@ import { Icon, BrandIcon } from './Icon';
 import { loadBatchLinks } from './batchLinks';
 import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
-import { Welcome, CompleteProfile } from './Gate';
+import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
@@ -1330,6 +1330,7 @@ function GuestApp() {
 export function App() {
     const session = useAuth();
     if (!session) return <GuestApp />;
+    if (session.user.status === 'suspended') return <FileCard><div className="azu-page"><Suspended /></div></FileCard>;
     if (!profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
     return <MemberApp />;
 }
