@@ -444,7 +444,19 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
 
 /* Program detail pages are closed (Mustafa, Dec 1). The page code stays for recovery; flip to true to reopen. */
 const PROGRAM_PAGES_OPEN = false;
+/* Comparison of programming/software specialisations is hidden (Mustafa, Dec 1); flip to true to bring it back. */
+const COMPARE_OPEN = false;
 const PREMIUM_SOON = ['girls-assiut'];
+
+/* A closed program page reached by a direct link says "قريبًا" instead of a 404. */
+function ProgramSoon({ faculty, program }: { faculty: Faculty; program: Program }) {
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: program.ar }]} />
+        <div className="azu-kicker">SPECIAL PROGRAMS</div>
+        <h1 className="azu-title" dir="rtl">{program.ar}</h1>
+        <div className="azu-empty"><Icon name="spark" size={30} /><p>قريبًا.</p></div>
+    </section>;
+}
 
 function SpecialPrograms({ faculty }: { faculty: Faculty }) {
     if (PREMIUM_SOON.includes(faculty.id)) return <section className="azu-section azu-flow">
@@ -471,7 +483,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
             </div>)}
         </Reveal>
 
-        {faculty.id !== 'girls-cairo' && <div className="azu-compare">
+        {COMPARE_OPEN && faculty.id !== 'girls-cairo' && <div className="azu-compare">
             <div className="azu-kicker">COMPARE</div>
             <h3 className="azu-subtitle" dir="rtl">محتار تختار إيه؟ مقارنة تخصصات البرمجة والسوفتوير</h3>
             <Reveal stagger className="azu-compare-grid">
@@ -1190,7 +1202,7 @@ function MemberApp() {
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
         <Route key={`${f.id}-basic`} path={`/academic/${f.id}/basic`} element={<BasicDepartments faculty={f} />} />,
         <Route key={`${f.id}-special`} path={`/academic/${f.id}/special`} element={<SpecialPrograms faculty={f} />} />,
-        ...(PROGRAM_PAGES_OPEN ? programsFor(f.id) : []).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={PREMIUM_SOON.includes(f.id) ? <SpecialPrograms faculty={f} /> : <ProgramPage faculty={f} program={p} />} />),
+        ...programsFor(f.id).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={!PROGRAM_PAGES_OPEN || PREMIUM_SOON.includes(f.id) ? <ProgramSoon faculty={f} program={p} /> : <ProgramPage faculty={f} program={p} />} />),
         ...deptsFor(f.id).flatMap(d => [
             <Route key={`${f.id}-${d.id}`} path={`/academic/${f.id}/basic/${d.id}`} element={<DepartmentPage faculty={f} dept={d} />} />,
             ...[1, 2, 3, 4].flatMap(y => {
