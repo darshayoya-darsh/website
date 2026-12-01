@@ -64,6 +64,27 @@ function refreshStoredSession() {
 }
 refreshStoredSession();
 
+/* Every request to the Supabase REST API carries the signed-in user's token, so
+   row-level security sees the student (not the anonymous role). Added once here,
+   so each data call does not need to remember it. */
+if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boolean }).__azuFetch) {
+    (window as unknown as { __azuFetch?: boolean }).__azuFetch = true;
+    const orig = window.fetch.bind(window);
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (session && url.startsWith(`${SUPA_URL}/rest/v1/`)) {
+            const h = new Headers(init?.headers || (typeof input !== 'string' && !(input instanceof URL) ? input.headers : undefined));
+            if (!h.has('Authorization') || h.get('Authorization') === `Bearer ${SUPA_KEY}`) {
+                let at = session.access_token;
+                try { at = await ensureFreshToken(); } catch { /* use the stored token */ }
+                h.set('Authorization', `Bearer ${at}`);
+                return orig(input, { ...init, headers: h });
+            }
+        }
+        return orig(input, init);
+    };
+}
+
 export function hasAccountFlag(): boolean {
     try { return !!localStorage.getItem(HAS_ACCOUNT_KEY); } catch { return false; }
 }

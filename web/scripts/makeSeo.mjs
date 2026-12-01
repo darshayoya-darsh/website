@@ -72,10 +72,11 @@ for (const d of SC.SCH_SECTIONS) add({ route: `scholarships/${d.id}`, title: `م
 const tpl = readFileSync('dist/index.html', 'utf8');
 const stripRedirect = (h) => h.replace(/<script>\(function\(\)\{var p=location\.pathname[\s\S]*?<\/script>/, '');
 const nav = [['', 'الرئيسية'], ['academic', 'المقررات'], ['tools', 'الأدوات'], ['research', 'البحث العلمي'], ['faq', 'الأسئلة الشائعة']];
+const SEO_INTERNAL = process.env.AZU_SEO_INTERNAL === '1'; // no-guests: internal pages are not published as static HTML
 const urls = [`${BASE}/`];
 for (const p of pages) {
   const url = `${BASE}/${p.route}/`;
-  urls.push(url);
+  if (SEO_INTERNAL) urls.push(url);
   const body = `<main data-seo dir="rtl" lang="ar" style="font-family:Almarai,sans-serif;max-width:760px;margin:0 auto;padding:24px"><nav>${nav.map(([r, t]) => `<a href="/website/${r ? r + '/' : ''}">${t}</a>`).join(' | ')}</nav><h1>${esc(p.h1)}</h1>${p.paras.map(x => `<p>${esc(x)}</p>`).join('')}${p.lists.map(l => `<h2>${esc(l.h)}</h2><ul>${l.items.map(i => `<li>${i.href ? `<a href="/website/${i.href}/">${esc(i.t)}</a>` : esc(i.t)}</li>`).join('')}</ul>`).join('')}</main>`;
   let h = stripRedirect(tpl);
   h = h.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(p.title)} | AZU Science</title>`)
@@ -87,8 +88,7 @@ for (const p of pages) {
     .replace(/<meta name="twitter:title"[^>]*>/, `<meta name="twitter:title" content="${esc(p.title)} | AZU Science" />`)
     .replace('<head>', `<head><script>document.documentElement.classList.add('js');setTimeout(function(){document.documentElement.classList.remove('js')},8000);if(!location.hash)history.replaceState(null,'',location.pathname+'#/${p.route}');</script><style>html.js #root>main[data-seo]{visibility:hidden}</style>`)
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`);
-  mkdirSync(out(p.route), { recursive: true });
-  writeFileSync(out(`${p.route}/index.html`), h);
+  if (SEO_INTERNAL) { mkdirSync(out(p.route), { recursive: true }); writeFileSync(out(`${p.route}/index.html`), h); }
 }
 const today = new Date().toISOString().slice(0, 10);
 writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u, i) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><priority>${i === 0 ? '1.0' : '0.6'}</priority></url>`).join('\n')}\n</urlset>\n`);

@@ -3,6 +3,7 @@ import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
 import { bylawTracksFor } from './bylaw';
+import { AcademicFields, Acad, EMPTY_ACAD, acadError, savePending } from './AcademicFields';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
@@ -181,7 +182,7 @@ function AccountDetails() {
             {note('acad')}
             <div className="azu-account-actions">
                 <button type="button" className="azu-btn azu-btn-primary" disabled={!!busy} onClick={saveAcademic}>{busy === 'acad' ? 'لحظات…' : 'حفظ البيانات الدراسية'}</button>
-                {(u.faculty || u.department || u.year) && <button type="button" className="azu-btn azu-btn-outline" disabled={!!busy} onClick={clearAcademic}>مسح</button>}
+                
             </div>
         </div>
         <div className="azu-account-block">
@@ -217,6 +218,7 @@ export function AuthPage() {
     const [email, setEmail] = React.useState('');
     const [pw, setPw] = React.useState('');
     const [pw2, setPw2] = React.useState('');
+    const [acad, setAcad] = React.useState<Acad>(EMPTY_ACAD);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
     const [unconfirmed, setUnconfirmed] = React.useState(false);
@@ -367,11 +369,14 @@ export function AuthPage() {
             if (name.trim().length < 3) { setErr('اكتب اسمك الكامل.'); return; }
             if (pw.length < 8) { setErr('كلمة المرور ٨ أحرف على الأقل.'); return; }
             if (pw !== pw2) { setErr('كلمتا المرور غير متطابقتين.'); return; }
+            const ae = acadError(acad);
+            if (ae) { setErr(ae); return; }
         }
         setBusy(true);
         try {
             if (mode === 'in') await signIn(email.trim(), pw);
             else {
+                savePending(email.trim(), acad);
                 const r = await signUp(name.trim(), email.trim(), pw);
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') { setMode('in'); setPw(''); setPw2(''); setErr(FORGOT_ENABLED ? 'هذا البريد مسجل بالفعل. سجّل دخولك، أو اضغط "نسيت كلمة المرور؟" لو نسيتها.' : 'هذا البريد مسجل بالفعل. سجّل دخولك بدل إنشاء حساب جديد.'); }
@@ -408,6 +413,7 @@ export function AuthPage() {
                 {mode === 'up' && <label className="azu-field">تأكيد كلمة المرور
                     <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={onEnter} required minLength={8} />
                 </label>}
+                {mode === 'up' && <AcademicFields v={acad} set={setAcad} />}
                 {err && <div className="azu-auth-err" role="alert">{err}</div>}
                 {unconfirmed && !resent && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
                     onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch { setErr('تعذر الإرسال الآن؛ أعد المحاولة بعد قليل.'); } finally { setBusy(false); } }}>
@@ -421,6 +427,6 @@ export function AuthPage() {
             </form>
             <p className="azu-auth-fine">بالتسجيل أنت توافق على استخدام بريدك لإنشاء حسابك على المنصة فقط.</p>
         </div>
-        <p dir="rtl" className="azu-auth-back"><Link to="/">العودة إلى الرئيسية</Link></p>
+        
     </section>;
 }

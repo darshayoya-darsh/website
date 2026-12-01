@@ -1,5 +1,5 @@
 import React from 'react';
-import { FileCard, Link, NavLink, Route, Routes } from '@app/router';
+import { FileCard, Link, NavLink, Navigate, Route, Routes } from '@app/router';
 import heroPhoto from './photos/hero-building.webp';
 import newsStdf from './photos/news-stdf-call5.webp';
 import { NewsItem, useLiveNews, mergeNews } from './news';
@@ -23,6 +23,8 @@ import { Icon, BrandIcon } from './Icon';
 import { loadBatchLinks } from './batchLinks';
 import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
+import { Welcome, CompleteProfile } from './Gate';
+import { profileComplete } from './AcademicFields';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
@@ -1180,7 +1182,7 @@ function useRouteTitle() {
 
 /* ---------- App ---------- */
 
-export function App() {
+function MemberApp() {
     useRouteTitle();
     useAcad();
     const NEWS = mergeNews(useLiveNews(), STATIC_NEWS);
@@ -1280,6 +1282,7 @@ export function App() {
                     <p className="azu-intro azu-about-blurb" dir="rtl">من قلب كليات العلوم بجامعة الأزهر خرجت فكرة هذه المنصة على يد طالب من طلابها آمن بأن زملاءه يستحقون محتوى أقرب إليهم وأسهل وصولًا، فحمل على عاتقه بناءها وجمع ما يحتاجه الطالب في مكان واحد، لتبقى مبادرة طلابية خالصة: من الطلاب، وإليهم.</p>
                 </section>} />
                 <Route path="/signin" element={<AuthPage />} />
+                <Route path="/account" element={<AuthPage />} />
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
@@ -1291,4 +1294,42 @@ export function App() {
             <AgentChat />
         </div>
     </FileCard>;
+}
+
+/* ---------- No guests ---------- */
+
+function GuestApp() {
+    useRouteTitle();
+    return <FileCard>
+        <div className="azu-page">
+            <header className="azu-topbar">
+                <Link to="/" className="azu-brand">
+                    <img src={logoImg} alt="AZU Science logo" className="azu-brand-logo" />
+                    <span className="azu-brand-text">
+                        <span className="azu-brand-name">AZU Science</span>
+                        <span className="azu-brand-sub">The Student Platform for the Faculty of Science</span>
+                    </span>
+                </Link>
+                <nav className="azu-nav" aria-label="Main">
+                    <Link to="/contact">اتصل بنا</Link>
+                    <Link to="/report">أبلغ عن مشكلة</Link>
+                </nav>
+            </header>
+            <Routes>
+                <Route path="/" element={<Welcome />} />
+                <Route path="/signin" element={<Welcome />} />
+                <Route path="/contact" element={<MessagePage kind="contact" />} />
+                <Route path="/report" element={<MessagePage kind="report" />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <footer className="azu-footer"><div className="azu-footer-bar"><span>© 2026 AZU Science Team</span><span><Link to="/contact">اتصل بنا</Link> · <Link to="/report">أبلغ عن مشكلة</Link></span></div></footer>
+        </div>
+    </FileCard>;
+}
+
+export function App() {
+    const session = useAuth();
+    if (!session) return <GuestApp />;
+    if (!profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
+    return <MemberApp />;
 }
