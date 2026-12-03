@@ -24,6 +24,7 @@ export type LabSim = {
     url: string | null; source: string | null;
 };
 export type FaqItem = { q: string; a: string };
+export type DictRow = { id: number; pos: number; en: string; ar: string; def: string; subject: string; area: string };
 export type SiteState = {
     text: Record<string, string>;
     off: Record<string, boolean>;
@@ -31,6 +32,8 @@ export type SiteState = {
     faq: FaqItem[] | null;
     lab: LabSim[];
     res: ResRow[];
+    dict: DictRow[];
+    eln: Record<number, string>;
     ready: boolean;
 };
 
@@ -58,7 +61,7 @@ export const SITE_SWITCHES: SwitchDef[] = [
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };
 
-const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, lab: [], res: [], ready: true };
+const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, lab: [], res: [], dict: [], eln: {}, ready: true };
 
 let cache: SiteState = EMPTY;
 let loaded = false;
@@ -76,6 +79,8 @@ function parse(rows: {
     faq: { q: string; a: string }[];
     lab: LabSim[];
     res: ResRow[];
+    dict: DictRow[];
+    eln: { z: number; ar: string }[];
 }): SiteState {
     const text: Record<string, string> = {};
     for (const r of Array.isArray(rows.text) ? rows.text : []) if (r && typeof r.key === 'string') text[r.key] = r.value ?? '';
@@ -109,7 +114,10 @@ function parse(rows: {
             to: `/research/discipline/${r.disc[0]}`, kind: 'مصدر علمي',
         });
     }
-    return { text, off, prog, faq, lab, res, ready: true };
+    const dict = (Array.isArray(rows.dict) ? rows.dict : []).filter((x) => x && typeof x.en === 'string' && typeof x.def === 'string');
+    const eln: Record<number, string> = {};
+    for (const r of Array.isArray(rows.eln) ? rows.eln : []) if (r && typeof r.z === 'number' && typeof r.ar === 'string' && r.ar.trim()) eln[r.z] = r.ar;
+    return { text, off, prog, faq, lab, res, dict, eln, ready: true };
 }
 
 export function loadSite(): Promise<SiteState> {
@@ -124,8 +132,10 @@ export function loadSite(): Promise<SiteState> {
         get('site_faq?select=q,a&status=eq.live&order=pos.asc,id.asc&limit=200'),
         get('lab_sims?select=id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source&status=eq.live&order=section_id.asc,pos.asc,id.asc&limit=300'),
         get('research_resources?select=id,pos,name,ar,url,kind,access,level,disc,about,uses,note&status=eq.live&order=pos.asc,id.asc&limit=300'),
-    ]).then(([text, sw, prog, faq, lab, res]) => {
-        cache = parse({ text, sw, prog, faq, lab, res });
+        get('site_dict?select=id,pos,en,ar,def,subject,area&status=eq.live&order=pos.asc,id.asc&limit=600'),
+        get('el_names?select=z,ar&status=eq.live&limit=200'),
+    ]).then(([text, sw, prog, faq, lab, res, dict, eln]) => {
+        cache = parse({ text, sw, prog, faq, lab, res, dict, eln });
         loaded = true;
         listeners.forEach((fn) => fn(cache));
         return cache;

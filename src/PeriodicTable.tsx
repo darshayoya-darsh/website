@@ -1,5 +1,6 @@
 import React from 'react';
 import { Crumb } from './ui';
+import { useSite } from './siteStore';
 import type { El } from './elementsData';
 
 /* Interactive periodic table. Data: NIH PubChem periodic table dataset (loaded lazily).
@@ -43,9 +44,20 @@ export function PeriodicTablePage() {
     const [cat, setCat] = React.useState('');
     const [T, setT] = React.useState(298);
 
+    const site = useSite();
+    const ovRef = React.useRef<Record<number, string>>({});
+    ovRef.current = site.eln;
     React.useEffect(() => {
-        import('./elementsData').then((m) => { setEls(m.ELEMENTS); setSel(m.ELEMENTS[0]); }).catch(() => setErr('تعذر تحميل البيانات. أعد المحاولة.'));
+        const withNames = (list: El[]) => {
+            const ov = ovRef.current;
+            return Object.keys(ov).length ? list.map((e) => (ov[e.z] ? { ...e, ar: ov[e.z] } : e)) : list;
+        };
+        import('./elementsData').then((m) => { const l = withNames(m.ELEMENTS); setEls(l); setSel(l[0]); }).catch(() => setErr('تعذر تحميل البيانات. أعد المحاولة.'));
     }, []);
+    React.useEffect(() => {
+        if (!els || !Object.keys(site.eln).length) return;
+        setEls((prev) => (prev ? prev.map((e) => (site.eln[e.z] ? { ...e, ar: site.eln[e.z] } : e)) : prev));
+    }, [site.eln]);
 
     const nq = q.trim().toLowerCase();
     const matches = (e: El) => !nq || e.s.toLowerCase() === nq || e.en.toLowerCase().includes(nq) || e.ar.includes(q.trim()) || String(e.z) === nq;

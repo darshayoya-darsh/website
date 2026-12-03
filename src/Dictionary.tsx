@@ -3,6 +3,7 @@ import { Link } from '@app/router';
 import { Crumb } from './ui';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { staleReload } from './reload';
+import { useSite } from './siteStore';
 import { SUBJECTS, AREAS, verifyFor, loadSubject } from './dictData';
 import type { Term, Subject } from './dictData';
 
@@ -226,7 +227,9 @@ export function DictionaryPage() {
         return () => { dead = true; };
     }, [subject, attempt]);
     const loggedRef = React.useRef<Set<string>>(new Set());
-    const extraTerms: Term[] = extra.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject, area: r.area }));
+    const site = useSite();
+    const panelTerms: Term[] = site.dict.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject as Subject, area: r.area }));
+    const extraTerms: Term[] = [...extra.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject, area: r.area })), ...panelTerms];
     const extraEn = new Set(extraTerms.map((t) => t.en));
     const all = [...base, ...extraTerms].sort((a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }));
     const nq = normAr(q.trim());

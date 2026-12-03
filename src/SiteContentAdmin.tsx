@@ -9,12 +9,13 @@ import { SITE_TEXT, SITE_SWITCHES, loadSite, resetSite, type TextDef } from './s
 import { PROGRAMS } from './data';
 import { LabAdmin } from './LabAdmin';
 import { ResAdmin } from './ResAdmin';
+import { DictAdmin } from './DictAdmin';
 
 /* Super admin: edit the site's own text, contacts, FAQ, section switches and
    program open/close. Text edits are saved as a draft first, then published.
    Every published change lands in the change log and can be undone. */
 
-type Section = 'text' | 'faq' | 'switches' | 'programs' | 'lab' | 'research' | 'history';
+type Section = 'text' | 'faq' | 'switches' | 'programs' | 'lab' | 'research' | 'dict' | 'history';
 
 const HOURS_MAX = 120;
 
@@ -65,6 +66,7 @@ export function SiteContentAdmin() {
         ['programs', 'البرامج', 'cap'],
         ['lab', 'معمل المحاكاة', 'flask'],
         ['research', 'مصادر البحث', 'microscope'],
+        ['dict', 'القاموس والجدول الدوري', 'brain'],
         ['history', 'سجل التعديلات', 'clock'],
     ];
 
@@ -101,6 +103,7 @@ export function SiteContentAdmin() {
         {sec === 'programs' && <ProgSection rows={prog} busy={busy} run={run} />}
         {sec === 'lab' && <LabAdmin />}
         {sec === 'research' && <ResAdmin />}
+        {sec === 'dict' && <DictAdmin />}
         {sec === 'history' && <HistSection rows={hist} busy={busy} run={run} />}
     </div>;
 }

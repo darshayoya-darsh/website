@@ -561,3 +561,29 @@ export async function researchUpdate(id: string, patch: Partial<Omit<ResResRow, 
 export async function researchDelete(id: string): Promise<void> {
     await rest(`/research_resources?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
 }
+
+/* ---------- Dictionary terms and element names (M5) ---------- */
+export type DictRowA = { id: number; pos: number; en: string; ar: string; def: string; subject: string; area: string; status: 'live' | 'hidden' };
+const DICT_COLS = 'id,pos,en,ar,def,subject,area,status';
+export async function dictList(): Promise<DictRowA[]> {
+    const r = await rest(`/site_dict?select=${DICT_COLS}&order=pos.asc,id.asc&limit=600`);
+    return r.json();
+}
+export async function dictAdd(row: Omit<DictRowA, 'id' | 'status'> & { status?: 'live' | 'hidden' }): Promise<void> {
+    await rest('/site_dict', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
+}
+export async function dictUpdate(id: number, patch: Partial<Omit<DictRowA, 'id'>>): Promise<void> {
+    await rest(`/site_dict?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=minimal' } });
+}
+export async function dictDelete(id: number): Promise<void> {
+    await rest(`/site_dict?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+}
+export type ElNameRow = { z: number; ar: string; status: 'live' | 'hidden' };
+export async function elList(): Promise<ElNameRow[]> {
+    const r = await rest('/el_names?select=z,ar,status&order=z.asc&limit=200');
+    return r.json();
+}
+export async function elSave(z: number, ar: string | null): Promise<void> {
+    if (ar === null) { await rest(`/el_names?z=eq.${z}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return; }
+    await rest('/el_names', { method: 'POST', body: JSON.stringify({ z, ar, status: 'live' }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+}
