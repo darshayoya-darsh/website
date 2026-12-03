@@ -61,7 +61,7 @@ function Card({ t, all, onRel, tag, signedIn }: { t: Term; all: Term[]; onRel: (
                 : <bdi key={r} dir="ltr" className="azu-dict-relplain">{r}</bdi>)}
         </div>}
         <div className="azu-dict-src">
-            <span>المصدر: {tag ? 'اقتراح طالب راجعه أدمن' : 'كُتب للموقع، لم يراجعه متخصص بعد'}.</span>
+            <span>المصدر: {tag === 'من اللوحة' ? 'مضاف من لوحة التحكم' : tag ? 'اقتراح طالب راجعه أدمن' : 'كُتب للموقع، لم يراجعه متخصص بعد'}.</span>
             {v && <span> للتحقق: <a href={v.url} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{v.name}</bdi></a></span>}
         </div>
         <div className="azu-dict-actions">
@@ -230,7 +230,8 @@ export function DictionaryPage() {
     const site = useSite();
     const panelTerms: Term[] = site.dict.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject as Subject, area: r.area }));
     const extraTerms: Term[] = [...extra.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject, area: r.area })), ...panelTerms];
-    const extraEn = new Set(extraTerms.map((t) => t.en));
+    const extraEn = new Set(extra.map((r) => r.en));
+    const panelEn = new Set(panelTerms.map((t) => t.en));
     const all = [...base, ...extraTerms].sort((a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }));
     const nq = normAr(q.trim());
     const list = all.filter((t) =>
@@ -279,7 +280,7 @@ export function DictionaryPage() {
 
         <div className="azu-dict-list" dir="rtl">
             {!loading && !loadErr && list.length === 0 && <p className="azu-sched-empty">مفيش مصطلح بالاسم ده. تقدر تقترحه تحت.</p>}
-            {list.slice(0, limit).map((t) => <Card key={t.subject + t.en} t={t} all={all} signedIn={!!session} tag={extraEn.has(t.en) ? 'مقترح ومراجَع' : undefined}
+            {list.slice(0, limit).map((t) => <Card key={t.subject + t.en} t={t} all={all} signedIn={!!session} tag={panelEn.has(t.en) ? 'من اللوحة' : extraEn.has(t.en) ? 'مقترح ومراجَع' : undefined}
                 onRel={(en) => { setQ(en); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
         </div>
         {list.length > limit && <p dir="rtl"><button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + PAGE)}>عرض المزيد</button></p>}
