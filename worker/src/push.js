@@ -112,9 +112,10 @@ export async function pushTick(env) {
         for (const t of targets || []) {
             try {
                 const status = await sendOne(env, t, { title: n.title, body: n.body || '', url: n.link || '/notifications', id: n.id });
-                if (status === 404 || status === 410) { bad.push(t.sub_id); dead++; } else if (status >= 200 && status < 300) { ok.push(t.sub_id); sent++; }
+                if (status >= 200 && status < 300) { ok.push(t.sub_id); sent++; }
+                else { bad.push(t.sub_id); dead++; }
             } catch {
-                bad.push(t.sub_id);
+                bad.push(t.sub_id); dead++;
             }
         }
         await rpc(env, 'push_done', { p_secret: secret, p_notification_id: n.id, p_ok: ok, p_dead: bad });
