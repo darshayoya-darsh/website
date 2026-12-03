@@ -541,6 +541,12 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
     const hours = cfg?.hours || program.hours;
     const lang = cfg?.lang || program.lang;
     const duration = cfg?.duration || program.duration;
+    const about = cfg?.about || program.about;
+    const hl = cfg?.hTitle || cfg?.hText
+        ? { title: cfg?.hTitle || program.highlight?.title || '', text: cfg?.hText || program.highlight?.text || '' }
+        : program.highlight;
+    const why = cfg?.why && cfg.why.length ? cfg.why : program.why;
+    const gains = cfg?.gains && cfg.gains.length ? cfg.gains : program.gains;
     const stats: { label: string; value: string; icon: string }[] = [
         program.degree && { label: 'الدرجة العلمية', value: program.degree, icon: 'cap' },
         hours && { label: 'عدد الساعات المعتمدة', value: hours, icon: 'books' },
@@ -559,18 +565,18 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
                 <div className="azu-progstat-value" dir="rtl">{s.value}</div>
             </div>)}
         </Reveal>}
-        {program.about && <p className="azu-intro" dir="rtl">{program.about}</p>}
-        {program.highlight && <div className="azu-callout" dir="rtl">
-            <div className="azu-callout-title">{program.highlight.title}</div>
-            <p>{program.highlight.text}</p>
+        {about && <p className="azu-intro" dir="rtl">{about}</p>}
+        {hl && <div className="azu-callout" dir="rtl">
+            <div className="azu-callout-title">{hl.title}</div>
+            <p>{hl.text}</p>
         </div>}
-        {program.why && <div className="azu-block">
+        {why && <div className="azu-block">
             <div className="azu-minihead" dir="rtl">لماذا تختار هذا البرنامج؟</div>
-            <ul className="azu-ticks" dir="rtl">{program.why.map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="azu-ticks" dir="rtl">{why.map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
-        {program.gains && <div className="azu-block">
+        {gains && <div className="azu-block">
             <div className="azu-minihead" dir="rtl">ماذا تكتسب؟</div>
-            <ul className="azu-ticks" dir="rtl">{program.gains.map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="azu-ticks" dir="rtl">{gains.map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
         {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>التفاصيل الكاملة للبرنامج — قريبًا.</p></div>}
         <LiveFiles faculty={faculty.id} track={program.id} ar={`برنامج ${program.ar}`} />

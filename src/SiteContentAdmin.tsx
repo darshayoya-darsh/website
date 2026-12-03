@@ -214,16 +214,26 @@ function SwitchSection({ rows, busy, run }: { rows: SwitchRow[] | null; busy: bo
     </div>;
 }
 
+const ABOUT_MAX = 2000, HTITLE_MAX = 160, HTEXT_MAX = 1000, LIST_MAX = 10;
+
+type ProgEdit = { id: string; hours: string; lang: string; duration: string; about: string; hTitle: string; hText: string; why: string; gains: string };
+
 function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
-    const [edit, setEdit] = React.useState<{ id: string; hours: string; lang: string; duration: string } | null>(null);
+    const [edit, setEdit] = React.useState<ProgEdit | null>(null);
     if (!rows) return <p className="azu-admin-note">لحظات…</p>;
     const cfgOf = (id: string) => rows.find((r) => r.program_id === id);
-    const bad = edit ? [edit.hours, edit.lang, edit.duration].some((x) => x.length > HOURS_MAX) : false;
+    const toLines = (v: string) => v.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, LIST_MAX);
+    const bad = edit
+        ? edit.hours.length > HOURS_MAX || edit.lang.length > HOURS_MAX || edit.duration.length > HOURS_MAX
+            || edit.about.length > ABOUT_MAX || edit.hTitle.length > HTITLE_MAX || edit.hText.length > HTEXT_MAX
+            || toLines(edit.why).length > LIST_MAX || toLines(edit.gains).length > LIST_MAX
+        : false;
     return <div>
-        <p className="azu-admin-note">فتح أو غلق صفحة كل برنامج، وتعديل ساعاته ولغة الدراسة ومدته. غلق البرنامج بيخلي صفحته تقول «قريبًا»، وفتحه بيخلي الصفحة تظهر. سيب الخانة فاضية عشان القيمة الأصلية تفضل زي ما هي.</p>
+        <p className="azu-admin-note">فتح أو غلق صفحة كل برنامج، وتعديل ساعاته ولغة الدراسة ومدته، ونصوص صفحته. أي خانة تسيبها فاضية بترجع للنص الأصلي.</p>
         {PROGRAMS.map((p) => {
             const c = cfgOf(p.id);
             const state: boolean | null = c ? c.is_open : null;
+            const edited = !!(c && (c.about || c.highlight_title || c.highlight_text || (c.why && c.why.length) || (c.gains && c.gains.length)));
             return <div key={p.id} className="azu-admin-row">
                 {edit && edit.id === p.id
                     ? <div className="azu-admin-row-main">
@@ -231,16 +241,32 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                         <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`الساعات (الأصلي: ${p.hours || 'فاضي'})`} value={edit.hours} onChange={(e) => setEdit({ ...edit, hours: e.target.value })} />
                         <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`لغة الدراسة (الأصلي: ${p.lang || 'فاضي'})`} value={edit.lang} onChange={(e) => setEdit({ ...edit, lang: e.target.value })} />
                         <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`المدة (الأصلي: ${p.duration || 'فاضي'})`} value={edit.duration} onChange={(e) => setEdit({ ...edit, duration: e.target.value })} />
+                        <textarea className="azu-input" dir="rtl" rows={3} maxLength={ABOUT_MAX} placeholder={`نبذة عن البرنامج (الأصلي: ${p.about || 'فاضي'})`} value={edit.about} onChange={(e) => setEdit({ ...edit, about: e.target.value })} />
+                        <input className="azu-input" dir="rtl" maxLength={HTITLE_MAX} placeholder={`عنوان المربع المميز (الأصلي: ${p.highlight?.title || 'فاضي'})`} value={edit.hTitle} onChange={(e) => setEdit({ ...edit, hTitle: e.target.value })} />
+                        <textarea className="azu-input" dir="rtl" rows={2} maxLength={HTEXT_MAX} placeholder="نص المربع المميز" value={edit.hText} onChange={(e) => setEdit({ ...edit, hText: e.target.value })} />
+                        <textarea className="azu-input" dir="rtl" rows={4} maxLength={ABOUT_MAX} placeholder={`لماذا تختار البرنامج؟ كل سطر نقطة (الأصلي: ${(p.why || []).length} نقطة)`} value={edit.why} onChange={(e) => setEdit({ ...edit, why: e.target.value })} />
+                        <textarea className="azu-input" dir="rtl" rows={4} maxLength={ABOUT_MAX} placeholder={`ماذا تكتسب؟ كل سطر نقطة (الأصلي: ${(p.gains || []).length} نقطة)`} value={edit.gains} onChange={(e) => setEdit({ ...edit, gains: e.target.value })} />
                         <div className="azu-admin-row-actions">
                             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || bad}
-                                onClick={() => { void run(() => progSave(p.id, { hours: edit.hours.trim() || null, lang: edit.lang.trim() || null, duration: edit.duration.trim() || null }), 'تم حفظ بيانات البرنامج.'); setEdit(null); }}>حفظ</button>
+                                onClick={() => {
+                                    const why = toLines(edit.why), gains = toLines(edit.gains);
+                                    void run(() => progSave(p.id, {
+                                        hours: edit.hours.trim() || null, lang: edit.lang.trim() || null, duration: edit.duration.trim() || null,
+                                        about: edit.about.trim() || null,
+                                        highlight_title: edit.hTitle.trim() || null,
+                                        highlight_text: edit.hText.trim() || null,
+                                        why: why.length ? why : null,
+                                        gains: gains.length ? gains : null,
+                                    }), 'تم حفظ بيانات البرنامج.');
+                                    setEdit(null);
+                                }}>حفظ</button>
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>إلغاء</button>
                         </div>
                     </div>
                     : <>
                         <div className="azu-admin-row-main">
                             <span className="azu-admin-row-title" dir="rtl">{p.ar}</span>
-                            <span className="azu-admin-row-meta" dir="rtl">{state === true ? 'مفتوح' : state === false ? 'مغلق (قريبًا)' : 'زي الإعداد العام'} · الساعات: {c?.hours || p.hours || '—'}{c?.lang ? ` · الدراسة: ${c.lang}` : ''}</span>
+                            <span className="azu-admin-row-meta" dir="rtl">{state === true ? 'مفتوح' : state === false ? 'مغلق (قريبًا)' : 'زي الإعداد العام'} · الساعات: {c?.hours || p.hours || 'فاضي'} · اللغة: {c?.lang || p.lang || 'فاضي'} · المدة: {c?.duration || p.duration || 'فاضي'} · النصوص: {edited ? 'معدّلة' : 'الأصلية'}</span>
                         </div>
                         <div className="azu-admin-row-actions">
                             {state !== true && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
@@ -248,7 +274,11 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                             {state !== false && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                                 onClick={() => void run(() => progSave(p.id, { is_open: false }), 'تم غلق البرنامج.')}>غلق</button>}
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                                onClick={() => setEdit({ id: p.id, hours: c?.hours || '', lang: c?.lang || '', duration: c?.duration || '' })}>تعديل البيانات</button>
+                                onClick={() => setEdit({
+                                    id: p.id, hours: c?.hours || '', lang: c?.lang || '', duration: c?.duration || '',
+                                    about: c?.about || '', hTitle: c?.highlight_title || '', hText: c?.highlight_text || '',
+                                    why: (c?.why || []).join('\n'), gains: (c?.gains || []).join('\n'),
+                                })}>تعديل البيانات</button>
                         </div>
                     </>}
             </div>;

@@ -443,7 +443,11 @@ export type ContentRow = { key: string; value: string; updated_at?: string };
 export type ContentDraft = { key: string; value: string; updated_at?: string };
 export type FaqRow = { id: number; pos: number; q: string; a: string; status: 'live' | 'hidden' };
 export type SwitchRow = { key: string; enabled: boolean };
-export type ProgRow = { program_id: string; is_open: boolean | null; hours: string | null; lang: string | null; duration: string | null };
+export type ProgRow = {
+    program_id: string; is_open: boolean | null; hours: string | null; lang: string | null; duration: string | null;
+    about: string | null; highlight_title: string | null; highlight_text: string | null;
+    why: string[] | null; careers: string[] | null; gains: string[] | null;
+};
 export type HistRow = { id: number; ts: string; tbl: string; key: string | null; op: string; old_value: any; new_value: any; actor_email: string | null; undone: boolean };
 
 export async function contentList(): Promise<ContentRow[]> {
@@ -492,10 +496,14 @@ export async function switchSet(key: string, enabled: boolean): Promise<void> {
     });
 }
 export async function progList(): Promise<ProgRow[]> {
-    const r = await rest('/program_settings?select=program_id,is_open,hours,lang,duration&limit=300');
+    const r = await rest('/program_settings?select=program_id,is_open,hours,lang,duration,about,highlight_title,highlight_text,why,careers,gains&limit=300');
     return r.json();
 }
-export async function progSave(program_id: string, patch: { is_open?: boolean; hours?: string | null; lang?: string | null; duration?: string | null }): Promise<void> {
+export async function progSave(program_id: string, patch: {
+    is_open?: boolean; hours?: string | null; lang?: string | null; duration?: string | null;
+    about?: string | null; highlight_title?: string | null; highlight_text?: string | null;
+    why?: string[] | null; careers?: string[] | null; gains?: string[] | null;
+}): Promise<void> {
     await rest('/program_settings?on_conflict=program_id', {
         method: 'POST',
         body: JSON.stringify({ program_id, ...patch }),

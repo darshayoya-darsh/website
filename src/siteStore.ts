@@ -8,7 +8,11 @@ import { RESOURCES, RESEARCH_INDEX, KIND_LABEL, discAr, type Resource } from './
    database does not have falls back to the built-in value below, so the site looks
    exactly the same until someone edits it. */
 
-export type ProgCfg = { is_open: boolean | null; hours?: string; lang?: string; duration?: string };
+export type ProgCfg = {
+    is_open: boolean | null; hours?: string; lang?: string; duration?: string;
+    about?: string; hTitle?: string; hText?: string;
+    why?: string[]; careers?: string[]; gains?: string[];
+};
 export type ResRow = {
     id: string; pos: number; name: string; ar: string; url: string;
     kind: Resource['kind']; access: Resource['access']; level: Resource['level'];
@@ -64,7 +68,11 @@ const listeners = new Set<(s: SiteState) => void>();
 function parse(rows: {
     text: { key: string; value: string }[];
     sw: { key: string; enabled: boolean }[];
-    prog: { program_id: string; is_open: boolean | null; hours: string | null; lang: string | null; duration: string | null }[];
+    prog: {
+        program_id: string; is_open: boolean | null; hours: string | null; lang: string | null; duration: string | null;
+        about: string | null; highlight_title: string | null; highlight_text: string | null;
+        why: string[] | null; careers: string[] | null; gains: string[] | null;
+    }[];
     faq: { q: string; a: string }[];
     lab: LabSim[];
     res: ResRow[];
@@ -76,7 +84,13 @@ function parse(rows: {
     const prog: Record<string, ProgCfg> = {};
     for (const r of Array.isArray(rows.prog) ? rows.prog : []) {
         if (!r || typeof r.program_id !== 'string') continue;
-        prog[r.program_id] = { is_open: typeof r.is_open === 'boolean' ? r.is_open : null, hours: r.hours || undefined, lang: r.lang || undefined, duration: r.duration || undefined };
+        const arr = (v: unknown) => (Array.isArray(v) && v.length ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : undefined);
+        prog[r.program_id] = {
+            is_open: typeof r.is_open === 'boolean' ? r.is_open : null,
+            hours: r.hours || undefined, lang: r.lang || undefined, duration: r.duration || undefined,
+            about: r.about || undefined, hTitle: r.highlight_title || undefined, hText: r.highlight_text || undefined,
+            why: arr(r.why), careers: arr(r.careers), gains: arr(r.gains),
+        };
     }
     const faq = Array.isArray(rows.faq) && rows.faq.length ? rows.faq.map((f) => ({ q: f.q, a: f.a })) : null;
     const lab = (Array.isArray(rows.lab) ? rows.lab : []).filter((x) => x && typeof x.topic === 'string' && typeof x.label === 'string');
@@ -106,7 +120,7 @@ export function loadSite(): Promise<SiteState> {
     inflight = Promise.all([
         get('site_content?select=key,value&limit=300'),
         get('site_switches?select=key,enabled&limit=50'),
-        get('program_settings?select=program_id,is_open,hours,lang,duration&limit=300'),
+        get('program_settings?select=program_id,is_open,hours,lang,duration,about,highlight_title,highlight_text,why,careers,gains&limit=300'),
         get('site_faq?select=q,a&status=eq.live&order=pos.asc,id.asc&limit=200'),
         get('lab_sims?select=id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source&status=eq.live&order=section_id.asc,pos.asc,id.asc&limit=300'),
         get('research_resources?select=id,pos,name,ar,url,kind,access,level,disc,about,uses,note&status=eq.live&order=pos.asc,id.asc&limit=300'),
