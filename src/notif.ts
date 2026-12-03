@@ -96,6 +96,11 @@ export function pushSupported(): boolean {
     return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 }
 
+export function isBrave(): boolean {
+    const nav = navigator as unknown as { brave?: { isBrave?: () => Promise<boolean> } };
+    return !!(nav && nav.brave && typeof nav.brave.isBrave === 'function');
+}
+
 export function isIOS(): boolean {
     const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
     return /iPad|iPhone|iPod/.test(ua);
@@ -131,12 +136,22 @@ export async function pushCurrent(): Promise<'off' | 'on' | 'blocked' | 'unsuppo
     } catch { return 'off'; }
 }
 
-export async function pushOn(): Promise<'on' | 'blocked' | 'unsupported'> {
+export type PushResult = 'on' | 'blocked' | 'unsupported' | 'noservice' | 'error';
+
+export async function pushOn(): Promise<PushResult> {
     if (!pushSupported()) return 'unsupported';
     const perm = await Notification.requestPermission();
     if (perm !== 'granted') return 'blocked';
-    const reg = await swReg();
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+    let sub: PushSubscription;
+    try {
+        const reg = await swReg();
+        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+    } catch (ex) {
+        /* المتصفح مش قادر يوصل لخدمة الإشعارات (Brave بيوقفها افتراضيًا، أو الجهاز بلا خدمات Google). */
+        const msg = String((ex as Error)?.message || ex || '');
+        if (/push service|AbortError|Registration failed|permission/i.test(msg)) return 'noservice';
+        throw ex;
+    }
     const j = sub.toJSON();
     await rest('/push_subscriptions', {
         method: 'POST',

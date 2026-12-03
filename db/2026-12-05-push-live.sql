@@ -14,6 +14,7 @@ create table if not exists public.push_subscriptions (
     failed_count smallint not null default 0,
     unique (endpoint)
 );
+alter table public.push_subscriptions alter column user_id set default auth.uid();
 alter table public.push_subscriptions enable row level security;
 revoke all on public.push_subscriptions from anon;
 grant select, insert, update, delete on public.push_subscriptions to authenticated;

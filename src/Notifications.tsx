@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth } from './auth';
-import { NotifRow, notifFeed, notifUnread, notifMarkRead, notifEventAr, notifWhen, NOTIF_CHANGED, notifChanged, pushCurrent, pushOn, pushOff, pushSupported, isIOS, isStandalone } from './notif';
+import { NotifRow, notifFeed, notifUnread, notifMarkRead, notifEventAr, notifWhen, NOTIF_CHANGED, notifChanged, pushCurrent, pushOn, pushOff, pushSupported, isIOS, isStandalone, isBrave } from './notif';
 
 /* جرس الإشعارات في الشريط العلوي: يظهر للمسجلين فقط، وعدد غير المقروء. */
 export function NotifBell() {
@@ -29,15 +29,16 @@ export function NotifBell() {
 
 /* بطاقة إشعارات الموبايل: تشغيل/إيقاف بموافقة الطالب. */
 function PushCard() {
-    const [state, setState] = React.useState<'loading' | 'off' | 'on' | 'blocked' | 'unsupported'>('loading');
+    const [state, setState] = React.useState<'loading' | 'off' | 'on' | 'blocked' | 'unsupported' | 'noservice' | 'error'>('loading');
+    const [brave, setBrave] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
-    React.useEffect(() => { pushCurrent().then(setState).catch(() => setState('off')); }, []);
+    React.useEffect(() => { setBrave(isBrave()); pushCurrent().then(setState).catch(() => setState('off')); }, []);
     const turn = async (on: boolean) => {
         setBusy(true); setErr('');
         try {
             if (on) setState(await pushOn()); else { await pushOff(); setState('off'); }
-        } catch { setErr('تعذر تشغيل إشعارات الموبايل على المتصفح ده. جرّب من متصفح تاني.'); }
+        } catch { setState('error'); }
         finally { setBusy(false); }
     };
     if (state === 'loading') return null;
@@ -48,7 +49,11 @@ function PushCard() {
             <div className="azu-push-title">إشعارات الموبايل</div>
             <div className="azu-push-sub">{state === 'on' ? 'مفعّلة على الجهاز ده — هتوصلك على الموبايل حتى لو الموقع مقفول.' : 'فعّلها ليوصلك تنبيه على الموبايل لما ينزل جديد في قسمك.'}</div>
             {iosNote && <div className="azu-push-note">على الآيفون: لازم تضيف الموقع للشاشة الرئيسية الأول (زر المشاركة ← إضافة إلى الشاشة الرئيسية)، وبعدها فعّل الإشعارات من هنا.</div>}
-            {state === 'blocked' && <div className="azu-push-note">المتصفح مانع الإشعارات. فعّلها من إعدادات الموقع في المتصفح ثم أعد المحاولة.</div>}
+            {state === 'blocked' && <div className="azu-push-note">المتصفح مانع الإشعارات لهذا الموقع. اضغط على علامة القفل جنب عنوان الموقع ← الإشعارات ← السماح، وبعدها أعد المحاولة.</div>}
+            {state === 'noservice' && (brave
+                ? <div className="azu-push-note">متصفح Brave بيوقف خدمة الإشعارات افتراضيًا. افتح: إعدادات Brave ← الخصوصية وأمان ← شغّل «Use Google services for push messaging»، وبعدها ارجع هنا وأعد المحاولة. أو افتح الموقع من متصفح Chrome.</div>
+                : <div className="azu-push-note">المتصفح مش قادر يوصل لخدمة الإشعارات على الجهاز ده. جرّب متصفح Chrome، وتأكد إن خدمات Google مفعّلة على الموبايل.</div>)}
+            {state === 'error' && <div className="azu-push-note">حصل خطأ غير متوقع أثناء تشغيل الإشعارات. أعد المحاولة، ولو استمر جرّب من متصفح Chrome.</div>}
             {err && <div className="azu-admin-err">{err}</div>}
         </div>
         <button type="button" className={`azu-btn ${state === 'on' ? 'azu-btn-outline' : 'azu-btn-primary'}`} disabled={busy} onClick={() => turn(state !== 'on')}>
