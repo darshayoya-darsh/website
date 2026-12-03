@@ -1745,3 +1745,7 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-notif-body { font-size: 13.5px; color: #4d5a55; margin-top: 3px; line-height: 1.7; white-space: pre-wrap; }
 .azu-notif-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 13px; font-weight: 700; color: #1d6b4a; text-decoration: none; }
 .azu-notif-link:hover { text-decoration: underline; }
+/* الجرس يضيف عنصرًا للهيدر: نمنع اسم الحساب من كسر الصف */
+.azu-topbar .azu-signin { flex: 0 1 auto; min-width: 0; }
+.azu-signin-label { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azu-bell { flex: none; }
