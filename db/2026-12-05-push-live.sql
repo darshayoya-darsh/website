@@ -89,16 +89,33 @@ end $$;
 revoke all on function public.push_done(text, bigint, bigint[], bigint[]) from public;
 grant execute on function public.push_done(text, bigint, bigint[], bigint[]) to anon, authenticated;
 
--- 4) الملخص الأسبوعي (يُنادى من مجدول الـ Worker صباح الأحد)
+-- 4) الملخص الأسبوعي: يعمل لكل الطلبة مرة واحدة أسبوعيًا (مش مربوط بحساب داخل)
 create or replace function public.notif_digest_run(p_secret text)
 returns integer language plpgsql security definer set search_path to 'public' as $$
-declare n integer;
+declare s public.notify_settings; wk text; n integer := 0;
 begin
-  if p_secret is null or p_secret <> (select token from public.push_secret where id) then
+  if p_secret is null or p_secret <> (select ps.token from public.push_secret ps where ps.id) then
     raise exception 'forbidden';
   end if;
-  select public.notif_digest_ensure() into n;
-  return coalesce(n, 0);
+  select * into s from public.notify_settings where notify_settings.id;
+  if not coalesce(s.digest_enabled, false) then return 0; end if;
+  wk := to_char(date_trunc('week', now()), 'IYYY-IW');
+  insert into public.notifications(source, event_key, title, body, link, faculty, department, year, dedupe_key)
+  select 'digest', 'digest.weekly', 'ملخص الأسبوع',
+         'نزل ' || count(*) || ' تحديث في أسبوعك: ' || left(string_agg(title, ' · '), 300),
+         '/notifications', faculty, department, year,
+         'digest:' || wk || ':' || coalesce(faculty,'') || ':' || coalesce(department,'') || ':' || coalesce(year::text,'')
+  from (
+    select distinct title, faculty, department, year
+    from public.notifications
+    where source = 'auto' and status = 'live'
+      and created_at >= date_trunc('week', now()) - interval '7 days'
+      and created_at < date_trunc('week', now())
+  ) x
+  group by faculty, department, year
+  on conflict (dedupe_key) do nothing;
+  get diagnostics n = row_count;
+  return n;
 end $$;
 revoke all on function public.notif_digest_run(text) from public;
 grant execute on function public.notif_digest_run(text) to anon, authenticated;
