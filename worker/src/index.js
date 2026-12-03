@@ -1,3 +1,4 @@
+import { pushTick, digestTick } from './push.js';
 /* AZU Science Worker.
    - / (POST, GET ?m=): AI agent proxy, owns the Groq key server-side.
    - /upload (POST multipart): scoped-admin course-file upload to Backblaze B2,
@@ -990,6 +991,11 @@ async function handleAgent(request, env) {
 }
 
 export default {
+    async scheduled(event, env, ctx) {
+        /* كل دقيقتين: إرسال إشعارات الموبايل. الأحد 5ص UTC: الملخص الأسبوعي. */
+        if (event.cron === '0 5 * * 0') { ctx.waitUntil(digestTick(env)); return; }
+        ctx.waitUntil(pushTick(env));
+    },
     async fetch(request, env) {
         if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
         if (request.method !== 'POST' && request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
@@ -1006,11 +1012,17 @@ export default {
             if (url.pathname === '/news-image' && request.method === 'GET') return await handleNewsImage(url, env);
             if (url.pathname === '/sugg-image-upload' && request.method === 'POST') return await handleSuggImageUpload(request, env);
             if (url.pathname === '/sugg-image' && request.method === 'GET') return await handleSuggImage(request, env);
+            if (url.pathname === '/push-tick' && request.method === 'POST') {
+                const b = await request.json().catch(() => ({}));
+                if (!env.PUSH_SECRET || b.secret !== env.PUSH_SECRET) return json({ error: 'forbidden' }, 403);
+                try { return json(b.digest ? await digestTick(env) : await pushTick(env), 200); }
+                catch (e) { return json({ error: String(e && e.message || e) }, 500); }
+            }
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/message') return await handleMessage(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env);
-        } catch {
-            return json({ error: 'خطأ غير متوقع. أعد المحاولة.' }, 500);
+        } catch (e) {
+            return json({ error: 'خطأ غير متوقع. أعد المحاولة.', detail: String((e && e.message) || e) }, 500);
         }
         return json({ error: 'not found' }, 404);
     },

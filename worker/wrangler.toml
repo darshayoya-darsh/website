@@ -17,3 +17,7 @@ B2_BUCKET_NAME = "azu-science-files"
 [[kv_namespaces]]
 binding = "AZU_CACHE"
 id = "e12c88a8d1a842c480b25d778f588263"
+
+# مجدولات مجانية: كل دقيقتين لإشعارات الموبايل، والأحد 5ص UTC للملخص الأسبوعي.
+[triggers]
+crons = ["*/2 * * * *", "0 5 * * SUN"]

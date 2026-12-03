@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth } from './auth';
-import { NotifRow, notifFeed, notifUnread, notifMarkRead, notifEventAr, notifWhen, NOTIF_CHANGED, notifChanged } from './notif';
+import { NotifRow, notifFeed, notifUnread, notifMarkRead, notifEventAr, notifWhen, NOTIF_CHANGED, notifChanged, pushCurrent, pushOn, pushOff, pushSupported, isIOS, isStandalone } from './notif';
 
 /* جرس الإشعارات في الشريط العلوي: يظهر للمسجلين فقط، وعدد غير المقروء. */
 export function NotifBell() {
@@ -24,6 +24,37 @@ export function NotifBell() {
         <Icon name="bell" size={18} />
         {n > 0 && <span className="azu-bell-badge">{n > 99 ? '99+' : n}</span>}
     </Link>;
+}
+
+
+/* بطاقة إشعارات الموبايل: تشغيل/إيقاف بموافقة الطالب. */
+function PushCard() {
+    const [state, setState] = React.useState<'loading' | 'off' | 'on' | 'blocked' | 'unsupported'>('loading');
+    const [busy, setBusy] = React.useState(false);
+    const [err, setErr] = React.useState('');
+    React.useEffect(() => { pushCurrent().then(setState).catch(() => setState('off')); }, []);
+    const turn = async (on: boolean) => {
+        setBusy(true); setErr('');
+        try {
+            if (on) setState(await pushOn()); else { await pushOff(); setState('off'); }
+        } catch { setErr('تعذر تشغيل إشعارات الموبايل على المتصفح ده. جرّب من متصفح تاني.'); }
+        finally { setBusy(false); }
+    };
+    if (state === 'loading') return null;
+    if (!pushSupported()) return null;
+    const iosNote = isIOS() && !isStandalone();
+    return <div className="azu-push-card" dir="rtl">
+        <div className="azu-push-text">
+            <div className="azu-push-title">إشعارات الموبايل</div>
+            <div className="azu-push-sub">{state === 'on' ? 'مفعّلة على الجهاز ده — هتوصلك على الموبايل حتى لو الموقع مقفول.' : 'فعّلها ليوصلك تنبيه على الموبايل لما ينزل جديد في قسمك.'}</div>
+            {iosNote && <div className="azu-push-note">على الآيفون: لازم تضيف الموقع للشاشة الرئيسية الأول (زر المشاركة ← إضافة إلى الشاشة الرئيسية)، وبعدها فعّل الإشعارات من هنا.</div>}
+            {state === 'blocked' && <div className="azu-push-note">المتصفح مانع الإشعارات. فعّلها من إعدادات الموقع في المتصفح ثم أعد المحاولة.</div>}
+            {err && <div className="azu-admin-err">{err}</div>}
+        </div>
+        <button type="button" className={`azu-btn ${state === 'on' ? 'azu-btn-outline' : 'azu-btn-primary'}`} disabled={busy} onClick={() => turn(state !== 'on')}>
+            {busy ? 'لحظات…' : state === 'on' ? 'إيقاف الإشعارات' : 'تشغيل الإشعارات'}
+        </button>
+    </div>;
 }
 
 export function NotificationsPage() {
@@ -59,6 +90,7 @@ export function NotificationsPage() {
 
     return <section className="azu-section azu-flow">
         {head}
+        <PushCard />
         <p className="azu-notif-lead" dir="rtl">كل ما يُضاف إلى قسمك الدراسي، وتعديلات الجدول، والإشعارات الإدارية. {marking ? 'جارٍ تعليمها كمقروءة…' : ''}</p>
         {err && <p className="azu-admin-err" dir="rtl">{err}</p>}
         {rows === null && !err && <p dir="rtl">لحظات…</p>}

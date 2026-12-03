@@ -88,6 +88,73 @@ export async function notifSettingsSave(p: Partial<NotifSettings>): Promise<void
     await rest('/notify_settings?id=eq.true', { method: 'PATCH', body: JSON.stringify(p), headers: { Prefer: 'return=minimal' } });
 }
 
+
+/* ---------- إشعارات الموبايل (Web Push) ---------- */
+export const VAPID_PUBLIC = '';
+
+export function pushSupported(): boolean {
+    return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+}
+
+export function isIOS(): boolean {
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    return /iPad|iPhone|iPod/.test(ua);
+}
+
+export function isStandalone(): boolean {
+    if (typeof window === 'undefined') return false;
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || (navigator as unknown as { standalone?: boolean }).standalone === true;
+}
+
+function b64ToBytes(b: string): ArrayBuffer {
+    const pad = '='.repeat((4 - (b.length % 4)) % 4);
+    const raw = atob((b + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out.buffer;
+}
+
+async function swReg(): Promise<ServiceWorkerRegistration> {
+    const base = (import.meta as unknown as { env: { BASE_URL: string } }).env.BASE_URL || '/';
+    const reg = await navigator.serviceWorker.register(base + 'sw.js', { scope: base });
+    await navigator.serviceWorker.ready;
+    return reg;
+}
+
+export async function pushCurrent(): Promise<'off' | 'on' | 'blocked' | 'unsupported'> {
+    if (!pushSupported()) return 'unsupported';
+    if (Notification.permission === 'denied') return 'blocked';
+    try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = reg ? await reg.pushManager.getSubscription() : null;
+        return sub ? 'on' : 'off';
+    } catch { return 'off'; }
+}
+
+export async function pushOn(): Promise<'on' | 'blocked' | 'unsupported'> {
+    if (!pushSupported()) return 'unsupported';
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') return 'blocked';
+    const reg = await swReg();
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+    const j = sub.toJSON();
+    await rest('/push_subscriptions', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify([{ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth_key: j.keys?.auth, user_agent: navigator.userAgent.slice(0, 180) }]),
+    });
+    return 'on';
+}
+
+export async function pushOff(): Promise<void> {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (!sub) return;
+    const endpoint = sub.endpoint;
+    await sub.unsubscribe().catch(() => { /* صامت */ });
+    await rest('/push_subscriptions?endpoint=eq.' + encodeURIComponent(endpoint), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => { /* صامت */ });
+}
+
 /* تاريخ مقروء بالعربية. */
 export function notifWhen(iso: string): string {
     const d = new Date(iso);
