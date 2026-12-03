@@ -1,6 +1,7 @@
 import React from 'react';
 import { Crumb } from './ui';
 import { SECTIONS, SOURCES } from './labData';
+import { useSite, type LabSim } from './siteStore';
 import type { Chip } from './labData';
 
 /* "المعمل": experiments grouped by specialty. Embeddable simulations run in one viewer
@@ -33,6 +34,14 @@ const CREDIT: Record<Active['kind'], React.ReactNode> = {
     ray: <>Ray Optics Simulation, <a href="https://phydemo.app/ray-optics/" target="_blank" rel="noopener noreferrer">phydemo.app/ray-optics</a>, Apache 2.0 license.</>,
 };
 
+/* A simulation added from the admin panel, in the same shape the page already renders. */
+function toChip(s: LabSim): Chip {
+    if (s.kind === 'phet') return { k: 'phet', id: s.sim_id || '', l: s.label };
+    if (s.kind === 'fendt') return { k: 'fendt', f: s.sim_id || '', l: s.label };
+    if (s.kind === 'ray') return { k: 'ray', l: s.label };
+    return { k: 'link', l: s.label, u: s.url || '', s: s.source || '' };
+}
+
 function chipKey(c: Chip, i: number) { return `${c.k}-${'id' in c ? c.id : 'f' in c ? c.f : 'u' in c ? c.u : 'ray'}-${i}`; }
 
 export function LabPage() {
@@ -45,7 +54,24 @@ export function LabPage() {
     const sec = SECTIONS.find((s) => s.id === tab)!;
     const sub = sec.subs.find((x) => x.id === subId) || sec.subs[0];
     const nq = normAr(q.trim());
-    const pool = nq ? sec.subs.flatMap((x) => x.rows) : sub.rows;
+    const extra = useSite().lab;
+    /* built-in rows, plus whatever the panel added to the same topic, plus panel-only topics */
+    const all = React.useMemo(() => {
+        const base = sec.subs.flatMap((x) => x.rows.map((r) => ({ t: r.t, chips: r.chips, subId: x.id })));
+        const addFor = (sid: string, t: string) => extra.filter((s) => s.section_id === sec.id && s.sub_id === sid && s.topic === t).map(toChip);
+        const merged = base.map((r) => ({ ...r, chips: [...r.chips, ...addFor(r.subId, r.t)] }));
+        const fresh = new Map<string, { t: string; chips: Chip[]; subId: string }>();
+        for (const s of extra) {
+            if (s.section_id !== sec.id) continue;
+            if (base.some((r) => r.subId === s.sub_id && r.t === s.topic)) continue;
+            const k = `${s.sub_id}|${s.topic}`;
+            const cur = fresh.get(k) || { t: s.topic, chips: [], subId: s.sub_id };
+            cur.chips.push(toChip(s));
+            fresh.set(k, cur);
+        }
+        return [...merged, ...Array.from(fresh.values())];
+    }, [sec, extra]);
+    const pool = nq ? all : all.filter((r) => r.subId === sub.id);
     const rows = pool.filter((r) => !nq || normAr(r.t).includes(nq) || r.chips.some((c) => normAr(c.l).includes(nq)));
 
     const play = (c: Chip) => {

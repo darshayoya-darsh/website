@@ -509,3 +509,25 @@ export async function histList(): Promise<HistRow[]> {
 export async function histUndo(id: number): Promise<void> {
     await rest('/rpc/content_undo', { method: 'POST', body: JSON.stringify({ p_id: id }) });
 }
+
+/* ---------- Virtual lab table (M2) ---------- */
+export type LabSimRow = {
+    id: number; pos: number; section_id: string; sub_id: string;
+    topic: string; kind: 'phet' | 'fendt' | 'ray' | 'link';
+    sim_id: string | null; label: string; url: string | null; source: string | null;
+    status: 'live' | 'hidden';
+};
+const LAB_COLS = 'id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source,status';
+export async function labList(): Promise<LabSimRow[]> {
+    const r = await rest(`/lab_sims?select=${LAB_COLS}&order=section_id.asc,pos.asc,id.asc&limit=300`);
+    return r.json();
+}
+export async function labAdd(row: Omit<LabSimRow, 'id' | 'status'> & { status?: 'live' | 'hidden' }): Promise<void> {
+    await rest('/lab_sims', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
+}
+export async function labUpdate(id: number, patch: Partial<Omit<LabSimRow, 'id'>>): Promise<void> {
+    await rest(`/lab_sims?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=minimal' } });
+}
+export async function labDelete(id: number): Promise<void> {
+    await rest(`/lab_sims?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+}

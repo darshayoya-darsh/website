@@ -8,12 +8,18 @@ import { CONTACT_EMAIL } from './data';
    exactly the same until someone edits it. */
 
 export type ProgCfg = { is_open: boolean | null; hours?: string; lang?: string; duration?: string };
+export type LabSim = {
+    id: number; pos: number; section_id: string; sub_id: string; topic: string;
+    kind: 'phet' | 'fendt' | 'ray' | 'link'; sim_id: string | null; label: string;
+    url: string | null; source: string | null;
+};
 export type FaqItem = { q: string; a: string };
 export type SiteState = {
     text: Record<string, string>;
     off: Record<string, boolean>;
     prog: Record<string, ProgCfg>;
     faq: FaqItem[] | null;
+    lab: LabSim[];
     ready: boolean;
 };
 
@@ -41,7 +47,7 @@ export const SITE_SWITCHES: SwitchDef[] = [
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };
 
-const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, ready: true };
+const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, lab: [], ready: true };
 
 let cache: SiteState = EMPTY;
 let loaded = false;
@@ -53,6 +59,7 @@ function parse(rows: {
     sw: { key: string; enabled: boolean }[];
     prog: { program_id: string; is_open: boolean | null; hours: string | null; lang: string | null; duration: string | null }[];
     faq: { q: string; a: string }[];
+    lab: LabSim[];
 }): SiteState {
     const text: Record<string, string> = {};
     for (const r of Array.isArray(rows.text) ? rows.text : []) if (r && typeof r.key === 'string') text[r.key] = r.value ?? '';
@@ -64,7 +71,8 @@ function parse(rows: {
         prog[r.program_id] = { is_open: typeof r.is_open === 'boolean' ? r.is_open : null, hours: r.hours || undefined, lang: r.lang || undefined, duration: r.duration || undefined };
     }
     const faq = Array.isArray(rows.faq) && rows.faq.length ? rows.faq.map((f) => ({ q: f.q, a: f.a })) : null;
-    return { text, off, prog, faq, ready: true };
+    const lab = (Array.isArray(rows.lab) ? rows.lab : []).filter((x) => x && typeof x.topic === 'string' && typeof x.label === 'string');
+    return { text, off, prog, faq, lab, ready: true };
 }
 
 export function loadSite(): Promise<SiteState> {
@@ -77,8 +85,9 @@ export function loadSite(): Promise<SiteState> {
         get('site_switches?select=key,enabled&limit=50'),
         get('program_settings?select=program_id,is_open,hours,lang,duration&limit=300'),
         get('site_faq?select=q,a&status=eq.live&order=pos.asc,id.asc&limit=200'),
-    ]).then(([text, sw, prog, faq]) => {
-        cache = parse({ text, sw, prog, faq });
+        get('lab_sims?select=id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source&status=eq.live&order=section_id.asc,pos.asc,id.asc&limit=300'),
+    ]).then(([text, sw, prog, faq, lab]) => {
+        cache = parse({ text, sw, prog, faq, lab });
         loaded = true;
         listeners.forEach((fn) => fn(cache));
         return cache;
