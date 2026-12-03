@@ -1,0 +1,280 @@
+import React from 'react';
+import { Icon } from './Icon';
+import {
+    contentList, draftList, draftSave, draftDrop, contentPublish, faqListAdmin, faqSave, faqDelete,
+    switchesList, switchSet, progList, progSave, histList, histUndo,
+    type ContentRow, type ContentDraft, type FaqRow, type SwitchRow, type ProgRow, type HistRow,
+} from './admin';
+import { SITE_TEXT, SITE_SWITCHES, loadSite, resetSite, type TextDef } from './siteStore';
+import { PROGRAMS } from './data';
+
+/* Super admin: edit the site's own text, contacts, FAQ, section switches and
+   program open/close. Text edits are saved as a draft first, then published.
+   Every published change lands in the change log and can be undone. */
+
+type Section = 'text' | 'faq' | 'switches' | 'programs' | 'history';
+
+const HOURS_MAX = 120;
+
+function validate(t: TextDef, raw: string): string {
+    const v = raw.trim();
+    if (v.length > t.max) return `الحد الأقصى ${t.max} حرف.`;
+    if (t.url && v !== '' && !/^https:\/\/[^\s]{4,300}$/.test(v)) return 'الرابط لازم يبدأ بـ https://';
+    if (t.key === 'contact.email' && v !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'اكتب بريد صحيح.';
+    if (t.key === 'contact.whatsapp' && v !== '' && !/^\d{8,15}$/.test(v)) return 'أرقام فقط بالصيغة الدولية، من 8 لـ 15 رقم.';
+    return '';
+}
+
+export function SiteContentAdmin() {
+    const [sec, setSec] = React.useState<Section>('text');
+    const [pub, setPub] = React.useState<ContentRow[] | null>(null);
+    const [drafts, setDrafts] = React.useState<ContentDraft[]>([]);
+    const [faq, setFaq] = React.useState<FaqRow[] | null>(null);
+    const [sw, setSw] = React.useState<SwitchRow[] | null>(null);
+    const [prog, setProg] = React.useState<ProgRow[] | null>(null);
+    const [hist, setHist] = React.useState<HistRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+
+    const load = React.useCallback(() => {
+        setErr('');
+        Promise.all([contentList(), draftList(), faqListAdmin(), switchesList(), progList(), histList()])
+            .then(([p, d, f, s, g, h]) => { setPub(p); setDrafts(d); setFaq(f); setSw(s); setProg(g); setHist(h); })
+            .catch(() => setErr('تعذر تحميل المحتوى. أعد المحاولة.'));
+    }, []);
+    React.useEffect(() => { load(); }, [load]);
+
+    const run = async (fn: () => Promise<void>, msg: string) => {
+        setBusy(true); setErr(''); setOk('');
+        try { await fn(); resetSite(); await loadSite(); load(); setOk(msg); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'تعذر الحفظ. أعد المحاولة.'); load(); }
+        finally { setBusy(false); }
+    };
+
+    const draftOf = (key: string) => drafts.find((d) => d.key === key);
+    const pubOf = (key: string) => (pub || []).find((p) => p.key === key);
+    const effective = (t: TextDef) => { const p = pubOf(t.key); return p ? p.value : t.def; };
+
+    const tabs: [Section, string, string][] = [
+        ['text', 'نصوص الموقع', 'journal'],
+        ['faq', 'الأسئلة الشائعة', 'brain'],
+        ['switches', 'أقسام الموقع', 'globe'],
+        ['programs', 'البرامج', 'cap'],
+        ['history', 'سجل التعديلات', 'clock'],
+    ];
+
+    const draftCount = drafts.length;
+
+    return <div className="azu-admin-panel">
+        <h3 className="azu-admin-h">محتوى الموقع</h3>
+        <p className="azu-admin-note">تعديل نصوص الموقع وبيانات التواصل والأسئلة الشائعة، وإظهار أو إخفاء أقسام، وفتح أو غلق البرامج وتعديل ساعاتها. التعديلات بتتحفظ كمسودة الأول، وبتظهر للطلبة بعد النشر بس.</p>
+
+        <div className="azu-admin-row-actions" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+            {tabs.map(([id, label, icon]) => <button key={id} type="button" className={`azu-btn azu-btn-sm ${sec === id ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => { setSec(id); setOk(''); setErr(''); }}>
+                <Icon name={icon} size={14} /> {label}
+            </button>)}
+        </div>
+
+        {sec === 'text' && <div className="azu-admin-row-actions" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
+            <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || draftCount === 0}
+                onClick={() => void run(async () => { await contentPublish(); }, 'تم نشر التعديلات على الموقع.')}>نشر التعديلات{draftCount ? ` (${draftCount})` : ''}</button>
+            {draftCount > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                onClick={() => void run(async () => { for (const d of drafts) await draftDrop(d.key); }, 'تم إلغاء المسودات.')}>إلغاء كل المسودات</button>}
+        </div>}
+
+        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+
+        {sec === 'text' && (!pub ? <p className="azu-admin-note">لحظات…</p> : <div>
+            {SITE_TEXT.map((t) => <TextRow key={t.key} t={t} live={effective(t)} draft={draftOf(t.key)}
+                busy={busy} onSave={(v) => void run(() => draftSave(t.key, v), 'تم حفظ المسودة. اضغط نشر عشان تظهر للطلبة.')}
+                onDrop={() => void run(() => draftDrop(t.key), 'تم الرجوع للقيمة المنشورة.')} />)}
+        </div>)}
+
+        {sec === 'faq' && <FaqSection rows={faq} busy={busy} run={run} />}
+        {sec === 'switches' && <SwitchSection rows={sw} busy={busy} run={run} />}
+        {sec === 'programs' && <ProgSection rows={prog} busy={busy} run={run} />}
+        {sec === 'history' && <HistSection rows={hist} busy={busy} run={run} />}
+    </div>;
+}
+
+function TextRow({ t, live, draft, busy, onSave, onDrop }: {
+    t: TextDef; live: string; draft?: ContentDraft; busy: boolean; onSave: (v: string) => void; onDrop: () => void;
+}) {
+    const [v, setV] = React.useState(draft ? draft.value : live);
+    React.useEffect(() => { setV(draft ? draft.value : live); }, [draft?.value, live, draft]);
+    const bad = validate(t, v);
+    const changed = v.trim() !== live;
+    return <div className="azu-admin-track" style={{ marginBottom: 12 }}>
+        <p className="azu-admin-term-head" dir="rtl">{t.label}</p>
+        <p className="azu-admin-row-meta" dir="rtl">المنشور الآن: {live === '' ? '(فاضي)' : live}</p>
+        {t.multi
+            ? <textarea className="azu-input azu-textarea" dir="rtl" rows={3} maxLength={t.max} value={v} onChange={(e) => setV(e.target.value)} />
+            : <input className="azu-input" dir={t.url || t.key === 'contact.email' || t.key === 'contact.whatsapp' ? 'ltr' : 'rtl'} maxLength={t.max} value={v} onChange={(e) => setV(e.target.value)} />}
+        {t.hint && <p className="azu-admin-row-meta" dir="rtl">{t.hint}</p>}
+        {bad && <p className="azu-admin-err" dir="rtl" role="alert">{bad}</p>}
+        <div className="azu-admin-row-actions">
+            <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad || !changed} onClick={() => onSave(v.trim())}>حفظ كمسودة</button>
+            {draft && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={onDrop}>رجوع للمنشور</button>}
+            {draft && <span className="azu-admin-row-meta" dir="rtl">مسودة غير منشورة</span>}
+        </div>
+    </div>;
+}
+
+function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
+    const [edit, setEdit] = React.useState<{ id: number | null; q: string; a: string; pos: number; status: 'live' | 'hidden' } | null>(null);
+    const [confirm, setConfirm] = React.useState<number | null>(null);
+    if (!rows) return <p className="azu-admin-note">لحظات…</p>;
+    const bad = edit ? (edit.q.trim().length < 4 ? 'السؤال قصير.' : edit.a.trim().length < 4 ? 'الجواب قصير.' : edit.q.length > 300 ? 'السؤال أطول من 300 حرف.' : edit.a.length > 4000 ? 'الجواب أطول من 4000 حرف.' : '') : '';
+    const save = () => {
+        if (!edit || bad) return;
+        void run(() => faqSave(edit.id, { pos: edit.pos, q: edit.q.trim(), a: edit.a.trim(), status: edit.status }), edit.id === null ? 'تمت إضافة السؤال.' : 'تم تعديل السؤال.');
+        setEdit(null);
+    };
+    return <div>
+        <p className="azu-admin-note">الأسئلة اللي بتظهر في صفحة الأسئلة الشائعة. لو مفيش ولا سؤال منشور، الموقع بيرجع للأسئلة الأصلية المدمجة في الكود.</p>
+        <p className="azu-admin-row-meta" dir="rtl">{rows.length} سؤال في اللوحة · {rows.filter((r) => r.status === 'live').length} منشور</p>
+        {rows.map((r) => <div key={r.id} className="azu-admin-row">
+            {edit && edit.id === r.id
+                ? <div className="azu-admin-row-main">
+                    <input className="azu-input" dir="rtl" maxLength={300} placeholder="السؤال" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
+                    <textarea className="azu-input azu-textarea" dir="rtl" rows={4} maxLength={4000} placeholder="الجواب" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
+                    <div className="azu-admin-row-actions">
+                        <select className="azu-input" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value as 'live' | 'hidden' })} aria-label="الحالة">
+                            <option value="live">منشور</option>
+                            <option value="hidden">مخفي</option>
+                        </select>
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={save}>حفظ</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>إلغاء</button>
+                    </div>
+                    {bad && <p className="azu-admin-err" role="alert">{bad}</p>}
+                </div>
+                : <>
+                    <div className="azu-admin-row-main">
+                        <span className="azu-admin-row-title" dir="rtl">{r.q}</span>
+                        <span className="azu-admin-row-meta">{r.status === 'live' ? 'منشور' : 'مخفي'} · ترتيب {r.pos}</span>
+                    </div>
+                    <div className="azu-admin-row-actions">
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, q: r.q, a: r.a, pos: r.pos, status: r.status })}>تعديل</button>
+                        {confirm === r.id
+                            ? <>
+                                <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => { setConfirm(null); void run(() => faqDelete(r.id), 'تم حذف السؤال.'); }}>تأكيد الحذف</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>إلغاء</button>
+                            </>
+                            : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>حذف</button>}
+                    </div>
+                </>}
+        </div>)}
+        {edit && edit.id === null
+            ? <div className="azu-admin-track">
+                <p className="azu-admin-term-head">سؤال جديد</p>
+                <input className="azu-input" dir="rtl" maxLength={300} placeholder="السؤال" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
+                <textarea className="azu-input azu-textarea" dir="rtl" rows={4} maxLength={4000} placeholder="الجواب" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
+                <div className="azu-admin-row-actions">
+                    <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={save}>إضافة</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>إلغاء</button>
+                </div>
+                {bad && <p className="azu-admin-err" role="alert">{bad}</p>}
+            </div>
+            : <div className="azu-admin-row-actions" style={{ margin: '10px 0' }}>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy}
+                    onClick={() => setEdit({ id: null, q: '', a: '', pos: Math.max(-1, ...rows.map((r) => r.pos)) + 1, status: 'live' })}>إضافة سؤال</button>
+            </div>}
+    </div>;
+}
+
+function SwitchSection({ rows, busy, run }: { rows: SwitchRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
+    if (!rows) return <p className="azu-admin-note">لحظات…</p>;
+    return <div>
+        <p className="azu-admin-note">إظهار أو إخفاء أقسام الموقع. القسم المخفي بيختفي لينكه من القائمة، وصفحته بتقول إن القسم متوقف مؤقتًا.</p>
+        {SITE_SWITCHES.map((d) => {
+            const row = rows.find((r) => r.key === d.key);
+            const on = row ? row.enabled : d.def;
+            return <div key={d.key} className="azu-admin-row">
+                <div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title" dir="rtl">{d.label}</span>
+                    <span className="azu-admin-row-meta" dir="rtl">{d.where}</span>
+                </div>
+                <div className="azu-admin-row-actions">
+                    <button type="button" className={`azu-btn azu-btn-sm ${on ? 'azu-btn-outline' : 'azu-btn-primary'}`} disabled={busy}
+                        onClick={() => void run(() => switchSet(d.key, !on), on ? `تم إخفاء ${d.label}.` : `تم إظهار ${d.label}.`)}>
+                        {on ? 'إخفاء القسم' : 'إظهار القسم'}
+                    </button>
+                    <span className="azu-admin-row-meta" dir="rtl">{on ? 'ظاهر حاليًا' : 'مخفي حاليًا'}</span>
+                </div>
+            </div>;
+        })}
+    </div>;
+}
+
+function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
+    const [edit, setEdit] = React.useState<{ id: string; hours: string; lang: string; duration: string } | null>(null);
+    if (!rows) return <p className="azu-admin-note">لحظات…</p>;
+    const cfgOf = (id: string) => rows.find((r) => r.program_id === id);
+    const bad = edit ? [edit.hours, edit.lang, edit.duration].some((x) => x.length > HOURS_MAX) : false;
+    return <div>
+        <p className="azu-admin-note">فتح أو غلق صفحة كل برنامج، وتعديل ساعاته ولغة الدراسة ومدته. غلق البرنامج بيخلي صفحته تقول «قريبًا»، وفتحه بيخلي الصفحة تظهر. سيب الخانة فاضية عشان القيمة الأصلية تفضل زي ما هي.</p>
+        {PROGRAMS.map((p) => {
+            const c = cfgOf(p.id);
+            const state: boolean | null = c ? c.is_open : null;
+            return <div key={p.id} className="azu-admin-row">
+                {edit && edit.id === p.id
+                    ? <div className="azu-admin-row-main">
+                        <span className="azu-admin-row-title" dir="rtl">{p.ar}</span>
+                        <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`الساعات (الأصلي: ${p.hours || 'فاضي'})`} value={edit.hours} onChange={(e) => setEdit({ ...edit, hours: e.target.value })} />
+                        <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`لغة الدراسة (الأصلي: ${p.lang || 'فاضي'})`} value={edit.lang} onChange={(e) => setEdit({ ...edit, lang: e.target.value })} />
+                        <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`المدة (الأصلي: ${p.duration || 'فاضي'})`} value={edit.duration} onChange={(e) => setEdit({ ...edit, duration: e.target.value })} />
+                        <div className="azu-admin-row-actions">
+                            <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || bad}
+                                onClick={() => { void run(() => progSave(p.id, { hours: edit.hours.trim() || null, lang: edit.lang.trim() || null, duration: edit.duration.trim() || null }), 'تم حفظ بيانات البرنامج.'); setEdit(null); }}>حفظ</button>
+                            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>إلغاء</button>
+                        </div>
+                    </div>
+                    : <>
+                        <div className="azu-admin-row-main">
+                            <span className="azu-admin-row-title" dir="rtl">{p.ar}</span>
+                            <span className="azu-admin-row-meta" dir="rtl">{state === true ? 'مفتوح' : state === false ? 'مغلق (قريبًا)' : 'زي الإعداد العام'} · الساعات: {c?.hours || p.hours || '—'}{c?.lang ? ` · الدراسة: ${c.lang}` : ''}</span>
+                        </div>
+                        <div className="azu-admin-row-actions">
+                            {state !== true && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                                onClick={() => void run(() => progSave(p.id, { is_open: true }), 'تم فتح البرنامج.')}>فتح</button>}
+                            {state !== false && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                                onClick={() => void run(() => progSave(p.id, { is_open: false }), 'تم غلق البرنامج.')}>غلق</button>}
+                            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                                onClick={() => setEdit({ id: p.id, hours: c?.hours || '', lang: c?.lang || '', duration: c?.duration || '' })}>تعديل البيانات</button>
+                        </div>
+                    </>}
+            </div>;
+        })}
+    </div>;
+}
+
+const TBL_AR: Record<string, string> = { site_content: 'نص الموقع', site_faq: 'سؤال شائع', site_switches: 'قسم', program_settings: 'برنامج' };
+const OP_AR: Record<string, string> = { insert: 'إضافة', update: 'تعديل', delete: 'حذف' };
+
+function HistSection({ rows, busy, run }: { rows: HistRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
+    if (!rows) return <p className="azu-admin-note">لحظات…</p>;
+    if (!rows.length) return <p className="azu-admin-note">مفيش تعديلات مسجلة لسه.</p>;
+    const when = (ts: string) => { const d = new Date(ts); return isNaN(d.getTime()) ? ts : d.toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); };
+    const brief = (r: HistRow) => {
+        const v = r.new_value || r.old_value || {};
+        const s = v.value ?? v.q ?? v.hours ?? (typeof v.enabled === 'boolean' ? (v.enabled ? 'ظاهر' : 'مخفي') : (v.is_open === false ? 'مغلق' : v.is_open ? 'مفتوح' : ''));
+        return String(s ?? '').slice(0, 70);
+    };
+    return <div>
+        <p className="azu-admin-note">آخر 100 تعديل. «رجوع» بيرجّع القيمة اللي كانت قبل التعديل.</p>
+        {rows.map((r) => <div key={r.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title" dir="rtl">{TBL_AR[r.tbl] || r.tbl} · {OP_AR[r.op] || r.op} · {r.key || ''}</span>
+                <span className="azu-admin-row-meta" dir="rtl">{when(r.ts)} · {r.actor_email || 'غير معروف'} · {brief(r)}</span>
+            </div>
+            <div className="azu-admin-row-actions">
+                {r.undone
+                    ? <span className="azu-admin-row-meta" dir="rtl">تم الرجوع</span>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                        onClick={() => void run(() => histUndo(r.id), 'تم الرجوع للتعديل السابق.')}>رجوع</button>}
+            </div>
+        </div>)}
+    </div>;
+}

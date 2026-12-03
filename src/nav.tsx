@@ -5,6 +5,7 @@ import { searchAll, SEARCH_GROUP_ORDER } from './search';
 import { useAuth } from './auth';
 import { useAcad } from './acadStore';
 import { Avatar } from './Avatar';
+import { useSite, switchOn } from './siteStore';
 
 /* Native <dialog> modals: they live in the browser top layer, so they stay
    pinned to the screen even inside the full-height File viewer iframe. */
@@ -46,8 +47,13 @@ export function SignInLink({ className = 'azu-signin', onNavigate }: { className
     </Link>;
 }
 
+/* Menu links that a section switch can hide (panel: أقسام الموقع). */
+const SWITCH_OF: Record<string, string> = { '/community': 'community', '/opportunities': 'opportunities', '/experiences': 'experiences' };
+
 export function TopNavLinks({ onNavigate }: { onNavigate?: () => void }) {
-    return <>{NAV_ITEMS.map(n => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{n.label}</NavLink>)}</>;
+    const site = useSite();
+    return <>{NAV_ITEMS.filter(n => { const k = SWITCH_OF[n.to]; return !k || switchOn(site, k); })
+        .map(n => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{n.label}</NavLink>)}</>;
 }
 
 export function MobileNav({ onClose }: { onClose: () => void }) {

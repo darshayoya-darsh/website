@@ -8,7 +8,7 @@ import aboutPhoto from './photos/founder-mustafa.jpg';
 
 /* ---------- Data ---------- */
 
-import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES, CONTACT_EMAIL } from './data';
+import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { useAcad } from './acadStore';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
@@ -23,6 +23,7 @@ import { Icon, BrandIcon } from './Icon';
 import { loadBatchLinks } from './batchLinks';
 import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
+import { useSite, siteText, switchOn, progCfg, faqList } from './siteStore';
 import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
@@ -243,7 +244,7 @@ function Footer() {
             </div>
         </div>
         <div className="azu-footer-bar">
-            <span>© 2026 AZU Science Team. All rights reserved.</span>
+            <RightsLine />
             <span>Science Creates Possibilities — AZU Science</span>
         </div>
     </footer>;
@@ -448,6 +449,33 @@ const PROGRAM_PAGES_OPEN = false;
 const COMPARE_OPEN = false;
 const PREMIUM_SOON = ['girls-assiut'];
 
+/* Footer copyright line, editable from the panel. */
+function RightsLine() {
+    const site = useSite();
+    return <span>{siteText(site, 'footer.rights')}</span>;
+}
+
+/* Per-program open/close from the panel. A program with no panel row follows PROGRAM_PAGES_OPEN. */
+function ProgramGate({ faculty, program }: { faculty: Faculty; program: Program }) {
+    const site = useSite();
+    const c = progCfg(site, program.id);
+    const open = c?.is_open === true || (c?.is_open == null && PROGRAM_PAGES_OPEN);
+    if (!open || PREMIUM_SOON.includes(faculty.id)) return <ProgramSoon faculty={faculty} program={program} />;
+    return <ProgramPage faculty={faculty} program={program} />;
+}
+
+/* Section switches from the panel: a hidden section leaves the menu and its page says it is paused. */
+function SectionGate({ k, children }: { k: string; children: React.ReactNode }) {
+    const site = useSite();
+    if (switchOn(site, k)) return <>{children}</>;
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: 'Home', to: '/' }]} />
+        <div className="azu-kicker">TEMPORARILY CLOSED</div>
+        <h1 className="azu-title" dir="rtl">القسم متوقف مؤقتًا</h1>
+        <p className="azu-intro" dir="rtl">القسم ده مش متاح دلوقتي. ارجع <Link to="/">للصفحة الرئيسية</Link> أو جرّب تاني بعدين.</p>
+    </section>;
+}
+
 /* A closed program page reached by a direct link says "قريبًا" instead of a 404. */
 function ProgramSoon({ faculty, program }: { faculty: Faculty; program: Program }) {
     return <section className="azu-section azu-flow">
@@ -459,6 +487,7 @@ function ProgramSoon({ faculty, program }: { faculty: Faculty; program: Program 
 }
 
 function SpecialPrograms({ faculty }: { faculty: Faculty }) {
+    const site = useSite();
     if (PREMIUM_SOON.includes(faculty.id)) return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة' }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
@@ -472,15 +501,24 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
         <p className="azu-lead">برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية. تفاصيل البرامج قريبًا.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-prog-grid">
-            {programsFor(faculty.id).map(p => <div key={p.id} className="azu-prog" aria-disabled="true">
-                <span className="azu-prog-icon"><Icon name="spark" size={22} /></span>
-                <span className="azu-prog-names">
-                    <span className="azu-prog-ar" dir="rtl">{p.ar}</span>
-                    <span className="azu-prog-en">{p.en}</span>
-                </span>
-                <span className="azu-prog-facts">{[p.hours, p.lang ? `الدراسة: ${p.lang}` : ''].filter(Boolean).join(' · ')}</span>
-                <span className="azu-tag">قريبًا</span>
-            </div>)}
+            {programsFor(faculty.id).map(p => {
+                const c = progCfg(site, p.id);
+                const hours = c?.hours || p.hours;
+                const lang = c?.lang || p.lang;
+                const isOpen = c?.is_open === true || (c?.is_open == null && PROGRAM_PAGES_OPEN);
+                const inner = <>
+                    <span className="azu-prog-icon"><Icon name="spark" size={22} /></span>
+                    <span className="azu-prog-names">
+                        <span className="azu-prog-ar" dir="rtl">{p.ar}</span>
+                        <span className="azu-prog-en">{p.en}</span>
+                    </span>
+                    <span className="azu-prog-facts">{[hours, lang ? `الدراسة: ${lang}` : ''].filter(Boolean).join(' · ')}</span>
+                    <span className="azu-tag">{isOpen ? 'متاح' : 'قريبًا'}</span>
+                </>;
+                return isOpen
+                    ? <Link key={p.id} to={`/academic/${faculty.id}/special/${p.id}`} className="azu-prog">{inner}</Link>
+                    : <div key={p.id} className="azu-prog" aria-disabled="true">{inner}</div>;
+            })}
         </Reveal>
 
         {COMPARE_OPEN && faculty.id !== 'girls-cairo' && <div className="azu-compare">
@@ -499,11 +537,15 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
 }
 
 function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program }) {
+    const cfg = progCfg(useSite(), program.id);
+    const hours = cfg?.hours || program.hours;
+    const lang = cfg?.lang || program.lang;
+    const duration = cfg?.duration || program.duration;
     const stats: { label: string; value: string; icon: string }[] = [
         program.degree && { label: 'الدرجة العلمية', value: program.degree, icon: 'cap' },
-        program.hours && { label: 'عدد الساعات المعتمدة', value: program.hours, icon: 'books' },
-        program.lang && { label: 'لغة الدراسة', value: program.lang, icon: 'globe' },
-        program.duration && { label: 'مدة الدراسة', value: program.duration, icon: 'clock' },
+        hours && { label: 'عدد الساعات المعتمدة', value: hours, icon: 'books' },
+        lang && { label: 'لغة الدراسة', value: lang, icon: 'globe' },
+        duration && { label: 'مدة الدراسة', value: duration, icon: 'clock' },
     ].filter(Boolean) as { label: string; value: string; icon: string }[];
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة', to: `/academic/${faculty.id}/special` }, { label: program.ar }]} />
@@ -1075,6 +1117,7 @@ const FAQS = [
 
 function FaqPage() {
     const [open, setOpen] = React.useState<number | null>(0);
+    const faqs = faqList(useSite(), FAQS);
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'FAQ' }]} />
         <div className="azu-kicker">FAQ</div>
@@ -1089,7 +1132,7 @@ function FaqPage() {
             </ol>
         </div>
         <div className="azu-faq-list" dir="rtl">
-            {FAQS.map((f, i) => <div key={i} className={`azu-faq${open === i ? ' is-open' : ''}`}>
+            {faqs.map((f, i) => <div key={i} className={`azu-faq${open === i ? ' is-open' : ''}`}>
                 <button type="button" className="azu-faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
                     <span>{f.q}</span>
                     <Icon name="down" size={16} />
@@ -1105,7 +1148,14 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     const [name, setName] = React.useState('');
     const [from, setFrom] = React.useState('');
     const [msg, setMsg] = React.useState('');
-    const ready = CONTACT_EMAIL !== '';
+    const site = useSite();
+    const mail = siteText(site, 'contact.email').trim();
+    const wa = siteText(site, 'contact.whatsapp').trim();
+    const waLabel = siteText(site, 'contact.whatsapp_label').trim();
+    const fb = siteText(site, 'contact.facebook').trim();
+    const fbLabel = siteText(site, 'contact.facebook_label').trim();
+    const note = siteText(site, 'contact.note').trim();
+    const ready = mail !== '';
     const [state, setState] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
     /* Click + Enter handlers, never <form> submit: the File viewer iframe
        sandbox blocks form submissions (no allow-forms). */
@@ -1113,7 +1163,7 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         const subject = isReport ? 'بلاغ عن مشكلة — AZU Science' : 'رسالة من منصة AZU Science';
         const page = isReport ? `\n\nالصفحة: ${window.location.href}` : '';
         const body = `الاسم: ${name}\nالبريد: ${from}\n\n${msg}${page}`;
-        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        window.location.href = `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
     const submit = async () => {
         if (!ready || !name.trim() || !msg.trim() || state === 'sending') return;
@@ -1135,10 +1185,11 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         <div className="azu-kicker">{isReport ? 'REPORT AN ISSUE' : 'CONTACT US'}</div>
         <h1 className="azu-title" dir="rtl">{isReport ? 'الإبلاغ عن مشكلة' : 'تواصل معنا'}</h1>
         {ready && <div className="azu-contact-lines" dir="rtl">
-            <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>البريد الإلكتروني:</span> <a href={`mailto:${CONTACT_EMAIL}`} dir="ltr">{CONTACT_EMAIL}</a></p>
-            <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>واتساب:</span> <a href="https://wa.me/201225728551" target="_blank" rel="noreferrer" dir="ltr">+20 122 572 8551</a></p>
-            <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>فيسبوك:</span> <a href="https://www.facebook.com/share/199wGysPX5/" target="_blank" rel="noopener noreferrer" dir="ltr">facebook.com/share/199wGysPX5</a></p>
+            <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>البريد الإلكتروني:</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
+            {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>واتساب:</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
+            {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>فيسبوك:</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
         </div>}
+        {note !== '' && <p className="azu-note" dir="rtl">{note}</p>}
         <div className="azu-form" dir="rtl">
             <label className="azu-field">الاسم
                 <input className="azu-input" value={name} onChange={e => setName(e.target.value)} onKeyDown={enter} disabled={!ready} />
@@ -1202,7 +1253,7 @@ function MemberApp() {
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
         <Route key={`${f.id}-basic`} path={`/academic/${f.id}/basic`} element={<BasicDepartments faculty={f} />} />,
         <Route key={`${f.id}-special`} path={`/academic/${f.id}/special`} element={<SpecialPrograms faculty={f} />} />,
-        ...programsFor(f.id).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={!PROGRAM_PAGES_OPEN || PREMIUM_SOON.includes(f.id) ? <ProgramSoon faculty={f} program={p} /> : <ProgramPage faculty={f} program={p} />} />),
+        ...programsFor(f.id).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={<ProgramGate faculty={f} program={p} />} />),
         ...deptsFor(f.id).flatMap(d => [
             <Route key={`${f.id}-${d.id}`} path={`/academic/${f.id}/basic/${d.id}`} element={<DepartmentPage faculty={f} dept={d} />} />,
             ...[1, 2, 3, 4].flatMap(y => {
@@ -1242,7 +1293,7 @@ function MemberApp() {
                 <Route path="/tools" element={<ToolsHub />} />
                 <Route path="/tools/calculator" element={<Calculator />} />
                 <Route path="/tools/schedule" element={<ScheduleTool />} />
-                <Route path="/tools/lab" element={<LabPage />} />
+                <Route path="/tools/lab" element={<SectionGate k="lab"><LabPage /></SectionGate>} />
                 <Route path="/tools/dictionary" element={<DictionaryPage />} />
                 <Route path="/tools/periodic" element={<PeriodicTablePage />} />
                 <Route path="/tools/models" element={<Models3DPage />} />
@@ -1257,7 +1308,7 @@ function MemberApp() {
                 {RESEARCH_DISCIPLINES.map(d => <Route key={d.id} path={`/research/discipline/${d.id}`} element={<ResearchDiscipline disc={d} />} />)}
                 <Route path="/scholarships" element={<ScholarshipsHub />} />
                 {SCH_SECTIONS.map(d => <Route key={d.id} path={`/scholarships/${d.id}`} element={<ScholarshipSection sec={d} />} />)}
-                <Route path="/opportunities" element={<OpportunitiesPage />} />
+                <Route path="/opportunities" element={<SectionGate k="opportunities"><OpportunitiesPage /></SectionGate>} />
                 <Route path="/news" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: 'Home', to: '/' }, { label: 'News' }]} />
                     <div className="azu-kicker">LATEST UPDATES</div>
@@ -1277,8 +1328,8 @@ function MemberApp() {
                     </Reveal>
                     
                 </section>} />
-                <Route path="/experiences" element={<ExperiencesPage />} />
-                <Route path="/community" element={<SimplePage kicker="COMMUNITY" title="Community" icon="users"><p>قريبًا.</p></SimplePage>} />
+                <Route path="/experiences" element={<SectionGate k="experiences"><ExperiencesPage /></SectionGate>} />
+                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker="COMMUNITY" title="Community" icon="users"><p>قريبًا.</p></SimplePage></SectionGate>} />
                 <Route path="/about" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: 'Home', to: '/' }, { label: 'About' }]} />
                     <div className="azu-kicker">ABOUT US</div>
@@ -1334,7 +1385,7 @@ function GuestApp() {
                 <Route path="/report" element={<MessagePage kind="report" />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-            <footer className="azu-footer"><div className="azu-footer-bar"><span>© 2026 AZU Science Team</span><span><Link to="/contact">اتصل بنا</Link> · <Link to="/report">أبلغ عن مشكلة</Link></span></div></footer>
+            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">اتصل بنا</Link> · <Link to="/report">أبلغ عن مشكلة</Link></span></div></footer>
         </div>
     </FileCard>;
 }

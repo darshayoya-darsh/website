@@ -1,0 +1,123 @@
+import React from 'react';
+import { SUPA_URL, SUPA_KEY } from './auth';
+import { CONTACT_EMAIL } from './data';
+
+/* Site content edited from the admin panel (tables site_content, site_switches,
+   program_settings, site_faq). Reads are public to signed-in members; anything the
+   database does not have falls back to the built-in value below, so the site looks
+   exactly the same until someone edits it. */
+
+export type ProgCfg = { is_open: boolean | null; hours?: string; lang?: string; duration?: string };
+export type FaqItem = { q: string; a: string };
+export type SiteState = {
+    text: Record<string, string>;
+    off: Record<string, boolean>;
+    prog: Record<string, ProgCfg>;
+    faq: FaqItem[] | null;
+    ready: boolean;
+};
+
+export type TextDef = { key: string; label: string; def: string; max: number; multi?: boolean; url?: boolean; hint?: string };
+
+/* Editable site text. Keep these keys in sync with the panel and the DB regex
+   ^[a-z0-9_]{2,40}(\.[a-z0-9_]{1,40}){0,3}$ */
+export const SITE_TEXT: TextDef[] = [
+    { key: 'contact.email', label: 'بريد التواصل', def: CONTACT_EMAIL, max: 120, hint: 'الإيميل اللي بيوصل عليه رسائل صفحة تواصل معنا.' },
+    { key: 'contact.whatsapp', label: 'رقم واتساب', def: '201225728551', max: 20, hint: 'أرقام فقط بالصيغة الدولية، مثال 201225728551. سيب الخانة فاضية لو عايز تخفي السطر.' },
+    { key: 'contact.whatsapp_label', label: 'شكل ظهور رقم واتساب', def: '+20 122 572 8551', max: 40 },
+    { key: 'contact.facebook', label: 'رابط صفحة فيسبوك', def: 'https://www.facebook.com/share/199wGysPX5/', max: 300, url: true },
+    { key: 'contact.facebook_label', label: 'شكل ظهور رابط فيسبوك', def: 'facebook.com/share/199wGysPX5', max: 80 },
+    { key: 'contact.note', label: 'ملاحظة أسفل صفحة التواصل', def: '', max: 500, multi: true, hint: 'اختياري. بتظهر تحت بيانات التواصل، مثلًا مواعيد الرد.' },
+    { key: 'footer.rights', label: 'سطر الحقوق في التذييل', def: '© 2026 AZU Science Team', max: 120 },
+];
+
+export type SwitchDef = { key: string; label: string; def: boolean; where: string };
+export const SITE_SWITCHES: SwitchDef[] = [
+    { key: 'community', label: 'المجتمع', def: true, where: 'صفحة /community ولينك المجتمع في القائمة' },
+    { key: 'opportunities', label: 'الفرص', def: true, where: 'صفحة /opportunities ولينك الفرص' },
+    { key: 'experiences', label: 'التجارب', def: true, where: 'صفحة /experiences ولينك التجارب' },
+    { key: 'lab', label: 'المعمل الافتراضي', def: true, where: 'صفحة /tools/lab' },
+];
+
+export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };
+
+const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, ready: true };
+
+let cache: SiteState = EMPTY;
+let loaded = false;
+let inflight: Promise<SiteState> | null = null;
+const listeners = new Set<(s: SiteState) => void>();
+
+function parse(rows: {
+    text: { key: string; value: string }[];
+    sw: { key: string; enabled: boolean }[];
+    prog: { program_id: string; is_open: boolean | null; hours: string | null; lang: string | null; duration: string | null }[];
+    faq: { q: string; a: string }[];
+}): SiteState {
+    const text: Record<string, string> = {};
+    for (const r of Array.isArray(rows.text) ? rows.text : []) if (r && typeof r.key === 'string') text[r.key] = r.value ?? '';
+    const off: Record<string, boolean> = {};
+    for (const r of Array.isArray(rows.sw) ? rows.sw : []) if (r && typeof r.key === 'string') off[r.key] = r.enabled !== false;
+    const prog: Record<string, ProgCfg> = {};
+    for (const r of Array.isArray(rows.prog) ? rows.prog : []) {
+        if (!r || typeof r.program_id !== 'string') continue;
+        prog[r.program_id] = { is_open: typeof r.is_open === 'boolean' ? r.is_open : null, hours: r.hours || undefined, lang: r.lang || undefined, duration: r.duration || undefined };
+    }
+    const faq = Array.isArray(rows.faq) && rows.faq.length ? rows.faq.map((f) => ({ q: f.q, a: f.a })) : null;
+    return { text, off, prog, faq, ready: true };
+}
+
+export function loadSite(): Promise<SiteState> {
+    if (inflight) return inflight;
+    const get = (path: string) => fetch(`${SUPA_URL}/rest/v1/${path}`, { headers: { apikey: SUPA_KEY } })
+        .then((r) => (r.ok ? r.json() : []))
+        .catch(() => []);
+    inflight = Promise.all([
+        get('site_content?select=key,value&limit=300'),
+        get('site_switches?select=key,enabled&limit=50'),
+        get('program_settings?select=program_id,is_open,hours,lang,duration&limit=300'),
+        get('site_faq?select=q,a&status=eq.live&order=pos.asc,id.asc&limit=200'),
+    ]).then(([text, sw, prog, faq]) => {
+        cache = parse({ text, sw, prog, faq });
+        loaded = true;
+        listeners.forEach((fn) => fn(cache));
+        return cache;
+    }).catch(() => { loaded = true; return cache; });
+    return inflight;
+}
+
+/* Drop the cached copy so the panel (or a fresh page) reads the new values. */
+export function resetSite(): void {
+    cache = EMPTY; loaded = false; inflight = null;
+    listeners.forEach((fn) => fn(cache));
+}
+
+export function useSite(): SiteState {
+    const [s, setS] = React.useState<SiteState>(cache);
+    React.useEffect(() => {
+        let live = true;
+        listeners.add(setS);
+        if (!loaded) loadSite().then((v) => { if (live) setS(v); });
+        else setS(cache);
+        return () => { live = false; listeners.delete(setS); };
+    }, []);
+    return s;
+}
+
+/* Effective text: the published value when it exists, otherwise the built-in default. */
+export const siteText = (s: SiteState, key: string, fallback?: string): string => {
+    const v = s.text[key];
+    return v === undefined ? (fallback !== undefined ? fallback : textDef(key).def) : v;
+};
+
+export const switchOn = (s: SiteState, key: string): boolean => {
+    const v = s.off[key];
+    return v === undefined ? (SITE_SWITCHES.find((x) => x.key === key)?.def ?? true) : v;
+};
+
+export const progCfg = (s: SiteState, id: string): ProgCfg | undefined => s.prog[id];
+
+/* FAQ list: panel items when any are published, otherwise the built-in list. */
+export function faqList(s: SiteState, fixed: FaqItem[]): FaqItem[] {
+    return s.faq && s.faq.length ? s.faq : fixed;
+}

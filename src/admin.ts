@@ -437,3 +437,75 @@ export async function patchFile(id: number, patch: { title?: string; sort_order?
     const rows = await r.json().catch(() => []);
     if (!Array.isArray(rows) || rows.length === 0) throw new Error('ما اتعدّلش. تأكد من صلاحياتك.');
 }
+
+/* ---------- Site content editor (M1) ---------- */
+export type ContentRow = { key: string; value: string; updated_at?: string };
+export type ContentDraft = { key: string; value: string; updated_at?: string };
+export type FaqRow = { id: number; pos: number; q: string; a: string; status: 'live' | 'hidden' };
+export type SwitchRow = { key: string; enabled: boolean };
+export type ProgRow = { program_id: string; is_open: boolean | null; hours: string | null; lang: string | null; duration: string | null };
+export type HistRow = { id: number; ts: string; tbl: string; key: string | null; op: string; old_value: any; new_value: any; actor_email: string | null; undone: boolean };
+
+export async function contentList(): Promise<ContentRow[]> {
+    const r = await rest('/site_content?select=key,value,updated_at&limit=300');
+    return r.json();
+}
+export async function draftList(): Promise<ContentDraft[]> {
+    const r = await rest('/site_content_draft?select=key,value,updated_at&limit=300');
+    return r.json();
+}
+export async function draftSave(key: string, value: string): Promise<void> {
+    await rest('/site_content_draft?on_conflict=key', {
+        method: 'POST',
+        body: JSON.stringify({ key, value }),
+        headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
+    });
+}
+export async function draftDrop(key: string): Promise<void> {
+    await rest(`/site_content_draft?key=eq.${encodeURIComponent(key)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+}
+export async function contentPublish(): Promise<number> {
+    const r = await rest('/rpc/content_publish', { method: 'POST', body: '{}' });
+    const n = await r.json().catch(() => 0);
+    return typeof n === 'number' ? n : 0;
+}
+export async function faqListAdmin(): Promise<FaqRow[]> {
+    const r = await rest('/site_faq?select=id,pos,q,a,status&order=pos.asc,id.asc&limit=300');
+    return r.json();
+}
+export async function faqSave(id: number | null, v: { pos: number; q: string; a: string; status: 'live' | 'hidden' }): Promise<void> {
+    if (id === null) await rest('/site_faq', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
+    else await rest(`/site_faq?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
+}
+export async function faqDelete(id: number): Promise<void> {
+    await rest(`/site_faq?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+}
+export async function switchesList(): Promise<SwitchRow[]> {
+    const r = await rest('/site_switches?select=key,enabled&limit=50');
+    return r.json();
+}
+export async function switchSet(key: string, enabled: boolean): Promise<void> {
+    await rest('/site_switches?on_conflict=key', {
+        method: 'POST',
+        body: JSON.stringify({ key, enabled }),
+        headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
+    });
+}
+export async function progList(): Promise<ProgRow[]> {
+    const r = await rest('/program_settings?select=program_id,is_open,hours,lang,duration&limit=300');
+    return r.json();
+}
+export async function progSave(program_id: string, patch: { is_open?: boolean; hours?: string | null; lang?: string | null; duration?: string | null }): Promise<void> {
+    await rest('/program_settings?on_conflict=program_id', {
+        method: 'POST',
+        body: JSON.stringify({ program_id, ...patch }),
+        headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
+    });
+}
+export async function histList(): Promise<HistRow[]> {
+    const r = await rest('/content_history?select=id,ts,tbl,key,op,old_value,new_value,actor_email,undone&order=id.desc&limit=100');
+    return r.json();
+}
+export async function histUndo(id: number): Promise<void> {
+    await rest('/rpc/content_undo', { method: 'POST', body: JSON.stringify({ p_id: id }) });
+}

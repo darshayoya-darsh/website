@@ -21,6 +21,7 @@ import { SuggAdmin } from './AdminSugg';
 import { ComAdmin } from './AdminCom';
 import { AcadAdmin } from './AdminAcad';
 import { ResCatsAdmin } from './AdminResCats';
+import { SiteContentAdmin } from './SiteContentAdmin';
 import { useResCats, getResCats, loadResCats } from './resStore';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
@@ -1399,7 +1400,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'rescats';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'rescats' | 'content';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1482,6 +1483,7 @@ export function AdminPage() {
             { id: 'approvals' as Tab, ar: isSuper ? 'الموافقات' : 'طلباتي', icon: 'shield', badge: isSuper ? pending : 0 },
         ] }] : []),
         ...(isSuper ? [{ ar: 'النظام', tabs: [
+            { id: 'content' as Tab, ar: 'محتوى الموقع', icon: 'journal' },
             { id: 'news' as Tab, ar: 'الأخبار', icon: 'spark' },
             { id: 'opps' as Tab, ar: 'الفرص', icon: 'briefcase' },
             { id: 'sch' as Tab, ar: 'المنح الدراسية', icon: 'cap' },
@@ -1533,6 +1535,7 @@ export function AdminPage() {
                 {cur === 'com' && isSuper && <ComAdmin />}
                 {cur === 'acad' && isSuper && <AcadAdmin />}
                 {cur === 'rescats' && isSuper && <ResCatsAdmin />}
+                {cur === 'content' && isSuper && <SiteContentAdmin />}
             </div>
         </div>
     </section>;
