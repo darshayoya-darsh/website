@@ -531,3 +531,25 @@ export async function labUpdate(id: number, patch: Partial<Omit<LabSimRow, 'id'>
 export async function labDelete(id: number): Promise<void> {
     await rest(`/lab_sims?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
 }
+
+/* ---------- Research resources (M3) ---------- */
+export type ResResRow = {
+    id: string; pos: number; name: string; ar: string; url: string;
+    kind: string; access: string; level: string;
+    disc: string[]; about: string; uses: string[]; note: string | null;
+    status: 'live' | 'hidden';
+};
+const RES_COLS = 'id,pos,name,ar,url,kind,access,level,disc,about,uses,note,status';
+export async function researchList(): Promise<ResResRow[]> {
+    const r = await rest(`/research_resources?select=${RES_COLS}&order=pos.asc,id.asc&limit=300`);
+    return r.json();
+}
+export async function researchAdd(row: Omit<ResResRow, 'status'> & { status?: 'live' | 'hidden' }): Promise<void> {
+    await rest('/research_resources', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
+}
+export async function researchUpdate(id: string, patch: Partial<Omit<ResResRow, 'id'>>): Promise<void> {
+    await rest(`/research_resources?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=minimal' } });
+}
+export async function researchDelete(id: string): Promise<void> {
+    await rest(`/research_resources?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+}

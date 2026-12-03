@@ -1,6 +1,7 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
 import { CONTACT_EMAIL } from './data';
+import { RESOURCES, RESEARCH_INDEX, KIND_LABEL, discAr, type Resource } from './research';
 
 /* Site content edited from the admin panel (tables site_content, site_switches,
    program_settings, site_faq). Reads are public to signed-in members; anything the
@@ -8,6 +9,11 @@ import { CONTACT_EMAIL } from './data';
    exactly the same until someone edits it. */
 
 export type ProgCfg = { is_open: boolean | null; hours?: string; lang?: string; duration?: string };
+export type ResRow = {
+    id: string; pos: number; name: string; ar: string; url: string;
+    kind: Resource['kind']; access: Resource['access']; level: Resource['level'];
+    disc: string[]; about: string; uses: string[]; note: string | null;
+};
 export type LabSim = {
     id: number; pos: number; section_id: string; sub_id: string; topic: string;
     kind: 'phet' | 'fendt' | 'ray' | 'link'; sim_id: string | null; label: string;
@@ -20,6 +26,7 @@ export type SiteState = {
     prog: Record<string, ProgCfg>;
     faq: FaqItem[] | null;
     lab: LabSim[];
+    res: ResRow[];
     ready: boolean;
 };
 
@@ -47,7 +54,7 @@ export const SITE_SWITCHES: SwitchDef[] = [
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };
 
-const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, lab: [], ready: true };
+const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, lab: [], res: [], ready: true };
 
 let cache: SiteState = EMPTY;
 let loaded = false;
@@ -60,6 +67,7 @@ function parse(rows: {
     prog: { program_id: string; is_open: boolean | null; hours: string | null; lang: string | null; duration: string | null }[];
     faq: { q: string; a: string }[];
     lab: LabSim[];
+    res: ResRow[];
 }): SiteState {
     const text: Record<string, string> = {};
     for (const r of Array.isArray(rows.text) ? rows.text : []) if (r && typeof r.key === 'string') text[r.key] = r.value ?? '';
@@ -72,7 +80,22 @@ function parse(rows: {
     }
     const faq = Array.isArray(rows.faq) && rows.faq.length ? rows.faq.map((f) => ({ q: f.q, a: f.a })) : null;
     const lab = (Array.isArray(rows.lab) ? rows.lab : []).filter((x) => x && typeof x.topic === 'string' && typeof x.label === 'string');
-    return { text, off, prog, faq, lab, ready: true };
+    const res = (Array.isArray(rows.res) ? rows.res : []).filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.disc) && x.disc.length > 0);
+    /* research rows published from the panel join the built-in list, so every page that
+       already reads RESOURCES (library, discipline pages, search) shows them. */
+    for (const r of res) {
+        if (RESOURCES.some((x) => x.id === r.id)) continue;
+        RESOURCES.push({
+            id: r.id, name: r.name, ar: r.ar, url: r.url, kind: r.kind, access: r.access, level: r.level,
+            disc: r.disc, about: r.about, uses: Array.isArray(r.uses) ? r.uses : [], note: r.note || undefined,
+        });
+        RESEARCH_INDEX.push({
+            id: `res-${r.id}`, title: r.name,
+            sub: [r.ar, KIND_LABEL[r.kind]?.ar || '', r.disc.map(discAr).join(' · ')].filter(Boolean).join(' — '),
+            to: `/research/discipline/${r.disc[0]}`, kind: 'مصدر علمي',
+        });
+    }
+    return { text, off, prog, faq, lab, res, ready: true };
 }
 
 export function loadSite(): Promise<SiteState> {
@@ -86,8 +109,9 @@ export function loadSite(): Promise<SiteState> {
         get('program_settings?select=program_id,is_open,hours,lang,duration&limit=300'),
         get('site_faq?select=q,a&status=eq.live&order=pos.asc,id.asc&limit=200'),
         get('lab_sims?select=id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source&status=eq.live&order=section_id.asc,pos.asc,id.asc&limit=300'),
-    ]).then(([text, sw, prog, faq, lab]) => {
-        cache = parse({ text, sw, prog, faq, lab });
+        get('research_resources?select=id,pos,name,ar,url,kind,access,level,disc,about,uses,note&status=eq.live&order=pos.asc,id.asc&limit=300'),
+    ]).then(([text, sw, prog, faq, lab, res]) => {
+        cache = parse({ text, sw, prog, faq, lab, res });
         loaded = true;
         listeners.forEach((fn) => fn(cache));
         return cache;
