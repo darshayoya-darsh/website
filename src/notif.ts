@@ -128,6 +128,8 @@ async function swReg(): Promise<ServiceWorkerRegistration> {
 
 export async function pushCurrent(): Promise<'off' | 'on' | 'blocked' | 'unsupported'> {
     if (!pushSupported()) return 'unsupported';
+    /* حدّث الـ service worker لو فيه نسخة قديمة مسجّلة. */
+    navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => { /* صامت */ });
     if (Notification.permission === 'denied') return 'blocked';
     try {
         const reg = await navigator.serviceWorker.getRegistration();
@@ -137,27 +139,48 @@ export async function pushCurrent(): Promise<'off' | 'on' | 'blocked' | 'unsuppo
 }
 
 export type PushResult = 'on' | 'blocked' | 'unsupported' | 'noservice' | 'error';
+export type PushPhase = 'ask' | 'worker' | 'subscribe' | 'save';
 
-export async function pushOn(): Promise<PushResult> {
+/* أي خطوة في المتصفح ممكن تتعلّق من غير رد (خصوصًا لو خدمة الإشعارات مقفولة)،
+   فبنحط سقف زمني وبنرجّع رسالة مفهومة بدل ما الزرار يفضل معلّق. */
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+    return Promise.race([
+        p,
+        new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout:' + label)), ms)),
+    ]);
+}
+
+export async function pushOn(onPhase?: (p: PushPhase) => void): Promise<PushResult> {
     if (!pushSupported()) return 'unsupported';
-    const perm = await Notification.requestPermission();
+    if (Notification.permission === 'denied') return 'blocked';
+    onPhase?.('ask');
+    let perm: NotificationPermission;
+    try {
+        perm = await withTimeout(Notification.requestPermission(), 60000, 'ask');
+    } catch { return 'blocked'; }
     if (perm !== 'granted') return 'blocked';
     let sub: PushSubscription;
     try {
-        const reg = await swReg();
-        sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
-    } catch (ex) {
-        /* المتصفح مش قادر يوصل لخدمة الإشعارات (Brave بيوقفها افتراضيًا، أو الجهاز بلا خدمات Google). */
-        const msg = String((ex as Error)?.message || ex || '');
-        if (/push service|AbortError|Registration failed|permission/i.test(msg)) return 'noservice';
-        throw ex;
+        onPhase?.('worker');
+        const reg = await withTimeout(swReg(), 15000, 'worker');
+        onPhase?.('subscribe');
+        sub = await withTimeout(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) }), 20000, 'subscribe');
+    } catch {
+        /* أي فشل هنا معناه إن المتصفح/الجهاز مش قادرين يعملوا اشتراك إشعارات
+           (Brave بيوقف خدمة الإشعارات افتراضيًا، أو الجهاز بلا خدمات Google، أو إذن مرفوض). */
+        return 'noservice';
     }
     const j = sub.toJSON();
-    await rest('/push_subscriptions', {
-        method: 'POST',
-        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify([{ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth_key: j.keys?.auth, user_agent: navigator.userAgent.slice(0, 180) }]),
-    });
+    onPhase?.('save');
+    try {
+        await rest('/push_subscriptions', {
+            method: 'POST',
+            headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+            body: JSON.stringify([{ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth_key: j.keys?.auth, user_agent: navigator.userAgent.slice(0, 180) }]),
+        });
+    } catch {
+        return 'error';
+    }
     return 'on';
 }
 

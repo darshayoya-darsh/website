@@ -1756,3 +1756,4 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-push-sub { font-size: 13px; color: #55625d; margin-top: 2px; }
 .azu-push-note { font-size: 12.5px; color: #8a5a12; background: #fdf6e6; border: 1px solid #f0e0b8; border-radius: 10px; padding: 8px 10px; margin-top: 8px; line-height: 1.7; }
 @media (max-width: 560px) { .azu-push-card { flex-direction: column; align-items: stretch; } }
+.azu-push-phase { font-size: 12.5px; color: #1d6b4a; background: #eaf5ef; border: 1px solid #cfe6da; border-radius: 10px; padding: 7px 10px; margin-top: 8px; }

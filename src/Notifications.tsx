@@ -32,14 +32,16 @@ function PushCard() {
     const [state, setState] = React.useState<'loading' | 'off' | 'on' | 'blocked' | 'unsupported' | 'noservice' | 'error'>('loading');
     const [brave, setBrave] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
+    const [phase, setPhase] = React.useState('');
     const [err, setErr] = React.useState('');
     React.useEffect(() => { setBrave(isBrave()); pushCurrent().then(setState).catch(() => setState('off')); }, []);
     const turn = async (on: boolean) => {
-        setBusy(true); setErr('');
+        setBusy(true); setErr(''); setPhase(on ? 'بنطلب إذن الإشعارات…' : '');
         try {
-            if (on) setState(await pushOn()); else { await pushOff(); setState('off'); }
+            if (on) setState(await pushOn((ph) => setPhase(ph === 'worker' ? 'بنجهّز المتصفح…' : ph === 'subscribe' ? 'بنعمل الاشتراك…' : ph === 'save' ? 'بنحفظ الاشتراك…' : 'بنطلب إذن الإشعارات…')));
+            else { await pushOff(); setState('off'); }
         } catch { setState('error'); }
-        finally { setBusy(false); }
+        finally { setBusy(false); setPhase(''); }
     };
     if (state === 'loading') return null;
     if (!pushSupported()) return null;
@@ -54,6 +56,7 @@ function PushCard() {
                 ? <div className="azu-push-note">متصفح Brave بيوقف خدمة الإشعارات افتراضيًا. افتح: إعدادات Brave ← الخصوصية وأمان ← شغّل «Use Google services for push messaging»، وبعدها ارجع هنا وأعد المحاولة. أو افتح الموقع من متصفح Chrome.</div>
                 : <div className="azu-push-note">المتصفح مش قادر يوصل لخدمة الإشعارات على الجهاز ده. جرّب متصفح Chrome، وتأكد إن خدمات Google مفعّلة على الموبايل.</div>)}
             {state === 'error' && <div className="azu-push-note">حصل خطأ غير متوقع أثناء تشغيل الإشعارات. أعد المحاولة، ولو استمر جرّب من متصفح Chrome.</div>}
+            {busy && phase && <div className="azu-push-phase">{phase}</div>}
             {err && <div className="azu-admin-err">{err}</div>}
         </div>
         <button type="button" className={`azu-btn ${state === 'on' ? 'azu-btn-outline' : 'azu-btn-primary'}`} disabled={busy} onClick={() => turn(state !== 'on')}>
