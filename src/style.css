@@ -1730,3 +1730,18 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-welcome { min-height: 0 !important; padding-bottom: 0 !important; margin-bottom: 0 !important; }
 .azu-welcome-links { text-align: center; margin: 4px 0 40px; font-size: 14px; }
 .azu-welcome-links a { color: #0f5a4e; font-weight: 700; }
+
+/* ---------- الإشعارات ---------- */
+.azu-bell { position: relative; }
+.azu-bell-badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #b3261e; color: #fff; font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.azu-notif-lead { color: #5b6763; font-size: 14px; margin: 0 0 14px; }
+.azu-notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.azu-notif-item { background: #fff; border: 1px solid #e3e8e6; border-radius: 12px; padding: 12px 14px; }
+.azu-notif-item.is-new { border-color: #b9d6c8; background: #f6fbf8; }
+.azu-notif-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.azu-notif-tag { font-size: 11px; font-weight: 700; color: #1d6b4a; background: #e7f4ed; border-radius: 999px; padding: 2px 8px; }
+.azu-notif-when { font-size: 11.5px; color: #7a8783; }
+.azu-notif-title { font-size: 15px; font-weight: 700; color: #1e2a26; }
+.azu-notif-body { font-size: 13.5px; color: #4d5a55; margin-top: 3px; line-height: 1.7; white-space: pre-wrap; }
+.azu-notif-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 13px; font-weight: 700; color: #1d6b4a; text-decoration: none; }
+.azu-notif-link:hover { text-decoration: underline; }

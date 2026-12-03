@@ -22,6 +22,7 @@ import { ComAdmin } from './AdminCom';
 import { AcadAdmin } from './AdminAcad';
 import { ResCatsAdmin } from './AdminResCats';
 import { SiteContentAdmin } from './SiteContentAdmin';
+import { NotifAdmin } from './NotifAdmin';
 import { useResCats, getResCats, loadResCats } from './resStore';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
@@ -1400,7 +1401,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'rescats' | 'content';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'rescats' | 'content' | 'notifs';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1489,6 +1490,7 @@ export function AdminPage() {
             { id: 'sch' as Tab, ar: 'المنح الدراسية', icon: 'cap' },
             { id: 'exp' as Tab, ar: 'التجارب', icon: 'users' },
             { id: 'sugg' as Tab, ar: 'المقترحات', icon: 'megaphone' },
+            { id: 'notifs' as Tab, ar: 'الإشعارات', icon: 'bell' },
             { id: 'acad' as Tab, ar: 'المقررات والشعب', icon: 'cap' },
             { id: 'rescats' as Tab, ar: 'فئات الملفات', icon: 'books' },
             { id: 'com' as Tab, ar: 'المجتمع', icon: 'users' },
@@ -1536,6 +1538,7 @@ export function AdminPage() {
                 {cur === 'acad' && isSuper && <AcadAdmin />}
                 {cur === 'rescats' && isSuper && <ResCatsAdmin />}
                 {cur === 'content' && isSuper && <SiteContentAdmin />}
+                {cur === 'notifs' && isSuper && <NotifAdmin />}
             </div>
         </div>
     </section>;

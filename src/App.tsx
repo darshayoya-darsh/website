@@ -30,6 +30,7 @@ import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
 import { SuggestionsPage } from './Suggestions';
+import { NotifBell, NotificationsPage } from './Notifications';
 import { OpportunitiesPage } from './Opportunities';
 import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
@@ -196,6 +197,7 @@ function TopBar() {
                 onClick={() => window.dispatchEvent(new CustomEvent(AGENT_OPEN_EVENT))}>
                 <Icon name="spark" size={16} />
             </button>
+            <NotifBell />
             <SignInLink />
         </header>
         {menuOpen && <MobileNav onClose={() => setMenuOpen(false)} />}
@@ -1357,6 +1359,7 @@ function MemberApp() {
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
                 <Route path="/report" element={<MessagePage kind="report" />} />
                 <Route path="/suggestions" element={<SuggestionsPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title="Page Not Found" icon="search"><p>الصفحة غير موجودة.</p><p><Link to="/" className="azu-btn azu-btn-outline">العودة للرئيسية</Link></p></SimplePage>} />
             </Routes>
             <Footer />
