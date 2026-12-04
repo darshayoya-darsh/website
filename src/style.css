@@ -1805,3 +1805,12 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-mech-panel-d { margin: 0 0 8px; font-size: 14.5px; line-height: 1.95; color: #25313f; }
 .azu-mech-panel-x { margin: 0; font-size: 13px; color: #5b6779; }
 .azu-mech-nav { display: flex; gap: 8px; margin-top: 12px; }
+
+/* رسومات العارض: SVG أصلي، بيتغيّر مع كل خطوة */
+.azu-art-wrap { background: #fff; border: 1px solid #e6dfcc; border-radius: 10px; padding: 10px; margin-bottom: 12px; display: flex; justify-content: center; }
+.azu-art { display: block; width: 100%; max-width: 460px; height: auto; }
+.azu-art-dot { animation: azu-dot-pulse 1.6s ease-in-out infinite; }
+@keyframes azu-dot-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+.azu-art-flow { animation: azu-dash 2.4s linear infinite; }
+@keyframes azu-dash { to { stroke-dashoffset: -22; } }
+@media (prefers-reduced-motion: reduce) { .azu-art-dot, .azu-art-flow { animation: none; } }

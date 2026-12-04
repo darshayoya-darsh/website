@@ -1,4 +1,5 @@
 import React from 'react';
+import { MechArt } from './MechArt';
 
 /* عارض الخطوات: آليات الأجهزة خطوة بخطوة (بدون صور خارجية، فمفيش أي ترخيص صور هنا).
    المحتوى مبني على صفحات رسمية أمريكية (NIDDK / NHLBI) ومكتوب بالعربي ببساطة.
@@ -90,6 +91,7 @@ export function Mechanisms() {
         </ol>
 
         <div className="azu-mech-panel" role="region" aria-live="polite">
+            <div className="azu-art-wrap"><MechArt id={mech.id} step={i} /></div>
             <div className="azu-mech-panel-h">الخطوة {i + 1} من {mech.stages.length}: <b>{stage.t}</b></div>
             <p className="azu-mech-panel-d">{stage.d}</p>
             {stage.extra && <p className="azu-mech-panel-x">{stage.extra}</p>}
