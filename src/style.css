@@ -1928,3 +1928,8 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-rm-overall .azu-admin-note { margin: 0; }
 .azu-jr-chip-done { background: #e9c46a; color: #3a2c05; }
 .azu-cv-note { font-size: 11.5px; color: #8a938f; margin: 2px 0 0; }
+
+.azu-pf-done { gap: 8px; }
+.azu-pf-done-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.azu-pf-done-row b { font-size: 14.5px; color: #0c3a34; }
+.azu-pf-done-row span { font-size: 12.5px; color: #6b7773; }

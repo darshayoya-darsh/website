@@ -48,6 +48,24 @@ export async function loadPortfolio(): Promise<PfData> {
     return rpc<PfData>('pf_load');
 }
 
+/* مقياس اكتمال الملف: كل بند ليه وزن واضح، والناقص بيظهر كخطوة واحدة عملية. */
+export function completeness(profile?: PfProfile | null, items: PfItem[] = [], markedCourses = 0): { pct: number; next: string } {
+    let n = 0; const missing: { w: number; t: string }[] = [];
+    const add = (ok: boolean, w: number, t: string) => { if (ok) n += w; else missing.push({ w, t }); };
+    add(!!profile?.headline, 10, 'اكتب عنوان مختصر عنك');
+    add(!!profile?.summary, 15, 'اكتب نبذة قصيرة');
+    add((profile?.skills?.length || 0) >= 3, 15, 'أضف 3 مهارات على الأقل');
+    add((profile?.interests?.length || 0) >= 1, 10, 'أضف اهتماماتك عشان التوصيات تبقى أدق');
+    add(!!profile?.goal, 10, 'اكتب هدفك الحالي');
+    add(items.length >= 1, 20, 'أضف أول عنصر لملفك');
+    add(new Set(items.map((i) => i.kind)).size >= 2, 10, 'نوّع عناصر ملفك (مشروع أو شهادة مع الكورسات)');
+    add(!!profile?.show_email, 5, 'قرر هل بريدك يظهر في الـCV');
+    add(markedCourses > 0, 5, 'علّم مقرر واحد على الأقل في خريطتك');
+    const pct = Math.min(100, n);
+    missing.sort((a, b) => b.w - a.w);
+    return { pct, next: pct >= 100 ? 'ملفك كامل. حدّثه كل ما تخلص حاجة جديدة.' : missing[0].t };
+}
+
 const monthOf = (d: string | null) => (d ? d.slice(0, 7) : '');
 const monthAr = (d: string | null) => {
     if (!d) return '';
@@ -193,6 +211,18 @@ export function PortfolioPage() {
                 {editId && <button type="button" className="azu-btn azu-btn-outline" onClick={() => { resetForm(); setOpenForm(false); }}>إلغاء التعديل</button>}
             </div>
         </form>}
+
+        {(() => {
+            const all = data?.items || [];
+            const c = completeness(data?.profile, all, 0);
+            return <div className="azu-pf-card azu-pf-done" dir="rtl">
+                <div className="azu-pf-done-row">
+                    <b>ملفك مكتمل {c.pct}%</b>
+                    <span>{c.next}</span>
+                </div>
+                <div className="azu-rm-bar"><div className="azu-rm-bar-track"><div className="azu-rm-bar-fill" style={{ width: `${c.pct}%` }} /></div></div>
+            </div>;
+        })()}
 
         <div className="azu-pf-card" dir="rtl">
             <h2 className="azu-admin-h">بيانات جاهزة من حسابك</h2>

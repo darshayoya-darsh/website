@@ -3,7 +3,7 @@ import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { RoadmapBlock, myCourses, myTracks, trackCourses, courseKey, useProgress } from './Roadmap';
 import { RecommendationsBlock, useStudentData } from './Recommendations';
-import { PF_KINDS } from './Portfolio';
+import { PF_KINDS, completeness } from './Portfolio';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
 
 /* مساري — نقطة دخول واحدة للطالب: خريطته (سنتة هو)، توصيات مربوطة بمقرراته،
@@ -67,6 +67,13 @@ export function JourneyPage() {
             <p className="azu-admin-note" dir="rtl">
                 اسمك وكليتك وقسمك وسنتك وشعبتك بينزلوا في الـCV تلقائي من حسابك — إنت بتضيف بس الكورسات والشهادات والمشاريع والأبحاث.
             </p>
+            {(() => {
+                const c = completeness(data?.profile, items, doneCount);
+                return <div className="azu-pf-done" dir="rtl">
+                    <div className="azu-pf-done-row"><b>ملفك مكتمل {c.pct}%</b><span>{c.next}</span></div>
+                    <div className="azu-rm-bar"><div className="azu-rm-bar-track"><div className="azu-rm-bar-fill" style={{ width: `${c.pct}%` }} /></div></div>
+                </div>;
+            })()}
             {counts.length > 0 && <div className="azu-pf-chips" dir="rtl">{counts.map((c) => <span key={c.id} className="azu-pf-chip">{c.ar} · {c.n}</span>)}</div>}
             {!items.length && <p className="azu-admin-note" dir="rtl">لسه مفيش عناصر. ابدأ بأول كورس أو مشروع.</p>}
             <div className="azu-pf-bar" dir="rtl">
