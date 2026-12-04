@@ -1,6 +1,10 @@
 -- Read-only security watch (S3). Run daily by the maintenance assistant. SELECT only, no writes.
 -- Each query returns rows ONLY when something needs attention; zero rows = quiet.
 
+-- Approved state (owner, 2026-12-04): the only admin is mustafatitios.u@gmail.com (super admin).
+-- One scoped track grant stays on purpose: yossefyossefali7@gmail.com, boys-cairo / physics-math, basic/full.
+-- The 4 admin_grants.delete rows of 2026-12-03 21:18-21:19 UTC were the owner's own action.
+
 -- 1. Admin set differs from the approved baseline (update the list only with the owner's approval).
 select 'admin_set_changed' as alert, email, role from profiles
  where role = 'admin' and email not in ('mustafatitios.u@gmail.com');
