@@ -9,6 +9,7 @@ import { AboutHeart } from './AboutHeart';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
 import { PortfolioPage, CvPage } from './Portfolio';
 import { RoadmapPage } from './Roadmap';
+import { RecommendationsPage } from './Recommendations';
 import { AboutComments } from './AboutComments';
 
 /* ---------- Data ---------- */
@@ -878,6 +879,7 @@ function ToolsHub() {
         { to: '/tools/software', icon: 'code', title: 'مكتبة البرامج العلمية', en: 'Scientific Software Hub', text: 'دليل البرامج المستخدمة في كل تخصص: تعريفها واستخداماتها ومتطلبات تشغيلها وروابطها الرسمية ومصادر تعلمها.' },
         { to: '/tools/roadmap', icon: 'books', title: 'الخريطة الدراسية', en: 'Study Roadmap', text: 'مواد كل سنة وشعبة من اللائحة الداخلية، مقسومة على الفصلين، عشان تعرف إنت فين ورايح على إيه.' },
         { to: '/tools/portfolio', icon: 'spark', title: 'ملفي العلمي', en: 'Scientific Portfolio', text: 'سجّل كورساتك وشهاداتك ومشاريعك وأبحاثك، ونزّل سيرة ذاتية PDF من بياناتك — الملف خاص بيك لوحدك.' },
+        { to: '/tools/recommendations', icon: 'target', title: 'توصيات ليك', en: 'Recommendations', text: 'برامج ومجالات بحثية وتجارب معملية مبنية على قسمك وسنتك واهتماماتك — بقواعد ثابتة من محتوى المنصة.' },
     ];
     const soon = ['التقويم الجامعي الموحد', 'بنك المسائل العلمية'];
     return <section className="azu-section azu-flow">
@@ -1319,6 +1321,7 @@ function MemberApp() {
                 <Route path="/tools/roadmap" element={<RoadmapPage />} />
                 <Route path="/tools/portfolio" element={<PortfolioPage />} />
                 <Route path="/tools/portfolio/cv" element={<CvPage />} />
+                <Route path="/tools/recommendations" element={<RecommendationsPage />} />
                 {SOFTWARE.map(s => <Route key={s.id} path={`/tools/software/${s.id}`} element={<SoftwarePage soft={s} />} />)}
                 <Route path="/research" element={<ResearchHub />} />
                 <Route path="/research/academy" element={<ResearchAcademy />} />
