@@ -5,6 +5,7 @@ import newsStdf from './photos/news-stdf-call5.webp';
 import { NewsItem, useLiveNews, mergeNews } from './news';
 import logoImg from './photos/azu-logo.jpg';
 import aboutPhoto from './photos/founder-mustafa.jpg';
+import { AboutHeart } from './AboutHeart';
 
 /* ---------- Data ---------- */
 
@@ -1348,6 +1349,7 @@ function MemberApp() {
                         <figcaption dir="rtl">
                             <div className="azu-about-founders">مؤسس المنصة</div>
                             <div className="azu-about-names">مصطفى محمود<br />فيزياء ورياضيات</div>
+                            <AboutHeart />
                         </figcaption>
                     </figure>
                     <p className="azu-intro azu-about-blurb" dir="rtl">من قلب كليات العلوم بجامعة الأزهر خرجت فكرة هذه المنصة على يد طالب من طلابها آمن بأن زملاءه يستحقون محتوى أقرب إليهم وأسهل وصولًا، فحمل على عاتقه بناءها وجمع ما يحتاجه الطالب في مكان واحد، لتبقى مبادرة طلابية خالصة: من الطلاب، وإليهم.</p>
