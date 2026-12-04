@@ -1,4 +1,5 @@
 import React from 'react';
+import { INTEREST_GROUPS } from './interests';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Icon } from './Icon';
@@ -91,14 +92,26 @@ export function PortfolioPage() {
     const [openForm, setOpenForm] = React.useState(false);
     const [editId, setEditId] = React.useState<number | null>(null);
     const [f, setF] = React.useState({ kind: 'course' as PfKind, title: '', org: '', role: '', start: '', end: '', desc: '', link: '' });
-    const [p, setP] = React.useState({ headline: '', summary: '', skills: '', interests: '', goal: '', showEmail: false });
+    const [p, setP] = React.useState({ headline: '', summary: '', skills: '', interests: [] as string[], goal: '', showEmail: false });
+    const [custom, setCustom] = React.useState('');
+    const toggleInterest = (v: string) => setP((s) => {
+        const has = s.interests.includes(v);
+        const next = has ? s.interests.filter((x) => x !== v) : (s.interests.length >= 8 ? s.interests : [...s.interests, v]);
+        return { ...s, interests: next };
+    });
+    const addCustom = () => {
+        const v = custom.trim();
+        if (!v) return;
+        setP((s) => (s.interests.includes(v) || s.interests.length >= 8 ? s : { ...s, interests: [...s.interests, v] }));
+        setCustom('');
+    };
 
     const load = React.useCallback(() => {
         loadPortfolio().then((d) => {
             setData(d);
             setP({
                 headline: d.profile.headline || '', summary: d.profile.summary || '',
-                skills: (d.profile.skills || []).join('، '), interests: (d.profile.interests || []).join('، '), goal: d.profile.goal || '',
+                skills: (d.profile.skills || []).join('، '), interests: d.profile.interests || [], goal: d.profile.goal || '',
                 showEmail: !!d.profile.show_email,
             });
         }).catch((e) => setErr(e instanceof Error ? e.message : 'تعذر التحميل.'));
@@ -127,7 +140,7 @@ export function PortfolioPage() {
         setErr(''); setBusy(true);
         try {
             const toList = (s: string) => s.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean);
-            await rpc('pf_profile_save', { p_headline: p.headline, p_summary: p.summary, p_skills: toList(p.skills), p_interests: toList(p.interests), p_goal: p.goal, p_show_email: p.showEmail });
+            await rpc('pf_profile_save', { p_headline: p.headline, p_summary: p.summary, p_skills: toList(p.skills), p_interests: p.interests, p_goal: p.goal, p_show_email: p.showEmail });
             flash('اتحفظت بياناتك.');
             load();
         } catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
@@ -248,9 +261,36 @@ export function PortfolioPage() {
                 <label className="azu-field">المهارات (افصل بينهم بفاصلة)
                     <input className="azu-input" value={p.skills} onChange={(e) => setP({ ...p, skills: e.target.value })} placeholder="مثال: Python، تحليل طيفي، كتابة تقارير" />
                 </label>
-                <label className="azu-field">الاهتمامات (للتوصيات)
-                    <input className="azu-input" value={p.interests} onChange={(e) => setP({ ...p, interests: e.target.value })} placeholder="مثال: كيمياء تحليلية، برمجة، بحث أكاديمي" />
-                </label>
+                <div className="azu-field azu-pf-wide">الاهتمامات (للتوصيات)
+                    <div className="azu-int-groups">
+                        {INTEREST_GROUPS.map((g) => (
+                            <div key={g.id} className="azu-int-group">
+                                <span className="azu-int-glabel">{g.ar}</span>
+                                <div className="azu-pf-chips">
+                                    {g.items.map((it) => {
+                                        const on = p.interests.includes(it);
+                                        return (
+                                            <button key={it} type="button" aria-pressed={on} className={'azu-int-chip' + (on ? ' on' : '')}
+                                                onClick={() => toggleInterest(it)}>{it}</button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="azu-int-extra">
+                        <input className="azu-input" value={custom} maxLength={60} onChange={(e) => setCustom(e.target.value)} placeholder="اهتمام تاني مش في القايمة" />
+                        <button type="button" className="azu-btn" onClick={addCustom} disabled={!custom.trim() || p.interests.length >= 8}>أضف</button>
+                    </div>
+                    {p.interests.length > 0 && (
+                        <div className="azu-pf-chips azu-int-picked">
+                            {p.interests.map((it) => (
+                                <button key={it} type="button" className="azu-int-chip on" title="شيل" onClick={() => toggleInterest(it)}>{it} ×</button>
+                            ))}
+                        </div>
+                    )}
+                    <span className="azu-admin-note">اختر لحد 8. القايمة دي بتخلّي التوصيات أدق، واللي بتضيفه بنفسك بيتحفظ في ملفك.</span>
+                </div>
                 <label className="azu-field azu-pf-wide">هدفك الحالي
                     <input className="azu-input" value={p.goal} maxLength={300} onChange={(e) => setP({ ...p, goal: e.target.value })} placeholder="مثال: أشتغل في معمل تحاليل بعد التخرج" />
                 </label>

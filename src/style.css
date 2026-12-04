@@ -1939,3 +1939,13 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-jr-next-k { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; color: #177a68; }
 .azu-jr-next b { font-size: 15.5px; color: #0c3a34; }
 .azu-jr-next-d { font-size: 12.5px; color: #5c6a65; }
+
+/* قايمة الاهتمامات المعتمدة (بند 8) */
+.azu-int-groups { display: grid; gap: 10px; margin-top: 6px; }
+.azu-int-group { display: grid; gap: 6px; }
+.azu-int-glabel { font-size: 12.5px; font-weight: 800; color: #6b6353; }
+.azu-int-chip { background: #fff; border: 1px solid #e0d7c3; color: #0c3a34; border-radius: 999px; padding: 5px 12px; font-size: 12.5px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.azu-int-chip.on { background: #0c3a34; border-color: #0c3a34; color: #fff; }
+.azu-int-extra { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+.azu-int-extra .azu-input { max-width: 340px; }
+.azu-int-picked { margin-top: 10px; }

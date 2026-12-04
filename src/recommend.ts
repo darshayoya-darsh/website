@@ -5,6 +5,7 @@
 import { SOFTWARE, DEPARTMENTS } from './data';
 import { RESEARCH_DISCIPLINES } from './research';
 import { SECTIONS } from './labData';
+import { interestTag } from './interests';
 
 export interface Rec { id: string; title: string; why: string; to: string; score: number }
 export interface RecGroup { key: string; ar: string; icon: string; items: Rec[] }
@@ -49,7 +50,7 @@ export function recommend(opts: { dept: string | null; year: number | null; inte
         const deptHit = tags.find((t) => disc.includes(t));
         if (deptHit) { n += 3; why.push(`قسمك ${deptAr}`); }
         for (const it of interests) {
-            const tagOfInterest = Object.keys(KEYWORDS).find((k) => KEYWORDS[k].some((w) => norm(it).includes(norm(w))));
+            const tagOfInterest = interestTag(it) || Object.keys(KEYWORDS).find((k) => KEYWORDS[k].some((w) => norm(it).includes(norm(w))));
             if (tagOfInterest && tags.includes(tagOfInterest)) { n += 2; why.push(`اهتمامك: ${it}`); continue; }
             if (hit(it, [text])) { n += 1; why.push(`اهتمامك: ${it}`); }
         }
