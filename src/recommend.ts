@@ -44,7 +44,7 @@ export function recommend(opts: { dept: string | null; year: number | null; inte
     const goal = opts.goal || '';
     const hasInputs = interests.length > 0 || !!goal;
 
-    const score = (text: string, tags: string[]): { n: number; why: string[] } => {
+    const score = (title: string, text: string, tags: string[]): { n: number; why: string[] } => {
         let n = 0; const why: string[] = [];
         const deptHit = tags.find((t) => disc.includes(t));
         if (deptHit) { n += 3; why.push(`قسمك ${deptAr}`); }
@@ -54,7 +54,7 @@ export function recommend(opts: { dept: string | null; year: number | null; inte
             if (hit(it, [text])) { n += 1; why.push(`اهتمامك: ${it}`); }
         }
         if (goal && hit(goal, [text])) { n += 1; why.push('قريب من هدفك'); }
-        const wordMatch = (c: string) => c.split(/\s+/).some((w) => w.length >= 5 && hit(text, [w]));
+        const wordMatch = (c: string) => c.split(/\s+/).some((w) => w.length >= 5 && hit(title, [w]));
         const remainHit = (opts.remaining || []).find(wordMatch);
         if (remainHit) { n += 3; why.push(`من المقررات اللي لسه عليك: ${remainHit}`); }
         else {
@@ -65,18 +65,18 @@ export function recommend(opts: { dept: string | null; year: number | null; inte
     };
 
     const software: Rec[] = SOFTWARE.map((s) => {
-        const r = score(`${s.name} ${s.about} ${(s.specs || []).join(' ')}`, [s.disc]);
+        const r = score(s.name, `${s.name} ${s.about} ${(s.specs || []).join(' ')}`, [s.disc]);
         return { id: `sw-${s.id}`, title: s.name, why: r.why.join(' · ') || 'من مكتبة البرامج العلمية', to: `/tools/software/${s.id}`, score: r.n };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4);
 
     const research: Rec[] = RESEARCH_DISCIPLINES.map((d) => {
-        const r = score(`${d.ar} ${d.blurb}`, [d.id]);
+        const r = score(d.ar, `${d.ar} ${d.blurb}`, [d.id]);
         const bonus = opts.hasResearch && r.n > 0 ? 1 : 0;
         return { id: `rs-${d.id}`, title: d.ar, why: r.why.join(' · ') || 'من أدوات البحث العلمي', to: '/research/resources', score: r.n + bonus };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
 
     const lab: Rec[] = SECTIONS.map((s) => {
-        const r = score(`${s.ar}`, [s.id]);
+        const r = score(s.ar, s.ar, [s.id]);
         return { id: `lab-${s.id}`, title: s.ar, why: r.why.join(' · ') || 'تجارب متاحة في المعمل', to: '/tools/lab', score: r.n };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
 
