@@ -1912,3 +1912,19 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-rm-note { font-size: 12.5px; color: #6b7773; font-weight: 600; }
 .azu-rm-peek { margin-inline-start: auto; background: none; border: 0; color: #177a68; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: underline; }
 .azu-pf-suggest { display: inline-block; margin-inline-start: 8px; background: none; border: 0; color: #177a68; font: inherit; font-size: 12.5px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
+
+/* متابعة التقدم في الخريطة */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.azu-rm-check { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.azu-rm-check input { width: 16px; height: 16px; accent-color: #177a68; cursor: pointer; }
+.azu-rm-term li.done .azu-rm-name { color: #8a938f; text-decoration: line-through; }
+.azu-rm-bar { display: flex; align-items: center; gap: 9px; flex: 1 1 auto; min-width: 0; }
+.azu-rm-bar-track { flex: 1 1 auto; height: 8px; background: #eee6d6; border-radius: 999px; overflow: hidden; }
+.azu-rm-bar-fill { height: 100%; background: linear-gradient(90deg, #177a68, #0c3a34); border-radius: 999px; transition: width .3s ease; }
+.azu-rm-bar-txt { font-size: 12px; font-weight: 700; color: #4a5752; white-space: nowrap; }
+.azu-rm-progress { padding: 0 14px 4px; }
+.azu-rm-overall { display: flex; flex-direction: column; gap: 6px; background: #fff; border: 1px solid #e6ddc9; border-radius: 12px; padding: 12px 14px; }
+.azu-rm-overall b { font-size: 13.5px; color: #0c3a34; }
+.azu-rm-overall .azu-admin-note { margin: 0; }
+.azu-jr-chip-done { background: #e9c46a; color: #3a2c05; }
+.azu-cv-note { font-size: 11.5px; color: #8a938f; margin: 2px 0 0; }

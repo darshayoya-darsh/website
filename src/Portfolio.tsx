@@ -3,6 +3,7 @@ import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Icon } from './Icon';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
+import { useProgress, myTracks, trackCourses, courseKey } from './Roadmap';
 
 /* الملف العلمي للطالب (Portfolio) — خاص بصاحبه فقط.
    كل عنصر بيدخله الطالب بنفسه، ومكتوب عليه كده صريح. مفيش أي بيانات مولّدة.
@@ -278,6 +279,7 @@ export function CvPage() {
 
     const items = data?.items || [];
     const pr = data?.profile;
+    const progress = useProgress();
     const deptAr = DEPARTMENTS.find((d) => d.id === u?.department)?.ar || '';
     const fac = FACULTIES.find((f) => f.id === u?.faculty);
     const facAr = fac ? `${fac.ar} — ${fac.city}` : '';
@@ -306,6 +308,17 @@ export function CvPage() {
 
             {(pr?.skills?.length || 0) > 0 && <section className="azu-cv-sec"><h2>المهارات</h2>
                 <p>{pr!.skills.join(' · ')}</p></section>}
+
+            {(() => {
+                const track = myTracks(u?.faculty, u?.department, u?.year).find((t) => t.track === u?.track)
+                    || myTracks(u?.faculty, u?.department, u?.year)[0];
+                const done = trackCourses(track).filter((x) => progress.done.has(courseKey(u?.year || 1, x.term, x.c)));
+                if (!done.length) return null;
+                return <section className="azu-cv-sec"><h2>مقررات خلّصتها — {YEAR_NAMES[u?.year || 1]}</h2>
+                    <p>{done.map((x) => x.c[1]).join(' · ')}</p>
+                    <p className="azu-cv-note">علّمها الطالب بنفسه في خريطته الدراسية، ومش درجات.</p>
+                </section>;
+            })()}
 
             {PF_KINDS.filter((k) => items.some((i) => i.kind === k.id)).map((k) => <section className="azu-cv-sec" key={k.id}>
                 <h2>{k.ar}</h2>

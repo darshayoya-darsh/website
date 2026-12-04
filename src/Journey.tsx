@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { RoadmapBlock, myCourses } from './Roadmap';
+import { RoadmapBlock, myCourses, myTracks, trackCourses, courseKey, useProgress } from './Roadmap';
 import { RecommendationsBlock, useStudentData } from './Recommendations';
 import { PF_KINDS } from './Portfolio';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
@@ -15,6 +15,11 @@ export function JourneyPage() {
     const dept = DEPARTMENTS.find((d) => d.id === u?.department);
     const items = data?.items || [];
     const courses = myCourses(u?.faculty, u?.department, u?.year, u?.track);
+    const progress = useProgress();
+    const myTrack = myTracks(u?.faculty, u?.department, u?.year).find((t) => t.track === u?.track)
+        || myTracks(u?.faculty, u?.department, u?.year)[0];
+    const yearCourses = trackCourses(myTrack);
+    const doneCount = yearCourses.filter((x) => progress.done.has(courseKey(u?.year || 1, x.term, x.c))).length;
     const counts = PF_KINDS.map((k) => ({ ...k, n: items.filter((i) => i.kind === k.id).length })).filter((k) => k.n > 0);
 
     return <section className="azu-section azu-flow">
@@ -33,6 +38,7 @@ export function JourneyPage() {
                 <span className="azu-jr-chip">{YEAR_NAMES[u?.year || 1]}</span>
                 {u?.track && <span className="azu-jr-chip">{u.track}</span>}
                 <span className="azu-jr-chip">{courses.length} مقرر في سنتك</span>
+                <span className="azu-jr-chip azu-jr-chip-done">خلصت {doneCount} ({yearCourses.length ? Math.round((doneCount / yearCourses.length) * 100) : 0}%)</span>
             </div>
             <Link to="/account" className="azu-jr-edit">تعديل بياناتي</Link>
         </div>
@@ -48,12 +54,12 @@ export function JourneyPage() {
 
         <div className="azu-jr-step" id="jr-map">
             <h2 className="azu-jr-h"><span className="azu-jr-n">1</span> خريطتك — {YEAR_NAMES[u?.year || 1]}</h2>
-            <RoadmapBlock />
+            <RoadmapBlock progress={progress} />
         </div>
 
         <div className="azu-jr-step" id="jr-rec">
             <h2 className="azu-jr-h"><span className="azu-jr-n">2</span> توصيات مبنية على مقرراتك</h2>
-            <RecommendationsBlock u={u} data={data} />
+            <RecommendationsBlock u={u} data={data} progress={progress} />
         </div>
 
         <div className="azu-jr-step" id="jr-port">

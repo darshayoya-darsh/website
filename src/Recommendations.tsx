@@ -4,7 +4,7 @@ import { useAuth } from './auth';
 import { Icon } from './Icon';
 import { loadPortfolio, type PfData } from './Portfolio';
 import { recommend, type RecGroup } from './recommend';
-import { myCourses } from './Roadmap';
+import { myCourses, remainingCourses, useProgress } from './Roadmap';
 import { DEPARTMENTS } from './data';
 
 /* التوصيات: بتتحسب في المتصفح بقواعد ثابتة من محتوى المنصة، ومربوطة بمقررات سنة الطالب
@@ -21,18 +21,27 @@ export function useStudentData() {
     return { u: session?.user, data, err };
 }
 
-export function RecommendationsBlock({ u, data }: { u?: any; data: PfData | null }) {
+export function RecommendationsBlock({ u, data, progress }: { u?: any; data: PfData | null; progress?: ReturnType<typeof useProgress> }) {
+    const own = useProgress();
+    const done = (progress || own).done;
     const courses = React.useMemo(
         () => myCourses(u?.faculty, u?.department, u?.year, u?.track),
         [u?.faculty, u?.department, u?.year, u?.track],
     );
+    const remaining = React.useMemo(
+        () => remainingCourses(u?.faculty, u?.department, u?.year, u?.track, done),
+        [u?.faculty, u?.department, u?.year, u?.track, done],
+    );
+    const hasResearch = (data?.items || []).some((i) => i.kind === 'research');
     const out = React.useMemo(() => recommend({
         dept: u?.department || null,
         year: u?.year || null,
         interests: data?.profile.interests || [],
         goal: data?.profile.goal || null,
         courses,
-    }), [u?.department, u?.year, data, courses]);
+        remaining,
+        hasResearch,
+    }), [u?.department, u?.year, data, courses, remaining, hasResearch]);
 
     return <>
         {!out.hasInputs && <p className="azu-admin-note" dir="rtl">
