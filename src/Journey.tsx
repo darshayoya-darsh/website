@@ -1,0 +1,79 @@
+import React from 'react';
+import { Link } from '@app/router';
+import { Icon } from './Icon';
+import { RoadmapBlock, myCourses } from './Roadmap';
+import { RecommendationsBlock, useStudentData } from './Recommendations';
+import { PF_KINDS } from './Portfolio';
+import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
+
+/* مساري — نقطة دخول واحدة للطالب: خريطته (سنتة هو)، توصيات مربوطة بمقرراته،
+   ملفه العلمي (بيانات حسابك جاهزة)، والسيرة الذاتية. مفيش أي خطوة اختيار: كله من بيانات الحساب. */
+
+export function JourneyPage() {
+    const { u, data, err } = useStudentData();
+    const faculty = FACULTIES.find((f) => f.id === u?.faculty);
+    const dept = DEPARTMENTS.find((d) => d.id === u?.department);
+    const items = data?.items || [];
+    const courses = myCourses(u?.faculty, u?.department, u?.year, u?.track);
+    const counts = PF_KINDS.map((k) => ({ ...k, n: items.filter((i) => i.kind === k.id).length })).filter((k) => k.n > 0);
+
+    return <section className="azu-section azu-flow">
+        <div className="azu-kicker">MY PATH</div>
+        <h1 className="azu-title">مساري</h1>
+        <p className="azu-pf-lead" dir="rtl">
+            كل حاجة في مكان واحد، ومبنية على بيانات حسابك: خريطة سنتك، توصيات مربوطة بمقرراتك، وملفك العلمي اللي بيطلع منه الـCV.
+        </p>
+
+        <div className="azu-jr-id" dir="rtl">
+            <div className="azu-jr-id-main">
+                <b>{u?.fullName || 'طالب'}</b>
+                <span>{[dept ? `قسم ${dept.ar}` : null, faculty ? `${faculty.ar} — ${faculty.city}` : null].filter(Boolean).join(' · ')}</span>
+            </div>
+            <div className="azu-jr-id-meta">
+                <span className="azu-jr-chip">{YEAR_NAMES[u?.year || 1]}</span>
+                {u?.track && <span className="azu-jr-chip">{u.track}</span>}
+                <span className="azu-jr-chip">{courses.length} مقرر في سنتك</span>
+            </div>
+            <Link to="/account" className="azu-jr-edit">تعديل بياناتي</Link>
+        </div>
+
+        <nav className="azu-jr-nav" dir="rtl" aria-label="أقسام مساري">
+            <a href="#jr-map">خريطتك</a>
+            <a href="#jr-rec">توصياتك</a>
+            <a href="#jr-port">ملفك العلمي</a>
+            <a href="#jr-cv">السيرة الذاتية</a>
+        </nav>
+
+        {err && <p className="azu-admin-err" role="alert" dir="rtl">{err}</p>}
+
+        <div className="azu-jr-step" id="jr-map">
+            <h2 className="azu-jr-h"><span className="azu-jr-n">1</span> خريطتك — {YEAR_NAMES[u?.year || 1]}</h2>
+            <RoadmapBlock />
+        </div>
+
+        <div className="azu-jr-step" id="jr-rec">
+            <h2 className="azu-jr-h"><span className="azu-jr-n">2</span> توصيات مبنية على مقرراتك</h2>
+            <RecommendationsBlock u={u} data={data} />
+        </div>
+
+        <div className="azu-jr-step" id="jr-port">
+            <h2 className="azu-jr-h"><span className="azu-jr-n">3</span> ملفك العلمي</h2>
+            <p className="azu-admin-note" dir="rtl">
+                اسمك وكليتك وقسمك وسنتك وشعبتك بينزلوا في الـCV تلقائي من حسابك — إنت بتضيف بس الكورسات والشهادات والمشاريع والأبحاث.
+            </p>
+            {counts.length > 0 && <div className="azu-pf-chips" dir="rtl">{counts.map((c) => <span key={c.id} className="azu-pf-chip">{c.ar} · {c.n}</span>)}</div>}
+            {!items.length && <p className="azu-admin-note" dir="rtl">لسه مفيش عناصر. ابدأ بأول كورس أو مشروع.</p>}
+            <div className="azu-pf-bar" dir="rtl">
+                <Link to="/tools/portfolio" className="azu-btn azu-btn-primary"><Icon name="spark" size={18} /> افتح ملفي العلمي</Link>
+            </div>
+        </div>
+
+        <div className="azu-jr-step" id="jr-cv">
+            <h2 className="azu-jr-h"><span className="azu-jr-n">4</span> السيرة الذاتية</h2>
+            <p className="azu-admin-note" dir="rtl">بتتجمّع من بيانات حسابك + عناصر ملفك، وبتنزل PDF من المتصفح.</p>
+            <div className="azu-pf-bar" dir="rtl">
+                <Link to="/tools/portfolio/cv" className="azu-btn azu-btn-outline"><Icon name="download" size={18} /> شوف الـCV</Link>
+            </div>
+        </div>
+    </section>;
+}

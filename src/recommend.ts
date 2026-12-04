@@ -37,7 +37,7 @@ function hit(text: string, words: string[]): string | null {
     return null;
 }
 
-export function recommend(opts: { dept: string | null; year: number | null; interests: string[]; goal: string | null }): { groups: RecGroup[]; hasInputs: boolean } {
+export function recommend(opts: { dept: string | null; year: number | null; interests: string[]; goal: string | null; courses?: string[] }): { groups: RecGroup[]; hasInputs: boolean } {
     const disc = (opts.dept && DEPT_DISC[opts.dept]) || [];
     const deptAr = DEPARTMENTS.find((d) => d.id === opts.dept)?.ar || '';
     const interests = (opts.interests || []).filter(Boolean);
@@ -54,6 +54,8 @@ export function recommend(opts: { dept: string | null; year: number | null; inte
             if (hit(it, [text])) { n += 1; why.push(`اهتمامك: ${it}`); }
         }
         if (goal && hit(goal, [text])) { n += 1; why.push('قريب من هدفك'); }
+        const courseHit = (opts.courses || []).find((c) => c.split(/\s+/).some((w) => w.length >= 4 && (hit(text, [w]) || hit(w, [text]))));
+        if (courseHit) { n += 2; why.push(`من مقررات سنتك: ${courseHit}`); }
         return { n, why };
     };
 

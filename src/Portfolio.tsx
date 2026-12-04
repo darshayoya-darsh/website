@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Icon } from './Icon';
-import { DEPARTMENTS, FACULTIES } from './data';
+import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
 
 /* الملف العلمي للطالب (Portfolio) — خاص بصاحبه فقط.
    كل عنصر بيدخله الطالب بنفسه، ومكتوب عليه كده صريح. مفيش أي بيانات مولّدة.
@@ -192,6 +192,17 @@ export function PortfolioPage() {
                 {editId && <button type="button" className="azu-btn azu-btn-outline" onClick={() => { resetForm(); setOpenForm(false); }}>إلغاء التعديل</button>}
             </div>
         </form>}
+
+        <div className="azu-pf-card" dir="rtl">
+            <h2 className="azu-admin-h">بيانات جاهزة من حسابك</h2>
+            <p className="azu-admin-note">
+                دي بتدخل الـCV تلقائي من حسابك من غير ما تكتبها: <b>{u?.fullName || '—'}</b>
+                {u?.department ? ` · قسم ${DEPARTMENTS.find((d) => d.id === u.department)?.ar || u.department}` : ''}
+                {u?.year ? ` · ${YEAR_NAMES[u.year] || ''}` : ''}
+                {u?.track ? ` · ${u.track}` : ''}.
+                {!p.headline && <button type="button" className="azu-pf-suggest" onClick={() => setP({ ...p, headline: `${DEPARTMENTS.find((d) => d.id === u?.department)?.ar || ''} — ${YEAR_NAMES[u?.year || 1]}${u?.track ? ` · ${u.track}` : ''}`.trim() })}>استخدم المقترح في العنوان المختصر</button>}
+            </p>
+        </div>
 
         <div className="azu-pf-card" dir="rtl">
             <h2 className="azu-admin-h">نبذة عنك</h2>

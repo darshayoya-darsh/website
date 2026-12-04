@@ -10,6 +10,7 @@ import { TrackNotice, YearStatusPage } from './YearTransfer';
 import { PortfolioPage, CvPage } from './Portfolio';
 import { RoadmapPage } from './Roadmap';
 import { RecommendationsPage } from './Recommendations';
+import { JourneyPage } from './Journey';
 import { AboutComments } from './AboutComments';
 
 /* ---------- Data ---------- */
@@ -877,7 +878,8 @@ function ToolsHub() {
         { to: '/tools/models', icon: 'atom', title: 'المجسمات ثلاثية الأبعاد', en: '3D Models', text: 'جزيئات حيوية حقيقية من قاعدة بيانات البروتين، ومجسمات مراصد ومركبات من ناسا، تلفها وتكبرها بنفسك.' },
         { to: '/tools/planner', icon: 'clock', title: 'المنظم الدراسي', en: 'Study Planner', text: 'عد تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. بياناتك في متصفحك فقط.' },
         { to: '/tools/software', icon: 'code', title: 'مكتبة البرامج العلمية', en: 'Scientific Software Hub', text: 'دليل البرامج المستخدمة في كل تخصص: تعريفها واستخداماتها ومتطلبات تشغيلها وروابطها الرسمية ومصادر تعلمها.' },
-        { to: '/tools/roadmap', icon: 'books', title: 'الخريطة الدراسية', en: 'Study Roadmap', text: 'مواد كل سنة وشعبة من اللائحة الداخلية، مقسومة على الفصلين، عشان تعرف إنت فين ورايح على إيه.' },
+        { to: '/tools/journey', icon: 'target', title: 'مساري', en: 'My Path', text: 'خريطة سنتك وتوصياتك وملفك العلمي والـCV في صفحة واحدة، كلها من بيانات حسابك.' },
+        { to: '/tools/roadmap', icon: 'books', title: 'الخريطة الدراسية', en: 'Study Roadmap', text: 'مواد سنتك وشعبتك من اللائحة الداخلية، مقسومة على الفصلين.' },
         { to: '/tools/portfolio', icon: 'spark', title: 'ملفي العلمي', en: 'Scientific Portfolio', text: 'سجّل كورساتك وشهاداتك ومشاريعك وأبحاثك، ونزّل سيرة ذاتية PDF من بياناتك — الملف خاص بيك لوحدك.' },
         { to: '/tools/recommendations', icon: 'target', title: 'توصيات ليك', en: 'Recommendations', text: 'برامج ومجالات بحثية وتجارب معملية مبنية على قسمك وسنتك واهتماماتك — بقواعد ثابتة من محتوى المنصة.' },
     ];
@@ -1322,6 +1324,7 @@ function MemberApp() {
                 <Route path="/tools/portfolio" element={<PortfolioPage />} />
                 <Route path="/tools/portfolio/cv" element={<CvPage />} />
                 <Route path="/tools/recommendations" element={<RecommendationsPage />} />
+                <Route path="/tools/journey" element={<JourneyPage />} />
                 {SOFTWARE.map(s => <Route key={s.id} path={`/tools/software/${s.id}`} element={<SoftwarePage soft={s} />} />)}
                 <Route path="/research" element={<ResearchHub />} />
                 <Route path="/research/academy" element={<ResearchAcademy />} />

@@ -1892,3 +1892,23 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
     .azu-page, .azu-section, .azu-flow { background: #fff !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; gap: 0 !important; overflow: visible !important; }
     .azu-topbar, .azu-footer, .azu-cv-tools, .azu-admin-note, .azu-admin-err { display: none !important; }
 }
+
+/* مساري — الرحلة المتصلة */
+.azu-jr-id { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1px solid #e6ddc9; border-radius: 14px; padding: 13px 15px; }
+.azu-jr-id-main { display: flex; flex-direction: column; gap: 3px; }
+.azu-jr-id-main b { font-size: 15.5px; color: #0c3a34; }
+.azu-jr-id-main span { font-size: 12.5px; color: #6b7773; }
+.azu-jr-id-meta { display: flex; gap: 7px; flex-wrap: wrap; }
+.azu-jr-chip { background: #eaf3f0; color: #0c3a34; border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 700; }
+.azu-jr-edit { margin-inline-start: auto; font-size: 12.5px; font-weight: 700; color: #177a68; }
+.azu-jr-nav { display: flex; gap: 8px; flex-wrap: wrap; }
+.azu-jr-nav a { border: 1px solid #e6ddc9; background: #fff; color: #0c3a34; border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+.azu-jr-nav a:hover { border-color: #177a68; color: #177a68; }
+.azu-jr-step { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 80px; }
+.azu-jr-h { display: flex; align-items: center; gap: 9px; margin: 6px 0 0; font-size: 16.5px; color: #0c3a34; }
+.azu-jr-n { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #0c3a34; color: #fff; font-size: 13px; font-weight: 800; flex: 0 0 auto; }
+.azu-rm-current { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
+.azu-rm-badge { background: #0c3a34; color: #fff; border-radius: 999px; padding: 5px 14px; font-size: 13px; font-weight: 800; }
+.azu-rm-note { font-size: 12.5px; color: #6b7773; font-weight: 600; }
+.azu-rm-peek { margin-inline-start: auto; background: none; border: 0; color: #177a68; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: underline; }
+.azu-pf-suggest { display: inline-block; margin-inline-start: 8px; background: none; border: 0; color: #177a68; font: inherit; font-size: 12.5px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0; }
