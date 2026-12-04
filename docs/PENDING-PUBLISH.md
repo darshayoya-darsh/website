@@ -11,6 +11,8 @@
 - بند 3 + 2: كود الـWorker (رسالة خطأ عامة + تسجيل داخلي) + db/2026-12-08-errors-log.sql + rollback. الترتيب: SQL ثم نشر الـWorker.
 - بند 7: db/2026-12-08-secret-hash.sql + db/apply-secret-hash.sh (تدوير السر + hash في القاعدة) + rollback.
 - بند 8 (تكملة): db/2026-12-08-interest-suggestions.sql + rollback (اقتراح اهتمام + مراجعة المشرف).
+- بند 9: .github/workflows/ci.yml + tests/smoke.mjs — محتاج دفعة على main عشان يشتغل (اتجرب محليًا: 10/10).
+- بند 10 + مساعد الإصلاح الذاتي: .github/workflows/watch.yml + docs/last-good.txt — محتاج دفعة على main، ومحتاج علامة آخر نسخة سليمة بعد أول رفع متحقق منه.
 
 ## متطبق على /test/ بس (مستني رفع الواجهة)
 - قايمة الاهتمامات المعتمدة (36 اهتمام، 5 مجموعات) — src/interests.ts + شيبس في الملف العلمي.
