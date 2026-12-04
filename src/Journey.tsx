@@ -43,6 +43,29 @@ export function JourneyPage() {
             <Link to="/account" className="azu-jr-edit">تعديل بياناتي</Link>
         </div>
 
+        {(() => {
+            const c = completeness(data?.profile, items, doneCount);
+            const act = !items.length
+                ? { t: 'أضف أول عنصر لملفك العلمي', d: 'كورس، شهادة، مشروع أو بحث — دقيقة واحدة وبيظهر في الـCV.', to: '/tools/portfolio', cta: 'افتح ملفي' }
+                : doneCount === 0
+                    ? { t: 'علّم المقررات اللي خلصتها في خريطتك', d: 'التقدم بيتحفظ في حسابك، والتوصيات بتتغير على أساسه.', to: '#jr-map', cta: 'روح للخريطة' }
+                    : !(data?.profile.interests?.length)
+                        ? { t: 'ضيف اهتماماتك', d: 'ده اللي بيخلي التوصيات تخصك إنت مش قسمك بس.', to: '/tools/portfolio', cta: 'عدّل ملفي' }
+                        : c.pct < 100
+                            ? { t: c.next, d: `ملفك مكتمل ${c.pct}% — فاضل خطوة واحدة.`, to: '/tools/portfolio', cta: 'كمّل ملفي' }
+                            : { t: 'ملفك كامل — نزّل الـCV', d: 'حدّثه كل فصل بزيادة مقرراتك ومشاريعك.', to: '/tools/portfolio/cv', cta: 'شوف الـCV' };
+            return <div className="azu-jr-next" dir="rtl">
+                <div>
+                    <span className="azu-jr-next-k">الخطوة الجاية</span>
+                    <b>{act.t}</b>
+                    <span className="azu-jr-next-d">{act.d}</span>
+                </div>
+                {act.to.startsWith('#')
+                    ? <a className="azu-btn azu-btn-primary" href={act.to}>{act.cta}</a>
+                    : <Link className="azu-btn azu-btn-primary" to={act.to}>{act.cta}</Link>}
+            </div>;
+        })()}
+
         <nav className="azu-jr-nav" dir="rtl" aria-label="أقسام مساري">
             <a href="#jr-map">خريطتك</a>
             <a href="#jr-rec">توصياتك</a>

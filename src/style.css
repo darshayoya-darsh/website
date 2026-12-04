@@ -1933,3 +1933,9 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-pf-done-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .azu-pf-done-row b { font-size: 14.5px; color: #0c3a34; }
 .azu-pf-done-row span { font-size: 12.5px; color: #6b7773; }
+
+.azu-jr-next { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; background: linear-gradient(135deg, #f4faf7, #eef6f2); border: 1px solid #cfe3da; border-radius: 14px; padding: 14px 16px; }
+.azu-jr-next > div { display: flex; flex-direction: column; gap: 3px; }
+.azu-jr-next-k { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; color: #177a68; }
+.azu-jr-next b { font-size: 15.5px; color: #0c3a34; }
+.azu-jr-next-d { font-size: 12.5px; color: #5c6a65; }
