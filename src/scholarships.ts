@@ -65,7 +65,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         levels: ['phd', 'master'], fields: 'all',
         coverage: ['تغطي التكلفة الكاملة للدراسة في كامبريدج', 'بدل معيشة، وتمويل إضافي اختياري (حضور مؤتمرات، بدل أطفال)'],
         eligibility: ['مواطن من أي دولة خارج المملكة المتحدة', 'الدراسة في جامعة كامبريدج: دكتوراه أو MLitt أو ماجستير سنة واحدة'],
-        conditions: ['حوالي 70 منحة سنويا، ثلثاها تقريبا للدكتوراه', 'لا تغطي رسوم المعامل والأجهزة (يتحملها القسم)'],
+        conditions: ['لا تغطي رسوم المعامل والأجهزة (يتحملها القسم)'],
         deadline: '', url: 'https://www.gatescambridge.org/programme/the-scholarship/',
         extraUrl: { label: 'شروط التقديم', url: 'https://www.gatescambridge.org/apply/eligibility/' },
     },

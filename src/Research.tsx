@@ -69,7 +69,7 @@ function HubSearch() {
         </div>
         {q.trim() !== '' && <div className="azu-rh-hits">
             {hits.length === 0
-                ? <div className="azu-rh-hit-empty" dir="rtl">مفيش نتايج مطابقة. جرّب كلمة تانية زي «PubMed» أو «تحليل البيانات».</div>
+                ? <div className="azu-rh-hit-empty" dir="rtl">مفيش نتائج مطابقة. جرّب كلمة تانية زي «PubMed» أو «تحليل البيانات».</div>
                 : hits.map(h => <Link key={h.id} to={h.to} className="azu-rh-hit">
                     <span className="azu-rh-hit-k">{h.kind}</span>
                     <span className="azu-rh-hit-t">{h.title}</span>
@@ -128,7 +128,7 @@ export function ResearchHub() {
                 <span className="azu-rh-disc-ar" dir="rtl">{d.ar}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
                 <span className="azu-rh-disc-text" dir="rtl">{d.blurb}</span>
-                <span className="azu-rh-disc-count">{RESOURCES.filter(r => inDisc(r, d.id)).length} مصادر</span>
+                <span className="azu-rh-disc-count">{RESOURCES.filter(r => inDisc(r, d.id)).length} مصدرًا</span>
             </Link>)}
         </Reveal>
 

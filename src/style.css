@@ -114,7 +114,8 @@
 }
 .azu-hero-title span { color: #67c2ae; }
 .azu-hero-sub { font-size: 18px; font-weight: 500; margin-bottom: 16px; }
-.azu-hero-text { font-size: 15px; color: #e9e4d8; max-width: 440px; margin: 0 0 30px; }
+.azu-hero-text { font-size: 15px; color: #e9e4d8; max-width: 440px; margin: 0 0 6px; }
+.azu-hero-text-en { font-size: 12.5px; color: #c9d2c3; max-width: 460px; margin: 0 0 28px; line-height: 1.65; }
 .azu-hero-actions { display: flex; gap: 14px; flex-wrap: wrap; }
 .azu-scroll { display: inline-flex; align-items: center; gap: 9px; margin-top: 44px; font-size: 12px; letter-spacing: .08em; color: #cfc9ba; }
 .azu-scroll svg { animation: azu-breathe 2.2s ease-in-out infinite; }

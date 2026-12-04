@@ -5,6 +5,9 @@ import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { staleReload } from './reload';
 import { useSite } from './siteStore';
 import { SUBJECTS, AREAS, verifyFor, loadSubject } from './dictData';
+import { bylawTracksFor } from './bylaw';
+import { useAcad } from './acadStore';
+import { areasForCourses } from './dictCourses';
 import type { Term, Subject } from './dictData';
 
 /* "القاموس العلمي": bilingual term cards. Built-in terms are written for this site.
@@ -187,6 +190,8 @@ function Inbox() {
 
 export function DictionaryPage() {
     const session = useAuth();
+    const acadV = useAcad();
+    const [mine, setMine] = React.useState(false);
     const [q, setQ] = React.useState('');
     const [subject, setSubject] = React.useState<'all' | Subject>('all');
     const [area, setArea] = React.useState('all');
@@ -233,9 +238,18 @@ export function DictionaryPage() {
     const extraEn = new Set(extra.map((r) => r.en));
     const panelEn = new Set(panelTerms.map((t) => t.en));
     const all = [...base, ...extraTerms].sort((a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }));
+    /* مصطلحات المقررات: من لائحة الكلية حسب قسم الطالب وفرقته. */
+    const myAreas = React.useMemo(() => {
+        const u = session?.user;
+        if (!u?.faculty || !u?.department || !u?.year) return null;
+        const names = bylawTracksFor(u.faculty, u.department, u.year).flatMap((t) => [...t.t1, ...t.t2].map((c) => c[1]));
+        return areasForCourses(names, u.department);
+    }, [session?.user.faculty, session?.user.department, session?.user.year, acadV]);
+    const mineOn = mine && !!myAreas && myAreas.size > 0;
     const nq = normAr(q.trim());
     const list = all.filter((t) =>
         (subject === 'all' || t.subject === subject) && (area === 'all' || t.area === area) &&
+        (!mineOn || myAreas!.has(t.subject + '|' + t.area)) &&
         (letter === 'all' || t.en[0].toUpperCase() === letter) &&
         (!nq || normAr(t.en).includes(nq) || normAr(t.ar).includes(nq) || normAr(t.def).includes(nq)));
     React.useEffect(() => {
@@ -248,7 +262,7 @@ export function DictionaryPage() {
         return () => clearTimeout(h);
     }, [q, list.length, loading, loadErr]);
     const letters = [...new Set(all.filter((t) => subject === 'all' || t.subject === subject).map((t) => t.en[0].toUpperCase()))].sort();
-    const areas = subject === 'all' ? [] : AREAS[subject];
+    const areas = subject === 'all' ? [] : (mineOn ? AREAS[subject].filter((a) => myAreas!.has(subject + '|' + a)) : AREAS[subject]);
     const chip = (on: boolean, label: React.ReactNode, onClick: () => void, key: string) =>
         <button key={key} type="button" className={`azu-admin-tab${on ? ' is-on' : ''}`} onClick={onClick}>{label}</button>;
 
@@ -263,9 +277,11 @@ export function DictionaryPage() {
                 <input className="azu-input" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="مثال: entropy أو إنتروبي أو مكثف" />
             </label>
             <div className="azu-lab-tabs" role="tablist">
-                {chip(subject === 'all', 'الكل', () => { setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-all')}
+                {chip(mineOn, 'مقرراتي', () => { setMine(!mine); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-mine')}
+                {chip(subject === 'all' && !mineOn, 'الكل', () => { setMine(false); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-all')}
                 {SUBJECTS.map((s) => chip(subject === s.id, s.ar, () => { setSubject(s.id); setArea('all'); setLetter('all'); setLimit(PAGE); }, s.id))}
             </div>
+            {mineOn && <p className="azu-admin-note" role="status">بتشوف مصطلحات المقررات اللي في لائحتك بس. لو مقرر مش ظاهر، اختار «الكل» أو ابحث بالاسم.</p>}
             {areas.length > 0 && <div className="azu-lab-tabs azu-lab-subs">
                 {chip(area === 'all', 'كل المجالات', () => { setArea('all'); setLimit(PAGE); }, 'a-all')}
                 {areas.map((a) => chip(area === a, a, () => { setArea(a); setLimit(PAGE); }, a))}

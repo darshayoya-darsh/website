@@ -23,7 +23,10 @@ export const ZA = 'التشريح والتصنيف', ZP = 'الفسيولوجي�
 export const z1 = mk('zoology', ZA), z2 = mk('zoology', ZP), z3 = mk('zoology', ZE);
 
 export const AREAS2: Record<string, string[]> = {
-    astromet: [AS, ME], botany: [BM, BP, BT], micro: [MB, MV, MM], math: [MA, MG, MS], cs: [CP, CS], geology: [GM, GT, GS], zoology: [ZA, ZP, ZE],
+    astromet: [AS, ME],
+    botany: ['التشريح والمورفولوجيا', 'فسيولوجيا النبات', 'التصنيف والتنوع', 'البيئة النباتية', 'الوراثة النباتية', 'التكاثر والأجنة'],
+    micro: [MB, MV, MM], math: [MA, MG, MS], cs: [CP, CS], geology: [GM, GT, GS],
+    zoology: ['تشريح الحيوان', 'التصنيف والتنوع', 'فسيولوجيا الحيوان', 'الأنسجة', 'الأجنة', 'الوراثة', 'البيئة'],
 };
 
 export const P = (area: string, en: string, ar: string, def: string, rel?: string[]): Term => ({ subject: 'physics', area, en, ar, def, rel });
@@ -37,3 +40,19 @@ export const AREAS1: Record<string, string[]> = {
     physics: [M, H, W, E, A, N, S],
     chemistry: [G, AN, PH, OR, IN],
 };
+
+/* Areas aligned to the courses students actually take: each term belongs to the course
+   that teaches it, so the dictionary can filter per course. */
+export const ZAN = mk('zoology', 'تشريح الحيوان');
+export const ZTX = mk('zoology', 'التصنيف والتنوع');
+export const ZPH = mk('zoology', 'فسيولوجيا الحيوان');
+export const ZHI = mk('zoology', 'الأنسجة');
+export const ZEM = mk('zoology', 'الأجنة');
+export const ZGE = mk('zoology', 'الوراثة');
+export const ZEC = mk('zoology', 'البيئة');
+export const BAN = mk('botany', 'التشريح والمورفولوجيا');
+export const BPH = mk('botany', 'فسيولوجيا النبات');
+export const BTX = mk('botany', 'التصنيف والتنوع');
+export const BEC = mk('botany', 'البيئة النباتية');
+export const BGE = mk('botany', 'الوراثة النباتية');
+export const BEM = mk('botany', 'التكاثر والأجنة');
