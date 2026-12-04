@@ -40,7 +40,7 @@ export interface PfItem {
     id: number; kind: PfKind; title: string; org: string | null; role: string | null;
     start_date: string | null; end_date: string | null; description: string | null; link: string | null; updated_at: string;
 }
-export interface PfProfile { headline: string | null; summary: string | null; skills: string[]; interests: string[]; goal: string | null; updated_at: string | null }
+export interface PfProfile { headline: string | null; summary: string | null; skills: string[]; interests: string[]; goal: string | null; show_email?: boolean; updated_at: string | null }
 export interface PfData { profile: PfProfile; items: PfItem[] }
 
 export async function loadPortfolio(): Promise<PfData> {
@@ -72,7 +72,7 @@ export function PortfolioPage() {
     const [openForm, setOpenForm] = React.useState(false);
     const [editId, setEditId] = React.useState<number | null>(null);
     const [f, setF] = React.useState({ kind: 'course' as PfKind, title: '', org: '', role: '', start: '', end: '', desc: '', link: '' });
-    const [p, setP] = React.useState({ headline: '', summary: '', skills: '', interests: '', goal: '' });
+    const [p, setP] = React.useState({ headline: '', summary: '', skills: '', interests: '', goal: '', showEmail: false });
 
     const load = React.useCallback(() => {
         loadPortfolio().then((d) => {
@@ -80,6 +80,7 @@ export function PortfolioPage() {
             setP({
                 headline: d.profile.headline || '', summary: d.profile.summary || '',
                 skills: (d.profile.skills || []).join('، '), interests: (d.profile.interests || []).join('، '), goal: d.profile.goal || '',
+                showEmail: !!d.profile.show_email,
             });
         }).catch((e) => setErr(e instanceof Error ? e.message : 'تعذر التحميل.'));
     }, []);
@@ -107,7 +108,7 @@ export function PortfolioPage() {
         setErr(''); setBusy(true);
         try {
             const toList = (s: string) => s.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean);
-            await rpc('pf_profile_save', { p_headline: p.headline, p_summary: p.summary, p_skills: toList(p.skills), p_interests: toList(p.interests), p_goal: p.goal });
+            await rpc('pf_profile_save', { p_headline: p.headline, p_summary: p.summary, p_skills: toList(p.skills), p_interests: toList(p.interests), p_goal: p.goal, p_show_email: p.showEmail });
             flash('اتحفظت بياناتك.');
             load();
         } catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
@@ -211,6 +212,10 @@ export function PortfolioPage() {
                 <label className="azu-field azu-pf-wide">هدفك الحالي
                     <input className="azu-input" value={p.goal} maxLength={300} onChange={(e) => setP({ ...p, goal: e.target.value })} placeholder="مثال: أشتغل في معمل تحاليل بعد التخرج" />
                 </label>
+                <label className="azu-pf-check azu-pf-wide">
+                    <input type="checkbox" checked={p.showEmail} onChange={(e) => setP({ ...p, showEmail: e.target.checked })} />
+                    <span>اعرض بريدي الإلكتروني في السيرة الذاتية (مخفي افتراضيًا، وبإذنك بس)</span>
+                </label>
             </div>
             <div className="azu-pf-bar">
                 <button type="button" className="azu-btn azu-btn-primary" onClick={saveProfile} disabled={busy}>{busy ? 'جاري الحفظ…' : 'احفظ نبذتك'}</button>
@@ -279,7 +284,7 @@ export function CvPage() {
                 <h1>{u?.fullName || 'الاسم'}</h1>
                 {pr?.headline && <p className="azu-cv-headline">{pr.headline}</p>}
                 <p className="azu-cv-contact">
-                    {u?.email && <span dir="ltr">{u.email}</span>}
+                    {pr?.show_email && u?.email ? <span dir="ltr">{u.email}</span> : null}
                     {u?.year ? <span>السنة {u.year}</span> : null}
                     {deptAr ? <span>قسم {deptAr}</span> : null}
                     {facAr ? <span>{facAr}</span> : null}
