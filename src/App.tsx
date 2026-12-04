@@ -7,6 +7,8 @@ import logoImg from './photos/azu-logo.jpg';
 import aboutPhoto from './photos/founder-mustafa.jpg';
 import { AboutHeart } from './AboutHeart';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
+import { PortfolioPage, CvPage } from './Portfolio';
+import { RoadmapPage } from './Roadmap';
 import { AboutComments } from './AboutComments';
 
 /* ---------- Data ---------- */
@@ -874,6 +876,8 @@ function ToolsHub() {
         { to: '/tools/models', icon: 'atom', title: 'المجسمات ثلاثية الأبعاد', en: '3D Models', text: 'جزيئات حيوية حقيقية من قاعدة بيانات البروتين، ومجسمات مراصد ومركبات من ناسا، تلفها وتكبرها بنفسك.' },
         { to: '/tools/planner', icon: 'clock', title: 'المنظم الدراسي', en: 'Study Planner', text: 'عد تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. بياناتك في متصفحك فقط.' },
         { to: '/tools/software', icon: 'code', title: 'مكتبة البرامج العلمية', en: 'Scientific Software Hub', text: 'دليل البرامج المستخدمة في كل تخصص: تعريفها واستخداماتها ومتطلبات تشغيلها وروابطها الرسمية ومصادر تعلمها.' },
+        { to: '/tools/roadmap', icon: 'books', title: 'الخريطة الدراسية', en: 'Study Roadmap', text: 'مواد كل سنة وشعبة من اللائحة الداخلية، مقسومة على الفصلين، عشان تعرف إنت فين ورايح على إيه.' },
+        { to: '/tools/portfolio', icon: 'spark', title: 'ملفي العلمي', en: 'Scientific Portfolio', text: 'سجّل كورساتك وشهاداتك ومشاريعك وأبحاثك، ونزّل سيرة ذاتية PDF من بياناتك — الملف خاص بيك لوحدك.' },
     ];
     const soon = ['التقويم الجامعي الموحد', 'بنك المسائل العلمية'];
     return <section className="azu-section azu-flow">
@@ -1312,6 +1316,9 @@ function MemberApp() {
                 <Route path="/tools/models" element={<Models3DPage />} />
                 <Route path="/tools/planner" element={<PlannerPage />} />
                 <Route path="/tools/software" element={<SoftwareHub />} />
+                <Route path="/tools/roadmap" element={<RoadmapPage />} />
+                <Route path="/tools/portfolio" element={<PortfolioPage />} />
+                <Route path="/tools/portfolio/cv" element={<CvPage />} />
                 {SOFTWARE.map(s => <Route key={s.id} path={`/tools/software/${s.id}`} element={<SoftwarePage soft={s} />} />)}
                 <Route path="/research" element={<ResearchHub />} />
                 <Route path="/research/academy" element={<ResearchAcademy />} />
