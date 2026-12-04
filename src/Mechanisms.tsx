@@ -16,6 +16,7 @@ const MECHS: Mech[] = [
         ar: 'انتقال الطعام والهضم',
         en: 'Digestion',
         src: { label: 'NIDDK — Your Digestive System & How it Works', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works' },
+        more: [{ label: 'MedlinePlus (NIH) — Peristalsis', url: 'https://medlineplus.gov/ency/article/002282.htm' }],
         stages: [
             { t: 'الفم', d: 'المضغ بيقطّع الطعام، واللعاب بيتخلط بيه وبيبدأ تكسير النشويات.', extra: 'إفراز: لعاب · بيتكسر: النشويات' },
             { t: 'المريء', d: 'أنبوبة عضلية بتنقل الطعام للمعدة بحركة دودية (انقباضات متتابعة).', extra: 'حركة: دودية · إفراز: مفيش' },

@@ -170,7 +170,7 @@ function Fission({ step }: P) {
 /* ---------- التحليل الكهربي ---------- */
 function Electrolysis({ step }: P) {
     const on = (k: number) => (step === k ? HOT : DIM);
-    return <Svg vb="30 10 290 170" label="التحليل الكهربي للماء">
+    return <Svg vb="28 6 294 196" label="التحليل الكهربي للماء">
         {/* البطارية والأسلاك */}
         <rect x="140" y="16" width="60" height="20" rx="4" fill={step === 0 ? HOT : DIM} />
         <path d="M140 26 H96 V70" fill="none" stroke={step === 0 ? ACCENT : '#c9b8b6'} strokeWidth="3" />
