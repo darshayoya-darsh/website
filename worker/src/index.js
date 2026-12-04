@@ -1,4 +1,5 @@
 import { pushTick, digestTick } from './push.js';
+import { healthTick } from './health.js';
 /* AZU Science Worker.
    - / (POST, GET ?m=): AI agent proxy, owns the Groq key server-side.
    - /upload (POST multipart): scoped-admin course-file upload to Backblaze B2,
@@ -1026,6 +1027,7 @@ export default {
     async scheduled(event, env, ctx) {
         /* كل دقيقتين: إرسال إشعارات الموبايل. الأحد 5ص UTC: الملخص الأسبوعي. */
         if (event.cron === '0 5 * * 0') { ctx.waitUntil(digestTick(env)); return; }
+        ctx.waitUntil(healthTick(env).catch(() => {}));
         ctx.waitUntil(pushTick(env));
     },
     async fetch(request, env) {
