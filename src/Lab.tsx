@@ -95,6 +95,8 @@ export function LabPage() {
         {sec.subs.length > 1 && <div className="azu-lab-tabs azu-lab-subs" role="tablist" dir="rtl">
             {sec.subs.map((x) => <button key={x.id} type="button" role="tab" aria-selected={sub.id === x.id && !nq} className={`azu-admin-tab${sub.id === x.id && !nq ? ' is-on' : ''}`} onClick={() => { setSubId(x.id); setQ(''); }}>{x.ar}</button>)}
         </div>}
+
+        <Mechanisms />
         {active && src && <div className="azu-admin-card" dir="rtl" ref={viewerRef}>
             <div className="azu-lab-bar">
                 <strong>{active.title}</strong>
@@ -131,8 +133,6 @@ export function LabPage() {
             <p>{nq ? sec.missing : (sub.missing ? sub.missing : sec.missing)}</p>
             {!nq && sub.missing && <p className="azu-admin-note">{sec.missing}</p>}
         </div>
-        <Mechanisms />
-
         <div className="azu-admin-card" dir="rtl">
             <h3 className="azu-admin-h">المصادر والتراخيص</h3>
             <ul className="azu-ticks">
