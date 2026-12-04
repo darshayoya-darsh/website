@@ -2,6 +2,7 @@ import React from 'react';
 import { Crumb } from './ui';
 import { SECTIONS, SOURCES } from './labData';
 import { useSite, type LabSim } from './siteStore';
+import { Mechanisms } from './Mechanisms';
 import type { Chip } from './labData';
 
 /* "المعمل": experiments grouped by specialty. Embeddable simulations run in one viewer
@@ -130,6 +131,8 @@ export function LabPage() {
             <p>{nq ? sec.missing : (sub.missing ? sub.missing : sec.missing)}</p>
             {!nq && sub.missing && <p className="azu-admin-note">{sec.missing}</p>}
         </div>
+        <Mechanisms />
+
         <div className="azu-admin-card" dir="rtl">
             <h3 className="azu-admin-h">المصادر والتراخيص</h3>
             <ul className="azu-ticks">
