@@ -54,7 +54,7 @@ export function recommend(opts: { dept: string | null; year: number | null; inte
             if (hit(it, [text])) { n += 1; why.push(`اهتمامك: ${it}`); }
         }
         if (goal && hit(goal, [text])) { n += 1; why.push('قريب من هدفك'); }
-        const wordMatch = (c: string) => c.split(/\s+/).some((w) => w.length >= 4 && (hit(text, [w]) || hit(w, [text])));
+        const wordMatch = (c: string) => c.split(/\s+/).some((w) => w.length >= 5 && hit(text, [w]));
         const remainHit = (opts.remaining || []).find(wordMatch);
         if (remainHit) { n += 3; why.push(`من المقررات اللي لسه عليك: ${remainHit}`); }
         else {
