@@ -317,6 +317,38 @@ function json(body, status = 200) {
     });
 }
 
+/* ---------- تسجيل الأخطاء (بند 2): التفاصيل تتسجل، والعميل يشوف رسالة عامة ---------- */
+async function logError(env, request, e, status = 500, route = '') {
+    const msg = String((e && e.stack) || (e && e.message) || e || '').slice(0, 900);
+    let path = route;
+    if (!path) { try { path = new URL(request.url).pathname; } catch { path = '?'; } }
+    let uid = null;
+    try {
+        const auth = (request && request.headers.get('Authorization')) || '';
+        const tok = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+        const part = tok.split('.')[1];
+        if (part) {
+            const p = JSON.parse(atob(part.replace(/-/g, '+').replace(/_/g, '/')));
+            uid = (p && p.sub) || null;
+        }
+    } catch { /* no user */ }
+    try { console.error('[azu]', path, status, msg); } catch { /* ignore */ }
+    try {
+        await fetch(`${env.SUPA_URL}/rest/v1/rpc/error_log_add`, {
+            method: 'POST',
+            headers: {
+                apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                p_route: path, p_status: status, p_msg: msg, p_user: uid,
+                p_ua: ((request && request.headers.get('User-Agent')) || '').slice(0, 200),
+            }),
+            signal: AbortSignal.timeout(4000),
+        });
+    } catch { /* التسجيل عمره ما يكسر الرد */ }
+}
+
 /* ---------- Supabase helpers (caller's JWT: RLS does the enforcing) ---------- */
 
 async function verifyUser(env, token) {
@@ -1016,13 +1048,14 @@ export default {
                 const b = await request.json().catch(() => ({}));
                 if (!env.PUSH_SECRET || b.secret !== env.PUSH_SECRET) return json({ error: 'forbidden' }, 403);
                 try { return json(b.digest ? await digestTick(env) : await pushTick(env), 200); }
-                catch (e) { return json({ error: String(e && e.message || e) }, 500); }
+                catch (e) { await logError(env, request, e, 500, '/push-tick'); return json({ error: 'خطأ داخلي.' }, 500); }
             }
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/message') return await handleMessage(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env);
         } catch (e) {
-            return json({ error: 'خطأ غير متوقع. أعد المحاولة.', detail: String((e && e.message) || e) }, 500);
+            await logError(env, request, e, 500);
+            return json({ error: 'حصل خطأ، حاول تاني.' }, 500);
         }
         return json({ error: 'not found' }, 404);
     },
