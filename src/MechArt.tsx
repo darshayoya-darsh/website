@@ -132,10 +132,85 @@ function Kidney({ step }: P) {
     </Svg>;
 }
 
+
+/* ---------- الانشطار النووي ---------- */
+function Fission({ step }: P) {
+    const on = (k: number) => (step === k ? HOT : DIM);
+    return <Svg vb="10 6 320 178" label="الانشطار النووي وتحويل الحرارة لكهرباء">
+        {/* قلب المفاعل */}
+        <rect x="16" y="34" width="150" height="120" rx="10" fill="#f7f4ea" stroke="#e0d6bd" />
+        <text x="91" y="26" textAnchor="middle" fontSize="11" fill="#5b6779">قلب المفاعل</text>
+        {/* نواة اليورانيوم */}
+        <circle cx="70" cy="86" r="15" fill={on(0)} />
+        {step === 0 && <circle cx="34" cy="86" r="5" fill={ACCENT} className="azu-art-dot" />}
+        {step >= 1 && <>
+            <circle cx="58" cy="72" r="9" fill={step >= 2 ? '#9fb8ab' : ACCENT} />
+            <circle cx="84" cy="100" r="9" fill={step >= 2 ? '#9fb8ab' : ACCENT} />
+            <circle cx="96" cy="62" r="4" fill={COLD} className="azu-art-dot" />
+            <circle cx="44" cy="108" r="4" fill={COLD} className="azu-art-dot" />
+            <circle cx="70" cy="120" r="4" fill={COLD} className="azu-art-dot" />
+        </>}
+        {step === 2 && <>
+            <circle cx="120" cy="52" r="10" fill={DIM} /><circle cx="126" cy="112" r="10" fill={DIM} />
+        </>}
+        {step === 3 && <>
+            <path d="M176 70 q10 -12 0 -24 M186 82 q12 -14 0 -28 M196 70 q10 -12 0 -24" fill="none" stroke={ACCENT} strokeWidth="3" className="azu-art-flow" />
+            <text x="200" y="120" textAnchor="middle" fontSize="11" fill="#5b6779">حرارة</text>
+        </>}
+        {/* التوربينة والمولد */}
+        <circle cx="262" cy="72" r="20" fill={step === 4 ? HOT : DIM} />
+        <path d="M262 52 v40 M242 72 h40" stroke="#fff" strokeWidth="3" />
+        <rect x="238" y="106" width="48" height="26" rx="6" fill={step === 4 ? '#9fb8ab' : DIM} />
+        <text x="262" y="152" textAnchor="middle" fontSize="11" fill="#5b6779">توربينة + مولد</text>
+        {step === 4 && <path d="M170 86 q30 -10 56 -6" fill="none" stroke={ACCENT} strokeWidth="3" strokeDasharray="6 4" className="azu-art-flow" />}
+        <path d="M292 119 h22 M292 128 h22" stroke={step === 4 ? ACCENT : DIM} strokeWidth="3" />
+    </Svg>;
+}
+
+/* ---------- التحليل الكهربي ---------- */
+function Electrolysis({ step }: P) {
+    const on = (k: number) => (step === k ? HOT : DIM);
+    return <Svg vb="30 10 290 170" label="التحليل الكهربي للماء">
+        {/* البطارية والأسلاك */}
+        <rect x="140" y="16" width="60" height="20" rx="4" fill={step === 0 ? HOT : DIM} />
+        <path d="M140 26 H96 V70" fill="none" stroke={step === 0 ? ACCENT : '#c9b8b6'} strokeWidth="3" />
+        <path d="M200 26 H244 V70" fill="none" stroke={step === 0 ? COLD : '#c9b8b6'} strokeWidth="3" />
+        <text x="170" y="52" textAnchor="middle" fontSize="10" fill="#5b6779">تيار مستمر</text>
+        {/* الخلية والماء */}
+        <rect x="56" y="66" width="228" height="104" rx="8" fill="#eaf1f4" stroke="#cfe0e6" />
+        <line x1="170" y1="66" x2="170" y2="170" stroke="#9fb8ab" strokeWidth="2" strokeDasharray="5 5" />
+        {/* الأقطاب */}
+        <rect x="90" y="70" width="10" height="80" rx="4" fill={on(1)} />
+        <rect x="240" y="70" width="10" height="80" rx="4" fill={on(3)} />
+        <text x="95" y="184" textAnchor="middle" fontSize="10" fill="#5b6779">أنود</text>
+        <text x="245" y="184" textAnchor="middle" fontSize="10" fill="#5b6779">كاثود</text>
+        {step === 1 && <>
+            <circle cx="118" cy="100" r="4" fill={ACCENT} className="azu-art-dot" />
+            <circle cx="130" cy="120" r="4" fill={ACCENT} className="azu-art-dot" />
+            <circle cx="122" cy="140" r="4" fill={COLD} className="azu-art-dot" />
+        </>}
+        {step === 2 && <>
+            <path d="M120 96 q26 8 44 6" fill="none" stroke={COLD} strokeWidth="2" strokeDasharray="5 4" className="azu-art-flow" />
+            <path d="M100 60 q0 -14 40 -12" fill="none" stroke={ACCENT} strokeWidth="2" strokeDasharray="5 4" className="azu-art-flow" />
+        </>}
+        {step >= 3 && <>
+            <circle cx="222" cy="104" r="4" fill={ACCENT} className="azu-art-dot" />
+            <circle cx="232" cy="126" r="4" fill={ACCENT} className="azu-art-dot" />
+        </>}
+        {step === 4 && <>
+            <circle cx="126" cy="92" r="6" fill="#9fb8ab" /><circle cx="214" cy="92" r="6" fill="#9fb8ab" />
+            <text x="126" y="80" textAnchor="middle" fontSize="10" fill="#5b6779">أكسجين</text>
+            <text x="214" y="80" textAnchor="middle" fontSize="10" fill="#5b6779">هيدروجين</text>
+        </>}
+    </Svg>;
+}
+
 export function MechArt({ id, step }: { id: string; step: number }) {
     if (id === 'digestion') return <Digestion step={step} />;
     if (id === 'heart') return <Heart step={step} />;
     if (id === 'breathing') return <Breathing step={step} />;
     if (id === 'kidney') return <Kidney step={step} />;
+    if (id === 'fission') return <Fission step={step} />;
+    if (id === 'electrolysis') return <Electrolysis step={step} />;
     return null;
 }
