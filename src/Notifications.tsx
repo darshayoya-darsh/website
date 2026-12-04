@@ -38,7 +38,13 @@ function PushCard() {
     const turn = async (on: boolean) => {
         setBusy(true); setErr(''); setPhase(on ? 'بنطلب إذن الإشعارات…' : '');
         try {
-            if (on) setState(await pushOn((ph) => setPhase(ph === 'worker' ? 'بنجهّز المتصفح…' : ph === 'subscribe' ? 'بنعمل الاشتراك…' : ph === 'save' ? 'بنحفظ الاشتراك…' : 'بنطلب إذن الإشعارات…')));
+            if (on) {
+                const res = await pushOn((ph) => setPhase(ph === 'worker' ? 'بنجهّز المتصفح…' : ph === 'subscribe' ? 'بنعمل الاشتراك…' : ph === 'save' ? 'بنحفظ الاشتراك…' : 'بنطلب إذن الإشعارات…'));
+                setState(res);
+                /* لازم يبان رد على الضغطة في كل الحالات، حتى لو الإذن مرفوض من قبل. */
+                if (res === 'blocked') setErr('الإشعارات لسه ممنوعة للموقع ده في المتصفح. اسمح بها من علامة القفل جنب العنوان، وبعدها اضغط «تشغيل الإشعارات» تاني.');
+                else if (res === 'noservice') setErr('المتصفح رفض يعمل اشتراك إشعارات. جرّب Chrome، أو فعّل «Use Google services for push messaging» في إعدادات Brave.');
+            }
             else { await pushOff(); setState('off'); }
         } catch { setState('error'); }
         finally { setBusy(false); setPhase(''); }
