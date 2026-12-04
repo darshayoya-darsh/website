@@ -1,0 +1,57 @@
+name: watch
+# بند 10 + مساعد الإصلاح الذاتي (النسخة المحدودة اللي اتوافق عليها):
+# كل 15 دقيقة بيفحص الموقع الحي. لو وقع أو الصفحات بقت فاضية، بيرجع اللايف لآخر نسخة سليمة ويسجل تنبيه.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: تجهيز المتصفح
+        working-directory: tests
+        run: |
+          npm install --no-save puppeteer-core@23
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/chrome"
+
+      - name: فحص الموقع الحي
+        id: smoke
+        continue-on-error: true
+        run: |
+          export CHROME_BIN="$(find "$HOME/chrome" -type f -name chrome | head -1)"
+          node tests/smoke.mjs https://darshayoya-darsh.github.io/website/
+
+      - name: تسجيل التنبيه
+        if: steps.smoke.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title: 'الموقع الحي وقع — محتاج مراجعة',
+              body: 'الفحص التلقائي فشل في ' + new Date().toISOString() + '\nشوف سجل التشغيل: ' + context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId,
+            });
+
+      # الرجوع التلقائي: بيتفعل بس لو علامة "آخر نسخة سليمة" موجودة، وبيرجع فرع النشر عليها.
+      - name: الرجوع لآخر نسخة سليمة
+        if: steps.smoke.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f docs/last-good.txt ]; then echo "مفيش علامة آخر نسخة سليمة — مش هعمل رجوع تلقائي."; exit 0; fi
+          SHA=$(cat docs/last-good.txt)
+          git fetch origin gh-pages
+          git push --force origin "$SHA:gh-pages"
+          echo "تم الرجوع للنسخة $SHA"
