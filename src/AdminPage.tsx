@@ -1,4 +1,6 @@
 import React from 'react';
+import { YearTransfer } from './YearTransfer';
+import { AboutCommentsAdmin } from './AboutComments';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, mfaStatus, mfaEnroll, mfaVerify } from './auth';
@@ -1516,6 +1518,8 @@ export function AdminPage() {
             </nav>
             <div className="azu-admin-main">
                 {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} />}
+                {cur === 'overview' && !!isSuper && <YearTransfer />}
+                {cur === 'overview' && !!isSuper && <AboutCommentsAdmin />}
                 {cur === 'overview' && !isSuper && <TwoFactorCard />}
                 {cur === 'upload' && <Uploader grants={g} isSuper={!!isSuper} onUploaded={(row) => setFiles([row, ...files])} />}
                 {cur === 'schedule' && <ScheduleAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}

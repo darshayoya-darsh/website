@@ -6,6 +6,8 @@ import { NewsItem, useLiveNews, mergeNews } from './news';
 import logoImg from './photos/azu-logo.jpg';
 import aboutPhoto from './photos/founder-mustafa.jpg';
 import { AboutHeart } from './AboutHeart';
+import { TrackNotice, YearStatusPage } from './YearTransfer';
+import { AboutComments } from './AboutComments';
 
 /* ---------- Data ---------- */
 
@@ -1295,6 +1297,7 @@ function MemberApp() {
         <div className="azu-page">
             <TopBar />
             <ConfirmedBanner />
+            <TrackNotice />
             <MfaGate />
             <Routes>
                 <Route path="/" element={<Home />} />
@@ -1354,6 +1357,7 @@ function MemberApp() {
                         </figcaption>
                     </figure>
                     <p className="azu-intro azu-about-blurb" dir="rtl">من قلب كليات العلوم بجامعة الأزهر خرجت فكرة هذه المنصة على يد طالب من طلابها آمن بأن زملاءه يستحقون محتوى أقرب إليهم وأسهل وصولًا، فحمل على عاتقه بناءها وجمع ما يحتاجه الطالب في مكان واحد، لتبقى مبادرة طلابية خالصة: من الطلاب، وإليهم.</p>
+                    <AboutComments />
                 </section>} />
                 <Route path="/signin" element={<AuthPage />} />
                 <Route path="/account" element={<AuthPage />} />
@@ -1363,6 +1367,7 @@ function MemberApp() {
                 <Route path="/report" element={<MessagePage kind="report" />} />
                 <Route path="/suggestions" element={<SuggestionsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/year-status" element={<YearStatusPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title="Page Not Found" icon="search"><p>الصفحة غير موجودة.</p><p><Link to="/" className="azu-btn azu-btn-outline">العودة للرئيسية</Link></p></SimplePage>} />
             </Routes>
             <Footer />

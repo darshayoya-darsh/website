@@ -1,0 +1,158 @@
+import React from 'react';
+import { Link } from '@app/router';
+import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+
+/* تعليقات صفحة About: للمسجلين بس، بتظهر فورًا، وفيها زر إبلاغ.
+   المدير الأعلى بس يقدر يخفي/يمسح تعليق ويقفل التعليقات — الحماية في قاعدة البيانات. */
+
+async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
+    const token = await ensureFreshToken();
+    const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, {
+        method: 'POST',
+        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(typeof d.message === 'string' ? d.message : 'حدث خطأ. أعد المحاولة.');
+    }
+    return r.json();
+}
+
+const when = (s: string) => { try { return new Date(s).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
+
+type Cmt = { id: number; name: string; body: string; created_at: string; mine: boolean; reported: boolean };
+type ListState = { on: boolean; items: Cmt[] };
+
+export function AboutComments() {
+    const session = useAuth();
+    const [data, setData] = React.useState<ListState | null>(null);
+    const [body, setBody] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const [msg, setMsg] = React.useState('');
+    const [err, setErr] = React.useState('');
+
+    const load = React.useCallback(() => {
+        rpc<ListState>('about_comments_list').then(setData).catch(() => setErr('تعذر تحميل التعليقات دلوقتي. جرّب تحديث الصفحة.'));
+    }, []);
+    React.useEffect(() => { load(); }, [load]);
+
+    const send = async () => {
+        setErr(''); setMsg('');
+        const b = body.trim();
+        if (b.length < 2) { setErr('اكتب تعليق أطول شوية.'); return; }
+        setBusy(true);
+        try {
+            await rpc('about_comment_add', { p_body: b });
+            setBody('');
+            setMsg('اتنشر تعليقك.');
+            load();
+        } catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ. أعد المحاولة.'); }
+        setBusy(false);
+    };
+
+    const report = async (id: number) => {
+        setErr('');
+        try { await rpc('about_comment_report', { p_id: id }); load(); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ. أعد المحاولة.'); }
+    };
+
+    return <section className="azu-cmts" dir="rtl">
+        <h3 className="azu-cmts-h">تعليقات وآراء</h3>
+        <p className="azu-cmts-lead">لو عندك رأي أو ملاحظة على المنصة، اكتبها هنا. التعليقات بتظهر فورًا، والكتابة للمسجلين بس.</p>
+
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {data && !data.on && <p className="azu-cmts-off">التعليقات مقفولة دلوقتي.</p>}
+
+        {data && data.on && <>
+            {session
+                ? <div className="azu-cmts-form">
+                    <label className="azu-field">تعليقك
+                        <textarea className="azu-input azu-cmts-text" rows={3} maxLength={800} value={body}
+                            onChange={(e) => setBody(e.target.value)} placeholder="اكتب رأيك أو ملاحظتك…" />
+                    </label>
+                    <div className="azu-cmts-formrow">
+                        <span className="azu-cmts-count">{body.trim().length}/800</span>
+                        <button type="button" className="azu-btn azu-btn-primary" disabled={busy || body.trim().length < 2} onClick={send}>
+                            {busy ? 'بننشر…' : 'انشر التعليق'}</button>
+                    </div>
+                    {msg && <p className="azu-admin-note" role="status">{msg}</p>}
+                </div>
+                : <p className="azu-cmts-signin">عشان تعلّق لازم تكون مسجل: <Link to="/signin">تسجيل الدخول</Link>.</p>}
+
+            {data.items.length === 0
+                ? <p className="azu-cmts-empty">لسه مفيش تعليقات. كن أول واحد يكتب رأيه.</p>
+                : <ul className="azu-cmts-list">
+                    {data.items.map((c) => <li key={c.id} className="azu-cmt">
+                        <div className="azu-cmt-head">
+                            <span className="azu-cmt-name">{c.name}</span>
+                            <span className="azu-cmt-when">{when(c.created_at)}</span>
+                        </div>
+                        <p className="azu-cmt-body">{c.body}</p>
+                        {session && !c.mine && <div className="azu-cmt-actions">
+                            {c.reported
+                                ? <span className="azu-cmt-done">تم الإبلاغ</span>
+                                : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => report(c.id)}>إبلاغ</button>}
+                        </div>}
+                    </li>)}
+                </ul>}
+        </>}
+        {!data && !err && <p className="azu-cmts-empty">لحظات…</p>}
+    </section>;
+}
+
+/* ---------- كارت المدير الأعلى ---------- */
+type AdminCmt = { id: number; name: string; body: string; created_at: string; status: string; reports: number };
+type AdminState = { on: boolean; items: AdminCmt[] };
+
+export function AboutCommentsAdmin() {
+    const [st, setSt] = React.useState<AdminState | null>(null);
+    const [busy, setBusy] = React.useState(false);
+    const [msg, setMsg] = React.useState('');
+    const [err, setErr] = React.useState('');
+
+    const load = React.useCallback(() => {
+        rpc<AdminState>('about_comments_admin').then(setSt).catch((e) => setErr(e instanceof Error ? e.message : 'تعذر التحميل.'));
+    }, []);
+    React.useEffect(() => { load(); }, [load]);
+
+    const act = async (fn: () => Promise<unknown>, ok: string) => {
+        setErr(''); setMsg(''); setBusy(true);
+        try { await fn(); setMsg(ok); load(); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
+        setBusy(false);
+    };
+
+    const n = st?.items.length || 0;
+    const reported = (st?.items || []).filter((c) => c.reports > 0).length;
+    return <div className="azu-admin-card" dir="rtl">
+        <h3 className="azu-admin-h">تعليقات صفحة About</h3>
+        <p className="azu-admin-note">التعليقات بتظهر فورًا للمسجلين. من هنا تقدر تقفل التعليقات كلها، أو تخفي/تمسح تعليق. الإخفاء والمسح والقفل للمدير الأعلى بس.</p>
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {!st && !err && <p className="azu-admin-note">جاري التحميل…</p>}
+        {st && <>
+            <p className="azu-admin-note">الحالة: <b>{st.on ? 'مفتوحة' : 'مقفولة'}</b> · تعليقات: <b>{n}</b> · عليها إبلاغ: <b>{reported}</b></p>
+            <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy}
+                onClick={() => act(() => rpc('about_comments_switch', { p_on: !st.on }), st.on ? 'التعليقات اتقفلت.' : 'التعليقات اتفتحت.')}>
+                {st.on ? 'اقفل التعليقات' : 'افتح التعليقات'}</button></p>
+            {n === 0 && <p className="azu-admin-note">مفيش تعليقات لسه.</p>}
+            {n > 0 && <ul className="azu-cmts-list">
+                {st.items.map((c) => <li key={c.id} className="azu-cmt">
+                    <div className="azu-cmt-head">
+                        <span className="azu-cmt-name">{c.name}</span>
+                        <span className="azu-cmt-when">{when(c.created_at)}{c.status === 'hidden' ? ' — مخفي' : ''}{c.reports ? ` — إبلاغات: ${c.reports}` : ''}</span>
+                    </div>
+                    <p className="azu-cmt-body">{c.body}</p>
+                    <div className="azu-cmt-actions">
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                            onClick={() => act(() => rpc('about_comment_hide', { p_id: c.id, p_hide: c.status !== 'hidden' }), c.status === 'hidden' ? 'التعليق رجع ظاهر.' : 'التعليق اتخفي.')}>
+                            {c.status === 'hidden' ? 'إظهار' : 'إخفاء'}</button>
+                        {' '}<button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                            onClick={() => act(() => rpc('about_comment_delete', { p_id: c.id }), 'التعليق اتمسح.')}>مسح</button>
+                    </div>
+                </li>)}
+            </ul>}
+        </>}
+        {msg && <p className="azu-admin-note" role="status">{msg}</p>}
+    </div>;
+}

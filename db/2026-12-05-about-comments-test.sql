@@ -1,0 +1,44 @@
+\set ON_ERROR_STOP off
+\pset pager off
+begin;
+select '--- 1) student adds a comment' as step;
+select set_config('request.jwt.claims', json_build_object('sub','4d05edf5-7a45-408b-b27d-c55bd9fd0a37')::text, true);
+select about_comment_add('منصة مفيدة جدًا، شكرًا على المجهود.') as add1;
+select '--- 1b) too short must fail' as step;
+savepoint a1; select about_comment_add('x'); rollback to a1;
+select '--- 1c) second comment too fast must fail' as step;
+savepoint a2; select about_comment_add('تعليق تاني بسرعة'); rollback to a2;
+select '--- 1d) own comment report must fail' as step;
+savepoint a3; select about_comment_report((select id from about_comments order by id desc limit 1)); rollback to a3;
+select '--- 2) second student lists and reports' as step;
+select set_config('request.jwt.claims', json_build_object('sub','ff8958ad-9dfe-4dad-bac2-ffb2aeb8825b')::text, true);
+select about_comments_list() -> 'on' as on_flag, jsonb_array_length(about_comments_list() -> 'items') as visible, about_comments_list() -> 'items' -> 0 ->> 'name' as first_name;
+select about_comment_report((select id from about_comments order by id desc limit 1)) as report1;
+select about_comments_list() -> 'items' -> 0 ->> 'reported' as reported_flag;
+select '--- 3) student cannot moderate or switch' as step;
+savepoint a4; select about_comment_hide(1, true); rollback to a4;
+savepoint a5; select about_comment_delete(1); rollback to a5;
+savepoint a6; select about_comments_switch(false); rollback to a6;
+savepoint a7; select about_comments_admin(); rollback to a7;
+select '--- 4) admin view: reports counted' as step;
+select set_config('request.jwt.claims', json_build_object('sub','48eea8eb-97a9-4a22-be5a-76f3307049ee')::text, true);
+select about_comments_admin() -> 'on' as on_flag, about_comments_admin() -> 'items' -> 0 ->> 'reports' as reports, about_comments_admin() -> 'items' -> 0 ->> 'status' as status;
+select '--- 5) hide -> not visible publicly; show -> back' as step;
+select about_comment_hide((select id from about_comments order by id desc limit 1), true) as hide1;
+select jsonb_array_length(about_comments_list() -> 'items') as visible_after_hide;
+select about_comment_hide((select id from about_comments order by id desc limit 1), false) as show1;
+select jsonb_array_length(about_comments_list() -> 'items') as visible_after_show;
+select '--- 6) switch off: list on=false and add blocked' as step;
+select about_comments_switch(false) as off1;
+select about_comments_list() -> 'on' as on_after_off;
+savepoint a8; select about_comment_add('بعد القفل'); rollback to a8;
+select about_comments_switch(true) as on2;
+select '--- 7) delete removes it from everywhere' as step;
+select about_comment_delete((select id from about_comments order by id desc limit 1)) as del1;
+select jsonb_array_length(about_comments_list() -> 'items') as visible_after_delete, jsonb_array_length(about_comments_admin() -> 'items') as admin_rows;
+select '--- 8) audit rows' as step;
+select action, target from admin_audit where action like 'about_comment.%' order by ts;
+rollback;
+select '--- 9) after rollback nothing persisted' as step;
+select (select count(*) from about_comments) as comments, (select count(*) from about_comment_reports) as reports,
+       (select count(*) from site_switches where key='aboutcomments') as switches, (select count(*) from admin_audit where action like 'about_comment.%') as audit;
