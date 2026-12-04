@@ -90,7 +90,7 @@ export async function notifSettingsSave(p: Partial<NotifSettings>): Promise<void
 
 
 /* ---------- إشعارات الموبايل (Web Push) ---------- */
-export const VAPID_PUBLIC = '';
+export const VAPID_PUBLIC = 'BE9iHffFKw1mMrfdcua6-9w8optKVpw0W9mN5PP01pi4FOkzHYxhgfQvAVzE-E0j5iWeqmZpeRwkN61fz32WklE';
 
 export function pushSupported(): boolean {
     return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
