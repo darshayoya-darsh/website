@@ -75,7 +75,7 @@ function courseItems(ver: number): SearchItem[] {
                 for (const term of [1, 2]) {
                     const courses = term === 1 ? tr.t1 : tr.t2;
                     courses.forEach((c, ci) => {
-                        const sub = `${d.ar} — ${YEAR_NAMES[y]} — ${TERM_NAMES[term]}${tracks.length > 1 ? ` — شعبة ${tr.track}` : ''} — ${fl}`;
+                        const sub = `${d.ar} — ${YEAR_NAMES[y]} — ${TERM_NAMES[term]}${tracks.length > 1 ? ` — Track ${tr.track}` : ''} — ${fl}`;
                         const cbase = tracks.length > 1
                             ? `/academic/${f.id}/basic/${d.id}/year/${y}/track/${ti}/term/${term}`
                             : `/academic/${f.id}/basic/${d.id}/year/${y}/term/${term}`;

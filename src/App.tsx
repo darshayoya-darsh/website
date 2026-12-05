@@ -73,7 +73,7 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
             .catch(() => fetch(q, { headers: { apikey: SUPA_KEY } }))
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
             .then((d) => { if (on) setRows(Array.isArray(d) ? d : []); })
-            .catch(() => { if (on) { setRows([]); setErr('تعذر تحميل قائمة الملفات الآن. أعد تحميل الصفحة بعد قليل.'); } });
+            .catch(() => { if (on) { setRows([]); setErr('Could not load the file list right now. Reload the page in a moment.'); } });
         return () => { on = false; };
     }, [faculty, track]);
 
@@ -81,14 +81,14 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
         setErr(''); setNeedSignIn(false);
         if (!getAuth()) { setNeedSignIn(true); return; }
         try { window.open(await fileUrl(id), '_blank'); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر فتح الملف.'); }
+        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not open the file.'); }
     };
 
     const kindAr = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || id;
     return <div className="azu-block" dir="rtl">
-        <div className="azu-minihead">ملفات {ar}</div>
-        {rows === null && <p className="azu-admin-note">جارٍ تحميل الملفات…</p>}
-        {rows !== null && rows.length === 0 && <p className="azu-admin-note">لا توجد ملفات مرفوعة هنا بعد. يضيفها مشرفو القسم فور رفعها.</p>}
+        <div className="azu-minihead">Files: {ar}</div>
+        {rows === null && <p className="azu-admin-note">Loading files…</p>}
+        {rows !== null && rows.length === 0 && <p className="azu-admin-note">No files have been uploaded here yet. Department moderators add them as soon as they are uploaded.</p>}
         {rows !== null && rows.length > 0 && <div>
             {rows.map((f) => <div key={f.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
@@ -96,11 +96,11 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
                     <span className="azu-admin-row-meta">{kindAr(f.kind)} · {f.course_code} · {YEAR_NAMES[f.year] || f.year} · {fmtSize(f.size_bytes)}</span>
                 </div>
                 <div className="azu-admin-row-actions">
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)}>فتح</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)}>Open</button>
                 </div>
             </div>)}
         </div>}
-        {needSignIn && <p className="azu-admin-note">تحميل الملفات يتطلب حسابًا. <Link to="/signin">سجّل دخولك</Link> ثم أعد المحاولة.</p>}
+        {needSignIn && <p className="azu-admin-note">Downloading files requires an account. <Link to="/signin">Sign in</Link> and try again.</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
     </div>;
 }
@@ -108,22 +108,22 @@ const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties
 
 const STATIC_NEWS: NewsItem[] = [{
     iso: '2026-11-29',
-    chip: 'فرصة تمويل بحثي',
-    date: '29 نوفمبر 2026',
+    chip: 'Research funding opportunity',
+    date: 'November 29, 2026',
     title: 'فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية (STDF)',
-    text: 'أعلنت هيئة تمويل العلوم والتكنولوجيا والابتكار فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية في الكيمياء والفيزياء والجيولوجيا والرياضيات، بتمويل يصل إلى 3 ملايين جنيه للمشروع. آخر موعد للتقدم 4 يناير 2027 الساعة الثانية ظهرًا بتوقيت القاهرة.',
+    text: 'English summary: the Science, Technology and Innovation Funding Authority (STDF) opened applications for the fifth call of its Basic Science Research Support program in chemistry, physics, geology and mathematics, with funding of up to EGP 3 million per project. The deadline is January 4, 2027 at 2:00 PM Cairo time.',
     image: newsStdf,
-    imageAlt: 'إعلان هيئة تمويل العلوم والتكنولوجيا والابتكار عن فتح باب التقدم لبرنامج دعم أبحاث العلوم الأساسية: تمويل يصل إلى 3 مليون جنيه وآخر موعد 4 يناير 2027',
+    imageAlt: 'Official STDF announcement (in Arabic): applications open for the Basic Science Research Support program, funding up to EGP 3 million, deadline January 4, 2027',
     points: [
-        'الهدف: تحفيز البحث العلمي وبناء مجموعات بحثية مبتكرة قادرة على مواجهة التحديات، وتطوير القدرات البحثية وتعزيز تنافسية البحث العلمي في مصر.',
-        'المجالات: الكيمياء والفيزياء والجيولوجيا والرياضيات، مع أولوية خاصة للأبحاث في الفيزياء الكمية والرياضيات التطبيقية.',
-        'الباحث الرئيسي: مصري الجنسية، حاصل على الدكتوراه، ومنتمٍ إلى إحدى الجامعات أو المراكز أو المعاهد البحثية المصرية، وله سجل بحثي متميز.',
-        'الفريق البحثي: باحث آخر على الأقل حاصل على الدكتوراه إلى جانب الباحث الرئيسي، بحد أقصى 6 أعضاء، على أن يمثل الباحثون الشباب 50% على الأقل من الفريق (طلاب المرحلة الجامعية والدراسات العليا وأعضاء هيئة التدريس الشباب).',
-        'يجب تحديد أدوار ومسؤوليات أعضاء الفريق بوضوح، بما يضمن تكامل التخصصات والخبرات وعدم تكرارها.',
-        'التمويل: حتى 3 ملايين جنيه مصري للمشروع الواحد. مدة التنفيذ: من سنتين إلى ثلاث سنوات.',
-        'آخر موعد للتقدم: 4 يناير 2027، الساعة الثانية ظهرًا بتوقيت القاهرة.',
+        'Goal: encourage scientific research, build innovative research groups able to face challenges, develop research capacity and strengthen the competitiveness of scientific research in Egypt.',
+        'Fields: chemistry, physics, geology and mathematics, with special priority for research in quantum physics and applied mathematics.',
+        'Principal investigator: an Egyptian national with a PhD, affiliated with an Egyptian university, research center or research institute, with a distinguished research record.',
+        'Research team: at least one more PhD holder besides the principal investigator, up to 6 members, with young researchers making up at least 50% of the team (undergraduate and graduate students and young faculty members).',
+        'The roles and responsibilities of team members must be clearly defined, ensuring the disciplines and expertise complement each other without overlap.',
+        'Funding: up to EGP 3 million per project. Duration: two to three years.',
+        'Deadline: January 4, 2027, 2:00 PM Cairo time.',
     ],
-    source: { label: 'القواعد والشروط التفصيلية على موقع الهيئة (STDF)', href: 'https://stdf.eg/web/grants/open' },
+    source: { label: 'Detailed rules and conditions on the STDF website (Arabic)', href: 'https://stdf.eg/web/grants/open' },
 }];
 
 /* Counters come from the platform's own data, so every number is verifiable
@@ -182,7 +182,7 @@ function TopBar() {
     }, []);
     return <>
         <header className={`azu-topbar${scrolled ? ' is-scrolled' : ''}`}>
-            <button type="button" className="azu-iconbtn azu-menu-btn" aria-label="القائمة" title="القائمة"
+            <button type="button" className="azu-iconbtn azu-menu-btn" aria-label="Menu" title="Menu"
                 onClick={() => setMenuOpen(true)}>
                 <Icon name="menu" size={19} />
             </button>
@@ -196,11 +196,11 @@ function TopBar() {
             <nav className="azu-nav" aria-label="Main">
                 <TopNavLinks />
             </nav>
-            <button type="button" className="azu-agent-entry" aria-label="بحث شامل" title="بحث شامل"
+            <button type="button" className="azu-agent-entry" aria-label="Search everything" title="Search everything"
                 onClick={() => setSearchOpen(true)}>
                 <Icon name="search" size={16} />
             </button>
-            <button type="button" className="azu-agent-entry" aria-label="مساعد AZU Science الذكي" title="مساعد AZU Science الذكي"
+            <button type="button" className="azu-agent-entry" aria-label="AZU Science smart assistant" title="AZU Science smart assistant"
                 onClick={() => window.dispatchEvent(new CustomEvent(AGENT_OPEN_EVENT))}>
                 <Icon name="spark" size={16} />
             </button>
@@ -245,9 +245,9 @@ function Footer() {
                 <div className="azu-footer-head">Follow Us</div>
                 <div className="azu-social">
                     <a className="azu-social-link" href="https://www.facebook.com/share/199wGysPX5/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><BrandIcon name="facebook" size={20} /></a>
-                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="Instagram"><BrandIcon name="instagram" size={20} /></span><em>قريبًا</em></span>
-                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={20} /></span><em>قريبًا</em></span>
-                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="YouTube"><BrandIcon name="youtube" size={20} /></span><em>قريبًا</em></span>
+                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="Instagram"><BrandIcon name="instagram" size={20} /></span><em>Soon</em></span>
+                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={20} /></span><em>Soon</em></span>
+                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="YouTube"><BrandIcon name="youtube" size={20} /></span><em>Soon</em></span>
                 </div>
                 <span className="azu-footer-line">Together for a brighter scientific future.</span>
             </div>
@@ -305,7 +305,7 @@ function Home() {
                 <div className="azu-eyebrow">AL-AZHAR UNIVERSITY</div>
                 <h1 className="azu-hero-title">AZU <span>Science</span></h1>
                 <div className="azu-hero-sub">The Student Platform for the Faculty of Science</div>
-                <p className="azu-hero-text">كل اللي محتاجه في رحلتك الدراسية والبحث العلمي والفرص وحياة الطالب — في مكان واحد.</p>
+                <p className="azu-hero-text">Everything you need for your studies, research, opportunities and student life, in one place.</p>
                 <p className="azu-hero-text-en">Everything you need for your academic journey, research, opportunities and student life — in one place.</p>
                 <div className="azu-hero-actions">
                     <Link to="/academic" className="azu-btn azu-btn-primary">Explore Platform <Icon name="arrow" size={16} /></Link>
@@ -353,10 +353,10 @@ function Home() {
                 </div>
                 <Link to="/news" className="azu-btn azu-btn-outline">View All News <Icon name="arrow" size={15} /></Link>
             </div>
-            {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p dir="rtl">مفيش أخبار منشورة لسه. الإعلانات الرسمية للمنصة هتظهر هنا أول ما تتنشر.</p></div>}
+            {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p>No news has been published yet. Official platform announcements will appear here as soon as they are posted.</p></div>}
             <Reveal stagger className="azu-news-grid">
                 {NEWS.map(n => <article key={n.title} className="azu-news-card">
-                    {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="صورة الخبر — قريبًا" ratio="16 / 9" />}
+                    {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}
                     <div className="azu-news-body">
                         <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="rtl">{n.date}</span></div>
                         <div className="azu-news-title" dir="rtl">{n.title}</div>
@@ -387,8 +387,8 @@ function Academic() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic' }]} />
         <div className="azu-kicker">ACADEMIC</div>
-        <h1 className="azu-title">اختر الكلية</h1>
-        <p className="azu-lead">المنصة بتغطي كليات العلوم الأربعة بجامعة الأزهر — اختار كليتك وابدأ.</p>
+        <h1 className="azu-title">Choose your faculty</h1>
+        <p className="azu-lead">The platform covers the four Faculties of Science at Al-Azhar University. Pick yours and start.</p>
         <Reveal stagger className="azu-faculty-grid">
             {FACULTIES.map(f => <Link key={f.id} to={`/academic/${f.id}`} className="azu-faculty-card">
                 <span className="azu-faculty-icon"><Icon name="cap" size={26} /></span>
@@ -405,27 +405,27 @@ function Academic() {
    Science Boys Cairo structure and data everywhere; this note says so. */
 function CairoDataNote({ faculty }: { faculty: Faculty }) {
     if (faculty.id === 'boys-cairo') return null;
-    return <p className="azu-admin-note" dir="rtl">الشعب والأقسام هنا حسب لائحة {faculty.ar}. أما المقررات داخل كل شعبة فهي حاليًا من لائحة كلية العلوم بنين القاهرة، وهتتحدث بمقررات {faculty.ar} أول ما توصل.</p>;
+    return <p className="azu-admin-note">Tracks and departments here follow the bylaws of <bdi dir="rtl">{faculty.ar}</bdi>. The courses inside each track currently come from the Faculty of Science (Boys, Cairo) bylaws, and will be updated with the courses of <bdi dir="rtl">{faculty.ar}</bdi> as soon as they arrive.</p>;
 }
 
 function FacultyPage({ faculty }: { faculty: Faculty }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}` }]} />
         <div className="azu-kicker">{faculty.en.toUpperCase()} — {faculty.city === 'القاهرة' ? 'CAIRO' : 'ASSIUT'}</div>
-        <h1 className="azu-title" dir="rtl">علوم {faculty.ar.split(' ')[1]} — {faculty.city}</h1>
-        <p className="azu-lead">اختار نوع الدراسة اللي بتدور عليها.</p>
+        <h1 className="azu-title"><bdi dir="rtl">علوم {faculty.ar.split(' ')[1]} — {faculty.city}</bdi></h1>
+        <p className="azu-lead">Choose the type of study you are looking for.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-choice-grid">
             <Link to={`/academic/${faculty.id}/basic`} className="azu-choice">
                 <span className="azu-choice-icon"><Icon name="books" size={28} /></span>
-                <span className="azu-choice-title" dir="rtl">أقسام أساسية</span>
-                <span className="azu-choice-text">الأقسام العلمية الرئيسية بالكلية: {deptsFor(faculty.id).map(d => d.ar).join('، ')}.</span>
+                <span className="azu-choice-title">Core departments</span>
+                <span className="azu-choice-text">The main scientific departments of the faculty: <bdi dir="rtl">{deptsFor(faculty.id).map(d => d.ar).join('، ')}</bdi>.</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>
             <Link to={`/academic/${faculty.id}/special`} className="azu-choice">
                 <span className="azu-choice-icon"><Icon name="spark" size={28} /></span>
-                <span className="azu-choice-title" dir="rtl">برامج متميزة</span>
-                <span className="azu-choice-text">{PREMIUM_SOON.includes(faculty.id) ? 'قريبًا.' : `${programsFor(faculty.id).length === 3 ? "ثلاثة" : programsFor(faculty.id).length} برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية${faculty.id === "girls-cairo" ? "." : " — من الكيمياء الحيوية للحوسبة الذكية."}`}</span>
+                <span className="azu-choice-title">Distinguished programs</span>
+                <span className="azu-choice-text">{PREMIUM_SOON.includes(faculty.id) ? 'Coming soon.' : `${programsFor(faculty.id).length} credit-hour programs taught in English${faculty.id === "girls-cairo" ? "." : ", from biochemistry to intelligent computing."}`}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>
         </Reveal>
@@ -434,10 +434,10 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
 
 function BasicDepartments({ faculty }: { faculty: Faculty }) {
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'أقسام أساسية' }]} />
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'Core departments' }]} />
         <div className="azu-kicker">BASIC DEPARTMENTS</div>
-        <h1 className="azu-title" dir="rtl">الأقسام الأساسية</h1>
-        <p className="azu-lead">اختار قسمك عشان توصل للفرق والتخصصات.</p>
+        <h1 className="azu-title">Core departments</h1>
+        <p className="azu-lead">Choose your department to reach the years and specializations.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-dept-list">
             {deptsFor(faculty.id).map(d => <Link key={d.id} to={`/academic/${faculty.id}/basic/${d.id}`} className="azu-dept">
@@ -446,7 +446,7 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
                     <span className="azu-dept-ar" dir="rtl">{d.ar}</span>
                     <span className="azu-dept-en">{d.en}</span>
                 </span>
-                {d.provisional && <span className="azu-tag">هيكل مبدئي</span>}
+                {d.provisional && <span className="azu-tag">Provisional structure</span>}
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
@@ -481,8 +481,8 @@ function SectionGate({ k, children }: { k: string; children: React.ReactNode }) 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }]} />
         <div className="azu-kicker">TEMPORARILY CLOSED</div>
-        <h1 className="azu-title" dir="rtl">القسم متوقف مؤقتًا</h1>
-        <p className="azu-intro" dir="rtl">القسم ده مش متاح دلوقتي. ارجع <Link to="/">للصفحة الرئيسية</Link> أو جرّب تاني بعدين.</p>
+        <h1 className="azu-title">Department temporarily unavailable</h1>
+        <p className="azu-intro">This department is not available right now. Go back to the <Link to="/">home page</Link> or try again later.</p>
     </section>;
 }
 
@@ -492,23 +492,23 @@ function ProgramSoon({ faculty, program }: { faculty: Faculty; program: Program 
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: program.ar }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
         <h1 className="azu-title" dir="rtl">{program.ar}</h1>
-        <div className="azu-empty"><Icon name="spark" size={30} /><p>قريبًا.</p></div>
+        <div className="azu-empty"><Icon name="spark" size={30} /><p>Coming soon.</p></div>
     </section>;
 }
 
 function SpecialPrograms({ faculty }: { faculty: Faculty }) {
     const site = useSite();
     if (PREMIUM_SOON.includes(faculty.id)) return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة' }]} />
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'Distinguished programs' }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
-        <h1 className="azu-title" dir="rtl">البرامج المتميزة</h1>
-        <div className="azu-empty"><Icon name="spark" size={30} /><p>قريبًا.</p></div>
+        <h1 className="azu-title">Distinguished programs</h1>
+        <div className="azu-empty"><Icon name="spark" size={30} /><p>Coming soon.</p></div>
     </section>;
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة' }]} />
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'Distinguished programs' }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
-        <h1 className="azu-title" dir="rtl">البرامج المتميزة</h1>
-        <p className="azu-lead">برامج بنظام الساعات المعتمدة والدراسة بالإنجليزية. تفاصيل البرامج قريبًا.</p>
+        <h1 className="azu-title">Distinguished programs</h1>
+        <p className="azu-lead">Credit-hour programs taught in English. Program details are coming soon.</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-prog-grid">
             {programsFor(faculty.id).map(p => {
@@ -522,8 +522,8 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
                         <span className="azu-prog-ar" dir="rtl">{p.ar}</span>
                         <span className="azu-prog-en">{p.en}</span>
                     </span>
-                    <span className="azu-prog-facts">{[hours, lang ? `الدراسة: ${lang}` : ''].filter(Boolean).join(' · ')}</span>
-                    <span className="azu-tag">{isOpen ? 'متاح' : 'قريبًا'}</span>
+                    <span className="azu-prog-facts">{[hours, lang ? `Study language: ${lang}` : ''].filter(Boolean).join(' · ')}</span>
+                    <span className="azu-tag">{isOpen ? 'Available' : 'Soon'}</span>
                 </>;
                 return isOpen
                     ? <Link key={p.id} to={`/academic/${faculty.id}/special/${p.id}`} className="azu-prog">{inner}</Link>
@@ -533,7 +533,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
 
         {COMPARE_OPEN && faculty.id !== 'girls-cairo' && <div className="azu-compare">
             <div className="azu-kicker">COMPARE</div>
-            <h3 className="azu-subtitle" dir="rtl">محتار تختار إيه؟ مقارنة تخصصات البرمجة والسوفتوير</h3>
+            <h3 className="azu-subtitle" dir="rtl">Not sure what to choose? Compare the programming and software specializations</h3>
             <Reveal stagger className="azu-compare-grid">
                 {COMPARE_PROGRAMS.map(c => <div key={c.name} className="azu-compare-card">
                     <div className="azu-compare-name" dir="rtl">{c.name}</div>
@@ -558,15 +558,15 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
     const why = cfg?.why && cfg.why.length ? cfg.why : program.why;
     const gains = cfg?.gains && cfg.gains.length ? cfg.gains : program.gains;
     const stats: { label: string; value: string; icon: string }[] = [
-        program.degree && { label: 'الدرجة العلمية', value: program.degree, icon: 'cap' },
-        hours && { label: 'عدد الساعات المعتمدة', value: hours, icon: 'books' },
-        lang && { label: 'لغة الدراسة', value: lang, icon: 'globe' },
-        duration && { label: 'مدة الدراسة', value: duration, icon: 'clock' },
+        program.degree && { label: 'Degree', value: program.degree, icon: 'cap' },
+        hours && { label: 'Credit hours', value: hours, icon: 'books' },
+        lang && { label: 'Study language', value: lang, icon: 'globe' },
+        duration && { label: 'Duration', value: duration, icon: 'clock' },
     ].filter(Boolean) as { label: string; value: string; icon: string }[];
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'برامج متميزة', to: `/academic/${faculty.id}/special` }, { label: program.ar }]} />
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'Distinguished programs', to: `/academic/${faculty.id}/special` }, { label: program.ar }]} />
         <div className="azu-kicker">SPECIAL PROGRAM</div>
-        <h1 className="azu-title" dir="rtl">برنامج {program.ar}</h1>
+        <h1 className="azu-title">Program: <bdi dir="rtl">{program.ar}</bdi></h1>
         <p className="azu-prog-hero-en">{program.en}</p>
         {stats.length > 0 && <Reveal stagger className="azu-progstats">
             {stats.map(s => <div key={s.label} className="azu-progstat">
@@ -581,16 +581,16 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
             <p>{hl.text}</p>
         </div>}
         {why && <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">لماذا تختار هذا البرنامج؟</div>
+            <div className="azu-minihead">Why choose this program?</div>
             <ul className="azu-ticks" dir="rtl">{why.map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
         {gains && <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">ماذا تكتسب؟</div>
+            <div className="azu-minihead">What you gain</div>
             <ul className="azu-ticks" dir="rtl">{gains.map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
-        {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>التفاصيل الكاملة للبرنامج — قريبًا.</p></div>}
-        <LiveFiles faculty={faculty.id} track={program.id} ar={`برنامج ${program.ar}`} />
-        <div className="azu-backrow"><Link to={`/academic/${faculty.id}/special`} className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> كل البرامج المتميزة</Link></div>
+        {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>Full program details are coming soon.</p></div>}
+        <LiveFiles faculty={faculty.id} track={program.id} ar={`Program ${program.ar}`} />
+        <div className="azu-backrow"><Link to={`/academic/${faculty.id}/special`} className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> All distinguished programs</Link></div>
     </section>;
 }
 
@@ -600,11 +600,11 @@ const SHOW_DEPT_EXTRAS = false;
 
 function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'أقسام أساسية', to: `/academic/${faculty.id}/basic` }, { label: dept.ar }]} />
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'Core departments', to: `/academic/${faculty.id}/basic` }, { label: dept.ar }]} />
         <div className="azu-kicker">{dept.en.toUpperCase()}</div>
-        <h1 className="azu-title" dir="rtl">قسم {dept.ar}</h1>
+        <h1 className="azu-title">Department: <bdi dir="rtl">{dept.ar}</bdi></h1>
         {dept.intro && <p className="azu-intro" dir="rtl">{dept.intro}</p>}
-        <p className="azu-lead azu-lead-space">اختار السنة الدراسية.</p>
+        <p className="azu-lead azu-lead-space">Choose the academic year.</p>
         <Reveal stagger className="azu-year-grid">
             {[1, 2, 3, 4].map(y => <Link key={y} to={`/academic/${faculty.id}/basic/${dept.id}/year/${y}`} className="azu-year">
                 <span className="azu-year-num">{y}</span>
@@ -612,9 +612,9 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
-        {SHOW_DEPT_EXTRAS && <LiveFiles faculty={faculty.id} track={dept.id} ar={`قسم ${dept.ar}`} />}
+        {SHOW_DEPT_EXTRAS && <LiveFiles faculty={faculty.id} track={dept.id} ar={`Department ${dept.ar}`} />}
         {SHOW_DEPT_EXTRAS && dept.compare && <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">الفرق بين الشعب</div>
+            <div className="azu-minihead">Differences between tracks</div>
             <div className="azu-vs" dir="rtl">
                 <div className="azu-vs-col">
                     <div className="azu-vs-title">{dept.compare.aTitle}</div>
@@ -628,7 +628,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
             </div>
         </div>}
         {SHOW_DEPT_EXTRAS && dept.diplomas && <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">الدبلومات المتاحة في الجيولوجيا</div>
+            <div className="azu-minihead">Diplomas available in Geology</div>
             <Reveal stagger className="azu-chip-grid">
                 {dept.diplomas.map(d => <span key={d} className="azu-chip2" dir="rtl">{d}</span>)}
             </Reveal>
@@ -653,11 +653,11 @@ function acadCrumb(faculty: Faculty, dept: Dept, year?: number, track?: { ti: nu
         { label: 'Home', to: '/' },
         { label: 'Academic', to: '/academic' },
         { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` },
-        { label: 'أقسام أساسية', to: `/academic/${faculty.id}/basic` },
+        { label: 'Core departments', to: `/academic/${faculty.id}/basic` },
         { label: dept.ar, to: `/academic/${faculty.id}/basic/${dept.id}` },
     ];
     if (year) items.push({ label: YEAR_NAMES[year], to: track || term || courseName ? yearBase(faculty, dept, year) : undefined } as any);
-    if (year && track) items.push({ label: `شعبة ${track.name}`, to: term || courseName ? `${yearBase(faculty, dept, year)}/track/${track.ti}` : undefined } as any);
+    if (year && track) items.push({ label: `Track: ${track.name}`, to: term || courseName ? `${yearBase(faculty, dept, year)}/track/${track.ti}` : undefined } as any);
     if (year && term) items.push({ label: TERM_NAMES[term] } as any);
     if (courseName) items.push({ label: courseName } as any);
     return items;
@@ -666,7 +666,7 @@ function acadCrumb(faculty: Faculty, dept: Dept, year?: number, track?: { ti: nu
 function Flow404({ backTo, backLabel }: { backTo: string; backLabel: string }) {
     return <>
         <div className="azu-kicker">404</div>
-        <h1 className="azu-title">الصفحة غير موجودة.</h1>
+        <h1 className="azu-title">Page not found.</h1>
         <p><Link to={backTo} className="azu-btn azu-btn-outline">{backLabel}</Link></p>
     </>;
 }
@@ -678,9 +678,9 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year}</div>
         <h1 className="azu-title" dir="rtl">{dept.ar} — {YEAR_NAMES[year]}</h1>
-        <p className="azu-lead">اختار شعبتك.</p>
+        <p className="azu-lead">Choose your track.</p>
         <div className="azu-termbtns" dir="rtl">
-            {tracks.map((t, ti) => <Link key={t.track} to={`${base}/track/${ti}`} className="azu-termbtn"><Icon name="cap" size={20} /> شعبة {t.track}</Link>)}
+            {tracks.map((t, ti) => <Link key={t.track} to={`${base}/track/${ti}`} className="azu-termbtn"><Icon name="cap" size={20} /> Track: <bdi dir="rtl">{t.track}</bdi></Link>)}
         </div>
     </section>;
 }
@@ -715,8 +715,8 @@ function BatchBar({ faculty, dept, year, section }: { faculty: string; dept: str
         { href: links?.whatsapp_url ?? '', label: 'Batch community', icon: <BrandIcon name="whatsapp" size={22} /> },
     ].filter(i => /^https:\/\//.test(i.href));
     if (!items.length) return null;
-    return <div className="azu-batchbar" dir="rtl" role="group" aria-label="مجتمع الدفعة">
-        <span className="azu-batchbar-title">مجتمع الدفعة</span>
+    return <div className="azu-batchbar" dir="rtl" role="group" aria-label="Batch community">
+        <span className="azu-batchbar-title">Batch community</span>
         <div className="azu-batchbar-items">
             {items.map(i => <a key={i.label} href={i.href} target="_blank" rel="noopener noreferrer" className="azu-batchbar-item" dir="ltr">{i.icon}<span>{i.label}</span></a>)}
         </div>
@@ -729,13 +729,13 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
     const base = yearBase(faculty, dept, year);
     if (!track) return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
-        <Flow404 backTo={base} backLabel={`العودة لشعب ${YEAR_NAMES[year]}`} />
+        <Flow404 backTo={base} backLabel={`Back to ${YEAR_NAMES[year]} tracks`} />
     </section>;
     const tbase = `${base}/track/${ti}`;
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year}</div>
-        <h1 className="azu-title" dir="rtl">شعبة {track.track} — {YEAR_NAMES[year]}</h1>
+        <h1 className="azu-title">Track <bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</h1>
         <div className="azu-termbtns" dir="rtl">
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${tbase}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
@@ -756,15 +756,15 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
     const base = termBase(faculty, dept, year, tracks, ti);
     if (!track) return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
-        <Flow404 backTo={yearBase(faculty, dept, year)} backLabel={`العودة ل${YEAR_NAMES[year]}`} />
+        <Flow404 backTo={yearBase(faculty, dept, year)} backLabel={`Back to ${YEAR_NAMES[year]}`} />
     </section>;
     const courses = term === 1 ? track.t1 : track.t2;
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: ti ?? 0, name: track.track } : undefined, term)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year} — TERM {term}</div>
-        <h1 className="azu-title" dir="rtl">{tracks.length > 1 ? `شعبة ${track.track} — ` : ''}{YEAR_NAMES[year]} — {TERM_NAMES[term]}</h1>
+        <h1 className="azu-title">{tracks.length > 1 ? <>Track <bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</h1>
         {courses.length === 0
-            ? <div className="azu-empty"><Icon name="books" size={30} /><p>قريبًا. لم تُوثَّق مواد هذه الشعبة بعد.</p></div>
+            ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
             : <div className="azu-course-grid">
                 {courses.map((c, ci) => <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="rtl">
                     <span className="azu-coursebtn-name">{c[1]}</span>
@@ -781,13 +781,13 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     React.useEffect(() => {
         let on = true;
         const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes,ext,sort_order&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=sort_order.asc,id.asc&limit=100`;
-        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg('تعذر تحميل قائمة الملفات الآن. أعد تحميل الصفحة بعد قليل.'); });
+        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg('Could not load the file list right now. Reload the page in a moment.'); });
         return () => { on = false; };
     }, [faculty, dept, year, label]);
     const open = async (id: number) => {
         setMsg(''); setNeedSignIn(false);
         if (!getAuth()) { setNeedSignIn(true); return; }
-        try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(ex instanceof Error ? ex.message : 'تعذر فتح الملف.'); }
+        try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(ex instanceof Error ? ex.message : 'Could not open the file.'); }
     };
     return { rows: rows as (FileRow & { kind: string })[], open, msg, needSignIn };
 }
@@ -804,7 +804,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     const course = track && Number.isInteger(ci) ? (term === 1 ? track.t1 : track.t2)[ci] : undefined;
     if (!course) return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
-        <Flow404 backTo={`${base}/${term}`} backLabel={`العودة لمواد ${TERM_NAMES[term]}`} />
+        <Flow404 backTo={`${base}/${term}`} backLabel={`Back to ${TERM_NAMES[term]} courses`} />
     </section>;
     const files = (COURSE_FILES[`${dept.id}/${year}/${term}/${trackIdx}/${ci}`] ?? {}) as Record<string, { title: string; url: string }[]>;
     const live = useCourseLive(faculty.id, dept.id, year, courseLabel(course));
@@ -832,33 +832,33 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                     ? <div key={r.id} className="azu-res">
                         <Icon name={r.icon} size={24} />
                         <span className="azu-res-name">{r.ar}</span>
-                        <span className="azu-tag">قريبًا</span>
+                        <span className="azu-tag">Soon</span>
                     </div>
                     : <button key={r.id} type="button" className="azu-res azu-res-open" onClick={() => setCatId(r.id)}>
                         <Icon name={r.icon} size={24} />
                         <span className="azu-res-name">{r.ar}</span>
-                        <span className="azu-res-count">{count === 1 ? 'عنصر واحد' : `${count} عناصر`}</span>
+                        <span className="azu-res-count">{count === 1 ? '1 item' : `${count} items`}</span>
                     </button>;
             })}
         </div>}
         {cat && <div dir="rtl">
             <div className="azu-items-head">
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => setCatId(null)}>رجوع للتصنيفات</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => setCatId(null)}>Back to categories</button>
                 <h2 className="azu-items-title">{cat.ar}</h2>
             </div>
             <div className="azu-items-grid">
                 {catStatic.map(f => <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="azu-item">
-                    <span className="azu-item-badge">رابط</span>
+                    <span className="azu-item-badge">Link</span>
                     <span className="azu-item-title">{f.title}</span>
                 </a>)}
                 {catLive.map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
-                    <span className="azu-item-badge">{(f.ext || 'ملف').toUpperCase()}</span>
+                    <span className="azu-item-badge">{(f.ext || 'File').toUpperCase()}</span>
                     <span className="azu-item-title">{f.title}</span>
-                    <span className="azu-item-meta">{fmtSize(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · يُفتح داخل الموقع' : ' · تنزيل'}</span>
+                    <span className="azu-item-meta">{fmtSize(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · Opens in the site' : ' · Download'}</span>
                 </button>)}
             </div>
         </div>}
-        {live.needSignIn && <p className="azu-admin-note" dir="rtl" role="status">فتح الملفات يتطلب حسابًا. <Link to="/signin">سجّل دخولك</Link> ثم أعد المحاولة.</p>}
+        {live.needSignIn && <p className="azu-admin-note" role="status">Opening files requires an account. <Link to="/signin">Sign in</Link> and try again.</p>}
         {live.msg && <p className="azu-admin-err" dir="rtl" role="alert">{live.msg}</p>}
         {viewing && <ItemViewer item={viewing} onClose={() => setViewing(null)} />}
     </section>;
@@ -870,38 +870,38 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
 
 function ToolsHub() {
     const ready = [
-        { to: '/tools/calculator', icon: 'calc', title: 'الحاسبة الأكاديمية', en: 'Academic Calculator', text: 'احسب معدلك الفصلي والتراكمي وتقديرك المتوقع، واعرف الدرجات المطلوبة للوصول للتقدير اللي بتستهدفه.' },
-        { to: '/tools/schedule', icon: 'clock', title: 'جدولي', en: 'My Schedule', text: 'شوف جدول دفعتك حسب القسم والفرقة والشعبة، واحفظه في حسابك أو نزّله على تقويم جوجل في الموبايل.' },
-        { to: '/tools/lab', icon: 'atom', title: 'المعمل', en: 'Virtual Lab', text: 'تجارب محاكاة للفيزياء والكيمياء والأحياء والتشريح والنبات من مصادر مجانية متعددة، بتشتغل جوه الموقع أو بروابط لأصحابها.' },
-        { to: '/tools/dictionary', icon: 'books', title: 'القاموس العلمي', en: 'Scientific Dictionary', text: 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر، وبحث سريع وفلتر بالمجال، وتقدر تقترح مصطلح جديد.' },
-        { to: '/tools/periodic', icon: 'atom', title: 'الجدول الدوري التفاعلي', en: 'Interactive Periodic Table', text: 'العناصر الـ118 بخصائصها، مع تلوين حسب الفئة أو الحالة الفيزيائية عند أي درجة حرارة أو السالبية الكهربية.' },
-        { to: '/tools/models', icon: 'atom', title: 'المجسمات ثلاثية الأبعاد', en: '3D Models', text: 'جزيئات حيوية حقيقية من قاعدة بيانات البروتين، ومجسمات مراصد ومركبات من ناسا، تلفها وتكبرها بنفسك.' },
-        { to: '/tools/planner', icon: 'clock', title: 'المنظم الدراسي', en: 'Study Planner', text: 'عد تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. بياناتك في متصفحك فقط.' },
-        { to: '/tools/software', icon: 'code', title: 'مكتبة البرامج العلمية', en: 'Scientific Software Hub', text: 'دليل البرامج المستخدمة في كل تخصص: تعريفها واستخداماتها ومتطلبات تشغيلها وروابطها الرسمية ومصادر تعلمها.' },
-        { to: '/tools/journey', icon: 'target', title: 'مساري', en: 'My Path', text: 'خريطة سنتك وتوصياتك وملفك العلمي والـCV في صفحة واحدة، كلها من بيانات حسابك.' },
-        { to: '/tools/roadmap', icon: 'books', title: 'الخريطة الدراسية', en: 'Study Roadmap', text: 'مواد سنتك وشعبتك من اللائحة الداخلية، مقسومة على الفصلين.' },
-        { to: '/tools/portfolio', icon: 'spark', title: 'ملفي العلمي', en: 'Scientific Portfolio', text: 'سجّل كورساتك وشهاداتك ومشاريعك وأبحاثك، ونزّل سيرة ذاتية PDF من بياناتك — الملف خاص بيك لوحدك.' },
-        { to: '/tools/recommendations', icon: 'target', title: 'توصيات ليك', en: 'Recommendations', text: 'برامج ومجالات بحثية وتجارب معملية مبنية على قسمك وسنتك واهتماماتك — بقواعد ثابتة من محتوى المنصة.' },
+        { to: '/tools/calculator', icon: 'calc', title: 'Academic Calculator', en: '', text: 'Calculate your semester and cumulative GPA and expected grade, and see the marks you need to reach your target grade.' },
+        { to: '/tools/schedule', icon: 'clock', title: 'My Schedule', en: '', text: 'See your batch timetable by department, year and track, save it to your account, or add it to Google Calendar on your phone.' },
+        { to: '/tools/lab', icon: 'atom', title: 'Virtual Lab', en: '', text: 'Simulated experiments in physics, chemistry, biology, anatomy and botany from several free sources, running inside the site or linking to their owners.' },
+        { to: '/tools/dictionary', icon: 'books', title: 'Scientific Dictionary', en: '', text: 'Science terms in English and Arabic with short definitions, quick search and a field filter. You can also suggest a new term.' },
+        { to: '/tools/periodic', icon: 'atom', title: 'Interactive Periodic Table', en: '', text: 'All 118 elements with their properties, colored by category, physical state at any temperature, or electronegativity.' },
+        { to: '/tools/models', icon: 'atom', title: '3D Models', en: '', text: 'Real biomolecules from the Protein Data Bank, plus NASA observatory and spacecraft models. Rotate and zoom them yourself.' },
+        { to: '/tools/planner', icon: 'clock', title: 'Study Planner', en: '', text: 'Exam countdowns, a suggested study plan and a Pomodoro timer. Your data stays in your browser only.' },
+        { to: '/tools/software', icon: 'code', title: 'Scientific Software Hub', en: '', text: 'A guide to the software used in each field: what it is, what it is used for, its requirements, official links and learning resources.' },
+        { to: '/tools/journey', icon: 'target', title: 'My Path', en: '', text: 'Your year map, recommendations, scientific profile and CV on one page, all built from your account data.' },
+        { to: '/tools/roadmap', icon: 'books', title: 'Study Roadmap', en: '', text: 'The courses of your year and track from the official bylaws, split across the two semesters.' },
+        { to: '/tools/portfolio', icon: 'spark', title: 'Scientific Portfolio', en: '', text: 'Record your courses, certificates, projects and research, and download a PDF CV from your data. The file is private to you.' },
+        { to: '/tools/recommendations', icon: 'target', title: 'Recommendations', en: '', text: 'Programs, research areas and lab experiments based on your department, year and interests, using fixed rules over the platform content.' },
     ];
-    const soon = ['التقويم الجامعي الموحد', 'بنك المسائل العلمية'];
+    const soon = ['Unified university calendar', 'Science problem bank'];
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools' }]} />
         <div className="azu-kicker">STUDENT TOOLS</div>
-        <h1 className="azu-title">أدوات الطالب</h1>
-        <p className="azu-lead">خدمات ذكية تساعدك في رحلتك الدراسية.</p>
+        <h1 className="azu-title">Student tools</h1>
+        <p className="azu-lead">Smart services that support your studies.</p>
         <Reveal stagger className="azu-prog-grid">
             {ready.map(t => <Link key={t.to} to={t.to} className="azu-prog">
                 <span className="azu-prog-icon"><Icon name={t.icon} size={22} /></span>
                 <span className="azu-prog-names">
-                    <span className="azu-prog-ar" dir="rtl">{t.title}</span>
-                    <span className="azu-prog-en">{t.en}</span>
+                    <span className="azu-prog-ar">{t.title}</span>
+                    {t.en ? <span className="azu-prog-en">{t.en}</span> : null}
                 </span>
                 <span className="azu-prog-facts">{t.text}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
         <div className="azu-notice">
-            <span className="azu-tag">قريبًا</span>
+            <span className="azu-tag">Soon</span>
             <p>{soon.join(' · ')}</p>
         </div>
     </section>;
@@ -950,83 +950,83 @@ function Calculator() {
         </button>;
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'الحاسبة الأكاديمية' }]} />
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Academic Calculator' }]} />
         <div className="azu-kicker">ACADEMIC CALCULATOR</div>
-        <h1 className="azu-title">الحاسبة الأكاديمية</h1>
-        <p className="azu-lead">حاسبة GPA والتقديرات لبرامج الساعات المعتمدة — بدون تسجيل دخول وبياناتك مبتتسجلش.</p>
+        <h1 className="azu-title">Academic Calculator</h1>
+        <p className="azu-lead">A GPA and grade calculator for credit-hour programs. No sign-in needed and your data is not saved.</p>
 
-        <div className="azu-tabs">{tabBtn('gpa', 'حساب المعدل', 'calc')}{tabBtn('target', 'حاسبة الهدف', 'target')}</div>
+        <div className="azu-tabs">{tabBtn('gpa', 'Calculate GPA', 'calc')}{tabBtn('target', 'Target calculator', 'target')}</div>
 
         {tab === 'gpa' && <>
             <div className="azu-calc-card">
-                <h3>مقررات الفصل</h3>
+                <h3>Semester courses</h3>
                 <div className="azu-calc-rows">
                     {rows.map((r, i) => <div key={i} className="azu-calc-row">
-                        <input className="azu-input" placeholder={`مقرر ${i + 1}`} value={r.name} onChange={e => setRow(i, { name: e.target.value })} />
-                        <input className="azu-input azu-input-num" type="number" min="1" max="12" step="1" value={r.hours} title="الساعات" onChange={e => setRow(i, { hours: e.target.value })} />
-                        <select className="azu-input" value={r.letter} title="التقدير" onChange={e => setRow(i, { letter: e.target.value })}>
+                        <input className="azu-input" placeholder={`Course ${i + 1}`} value={r.name} onChange={e => setRow(i, { name: e.target.value })} />
+                        <input className="azu-input azu-input-num" type="number" min="1" max="12" step="1" value={r.hours} title="Hours" onChange={e => setRow(i, { hours: e.target.value })} />
+                        <select className="azu-input" value={r.letter} title="Grade" onChange={e => setRow(i, { letter: e.target.value })}>
                             {GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {gr.ar}</option>)}
                         </select>
-                        <button type="button" className="azu-calc-del" aria-label="حذف" onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>×</button>
+                        <button type="button" className="azu-calc-del" aria-label="Delete" onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>×</button>
                     </div>)}
                 </div>
-                <button type="button" className="azu-btn-ghost" onClick={() => setRows(rs => [...rs, { name: '', hours: '3', letter: 'B' }])}>+ أضف مقرر</button>
+                <button type="button" className="azu-btn-ghost" onClick={() => setRows(rs => [...rs, { name: '', hours: '3', letter: 'B' }])}>+ Add course</button>
             </div>
 
             <div className="azu-calc-card">
-                <h3>لو عندك معدل سابق <small>(اختياري)</small></h3>
+                <h3>If you have a previous GPA <small>(optional)</small></h3>
                 <div className="azu-calc-grid2">
-                    <label className="azu-field">الساعات المكتملة<input className="azu-input" type="number" min="0" value={priorHours} onChange={e => setPriorHours(e.target.value)} placeholder="مثال: 60" /></label>
-                    <label className="azu-field">المعدل التراكمي الحالي<input className="azu-input" type="number" min="0" max="4" step="0.01" value={priorGpa} onChange={e => setPriorGpa(e.target.value)} placeholder="مثال: 2.85" /></label>
+                    <label className="azu-field">Completed hours<input className="azu-input" type="number" min="0" value={priorHours} onChange={e => setPriorHours(e.target.value)} placeholder="e.g. 60" /></label>
+                    <label className="azu-field">Current cumulative GPA<input className="azu-input" type="number" min="0" max="4" step="0.01" value={priorGpa} onChange={e => setPriorGpa(e.target.value)} placeholder="e.g. 2.85" /></label>
                 </div>
             </div>
 
             <div className="azu-calc-result">
-                <div className="azu-calc-stat"><span>معدل الفصل (GPA)</span><strong>{semHours ? gpa.toFixed(2) : '—'}</strong><small>{semHours ? gradeFromGPA(gpa) : ''}</small></div>
-                <div className="azu-calc-stat"><span>ساعات الفصل</span><strong>{semHours || '—'}</strong><small>ساعة معتمدة</small></div>
-                <div className="azu-calc-stat"><span>المعدل التراكمي</span><strong>{(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}</strong><small>{(hasPrior || semHours) ? gradeFromGPA(cgpa) : ''}</small></div>
+                <div className="azu-calc-stat"><span>Semester GPA</span><strong>{semHours ? gpa.toFixed(2) : '—'}</strong><small>{semHours ? gradeFromGPA(gpa) : ''}</small></div>
+                <div className="azu-calc-stat"><span>Semester hours</span><strong>{semHours || '—'}</strong><small>credit hours</small></div>
+                <div className="azu-calc-stat"><span>Cumulative GPA</span><strong>{(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}</strong><small>{(hasPrior || semHours) ? gradeFromGPA(cgpa) : ''}</small></div>
             </div>
         </>}
 
         {tab === 'target' && <>
             <div className="azu-calc-card">
-                <h3>عايز توصل لتقدير معين؟</h3>
+                <h3>Want to reach a specific grade?</h3>
                 <div className="azu-calc-grid2">
-                    <label className="azu-field">المعدل التراكمي الحالي<input className="azu-input" type="number" min="0" max="4" step="0.01" value={tCgpa} onChange={e => setTCgpa(e.target.value)} placeholder="مثال: 2.50" /></label>
-                    <label className="azu-field">الساعات المكتملة<input className="azu-input" type="number" min="0" value={tDone} onChange={e => setTDone(e.target.value)} placeholder="مثال: 60" /></label>
-                    <label className="azu-field">الساعات القادمة<input className="azu-input" type="number" min="1" value={tPlanned} onChange={e => setTPlanned(e.target.value)} placeholder="مثال: 18" /></label>
-                    <label className="azu-field">التقدير المستهدف
+                    <label className="azu-field">Current cumulative GPA<input className="azu-input" type="number" min="0" max="4" step="0.01" value={tCgpa} onChange={e => setTCgpa(e.target.value)} placeholder="e.g. 2.50" /></label>
+                    <label className="azu-field">Completed hours<input className="azu-input" type="number" min="0" value={tDone} onChange={e => setTDone(e.target.value)} placeholder="e.g. 60" /></label>
+                    <label className="azu-field">Upcoming hours<input className="azu-input" type="number" min="1" value={tPlanned} onChange={e => setTPlanned(e.target.value)} placeholder="e.g. 18" /></label>
+                    <label className="azu-field">Target grade
                         <select className="azu-input" value={tTarget} onChange={e => setTTarget(e.target.value)}>
-                            <option value="4">ممتاز+ (4.00)</option>
-                            <option value="3.7">ممتاز (3.70)</option>
-                            <option value="2.7">جيد جدًا (2.70)</option>
-                            <option value="2">جيد (2.00)</option>
+                            <option value="4">Excellent+ (4.00)</option>
+                            <option value="3.7">Excellent (3.70)</option>
+                            <option value="2.7">Very good (2.70)</option>
+                            <option value="2">Good (2.00)</option>
                         </select>
                     </label>
                 </div>
             </div>
             {p > 0 && g >= 0 && t > 0 && (tCgpa !== '' || tDone !== '') && <div className="azu-calc-result">
-                <div className="azu-calc-stat"><span>المعدل المطلوب في الساعات القادمة</span><strong>{isFinite(needed) ? needed.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? gradeFromGPA(needed) : ''}</small></div>
+                <div className="azu-calc-stat"><span>Required GPA in upcoming hours</span><strong>{isFinite(needed) ? needed.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? gradeFromGPA(needed) : ''}</small></div>
                 <div className="azu-calc-msg">
-                    {!isFinite(needed) ? 'أدخل بياناتك عشان نحسب.' :
-                        needed > 4 ? 'الهدف غير ممكن رياضيًا في الساعات دي — حتى لو جبت A في كل المواد. جرّب تزود عدد الساعات أو تخفض الهدف.' :
-                        needed <= 0 ? 'مبروك — وصلت للهدف بالفعل! حافظ على معدلك.' :
-                        needed > 3.3 ? 'هدف طموح — محتاج تقدير قريب من A في معظم المواد القادمة. خطط لمذاكرتك كويس.' :
-                        'هدف واقعي وقابل للتحقيق — ركّز على المواد الأكبر ساعات لأنها الأكثر تأثيرًا في المعدل.'}
+                    {!isFinite(needed) ? 'Enter your data so we can calculate.' :
+                        needed > 4 ? 'This target is mathematically impossible with these hours, even with an A in every course. Try adding more hours or lowering the target.' :
+                        needed <= 0 ? 'Congratulations, you have already reached the target. Keep your GPA up.' :
+                        needed > 3.3 ? 'An ambitious target. You need grades close to A in most upcoming courses. Plan your study well.' :
+                        'A realistic, achievable target. Focus on the courses with the most hours, since they affect your GPA the most.'}
                 </div>
             </div>}
         </>}
 
         <Reveal className="azu-speccard">
-            <h3>سلم التقديرات المعتمد</h3>
+            <h3>Official grading scale</h3>
             <div className="azu-calc-table-wrap">
                 <table className="azu-calc-table">
-                    <thead><tr><th>الرمز</th><th>النقاط</th><th>النسبة</th><th>التقدير</th></tr></thead>
+                    <thead><tr><th>Letter</th><th>Points</th><th>Percentage</th><th>Grade</th></tr></thead>
                     <tbody>
                         {GRADES.map(gr => <tr key={gr.letter}>
                             <td><strong>{gr.letter}</strong></td>
                             <td>{gr.pts.toFixed(1)}</td>
-                            <td>{gr.letter === 'F' ? 'أقل من 50%' : gr.min === 90 ? '90 – 100%' : `${gr.min}% – أقل من ${GRADES[GRADES.indexOf(gr) - 1].min}%`}</td>
+                            <td>{gr.letter === 'F' ? 'Below 50%' : gr.min === 90 ? '90 – 100%' : `${gr.min}% to below ${GRADES[GRADES.indexOf(gr) - 1].min}%`}</td>
                             <td>{gr.ar}</td>
                         </tr>)}
                     </tbody>
@@ -1035,7 +1035,7 @@ function Calculator() {
         </Reveal>
 
         <div className="azu-notice">
-            <span className="azu-tag">تنبيه</span>
+            <span className="azu-tag">Note</span>
             <p>{CALC_NOTE}</p>
         </div>
     </section>;
@@ -1047,12 +1047,12 @@ function SoftwareHub() {
     const [disc, setDisc] = React.useState<string>('all');
     const list = SOFTWARE.filter(s => disc === 'all' || s.disc === disc);
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'مكتبة البرامج العلمية' }]} />
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Scientific Software Hub' }]} />
         <div className="azu-kicker">SCIENTIFIC SOFTWARE HUB</div>
-        <h1 className="azu-title">مكتبة البرامج العلمية</h1>
-        <p className="azu-lead">البرامج اللي محتاجها في تخصصك: تعريفها واستخداماتها ومتطلباتها وروابطها الرسمية ومصادر تعلمها.</p>
+        <h1 className="azu-title">Scientific Software Hub</h1>
+        <p className="azu-lead">The software you need for your field: what it is, what it is used for, its requirements, official links and learning resources.</p>
         <div className="azu-filters">
-            <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>كل التخصصات</button>
+            <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>All fields</button>
             {SOFTWARE_DISCIPLINES.map(d => <button key={d.id} type="button" className={`azu-filter${disc === d.id ? ' is-on' : ''}`} onClick={() => setDisc(d.id)}>
                 <Icon name={d.icon} size={15} /> {d.ar}
             </button>)}
@@ -1074,35 +1074,35 @@ function SoftwareHub() {
 function SoftwarePage({ soft }: { soft: Software }) {
     const d = SOFTWARE_DISCIPLINES.find(x => x.id === soft.disc);
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'مكتبة البرامج', to: '/tools/software' }, { label: soft.name }]} />
+        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Software Hub', to: '/tools/software' }, { label: soft.name }]} />
         <div className="azu-kicker">SOFTWARE — {d?.ar}</div>
         <h1 className="azu-title">{soft.name}</h1>
         <Reveal stagger className="azu-progstats">
-            <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label" dir="rtl">التخصص</div><div className="azu-progstat-value" dir="rtl">{d?.ar}</div></div>
-            <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">الموقع الرسمي</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
+            <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label">Field</div><div className="azu-progstat-value" dir="rtl">{d?.ar}</div></div>
+            <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">Official website</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
         </Reveal>
         <p className="azu-intro" dir="rtl">{soft.about}</p>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">أهم الاستخدامات</div>
+            <div className="azu-minihead">Main uses</div>
             <ul className="azu-ticks" dir="rtl">{soft.uses.map(u => <li key={u}>{u}</li>)}</ul>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">التخصصات اللي محتاجاه</div>
+            <div className="azu-minihead">Fields that need it</div>
             <div className="azu-chip-grid">{soft.specs.map(sp => <span key={sp} className="azu-chip2" dir="rtl">{sp}</span>)}</div>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">متطلبات التشغيل</div>
+            <div className="azu-minihead">System requirements</div>
             <p className="azu-note" dir="rtl">{soft.requirements}</p>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">مصادر التعلم</div>
+            <div className="azu-minihead">Learning resources</div>
             <ul className="azu-ticks azu-links-list">{soft.learn.map(l => <li key={l.url}>
                 <a href={l.url} target="_blank" rel="noreferrer">{l.label} <Icon name="extlink" size={13} /></a>
             </li>)}</ul>
         </div>
         <div className="azu-backrow">
-            <a className="azu-btn azu-btn-primary" href={soft.site} target="_blank" rel="noreferrer"><Icon name="extlink" size={15} /> الموقع الرسمي</a>
-            <Link to="/tools/software" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> كل البرامج</Link>
+            <a className="azu-btn azu-btn-primary" href={soft.site} target="_blank" rel="noreferrer"><Icon name="extlink" size={15} /> Official website</a>
+            <Link to="/tools/software" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> All software</Link>
         </div>
     </section>;
 }
@@ -1120,19 +1120,19 @@ function SimplePage({ kicker, title, icon, children }: { kicker: string; title: 
 /* ---------- FAQ / Contact / Report ---------- */
 
 const FAQS = [
-    { q: 'إيه هي منصة AZU Science؟', a: 'منصة طلابية مستقلة بتجمع لطالب علوم الأزهر كل اللي محتاجه في مكان واحد: المواد والملفات الدراسية، الأدوات زي الحاسبة الأكاديمية، مكتبة البرامج العلمية، والفرص والأخبار.' },
-    { q: 'هل المنصة تابعة للجامعة أو الكلية؟', a: 'لأ. AZU Science مبادرة طلابية مستقلة أسسها طالب من الكلية، ومش موقع رسمي لجامعة الأزهر ولا لكلية العلوم.' },
-    { q: 'هل نتائج الحاسبة الأكاديمية رسمية؟', a: 'لأ، النتائج استرشادية بس. الحاسبة مبنية على النموذج المعتمد في لوائح الساعات المعتمدة، وقد تختلف تفاصيل لائحة كليتك أو برنامجك — التقدير الرسمي بييجي من شئون الكلية بس.' },
-    { q: 'ليه ملفات المواد مكتوب عليها قريبًا؟', a: 'المنصة لسه في بدايتها، وشغالين على تجميع الامتحانات السابقة والمحاضرات وسلايدات الدكاترة وكتب الكلية لكل مادة، وهتتنزل تباعًا أول بأول.' },
-    { q: 'ليه ممكن ألاقي فرق بين مواد قسمي والموجود على المنصة؟', a: 'بيانات المواد الحالية مأخوذة من لائحة علوم بنين القاهرة، وهي مشتركة مع باقي الكليات في معظم الأقسام — لو لقيت فرق في قسمك ابعتلنا من صفحة الإبلاغ عن مشكلة وهنراجعه.' },
-    { q: 'إزاي أساعد في تطوير المنصة؟', a: 'أي ملفات أو امتحانات أو ملاحظات عندك لأي مادة بتفرق معانا كتير — ابعتلنا من صفحة تواصل معنا.' },
-    { q: 'هل الموقع مجاني؟ وهل فيه حدود على الطالب؟', a: 'الموقع مجاني بالكامل ومفيش اشتراكات ولا باقات. مفيش حد على عدد استخدامات أي طالب. بس لو المساعد الذكي وصل للحد المشترك للخدمة المجانية هيظهرلك إنه غير متاح مؤقتًا وجرب بعد شوية.' },
-    { q: 'إزاي أعمل حساب؟ والكود مش وصلني.', a: 'من صفحة تسجيل الدخول اعمل حساب بالإيميل، هيجيلك كود من 8 أرقام على الإيميل تكتبه في الصفحة. لو مجاش خلال دقيقة شوف فولدر Spam أو الرسائل غير المهمة. لو سجلت ومأكدتش الإيميل وجيت تسجل دخول، الموقع هيفتحلك خانة الكود تاني.' },
-    { q: 'بياناتي بتتخزن فين؟ ومين يقدر يشوفها؟', a: 'مخطط المذاكرة بيتخزن على جهازك أنت بس. جداول المحاضرات والامتحانات بينزلها المشرفين وبتظهر للكل. بيانات الحساب بتتحفظ في قاعدة بيانات المنصة وبحماية صلاحيات، ومحدش من الطلاب يقدر يشوف بيانات طالب تاني.' },
-    { q: 'إيه هو سباق المذاكرة؟ وهل لازم أشترك؟', a: 'اختياري تمامًا. مخطط المذاكرة شغال كامل من غير ما تنضم. لو انضميت بتختار اسم مستعار، وبيتسجل وقت المؤقت اللي شغلته بس. الأرقام دي دقايق مؤقت مش إثبات إنك ذاكرت فعلًا. لو عايز تنسحب وتتمسح بياناتك ابعت لنا من صفحة تواصل معنا.' },
-    { q: 'إزاي أستخدم القاموس العلمي؟', a: 'من الأدوات افتح القاموس واختار القسم وابحث بالعربي أو الإنجليزي. التعريفات كتبناها كمسودة طلابية ولسه محتاجة مراجعة متخصصين، فلو لقيت خطأ ابعته من صفحة الإبلاغ عن مشكلة.' },
-    { q: 'إزاي أبلغ عن خطأ أو أقترح حاجة؟', a: 'من صفحة الإبلاغ عن مشكلة أو تواصل معنا، أو على الإيميل darsh.nassar.cr7@gmail.com أو واتساب https://wa.me/201225728551' },
-    { q: 'مين اللي بيدير المنصة؟', a: 'طالب من علوم الأزهر، وتقدر تعرف أكتر في صفحة About.' },
+    { q: 'What is AZU Science?', a: 'An independent student platform that gives Al-Azhar science students what they need in one place: courses and study files, tools such as the Academic Calculator, the Scientific Software Hub, plus opportunities and news.' },
+    { q: 'Is the platform affiliated with the university or the faculty?', a: 'No. AZU Science is an independent student initiative founded by a student of the faculty. It is not an official website of Al-Azhar University or of the Faculty of Science.' },
+    { q: 'Are the Academic Calculator results official?', a: 'No, results are indicative only. The calculator follows the model approved in the credit-hour bylaws, and the details of your faculty or program bylaws may differ. The official grade comes only from the faculty\'s student affairs office.' },
+    { q: 'Why do course files say Coming soon?', a: 'The platform is still at its start. We are collecting past exams, lectures, instructors\' slides and faculty books for each course, and they will be added step by step.' },
+    { q: 'Why might my department\'s courses differ from what is on the platform?', a: 'The current course data comes from the Faculty of Science (Boys, Cairo) bylaws, which most departments share with the other faculties. If you find a difference in your department, send it from the Report a problem page and we will review it.' },
+    { q: 'How can I help improve the platform?', a: 'Any files, exams or notes you have for any course matter a lot to us. Send them through the Contact us page.' },
+    { q: 'Is the site free? Are there limits per student?', a: 'The site is completely free with no subscriptions or plans, and there is no limit on any student\'s usage. But if the smart assistant reaches the shared limit of the free service, it will show as temporarily unavailable, so try again a little later.' },
+    { q: 'How do I create an account? The code did not arrive.', a: 'From the sign-in page, create an account with your email. An 8-digit code will be sent to your email, and you type it on the page. If it does not arrive within a minute, check your Spam or Junk folder. If you registered but did not confirm your email and later try to sign in, the site will open the code box again.' },
+    { q: 'Where is my data stored? Who can see it?', a: 'The study planner is stored on your device only. Lecture and exam schedules are posted by moderators and shown to everyone. Account data is saved in the platform database with permission protection, and no student can see another student\'s data.' },
+    { q: 'What is the study race? Do I have to join?', a: 'It is completely optional. The study planner works fully without joining. If you join, you pick a nickname, and only the timer time you ran is recorded. These numbers are timer minutes, not proof that you actually studied. If you want to leave and have your data deleted, contact us from the Contact us page.' },
+    { q: 'How do I use the Scientific Dictionary?', a: 'Open the dictionary from the tools, choose the field and search in Arabic or English. We wrote the definitions as a student draft and they still need review by specialists, so if you find a mistake, send it from the Report a problem page.' },
+    { q: 'How do I report a mistake or suggest something?', a: 'From the Report a problem or Contact us page, or by email at darsh.nassar.cr7@gmail.com or WhatsApp https://wa.me/201225728551' },
+    { q: 'Who runs the platform?', a: 'A student of Al-Azhar science, and you can learn more on the About page.' },
 ];
 
 function FaqPage() {
@@ -1141,14 +1141,14 @@ function FaqPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'FAQ' }]} />
         <div className="azu-kicker">FAQ</div>
-        <h1 className="azu-title">الأسئلة الشائعة</h1>
+        <h1 className="azu-title">Frequently asked questions</h1>
         <div className="azu-faq-list" dir="rtl" style={{ marginBottom: 20 }}>
-            <h3 className="azu-subtitle">دليل الطالب الجديد في 4 خطوات</h3>
+            <h3 className="azu-subtitle">New student guide in 4 steps</h3>
             <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
-                <li>اختار كليتك وقسمك من صفحة <Link to="/academic">المقررات</Link> وشوف المواد والملفات المتاحة.</li>
-                <li>نظم وقتك في <Link to="/tools/planner">مخطط المذاكرة</Link> (شغال من غير حساب)، وشوف جداول المحاضرات والامتحانات اللي بينزلها المشرفون في <Link to="/tools/schedule">الجدول</Link>.</li>
-                <li>ابحث عن أي مصطلح في <Link to="/tools/dictionary">القاموس العلمي</Link>، وجرب <Link to="/tools/periodic">الجدول الدوري</Link> و<Link to="/tools/models">النماذج ثلاثية الأبعاد</Link>.</li>
-                <li>اعمل حساب من صفحة تسجيل الدخول لو عايز تحفظ بياناتك، واسأل المساعد لو محتاج توجيه.</li>
+                <li>Choose your faculty and department from the <Link to="/academic">Courses</Link> page and see the available courses and files.</li>
+                <li>Organize your time in the <Link to="/tools/planner">Study Planner</Link> (works without an account), and check the lecture and exam schedules posted by moderators in <Link to="/tools/schedule">My Schedule</Link>.</li>
+                <li>Look up any term in the <Link to="/tools/dictionary">Scientific Dictionary</Link>, and try the <Link to="/tools/periodic">Periodic Table</Link> and the <Link to="/tools/models">3D Models</Link>.</li>
+                <li>Create an account from the sign-in page if you want to save your data, and ask the assistant if you need guidance.</li>
             </ol>
         </div>
         <div className="azu-faq-list" dir="rtl">
@@ -1180,9 +1180,9 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     /* Click + Enter handlers, never <form> submit: the File viewer iframe
        sandbox blocks form submissions (no allow-forms). */
     const mailto = () => {
-        const subject = isReport ? 'بلاغ عن مشكلة — AZU Science' : 'رسالة من منصة AZU Science';
-        const page = isReport ? `\n\nالصفحة: ${window.location.href}` : '';
-        const body = `الاسم: ${name}\nالبريد: ${from}\n\n${msg}${page}`;
+        const subject = isReport ? 'Problem report: AZU Science' : 'Message from the AZU Science platform';
+        const page = isReport ? `\n\nPage: ${window.location.href}` : '';
+        const body = `Name: ${name}\nEmail: ${from}\n\n${msg}${page}`;
         window.location.href = `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     };
     const submit = async () => {
@@ -1203,28 +1203,28 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: isReport ? 'Report an Issue' : 'Contact Us' }]} />
         <div className="azu-kicker">{isReport ? 'REPORT AN ISSUE' : 'CONTACT US'}</div>
-        <h1 className="azu-title" dir="rtl">{isReport ? 'الإبلاغ عن مشكلة' : 'تواصل معنا'}</h1>
+        <h1 className="azu-title" dir="rtl">{isReport ? 'Report a problem' : 'Contact us'}</h1>
         {ready && <div className="azu-contact-lines" dir="rtl">
-            <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>البريد الإلكتروني:</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
-            {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>واتساب:</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
-            {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>فيسبوك:</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
+            <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>Email:</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
+            {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>WhatsApp:</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
+            {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>Facebook:</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
         </div>}
         {note !== '' && <p className="azu-note" dir="rtl">{note}</p>}
         <div className="azu-form" dir="rtl">
-            <label className="azu-field">الاسم
+            <label className="azu-field">Name
                 <input className="azu-input" value={name} onChange={e => setName(e.target.value)} onKeyDown={enter} disabled={!ready} />
             </label>
-            <label className="azu-field">بريدك الإلكتروني (اختياري)
+            <label className="azu-field">Your email (optional)
                 <input className="azu-input" type="email" dir="ltr" value={from} onChange={e => setFrom(e.target.value)} onKeyDown={enter} disabled={!ready} />
             </label>
-            <label className="azu-field">{isReport ? 'وصف المشكلة' : 'رسالتك'}
+            <label className="azu-field">{isReport ? 'Describe the problem' : 'Your message'}
                 <textarea className="azu-input azu-textarea" rows={5} value={msg} onChange={e => setMsg(e.target.value)} disabled={!ready} />
             </label>
-            {state === 'sent' && <p className="azu-note" role="status">وصلت رسالتك، هنرد عليك قريبًا.</p>}
-            {state === 'error' && <p className="azu-note" role="alert">تعذر الإرسال، جرّب مرة أخرى أو راسلنا على البريد مباشرة.</p>}
+            {state === 'sent' && <p className="azu-note" role="status">Your message was sent. We will reply soon.</p>}
+            {state === 'error' && <p className="azu-note" role="alert">Could not send. Try again or email us directly.</p>}
             {ready
-                ? <button type="button" className="azu-btn azu-btn-primary" onClick={submit} disabled={state === 'sending' || state === 'sent' || !name.trim() || !msg.trim()}><Icon name="mail" size={15} /> {state === 'sending' ? 'جارٍ الإرسال...' : 'إرسال'}</button>
-                : <span className="azu-tag">قريبًا</span>}
+                ? <button type="button" className="azu-btn azu-btn-primary" onClick={submit} disabled={state === 'sending' || state === 'sent' || !name.trim() || !msg.trim()}><Icon name="mail" size={15} /> {state === 'sending' ? 'Sending...' : 'Send'}</button>
+                : <span className="azu-tag">Soon</span>}
         </div>
     </section>;
 }
@@ -1235,8 +1235,8 @@ function ConfirmedBanner() {
     if (!session?.justConfirmed) return null;
     return <div className="azu-confirmed" dir="rtl" role="status">
         <Icon name="check" size={16} />
-        <span>تم تأكيد بريدك الإلكتروني بنجاح. أهلًا بك في المنصة.</span>
-        <button type="button" className="azu-iconbtn" aria-label="إغلاق" onClick={() => clearJustConfirmed()}><Icon name="close" size={15} /></button>
+        <span>Your email was confirmed. Welcome to the platform.</span>
+        <button type="button" className="azu-iconbtn" aria-label="Close" onClick={() => clearJustConfirmed()}><Icon name="close" size={15} /></button>
     </div>;
 }
 
@@ -1251,7 +1251,7 @@ function useRouteTitle() {
                 const h = document.querySelector('main h1, h1');
                 const txt = h && (h.textContent || '').replace(/\s+/g, ' ').trim();
                 if (document.title.includes('·') && /^\d/.test(document.title)) return; // Planner timer owns the title
-                document.title = txt && txt !== SITE_TITLE ? `${txt} | ${SITE_TITLE}` : `${SITE_TITLE} | منصة طلاب كلية العلوم جامعة الأزهر`;
+                document.title = txt && txt !== SITE_TITLE ? `${txt} | ${SITE_TITLE}` : `${SITE_TITLE} | Student platform for the Faculty of Science, Al-Azhar University`;
             }, 120);
         };
         apply();
@@ -1339,10 +1339,10 @@ function MemberApp() {
                     <Crumb items={[{ label: 'Home', to: '/' }, { label: 'News' }]} />
                     <div className="azu-kicker">LATEST UPDATES</div>
                     <h1 className="azu-title">News &amp; Announcements</h1>
-                    {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p dir="rtl">مفيش أخبار منشورة لسه. الإعلانات الرسمية للمنصة هتظهر هنا أول ما تتنشر.</p></div>}
+                    {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p>No news has been published yet. Official platform announcements will appear here as soon as they are posted.</p></div>}
                     <Reveal stagger className="azu-news-grid">
                         {NEWS.map(n => <article key={n.title} className="azu-news-card">
-                            {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="صورة الخبر — قريبًا" ratio="16 / 9" />}
+                            {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}
                             <div className="azu-news-body">
                                 <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="rtl">{n.date}</span></div>
                                 <div className="azu-news-title" dir="rtl">{n.title}</div>
@@ -1355,21 +1355,21 @@ function MemberApp() {
                     
                 </section>} />
                 <Route path="/experiences" element={<SectionGate k="experiences"><ExperiencesPage /></SectionGate>} />
-                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker="COMMUNITY" title="Community" icon="users"><p>قريبًا.</p></SimplePage></SectionGate>} />
+                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker="COMMUNITY" title="Community" icon="users"><p>Coming soon.</p></SimplePage></SectionGate>} />
                 <Route path="/about" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: 'Home', to: '/' }, { label: 'About' }]} />
                     <div className="azu-kicker">ABOUT US</div>
                     <h2 className="azu-title">Built by Students. For Students.</h2>
-                    <p className="azu-intro" dir="rtl">AZU Science منصة طلابية اتعملت عشان تسهّل الحياة الأكاديمية في كليات العلوم بجامعة الأزهر.</p>
+                    <p className="azu-intro">AZU Science is a student platform built to make academic life easier in the Faculties of Science at Al-Azhar University.</p>
                     <figure className="azu-about-photo">
-                        <img src={aboutPhoto} alt="مصطفى محمود، مؤسس منصة AZU Science" loading="lazy" />
+                        <img src={aboutPhoto} alt="Mustafa Mahmoud, founder of AZU Science" loading="lazy" />
                         <figcaption dir="rtl">
-                            <div className="azu-about-founders">مؤسس المنصة</div>
-                            <div className="azu-about-names">مصطفى محمود<br />فيزياء ورياضيات</div>
+                            <div className="azu-about-founders">Platform founder</div>
+                            <div className="azu-about-names">مصطفى محمود<br />Physics and Mathematics</div>
                             <AboutHeart />
                         </figcaption>
                     </figure>
-                    <p className="azu-intro azu-about-blurb" dir="rtl">من قلب كليات العلوم بجامعة الأزهر خرجت فكرة هذه المنصة على يد طالب من طلابها آمن بأن زملاءه يستحقون محتوى أقرب إليهم وأسهل وصولًا، فحمل على عاتقه بناءها وجمع ما يحتاجه الطالب في مكان واحد، لتبقى مبادرة طلابية خالصة: من الطلاب، وإليهم.</p>
+                    <p className="azu-intro azu-about-blurb">The idea for this platform came from within the Faculties of Science at Al-Azhar University, from a student who believed his classmates deserve content that is closer to them and easier to reach. He took it on himself to build it and gather what a student needs in one place, so it remains a purely student initiative: from students, and for them.</p>
                     <AboutComments />
                 </section>} />
                 <Route path="/signin" element={<AuthPage />} />
@@ -1381,7 +1381,7 @@ function MemberApp() {
                 <Route path="/suggestions" element={<SuggestionsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/year-status" element={<YearStatusPage />} />
-                <Route path="*" element={<SimplePage kicker="404" title="Page Not Found" icon="search"><p>الصفحة غير موجودة.</p><p><Link to="/" className="azu-btn azu-btn-outline">العودة للرئيسية</Link></p></SimplePage>} />
+                <Route path="*" element={<SimplePage kicker="404" title="Page Not Found" icon="search"><p>Page not found.</p><p><Link to="/" className="azu-btn azu-btn-outline">Back to home</Link></p></SimplePage>} />
             </Routes>
             <Footer />
             <AgentChat />
@@ -1404,8 +1404,8 @@ function GuestApp() {
                     </span>
                 </Link>
                 <nav className="azu-nav" aria-label="Main">
-                    <Link to="/contact">اتصل بنا</Link>
-                    <Link to="/report">أبلغ عن مشكلة</Link>
+                    <Link to="/contact">Contact us</Link>
+                    <Link to="/report">Report a problem</Link>
                 </nav>
             </header>
             <Routes>
@@ -1415,7 +1415,7 @@ function GuestApp() {
                 <Route path="/report" element={<MessagePage kind="report" />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">اتصل بنا</Link> · <Link to="/report">أبلغ عن مشكلة</Link></span></div></footer>
+            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">Contact us</Link> · <Link to="/report">Report a problem</Link></span></div></footer>
         </div>
     </FileCard>;
 }

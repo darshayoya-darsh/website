@@ -456,8 +456,8 @@ export const FACULTIES: Faculty[] = [
     { id: 'girls-assiut', ar: 'علوم بنات', en: 'Science — Girls', city: 'أسيوط' },
 ];
 
-export const YEAR_NAMES: Record<number, string> = { 1: 'السنة الأولى', 2: 'السنة الثانية', 3: 'السنة الثالثة', 4: 'السنة الرابعة' };
-export const TERM_NAMES: Record<number, string> = { 1: 'الفصل الدراسي الأول', 2: 'الفصل الدراسي الثاني' };
+export const YEAR_NAMES: Record<number, string> = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year' };
+export const TERM_NAMES: Record<number, string> = { 1: 'First semester', 2: 'Second semester' };
 
 /* Destination for Contact / Report messages; empty until an official address is set. */
 export const CONTACT_EMAIL: string = 'darsh.nassar.cr7@gmail.com';
