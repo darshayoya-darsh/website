@@ -13,11 +13,11 @@ export function Welcome() {
     return <>
         <section className="azu-section azu-flow azu-welcome" dir="auto">
             <div className="azu-kicker">AZU SCIENCE</div>
-            <h1 className="azu-title">أهلًا بك في AZU Science</h1>
-            <p className="azu-intro">منصة طلابية لطلاب كليات العلوم بجامعة الأزهر. سجّل دخولك أو أنشئ حسابًا بالبريد الإلكتروني لتفتح المحتوى الخاص بكليتك وقسمك وسنتك.</p>
+            <h1 className="azu-title">Welcome to AZU Science</h1>
+            <p className="azu-intro">A student platform for the Faculties of Science at Al-Azhar University. Sign in or create an account with your email to open the content for your faculty, department and year.</p>
         </section>
         <AuthPage />
-        <p className="azu-welcome-links" dir="auto"><Link to="/contact">اتصل بنا</Link> · <Link to="/report">أبلغ عن مشكلة</Link></p>
+        <p className="azu-welcome-links" dir="auto"><Link to="/contact">Contact us</Link> · <Link to="/report">Report a problem</Link></p>
     </>;
 }
 
@@ -37,7 +37,7 @@ export function CompleteProfile() {
             await updateProfile({ faculty: v.faculty, department: v.dept, year: Number(v.year), track: tr });
             clearPending();
             return true;
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحفظ. أعد المحاولة.'); return false; }
+        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not save. Try again.'); return false; }
         finally { setBusy(false); }
     }, []);
     /* Data typed at sign-up is applied once, right after the email is confirmed. */
@@ -54,14 +54,14 @@ export function CompleteProfile() {
     if (!u) return null;
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">COMPLETE YOUR DATA</div>
-        <h1 className="azu-title">أكمل بياناتك الدراسية</h1>
+        <h1 className="azu-title">Complete your academic details</h1>
         <div className="azu-auth-card" dir="auto">
-            <p className="azu-auth-note">محتوى المنصة بيظهر حسب كليتك وقسمك وسنتك. اختار بياناتك لتكمل.</p>
+            <p className="azu-auth-note">Platform content is shown according to your faculty, department and year. Choose your details to continue.</p>
             <div className="azu-form">
                 <AcademicFields v={a} set={setA} />
                 {err && <div className="azu-auth-err" role="alert">{err}</div>}
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => save(a)}>{busy ? 'لحظات…' : 'حفظ ومتابعة'}</button>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => signOut()}>تسجيل الخروج</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => save(a)}>{busy ? 'One moment…' : 'Save and continue'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => signOut()}>Sign out</button>
             </div>
         </div>
     </section>;
@@ -72,10 +72,10 @@ export function CompleteProfile() {
 export function Suspended() {
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">ACCOUNT</div>
-        <h1 className="azu-title">الحساب موقوف</h1>
+        <h1 className="azu-title">Account suspended</h1>
         <div className="azu-auth-card" dir="auto">
-            <p className="azu-auth-note">تم إيقاف هذا الحساب. لو تعتقد أن هذا خطأ تواصل مع إدارة المنصة على <bdi>{CONTACT_EMAIL}</bdi>.</p>
-            <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>تسجيل الخروج</button>
+            <p className="azu-auth-note">This account has been suspended. If you think this is a mistake, contact the platform team at <bdi>{CONTACT_EMAIL}</bdi>.</p>
+            <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>Sign out</button>
         </div>
     </section>;
 }

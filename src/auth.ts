@@ -113,7 +113,7 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
             body: body ? JSON.stringify(body) : undefined,
         });
     } catch {
-        throw new Error(ctl.signal.aborted ? 'الاتصال بطيء والخادم لم يرد. أعد المحاولة بعد لحظات.' : 'تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.');
+        throw new Error(ctl.signal.aborted ? 'The connection is slow and the server did not respond. Try again in a moment.' : 'Could not reach the server. Check your internet connection and try again.');
     } finally { clearTimeout(timer); }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -131,24 +131,24 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
 function arError(code: string, msg: string, status = 0): string {
     const m = `${code} ${msg}`.toLowerCase();
     const has = (...k: string[]) => k.some((x) => m.includes(x));
-    if (has('invalid login', 'invalid_credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد منهما وحاول مرة أخرى.';
-    if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return 'هذا البريد مسجل بالفعل. جرّب تسجيل الدخول، أو استخدم بريدًا آخر.';
-    if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return 'البريد الإلكتروني غير صالح. تأكد من كتابته بشكل صحيح.';
-    if (has('known to be weak', 'pwned', 'easy to guess')) return 'كلمة المرور سهلة أو شائعة. اختر كلمة أقوى: ٨ أحرف على الأقل مع حروف وأرقام.';
-    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return 'كلمة المرور ضعيفة. استخدم ٨ أحرف على الأقل.';
-    if (has('same_password')) return 'كلمة المرور الجديدة لازم تكون مختلفة عن القديمة.';
-    if (has('email_not_confirmed', 'not confirmed')) return 'حسابك لم يُؤكَّد بعد. اكتب كود التأكيد المرسل إلى بريدك.';
-    if (has('otp_expired', 'token has expired', 'expired')) return 'الكود غير صحيح أو انتهت صلاحيته. راجع الأرقام، أو اطلب كودًا جديدًا.';
-    if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return 'الكود غير صحيح. راجع الأرقام وحاول مرة أخرى.';
-    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return 'محاولات كثيرة في وقت قصير. انتظر دقيقة ثم أعد المحاولة.';
-    if (has('signup_disabled', 'signups not allowed')) return 'التسجيل مغلق مؤقتًا. حاول لاحقًا.';
-    if (has('user_banned', 'banned')) return 'هذا الحساب موقوف. تواصل مع إدارة المنصة.';
-    if (has('user_not_found', 'user not found')) return 'لا يوجد حساب بهذا البريد. تأكد منه أو أنشئ حسابًا جديدًا.';
-    if (has('sending confirmation', 'sending email', 'smtp', 'error sending')) return 'تعذر إرسال رسالة التأكيد إلى بريدك الآن. حاول بعد قليل، أو تواصل معنا من صفحة اتصل بنا.';
-    if (status === 429) return 'محاولات كثيرة في وقت قصير. انتظر دقيقة ثم أعد المحاولة.';
-    if (status >= 500) return 'الخدمة مشغولة لحظيًا. أعد المحاولة بعد قليل، ولن تفقد بياناتك.';
-    if (status === 401 || status === 403) return 'انتهت جلستك. سجّل دخولك من جديد.';
-    return 'تعذر إتمام العملية. راجع البيانات وأعد المحاولة، وإن تكرر ذلك تواصل معنا من صفحة اتصل بنا.';
+    if (has('invalid login', 'invalid_credentials')) return 'The email or password is incorrect. Check them and try again.';
+    if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return 'This email is already registered. Try signing in, or use another email.';
+    if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return 'The email address is not valid. Check that it is typed correctly.';
+    if (has('known to be weak', 'pwned', 'easy to guess')) return 'The password is too easy or common. Choose a stronger one: at least 8 characters with letters and numbers.';
+    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return 'The password is weak. Use at least 8 characters.';
+    if (has('same_password')) return 'The new password must be different from the old one.';
+    if (has('email_not_confirmed', 'not confirmed')) return 'Your account is not confirmed yet. Enter the confirmation code sent to your email.';
+    if (has('otp_expired', 'token has expired', 'expired')) return 'The code is wrong or has expired. Check the digits, or ask for a new code.';
+    if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return 'The code is wrong. Check the digits and try again.';
+    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return 'Too many attempts in a short time. Wait a minute and try again.';
+    if (has('signup_disabled', 'signups not allowed')) return 'Sign-up is temporarily closed. Try again later.';
+    if (has('user_banned', 'banned')) return 'This account is suspended. Contact the platform team.';
+    if (has('user_not_found', 'user not found')) return 'There is no account with this email. Check it or create a new account.';
+    if (has('sending confirmation', 'sending email', 'smtp', 'error sending')) return 'Could not send the confirmation email right now. Try again shortly, or contact us from the Contact us page.';
+    if (status === 429) return 'Too many attempts in a short time. Wait a minute and try again.';
+    if (status >= 500) return 'The service is briefly busy. Try again in a moment. You will not lose your data.';
+    if (status === 401 || status === 403) return 'Your session expired. Sign in again.';
+    return 'Could not complete the request. Check your details and try again, and if it keeps happening, contact us from the Contact us page.';
 }
 
 async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: { full_name?: string } }): Promise<AuthUser> {
@@ -220,7 +220,7 @@ function tokenExp(at: string): number {
 let refreshing: Promise<string> | null = null;
 export async function ensureFreshToken(): Promise<string> {
     const s = session;
-    if (!s) throw new Error('سجّل دخولك أولًا.');
+    if (!s) throw new Error('Sign in first.');
     const exp = tokenExp(s.access_token);
     if (exp && exp - Date.now() / 1000 > 60) return s.access_token;
     if (!refreshing) {
@@ -232,7 +232,7 @@ export async function ensureFreshToken(): Promise<string> {
                 return data.access_token as string;
             } catch {
                 setSession(null);
-                throw new Error('انتهت جلستك. سجّل الدخول من جديد.');
+                throw new Error('Your session expired. Sign in again.');
             } finally { refreshing = null; }
         })();
     }
@@ -247,7 +247,7 @@ export async function ensureFreshToken(): Promise<string> {
 const AVATAR_BUCKET = 'avatars';
 
 export async function uploadAvatar(blob: Blob): Promise<string> {
-    if (!session) throw new Error('سجّل دخولك أولًا.');
+    if (!session) throw new Error('Sign in first.');
     const path = `${session.user.id}/avatar.webp`;
     const at = await ensureFreshToken();
     const r = await fetch(`${SUPA_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
@@ -255,7 +255,7 @@ export async function uploadAvatar(blob: Blob): Promise<string> {
         headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'image/webp', 'x-upsert': 'true' },
         body: blob,
     });
-    if (!r.ok) throw new Error('تعذر رفع الصورة. أعد المحاولة.');
+    if (!r.ok) throw new Error('Could not upload the image. Try again.');
     await saveAvatarPath(path);
     return path;
 }
@@ -279,7 +279,7 @@ async function saveAvatarPath(path: string | null): Promise<void> {
         headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
         body: JSON.stringify({ avatar_path: path }),
     });
-    if (!r.ok) throw new Error('تعذر حفظ الصورة في الملف الشخصي.');
+    if (!r.ok) throw new Error('Could not save the photo to the profile.');
     setSession({ ...session, user: { ...session.user, avatarPath: path } });
 }
 
@@ -319,7 +319,7 @@ export async function verifyCode(email: string, code: string): Promise<AuthUser>
 
 /* Account page: save name and academic data on the student's own profile row. */
 export async function updateProfile(fields: { fullName?: string; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }): Promise<void> {
-    if (!session) throw new Error('سجّل دخولك أولًا.');
+    if (!session) throw new Error('Sign in first.');
     const patch: Record<string, unknown> = {};
     if (fields.fullName !== undefined) patch.full_name = fields.fullName;
     if (fields.faculty !== undefined) patch.faculty = fields.faculty;
@@ -334,8 +334,8 @@ export async function updateProfile(fields: { fullName?: string; faculty?: strin
             headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
             body: JSON.stringify(patch),
         });
-    } catch { throw new Error('تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.'); }
-    if (!r.ok) throw new Error('تعذر حفظ البيانات. أعد المحاولة.');
+    } catch { throw new Error('Could not reach the server. Check your internet connection and try again.'); }
+    if (!r.ok) throw new Error('Could not save the data. Try again.');
     const u = { ...session.user };
     if (fields.fullName !== undefined) u.fullName = fields.fullName;
     if (fields.faculty !== undefined) u.faculty = fields.faculty;
@@ -346,7 +346,7 @@ export async function updateProfile(fields: { fullName?: string; faculty?: strin
 }
 
 export async function changePassword(newPassword: string): Promise<void> {
-    if (!session) throw new Error('سجّل دخولك أولًا.');
+    if (!session) throw new Error('Sign in first.');
     const at = await ensureFreshToken();
     let r: Response;
     try {
@@ -355,7 +355,7 @@ export async function changePassword(newPassword: string): Promise<void> {
             headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ password: newPassword }),
         });
-    } catch { throw new Error('تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.'); }
+    } catch { throw new Error('Could not reach the server. Check your internet connection and try again.'); }
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status));
@@ -392,13 +392,13 @@ function markTabVerified(at: string) {
 }
 export interface MfaState { factorId: string | null; }
 export async function mfaStatus(): Promise<MfaState> {
-    const s = session; if (!s) throw new Error('سجّل دخولك أولًا.');
+    const s = session; if (!s) throw new Error('Sign in first.');
     const u = await api('/auth/v1/user', undefined, s.access_token);
     const f = (u.factors || []).find((x: any) => x.factor_type === 'totp' && x.status === 'verified');
     return { factorId: f ? f.id : null };
 }
 export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: string }> {
-    const s = session; if (!s) throw new Error('سجّل دخولك أولًا.');
+    const s = session; if (!s) throw new Error('Sign in first.');
     const d = await api('/auth/v1/factors', { factor_type: 'totp', friendly_name: `azu-${Date.now()}` }, s.access_token);
     /* Supabase returns the QR as an unencoded svg data URI, which some browsers
        (Brave on Android) refuse to draw. Re-encode the svg safely. */
@@ -408,12 +408,12 @@ export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: str
     return { id: d.id, qr, secret: d.totp?.secret || '' };
 }
 export async function mfaVerify(factorId: string, code: string): Promise<void> {
-    const s = session; if (!s) throw new Error('سجّل دخولك أولًا.');
+    const s = session; if (!s) throw new Error('Sign in first.');
     const ch = await api(`/auth/v1/factors/${factorId}/challenge`, {}, s.access_token);
     let d: any;
     try { d = await api(`/auth/v1/factors/${factorId}/verify`, { challenge_id: ch.id, code: code.trim() }, s.access_token); }
     catch (e: any) {
-        if (/invalid|mfa_verification/i.test(String(e.code || ''))) throw new Error('الكود غير صحيح أو انتهى. اكتب الكود الحالي من تطبيق المصادقة.');
+        if (/invalid|mfa_verification/i.test(String(e.code || ''))) throw new Error('The code is wrong or has expired. Enter the current code from your authenticator app.');
         throw e;
     }
     const u = await loadProfile(d.access_token, d.user || (await api('/auth/v1/user', undefined, d.access_token)));
@@ -435,7 +435,7 @@ export async function verifyResetCode(email: string, code: string): Promise<{ at
 export async function setNewPasswordWithToken(tk: { at: string; rt: string }, newPassword: string): Promise<AuthUser> {
     const token = tk.at;
     const data = await api('/auth/v1/user', undefined, token).then(async (u) => {
-        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error('تعذر الاتصال بالخادم. تأكد من اتصالك بالإنترنت ثم أعد المحاولة.'); });
+        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error('Could not reach the server. Check your internet connection and try again.'); });
         if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status)); }
         return u;
     });

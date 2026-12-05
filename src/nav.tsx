@@ -42,8 +42,8 @@ const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
 
 export function SignInLink({ className = 'azu-signin', onNavigate }: { className?: string; onNavigate?: () => void }) {
     const session = useAuth();
-    return <Link to="/signin" className={className} onClick={onNavigate} aria-label={session ? (session.user.fullName || 'حسابي') : 'تسجيل الدخول'}>
-        {session ? <Avatar size={22} /> : <Icon name="user" size={16} />} <span className="azu-signin-label">{session ? (session.user.fullName || 'حسابي') : 'Sign In'}</span>
+    return <Link to="/signin" className={className} onClick={onNavigate} aria-label={session ? (session.user.fullName || 'My account') : 'Sign in'}>
+        {session ? <Avatar size={22} /> : <Icon name="user" size={16} />} <span className="azu-signin-label">{session ? (session.user.fullName || 'My account') : 'Sign In'}</span>
     </Link>;
 }
 
@@ -58,10 +58,10 @@ export function TopNavLinks({ onNavigate }: { onNavigate?: () => void }) {
 
 export function MobileNav({ onClose }: { onClose: () => void }) {
     const ref = useModal(onClose);
-    return <dialog ref={ref} className="azu-drawer" aria-label="القائمة">
+    return <dialog ref={ref} className="azu-drawer" aria-label="Menu">
         <div className="azu-drawer-head">
             <span className="azu-drawer-title">AZU Science</span>
-            <button type="button" className="azu-iconbtn" aria-label="إغلاق القائمة" onClick={onClose}><Icon name="close" size={18} /></button>
+            <button type="button" className="azu-iconbtn" aria-label="Close menu" onClick={onClose}><Icon name="close" size={18} /></button>
         </div>
         <nav className="azu-drawer-nav" aria-label="Main">
             <TopNavLinks onNavigate={onClose} />
@@ -85,17 +85,17 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
     const results = searchAll(q, acadVer, me?.user.faculty);
     const byGroup: Record<string, typeof results> = {};
     for (const r of results) (byGroup[r.g] ??= []).push(r);
-    return <dialog ref={ref} className="azu-searchdlg" aria-label="بحث شامل" onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+    return <dialog ref={ref} className="azu-searchdlg" aria-label="Search everything" onClick={(e) => { if (e.target === ref.current) onClose(); }}>
         <div className="azu-search-panel">
             <div className="azu-search-bar">
                 <Icon name="search" size={18} />
                 <input ref={inputRef} className="azu-search-input" dir="auto"
-                    placeholder="ابحث عن مادة أو قسم أو برنامج…"
+                    placeholder="Search for a course, department or program…"
                     value={q} onChange={(e) => setQ(e.target.value)} />
-                <button type="button" className="azu-iconbtn" aria-label="إغلاق البحث" onClick={onClose}><Icon name="close" size={17} /></button>
+                <button type="button" className="azu-iconbtn" aria-label="Close search" onClick={onClose}><Icon name="close" size={17} /></button>
             </div>
             <div className="azu-search-results">
-                {q.trim() !== '' && results.length === 0 && <div className="azu-search-empty" dir="auto">لا توجد نتائج مطابقة.</div>}
+                {q.trim() !== '' && results.length === 0 && <div className="azu-search-empty" dir="auto">No matching results.</div>}
                 {SEARCH_GROUP_ORDER.filter(g => byGroup[g]?.length).map(g => <div key={g} className="azu-search-group">
                     <div className="azu-search-group-name" dir="auto">{g}</div>
                     {byGroup[g].slice(0, 8).map((r, i) => <Link key={`${r.to}-${i}`} to={r.to} className="azu-search-item" onClick={onClose} dir="auto">
