@@ -32,20 +32,20 @@ export function MfaGate() {
         try { await mfaVerify(fid, code); setCode(''); } catch (x: any) { setErr(x.message); }
         setBusy(false);
     };
-    return <div className="azu-modal-back" dir="rtl" style={{ zIndex: 200, background: 'rgba(8,28,24,.92)' }}>
+    return <div className="azu-modal-back" dir="rtl" style={{ zIndex: 200, background: 'rgba(8,74,83,.92)' }}>
         <form className="azu-modal" onSubmit={submit}>
             <h3 className="azu-account-h">خطوة تحقق إضافية للمشرف الأعلى</h3>
             {enroll
                 ? <>
                     <p>أول مرة: افتح تطبيق المصادقة (Google Authenticator أو Microsoft Authenticator أو Aegis) وامسح الرمز، أو اكتب المفتاح يدويًا. ثم اكتب الكود الظاهر في التطبيق.</p>
-                    {enroll.qr && <img src={enroll.qr} alt="رمز QR لتطبيق المصادقة" width={180} height={180} style={{ display: 'block', margin: '0 auto', background: '#fff' }} />}
+                    {enroll.qr && <img src={enroll.qr} alt="رمز QR لتطبيق المصادقة" width={180} height={180} style={{ display: 'block', margin: '0 auto', background: '#f9f2dd' }} />}
                     <p dir="ltr" style={{ wordBreak: 'break-all', fontFamily: 'monospace', textAlign: 'center' }}>{enroll.secret}</p>
                 </>
                 : <p>اكتب الكود الحالي من تطبيق المصادقة للدخول.</p>}
             {fid
                 ? <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" autoFocus />
                 : !err && <p>جارٍ التحضير...</p>}
-            {err && <p role="alert" style={{ color: '#a12c2c' }}>{err}</p>}
+            {err && <p role="alert" style={{ color: '#255e63' }}>{err}</p>}
             <div className="azu-modal-actions">
                 <button type="submit" className="azu-btn" disabled={busy || !fid}>تحقق</button>
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>تسجيل الخروج</button>

@@ -1359,7 +1359,7 @@ function FeedbackPanel() {
         {err && <p className="azu-admin-note" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
         {rows && rows.length === 0 && <p className="azu-admin-note">لا توجد تقييمات هنا بعد.</p>}
-        {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #e6dfcc', padding: '10px 0' }}>
+        {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #dddecd', padding: '10px 0' }}>
             <div className="azu-admin-note">{new Date(r.created_at).toLocaleString('ar-EG')}{r.comment ? ` · ${r.comment}` : ''}</div>
             <div><strong>السؤال:</strong> {r.question}</div>
             <div style={{ whiteSpace: 'pre-wrap' }}><strong>الرد:</strong> {r.answer.slice(0, 600)}</div>
@@ -1394,7 +1394,7 @@ function TwoFactorCard() {
         </>}
         {enr && <form onSubmit={verify} className="azu-flow">
             <p className="azu-admin-note">امسح الرمز من تطبيق المصادقة، أو اكتب المفتاح يدويًا، ثم اكتب الكود الظاهر في التطبيق.</p>
-            {enr.qr && <img src={enr.qr} alt="رمز QR لتطبيق المصادقة" width={180} height={180} style={{ display: 'block', background: '#fff' }} />}
+            {enr.qr && <img src={enr.qr} alt="رمز QR لتطبيق المصادقة" width={180} height={180} style={{ display: 'block', background: '#f9f2dd' }} />}
             <p dir="ltr" style={{ wordBreak: 'break-all', fontFamily: 'monospace' }}>{enr.secret}</p>
             <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
             <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>تحقق وفعّل</button>

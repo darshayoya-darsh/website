@@ -68,9 +68,13 @@ export function PeriodicTablePage() {
 
     const tint = (e: El): React.CSSProperties => {
         if (mode === 'en') {
-            if (e.x == null) return { background: '#eceff1' };
+            if (e.x == null) return { background: '#f5eedb' };
             const t = (e.x - xr.lo) / (xr.hi - xr.lo || 1);
-            return { background: `hsl(${220 - t * 190} 70% ${88 - t * 28}%)` };
+            /* Electronegativity heat map in logo tones: light cream (low) to sage to mid teal (high). Text stays dark. */
+            const stops = [[249, 242, 221], [151, 175, 166], [48, 102, 105]];
+            const k = t < 0.5 ? 0 : 1, u = t < 0.5 ? t * 2 : (t - 0.5) * 2;
+            const c = stops[k].map((a, i) => Math.round(a + (stops[k + 1][i] - a) * u));
+            return { background: `rgb(${c[0]},${c[1]},${c[2]})` };
         }
         return {};
     };

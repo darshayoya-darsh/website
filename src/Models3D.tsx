@@ -86,7 +86,7 @@ function MolViewer({ mol }: { mol: Mol }) {
                 ]);
                 if (dead || !box.current) return;
                 const L = ((lib as any).default && (lib as any).default.createViewer ? (lib as any).default : lib) as any; // eslint-disable-line @typescript-eslint/no-explicit-any
-                if (!view.current) view.current = L.createViewer(box.current, { backgroundColor: '#f4f6f3' });
+                if (!view.current) view.current = L.createViewer(box.current, { backgroundColor: '#f9f2dd' });
                 const v = view.current; v.clear(); v.addModel(txt, 'pdb'); setState('ok');
             } catch { if (!dead) setState('err'); }
         })();
@@ -95,9 +95,17 @@ function MolViewer({ mol }: { mol: Mol }) {
 
     React.useEffect(() => {
         const v = view.current; if (!v || state !== 'ok') return;
-        if (kind === 'cartoon') v.setStyle({}, { cartoon: { color: 'spectrum' } });
-        else if (kind === 'stick') v.setStyle({}, { stick: { radius: 0.15 } });
-        else v.setStyle({}, { sphere: { scale: 0.35 } });
+        /* Logo palette only: deep teal, mid teal and sage. Cartoon shades from deep teal to sage along the chain. */
+        const ELEM = { prop: 'elem', map: { C: '#084a53', N: '#306669', O: '#97afa6', S: '#306669', H: '#97afa6' }, default: '#306669' };
+        if (kind === 'cartoon') {
+            const rs = (v.selectedAtoms({}) as { resi: number }[]).map((a) => a.resi);
+            const lo = Math.min(...rs), hi = Math.max(...rs), span = Math.max(1, hi - lo);
+            const A = [8, 74, 83], Z = [151, 175, 166];
+            const shade = (a: { resi: number }) => { const t = (a.resi - lo) / span; return '#' + A.map((c, i) => Math.round(c + (Z[i] - c) * t).toString(16).padStart(2, '0')).join(''); };
+            v.setStyle({}, { cartoon: { colorfunc: shade } });
+        }
+        else if (kind === 'stick') v.setStyle({}, { stick: { radius: 0.15, colorscheme: ELEM } });
+        else v.setStyle({}, { sphere: { scale: 0.35, colorscheme: ELEM } });
         v.zoomTo(); v.render();
     }, [kind, state, mol.id]);
     /* Spin only while the user asked for it AND the viewer is on screen and the tab is visible. */
@@ -136,7 +144,7 @@ function CraftViewer({ c }: { c: Craft }) {
         const bad = () => setErr(true); el.addEventListener('error', bad); return () => el.removeEventListener('error', bad);
     }, [ready, c.f]);
     return <div className="azu-3d-stage">
-        {ready && React.createElement('model-viewer', { key: c.f, ref, src: SPACE_SRC(c.f), alt: c.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
+        {ready && React.createElement('model-viewer', { key: c.f, ref, src: SPACE_SRC(c.f), alt: c.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f9f2dd' } })}
         {(!ready || err) && <span className="azu-3d-msg">{err ? 'تعذر تحميل المجسم الآن. جرّب تاني بعد شوية.' : 'جارٍ التحميل...'}</span>}
         <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? 'إيقاف الدوران' : 'دوران'}</button>
     </div>;
@@ -153,7 +161,7 @@ function OrganViewer({ o }: { o: Organ }) {
         const bad = () => setErr(true); el.addEventListener('error', bad); return () => el.removeEventListener('error', bad);
     }, [ready, o.slug]);
     return <div className="azu-3d-stage">
-        {ready && React.createElement('model-viewer', { key: o.slug, ref, src: ORGAN_SRC(o.slug), alt: o.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
+        {ready && React.createElement('model-viewer', { key: o.slug, ref, src: ORGAN_SRC(o.slug), alt: o.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f9f2dd' } })}
         {(!ready || err) && <span className="azu-3d-msg">{err ? 'تعذر تحميل المجسم الآن. جرّب تاني بعد شوية.' : 'جارٍ التحميل...'}</span>}
         <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? 'إيقاف الدوران' : 'دوران'}</button>
     </div>;
