@@ -37,13 +37,13 @@ const facultyName = (id: string) => {
 const deptName = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || id;
 const progName = (id: string) => PROGRAMS.find((p) => p.id === id)?.ar || id;
 const trackName = (category: string, id: string) => category === 'special' ? progName(id) : deptName(id);
-const trackKind = (category: string) => category === 'special' ? 'برنامج' : 'قسم';
-const kindName = (id: string) => getResCats().find((k) => k.id === id)?.ar || FILE_KINDS.find((k) => k.id === id)?.ar || (id === 'sched_lecture' ? 'جدول المحاضرات' : id === 'sched_exam' ? 'جدول الامتحانات' : id);
+const trackKind = (category: string) => category === 'special' ? 'Programme' : 'Department';
+const kindName = (id: string) => getResCats().find((k) => k.id === id)?.ar || FILE_KINDS.find((k) => k.id === id)?.ar || (id === 'sched_lecture' ? 'Lecture schedule' : id === 'sched_exam' ? 'Exam schedule' : id);
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
-    if (g.scope === 'faculty') return `كلية ${facultyName(g.faculty)}`;
+    if (g.scope === 'faculty') return `Faculty of ${facultyName(g.faculty)}`;
     if (g.scope === 'track') return `${trackKind(cat)} ${trackName(cat, g.track || '')} — ${facultyName(g.faculty)}`;
-    return `${trackKind(cat)} ${trackName(cat, g.track || '')}، ${YEAR_NAMES[g.year || 1]} — ${facultyName(g.faculty)}`;
+    return `${trackKind(cat)} ${trackName(cat, g.track || '')}, ${YEAR_NAMES[g.year || 1]} — ${facultyName(g.faculty)}`;
 };
 
 function ConfirmDialog({ title, text, confirmLabel, busy, onConfirm, onCancel }: {
@@ -54,46 +54,46 @@ function ConfirmDialog({ title, text, confirmLabel, busy, onConfirm, onCancel }:
             <h3 className="azu-admin-h">{title}</h3>
             <p className="azu-admin-note">{text}</p>
             <div className="azu-modal-actions">
-                <button type="button" className="azu-btn azu-btn-danger" onClick={onConfirm} disabled={busy}>{busy ? 'لحظات…' : confirmLabel}</button>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={onCancel} disabled={busy}>إلغاء</button>
+                <button type="button" className="azu-btn azu-btn-danger" onClick={onConfirm} disabled={busy}>{busy ? 'One moment…' : confirmLabel}</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={onCancel} disabled={busy}>Cancel</button>
             </div>
         </div>
     </div>;
 }
 
 const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
-    { id: 'full', ar: 'رفع وحذف ملفات نطاقه' },
-    { id: 'upload_only', ar: 'رفع الملفات فقط' },
+    { id: 'full', ar: 'Upload and delete files in its scope' },
+    { id: 'upload_only', ar: 'Upload files only' },
 ];
 
 /* What each level can really do. Mirrors the database rules (can_manage, can_manage_full,
    request_grant_add); the saved values stay 'full' / 'upload_only', nothing new is granted. */
 const LEVEL_INFO: Record<Scope, { title: string; sub: string; perms: Record<'full' | 'upload_only', { ar: string; desc: string }> }> = {
     faculty: {
-        title: 'مشرف كلية', sub: 'كلية كاملة',
+        title: 'Faculty admin', sub: 'The whole faculty',
         perms: {
-            full: { ar: 'كامل: محتوى + فريق', desc: 'يرفع ويعدّل ويحذف الملفات والجداول في الكلية كلها، ويقدّم طلبات إضافة أو إزالة مشرفي الأقسام والدفعات داخل كليته (تُنفَّذ بموافقة السوبر أدمن).' },
-            upload_only: { ar: 'رفع وتعديل فقط', desc: 'يرفع ويعدّل ملفات وجداول الكلية. لا يحذف، ولا يدير مشرفين.' },
+            full: { ar: 'Full: content + team', desc: 'Uploads, edits and deletes files and schedules across the whole faculty, and requests adding or removing department and cohort admins inside it (carried out once the super admin approves).' },
+            upload_only: { ar: 'Upload and edit only', desc: 'Uploads and edits the faculty files and schedules. It cannot delete and cannot manage admins.' },
         },
     },
     track: {
-        title: 'مشرف قسم', sub: 'قسم أو برنامج، كل السنوات',
+        title: 'Department admin', sub: 'A department or programme, all years',
         perms: {
-            full: { ar: 'كامل: محتوى + دفعات القسم', desc: 'يرفع ويعدّل ويحذف الملفات والجداول في القسم (كل السنوات)، ويقدّم طلبات إضافة أو إزالة مشرفي دفعات قسمه (تُنفَّذ بموافقة السوبر أدمن).' },
-            upload_only: { ar: 'رفع وتعديل فقط', desc: 'يرفع ويعدّل ملفات وجداول القسم. لا يحذف، ولا يدير مشرفين.' },
+            full: { ar: 'Full: content + the department cohorts', desc: 'Uploads, edits and deletes files and schedules in the department (all years), and requests adding or removing the admins of its cohorts (carried out once the super admin approves).' },
+            upload_only: { ar: 'Upload and edit only', desc: 'Uploads and edits the department files and schedules. It cannot delete and cannot manage admins.' },
         },
     },
     cohort: {
-        title: 'مشرف دفعة', sub: 'قسم + سنة واحدة',
+        title: 'Cohort admin', sub: 'A department plus one year',
         perms: {
-            full: { ar: 'رفع وحذف الدفعة', desc: 'يرفع ويعدّل ويحذف ملفات وجداول دفعة واحدة فقط. لا يدير مشرفين.' },
-            upload_only: { ar: 'رفع وتعديل فقط', desc: 'يرفع ويعدّل ملفات وجداول دفعة واحدة. لا يحذف، ولا يدير مشرفين.' },
+            full: { ar: 'Upload and delete for the cohort', desc: 'Uploads, edits and deletes the files and schedules of one cohort only. It cannot manage admins.' },
+            upload_only: { ar: 'Upload and edit only', desc: 'Uploads and edits the files and schedules of one cohort. It cannot delete and cannot manage admins.' },
         },
     },
 };
 
 function LevelPicker({ scopes, value, onChange }: { scopes: Scope[]; value: Scope; onChange: (s: Scope) => void }) {
-    return <div className="azu-admin-levels" role="radiogroup" aria-label="مستوى المشرف">
+    return <div className="azu-admin-levels" role="radiogroup" aria-label="Admin level">
         {scopes.map((sc) => <button key={sc} type="button" role="radio" aria-checked={value === sc}
             className={`azu-admin-level${value === sc ? ' is-on' : ''}`} onClick={() => onChange(sc)}>
             <strong>{LEVEL_INFO[sc].title}</strong><span>{LEVEL_INFO[sc].sub}</span>
@@ -104,13 +104,13 @@ function LevelPicker({ scopes, value, onChange }: { scopes: Scope[]; value: Scop
 function PermsPicker({ scope, value, onChange }: { scope: Scope; value: 'full' | 'upload_only'; onChange: (p: 'full' | 'upload_only') => void }) {
     const info = LEVEL_INFO[scope].perms;
     return <div className="azu-admin-permbox">
-        <Select value={value} label={`صلاحيات ${LEVEL_INFO[scope].title}`} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
+        <Select value={value} label={`Permissions for ${LEVEL_INFO[scope].title}`} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
             {(['full', 'upload_only'] as const).map((p) => <option key={p} value={p}>{info[p].ar}</option>)}
         </Select>
         <p className="azu-admin-note">{info[value].desc}</p>
     </div>;
 }
-const permLabel = (p: string) => (p === 'upload_only' ? 'رفع الملفات فقط' : 'رفع وحذف');
+const permLabel = (p: string) => (p === 'upload_only' ? 'Upload files only' : 'Upload and delete');
 
 function Select({ value, onChange, children, label }: {
     value: string; onChange: (v: string) => void; children: React.ReactNode; label: string;
@@ -824,7 +824,7 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
     return <div className="azu-flow">
         <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">الفريق</h3>
-            <div className="azu-admin-chips" role="tablist" aria-label="مستوى المشرف">
+            <div className="azu-admin-chips" role="tablist" aria-label="Admin level">
                 {tiers.map((t) => <button key={t} type="button" className={`azu-admin-chip${tier === t ? ' is-on' : ''}`} onClick={() => setTier(t)}>{TIER_AR[t]}{count(t) !== null ? ` (${count(t)})` : ''}</button>)}
             </div>
             <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالبريد الإلكتروني…" value={q} onChange={(e) => setQ(e.target.value)} />
