@@ -34,6 +34,7 @@ export const NOTIF_EVENT_AR: Record<string, string> = {
     program_open: 'فتح البرنامج',
     manual: 'إشعار من الإدارة',
     digest: 'ملخص أسبوعي',
+    suggestion: 'تحديث على اقتراحك',
 };
 
 export function notifEventAr(k: string | null): string {
