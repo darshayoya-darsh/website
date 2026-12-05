@@ -10,7 +10,7 @@ type Exam = { id: string; name: string; at: string; level: 1 | 2 | 3 };
 const KEY_EXAMS = 'azu.planner.exams.v1';
 const KEY_HOURS = 'azu.planner.hours.v1';
 const KEY_POMO = 'azu.planner.pomo.v1';
-const LEVEL_AR = { 1: 'سهلة', 2: 'متوسطة', 3: 'صعبة' } as const;
+const LEVEL_AR = { 1: 'Easy', 2: 'Medium', 3: 'Hard' } as const;
 
 function load<T>(k: string, d: T): T {
     try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; }
@@ -32,9 +32,9 @@ const two = (n: number) => String(n).padStart(2, '0');
 /* ---------- Exams and countdown ---------- */
 function Countdown({ at, now }: { at: string; now: number }) {
     const left = new Date(at).getTime() - now;
-    if (left <= 0) return <span className="azu-pl-done">انتهى الموعد</span>;
+    if (left <= 0) return <span className="azu-pl-done">Deadline passed</span>;
     const t = split(left);
-    return <span className="azu-pl-cd" dir="ltr" aria-label={`متبقي ${t.d} يوم و${t.h} ساعة و${t.m} دقيقة`}>
+    return <span className="azu-pl-cd" dir="ltr" aria-label={`${t.d} days, ${t.h} hours and ${t.m} minutes left`}>
         <b>{t.d}</b>d <b>{two(t.h)}</b>h <b>{two(t.m)}</b>m <b>{two(t.s)}</b>s
     </span>;
 }
@@ -76,11 +76,11 @@ function ExamsAndPlan() {
     const add = (ev: React.FormEvent) => {
         ev.preventDefault();
         const nm = name.trim();
-        if (!nm) { setErr('اكتب اسم المادة.'); return; }
-        if (!date) { setErr('اختر تاريخ الامتحان.'); return; }
+        if (!nm) { setErr('Enter the course name.'); return; }
+        if (!date) { setErr('Choose the exam date.'); return; }
         const at = new Date(`${date}T${time || '09:00'}`);
-        if (isNaN(at.getTime())) { setErr('التاريخ غير صحيح.'); return; }
-        if (exams.length >= 30) { setErr('الحد الأقصى 30 امتحانًا.'); return; }
+        if (isNaN(at.getTime())) { setErr('The date is not valid.'); return; }
+        if (exams.length >= 30) { setErr('The maximum is 30 exams.'); return; }
         setErr('');
         setExams([...exams, { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), name: nm.slice(0, 60), at: at.toISOString(), level }].sort((a, b) => a.at.localeCompare(b.at)));
         setName('');
@@ -92,44 +92,44 @@ function ExamsAndPlan() {
     const fmtDay = (d: Date) => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
 
     return <>
-        <h3 className="azu-pl-h">امتحاناتك والعد التنازلي</h3>
+        <h3 className="azu-pl-h">Your exams and countdown</h3>
         <form className="azu-pl-form" onSubmit={add} dir="auto">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم المادة" aria-label="اسم المادة" maxLength={60} />
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="تاريخ الامتحان" />
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="وقت الامتحان" />
-            <select value={level} onChange={(e) => setLevel(Number(e.target.value) as 1 | 2 | 3)} aria-label="صعوبة المادة">
-                {([1, 2, 3] as const).map((l) => <option key={l} value={l}>صعوبة: {LEVEL_AR[l]}</option>)}
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Course name" aria-label="Course name" maxLength={60} />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Exam date" />
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Exam time" />
+            <select value={level} onChange={(e) => setLevel(Number(e.target.value) as 1 | 2 | 3)} aria-label="Course difficulty">
+                {([1, 2, 3] as const).map((l) => <option key={l} value={l}>Difficulty: {LEVEL_AR[l]}</option>)}
             </select>
-            <button type="submit" className="azu-pl-btn">إضافة</button>
+            <button type="submit" className="azu-pl-btn">Add</button>
         </form>
         {err && <p className="azu-pl-err" role="alert" dir="auto">{err}</p>}
-        {!exams.length && <p className="azu-pt-note" dir="auto">لسه ما أضفتش امتحانات. أضف أول امتحان من النموذج فوق.</p>}
+        {!exams.length && <p className="azu-pt-note" dir="auto">You have not added any exams yet. Add your first exam from the form above.</p>}
         <ul className="azu-pl-list" dir="auto">
             {exams.map((e) => <li key={e.id}>
                 <div><b>{e.name}</b><span>{new Date(e.at).toLocaleString('ar-EG', { dateStyle: 'full', timeStyle: 'short' })} · {LEVEL_AR[e.level]}</span></div>
                 <Countdown at={e.at} now={now} />
-                <button type="button" className="azu-pl-x" onClick={() => del(e.id)} aria-label={`حذف ${e.name}`}>حذف</button>
+                <button type="button" className="azu-pl-x" onClick={() => del(e.id)} aria-label={`Delete ${e.name}`}>Delete</button>
             </li>)}
         </ul>
 
-        <h3 className="azu-pl-h">خطة المذاكرة المقترحة</h3>
+        <h3 className="azu-pl-h">Suggested study plan</h3>
         <div className="azu-pl-hours" dir="auto">
-            <label htmlFor="pl-h">ساعات المذاكرة المتاحة يوميًا: <b>{hours}</b></label>
+            <label htmlFor="pl-h">Study hours available per day: <b>{hours}</b></label>
             <input id="pl-h" type="range" min={1} max={12} step={0.5} value={hours} onChange={(e) => setHours(Number(e.target.value))} />
         </div>
-        {!upcoming.length ? <p className="azu-pt-note" dir="auto">أضف امتحانًا قادمًا لتظهر الخطة.</p> : <div className="azu-pl-plan" dir="auto">
+        {!upcoming.length ? <p className="azu-pt-note" dir="auto">Add an upcoming exam to see the plan.</p> : <div className="azu-pl-plan" dir="auto">
             {plan.map((r, i) => <div key={i} className="azu-pl-day">
-                <b>{i === 0 ? 'النهارده' : fmtDay(r.date)}</b>
-                {r.parts.length ? <ul>{r.parts.map((p) => <li key={p.name + p.h}><span>{p.name}</span><span dir="ltr">{p.h} h</span></li>)}</ul> : <span className="azu-pt-note">لا توجد امتحانات قادمة بعد هذا اليوم.</span>}
+                <b>{i === 0 ? 'Today' : fmtDay(r.date)}</b>
+                {r.parts.length ? <ul>{r.parts.map((p) => <li key={p.name + p.h}><span>{p.name}</span><span dir="ltr">{p.h} h</span></li>)}</ul> : <span className="azu-pt-note">No upcoming exams after this day.</span>}
             </div>)}
         </div>}
-        <p className="azu-pt-note" dir="auto">الخطة اقتراح بسيط وليست جدولًا رسميًا: توزع ساعاتك اليومية على الامتحانات القادمة، والأقرب والأصعب ياخد وقت أكبر. لا تُذاكر في يوم الامتحان نفسه. عدّل الصعوبة والساعات حسب احتياجك. بياناتك محفوظة في متصفحك فقط.</p>
+        <p className="azu-pt-note" dir="auto">The plan is a simple suggestion, not an official timetable: it spreads your daily hours across the upcoming exams, and the nearer and harder ones get more time. It does not schedule study on the exam day itself. Adjust the difficulty and hours to your needs. Your data is saved in your browser only.</p>
     </>;
 }
 
 /* ---------- Pomodoro ---------- */
 type Phase = 'work' | 'short' | 'long';
-const PHASE_AR: Record<Phase, string> = { work: 'مذاكرة', short: 'راحة قصيرة', long: 'راحة طويلة' };
+const PHASE_AR: Record<Phase, string> = { work: 'Study', short: 'Short break', long: 'Long break' };
 
 function beep() {
     try {
@@ -187,23 +187,23 @@ function Pomodoro() {
     const pct = Math.max(0, Math.min(100, ((total - left) / total) * 100));
 
     return <>
-        <h3 className="azu-pl-h">مؤقت بومودورو</h3>
+        <h3 className="azu-pl-h">Pomodoro timer</h3>
         <div className={'azu-pl-pomo is-' + phase} dir="auto">
-            <div className="azu-pl-phase">{PHASE_AR[phase]} · الجولة {round}</div>
+            <div className="azu-pl-phase">{PHASE_AR[phase]} · Round {round}</div>
             <div className="azu-pl-clock" dir="ltr" role="timer" aria-live="off">{two(t.m)}:{two(t.s)}</div>
             <div className="azu-pl-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div>
             <div className="azu-pl-ctl">
-                {running ? <button type="button" className="azu-pl-btn" onClick={pause}>إيقاف مؤقت</button> : <button type="button" className="azu-pl-btn" onClick={start}>{left < total ? 'متابعة' : 'ابدأ'}</button>}
-                <button type="button" className="azu-pl-btn is-ghost" onClick={reset}>إعادة ضبط</button>
+                {running ? <button type="button" className="azu-pl-btn" onClick={pause}>Pause</button> : <button type="button" className="azu-pl-btn" onClick={start}>{left < total ? 'Resume' : 'Start'}</button>}
+                <button type="button" className="azu-pl-btn is-ghost" onClick={reset}>Reset</button>
             </div>
-            <p className="azu-pt-note">جولات المذاكرة المكتملة: <b>{done}</b></p>
+            <p className="azu-pt-note">Completed study rounds: <b>{done}</b></p>
         </div>
         <div className="azu-pl-cfg" dir="auto">
-            <label>مذاكرة (دقيقة) <input type="number" min={1} max={120} value={w} onChange={(e) => apply(setW, Number(e.target.value), 'work')} /></label>
-            <label>راحة قصيرة <input type="number" min={1} max={120} value={s} onChange={(e) => apply(setS, Number(e.target.value), 'short')} /></label>
-            <label>راحة طويلة <input type="number" min={1} max={120} value={l} onChange={(e) => apply(setL, Number(e.target.value), 'long')} /></label>
+            <label>Study (minutes) <input type="number" min={1} max={120} value={w} onChange={(e) => apply(setW, Number(e.target.value), 'work')} /></label>
+            <label>Short break <input type="number" min={1} max={120} value={s} onChange={(e) => apply(setS, Number(e.target.value), 'short')} /></label>
+            <label>Long break <input type="number" min={1} max={120} value={l} onChange={(e) => apply(setL, Number(e.target.value), 'long')} /></label>
         </div>
-        <p className="azu-pt-note" dir="auto">بعد كل 4 جولات مذاكرة تأتي راحة طويلة. يصدر المؤقت نغمة قصيرة عند نهاية كل مرحلة، وبيفضل يعد حتى لو التبويب في الخلفية.</p>
+        <p className="azu-pt-note" dir="auto">After every 4 study rounds comes a long break. The timer plays a short tone at the end of each phase, and keeps counting even if the tab is in the background.</p>
     </>;
 }
 
@@ -211,8 +211,8 @@ export function PlannerPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Study Planner' }]} />
         <div className="azu-kicker">STUDY PLANNER</div>
-        <h1 className="azu-title">المنظم الدراسي</h1>
-        <p className="azu-lead">عدّ تنازلي لامتحاناتك، وخطة مذاكرة مقترحة، ومؤقت بومودورو. المنظم والمؤقت يشتغلوا في متصفحك من غير حساب. سباق المذاكرة اختياري ولأعضاء المنصة بس.</p>
+        <h1 className="azu-title">Study Planner</h1>
+        <p className="azu-lead">Exam countdowns, a suggested study plan and a Pomodoro timer. The planner and timer work in your browser without an account. The study race is optional and for platform members only.</p>
         <ExamsAndPlan />
         <Pomodoro />
         <StudyRace />

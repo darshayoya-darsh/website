@@ -3,7 +3,7 @@ import { Link } from '@app/router';
 import { useAuth } from './auth';
 import { fetchMe, joinRace, leaveRace, fetchBoard, useRaceTick, type Me, type Row } from './studyRace';
 
-const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} س ${m % 60} د` : `${m} د`);
+const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} m` : `${m} m`);
 
 export function StudyRace() {
     const session = useAuth();
@@ -26,30 +26,30 @@ export function StudyRace() {
     const wrap = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); setStamp((n) => n + 1); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
 
     return <div className="azu-pl-race" dir="auto">
-        <h3 className="azu-pl-h">سباق المذاكرة</h3>
-        {!session && <p className="azu-pt-note">السباق لأعضاء المنصة المسجلين بس. <Link to="/signin">سجّل دخولك</Link> عشان تشارك. المؤقت فوق شغال لك من غير حساب.</p>}
+        <h3 className="azu-pl-h">Study race</h3>
+        {!session && <p className="azu-pt-note">The race is for registered platform members only. <Link to="/signin">Sign in</Link> to take part. The timer above works for you without an account.</p>}
         {session && me && !me.joined && <div className="azu-pl-card">
-            <p>الدقايق اللي بيعدّها المؤقت في جولات المذاكرة المكتملة بتتجمع لحسابك وتترتب مع باقي الأعضاء. المشاركة اختيارية، ولا حاجة بتتبعت للخادم قبل ما تنضم. تقدر تنسحب في أي وقت بزر الانسحاب، وده بيمسح اسمك ودقايقك من اللوحة. اللوحة بتظهر للأعضاء المسجلين فقط، ومش للزوار ولا محركات البحث.</p>
-            <p className="azu-pt-note">هتظهر في اللوحة باسم حسابك: <b>{session.user.fullName || 'غير مكتوب'}</b>. لو الاسم غلط عدّله من صفحة حسابك الأول.</p>
-            <label className="azu-pl-chk"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> موافق إن اسمي الحقيقي (اسم حسابي) ودقايق مذاكرتي يظهروا لباقي الأعضاء المسجلين في المنصة، وأقدر أنسحب في أي وقت بزر الانسحاب.</label>
-            <button type="button" className="azu-pl-btn" disabled={!agree || busy || !(session.user.fullName || '').trim()} onClick={() => wrap(() => joinRace())}>انضم للسباق</button>
+            <p>The minutes the timer counts in completed study rounds are added to your account and ranked against other members. Taking part is optional, and nothing is sent to the server before you join. You can leave at any time with the leave button, which deletes your name and minutes from the board. The board is shown to registered members only, not to visitors or search engines.</p>
+            <p className="azu-pt-note">You will appear on the board under your account name: <b>{session.user.fullName || 'not set'}</b>. If the name is wrong, edit it from your account page first.</p>
+            <label className="azu-pl-chk"><input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} /> I agree that my real name (my account name) and my study minutes are shown to the other registered members of the platform, and I can leave at any time with the leave button.</label>
+            <button type="button" className="azu-pl-btn" disabled={!agree || busy || !(session.user.fullName || '').trim()} onClick={() => wrap(() => joinRace())}>Join the race</button>
         </div>}
         {session && me?.joined && <>
-            <p className="azu-pt-note">أنت في السباق باسمك: <b>{me.nickname}</b>. هذا الأسبوع: <b>{fmt(me.week_minutes)}</b> · الإجمالي: <b>{fmt(me.total_minutes)}</b></p>
+            <p className="azu-pt-note">You are in the race as: <b>{me.nickname}</b>. This week: <b>{fmt(me.week_minutes)}</b> · Total: <b>{fmt(me.total_minutes)}</b></p>
             <div className="azu-pl-ctl">
-                <button type="button" className={'azu-pl-btn' + (period === 'week' ? '' : ' is-ghost')} onClick={() => setPeriod('week')}>الأسبوع</button>
-                <button type="button" className={'azu-pl-btn' + (period === 'all' ? '' : ' is-ghost')} onClick={() => setPeriod('all')}>كل الوقت</button>
+                <button type="button" className={'azu-pl-btn' + (period === 'week' ? '' : ' is-ghost')} onClick={() => setPeriod('week')}>This week</button>
+                <button type="button" className={'azu-pl-btn' + (period === 'all' ? '' : ' is-ghost')} onClick={() => setPeriod('all')}>All time</button>
             </div>
-            {rows && (rows.length ? <ol className="azu-pl-board">{rows.map((r) => <li key={r.rank + r.nickname} className={r.is_me ? 'is-me' : ''}><span className="r">{r.rank}</span><span className="n">{r.nickname}{r.is_me ? ' (أنت)' : ''}</span><span className="m">{fmt(r.minutes)}</span></li>)}</ol>
-                : <p className="azu-pt-note">لسه محدش سجّل دقايق. ابدأ جولة مذاكرة فوق.</p>)}
-            <p className="azu-pt-note">الدقايق هي وقت المؤقت المسجّل على الخادم لجولات المذاكرة (مش دليل إنك فعلاً بتذاكر). الأسبوع يبدأ السبت بتوقيت القاهرة. الجولة اللي توقفها بتتحسب بالوقت اللي مرّ فعلاً، والجولة اللي تقفل الصفحة قبل نهايتها مش بتتحسب. أقصى حد 16 ساعة في اليوم.</p>
+            {rows && (rows.length ? <ol className="azu-pl-board">{rows.map((r) => <li key={r.rank + r.nickname} className={r.is_me ? 'is-me' : ''}><span className="r">{r.rank}</span><span className="n">{r.nickname}{r.is_me ? ' (you)' : ''}</span><span className="m">{fmt(r.minutes)}</span></li>)}</ol>
+                : <p className="azu-pt-note">Nobody has logged minutes yet. Start a study round above.</p>)}
+            <p className="azu-pt-note">Minutes are the timer time recorded on the server for study rounds (not proof that you actually studied). The week starts on Saturday, Cairo time. A round you stop is counted for the time that actually passed, and a round where you close the page before it ends is not counted. The maximum is 16 hours per day.</p>
         </>}
         {session && me?.joined && <div className="azu-pl-ctl">
             {!leaving
-                ? <button type="button" className="azu-pl-btn is-ghost" disabled={busy} onClick={() => setLeaving(true)}>انسحب من السباق</button>
-                : <><span className="azu-pt-note">هيتمسح اسمك ودقايقك من اللوحة نهائيًا. متأكد؟</span>
-                    <button type="button" className="azu-pl-btn" disabled={busy} onClick={() => { void wrap(async () => { await leaveRace(); setLeaving(false); }); }}>أيوه، انسحب</button>
-                    <button type="button" className="azu-pl-btn is-ghost" disabled={busy} onClick={() => setLeaving(false)}>إلغاء</button></>}
+                ? <button type="button" className="azu-pl-btn is-ghost" disabled={busy} onClick={() => setLeaving(true)}>Leave the race</button>
+                : <><span className="azu-pt-note">Your name and minutes will be deleted from the board permanently. Are you sure?</span>
+                    <button type="button" className="azu-pl-btn" disabled={busy} onClick={() => { void wrap(async () => { await leaveRace(); setLeaving(false); }); }}>Yes, leave</button>
+                    <button type="button" className="azu-pl-btn is-ghost" disabled={busy} onClick={() => setLeaving(false)}>Cancel</button></>}
         </div>}
         {err && <p className="azu-pl-err" role="alert">{err}</p>}
     </div>;
