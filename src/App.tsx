@@ -7,6 +7,7 @@ import logoImg from './photos/azu-logo.jpg';
 import aboutPhoto from './photos/founder-mustafa.jpg';
 import { AboutHeart } from './AboutHeart';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
+import { OfficialName } from './Official';
 import { PortfolioPage, CvPage } from './Portfolio';
 import { RoadmapPage } from './Roadmap';
 import { RecommendationsPage } from './Recommendations';
@@ -306,7 +307,6 @@ function Home() {
                 <h1 className="azu-hero-title">AZU <span>Science</span></h1>
                 <div className="azu-hero-sub">The Student Platform for the Faculty of Science</div>
                 <p className="azu-hero-text">Everything you need for your studies, research, opportunities and student life, in one place.</p>
-                <p className="azu-hero-text-en">Everything you need for your academic journey, research, opportunities and student life — in one place.</p>
                 <div className="azu-hero-actions">
                     <Link to="/academic" className="azu-btn azu-btn-primary">Explore Platform <Icon name="arrow" size={16} /></Link>
                     <Link to="/signin" className="azu-btn azu-btn-ghost">Student Login</Link>
@@ -405,7 +405,10 @@ function Academic() {
    Science Boys Cairo structure and data everywhere; this note says so. */
 function CairoDataNote({ faculty }: { faculty: Faculty }) {
     if (faculty.id === 'boys-cairo') return null;
-    return <p className="azu-admin-note">Tracks and departments here follow the bylaws of <bdi dir="rtl">{faculty.ar}</bdi>. The courses inside each track currently come from the Faculty of Science (Boys, Cairo) bylaws, and will be updated with the courses of <bdi dir="rtl">{faculty.ar}</bdi> as soon as they arrive.</p>;
+    return <>
+        <p className="azu-admin-note">Tracks and departments here follow this faculty's bylaws. The courses inside each track currently come from the Faculty of Science (Boys, Cairo) bylaws, and will be updated with this faculty's courses as soon as they arrive.</p>
+        <div className="azu-offnames"><OfficialName label="Faculty" ar={faculty.ar} /></div>
+    </>;
 }
 
 function FacultyPage({ faculty }: { faculty: Faculty }) {
@@ -419,7 +422,7 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
             <Link to={`/academic/${faculty.id}/basic`} className="azu-choice">
                 <span className="azu-choice-icon"><Icon name="books" size={28} /></span>
                 <span className="azu-choice-title">Core departments</span>
-                <span className="azu-choice-text">The main scientific departments of the faculty: <bdi dir="rtl">{deptsFor(faculty.id).map(d => d.ar).join('، ')}</bdi>.</span>
+                <span className="azu-choice-text">The main scientific departments of the faculty.<span className="azu-choice-names" dir="rtl">{deptsFor(faculty.id).map(d => d.ar).join('، ')}</span></span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>
             <Link to={`/academic/${faculty.id}/special`} className="azu-choice">
