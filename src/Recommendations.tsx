@@ -6,6 +6,7 @@ import { loadPortfolio, type PfData } from './Portfolio';
 import { recommend, type RecGroup } from './recommend';
 import { myCourses, remainingCourses, useProgress } from './Roadmap';
 import { DEPARTMENTS } from './data';
+import { OfficialName } from './Official';
 
 /* التوصيات: بتتحسب في المتصفح بقواعد ثابتة من محتوى المنصة، ومربوطة بمقررات سنة الطالب
    (من الخريطة الدراسية) + اهتماماته وهدفه (من ملفه العلمي). مفيش أي خدمة خارجية. */
@@ -66,9 +67,10 @@ export function RecommendationsPage() {
         <div className="azu-kicker">RECOMMENDATIONS</div>
         <h1 className="azu-title">Recommendations</h1>
         <p className="azu-pf-lead" dir="auto">
-            Based on your year's courses {deptAr ? <>in the department <bdi dir="rtl">{deptAr}</bdi></> : ''}, and on the interests and goal you wrote yourself.
+            Based on your year's courses, and on the interests and goal you wrote yourself.
             Everything here already exists on the platform, with no outside content and no paid service.
         </p>
+        <div className="azu-offnames"><OfficialName label="Department" ar={deptAr} /></div>
         {err && <p className="azu-admin-err" role="alert" dir="auto">{err}</p>}
         <RecommendationsBlock u={u} data={data} />
         <p className="azu-admin-note" dir="auto">

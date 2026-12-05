@@ -3,6 +3,7 @@ import { INTEREST_GROUPS } from './interests';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Icon } from './Icon';
+import { OfficialName } from './Official';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
 import { useProgress, myTracks, trackCourses, courseKey } from './Roadmap';
 
@@ -240,12 +241,13 @@ export function PortfolioPage() {
         <div className="azu-pf-card" dir="auto">
             <h2 className="azu-admin-h">Data ready from your account</h2>
             <p className="azu-admin-note">
-                These go into the CV automatically from your account without you typing them: <b>{u?.fullName || '—'}</b>
-                {u?.department ? ` · Department ${DEPARTMENTS.find((d) => d.id === u.department)?.ar || u.department}` : ''}
-                {u?.year ? ` · ${YEAR_NAMES[u.year] || ''}` : ''}
-                {u?.track ? ` · ${u.track}` : ''}.
-                {!p.headline && <button type="button" className="azu-pf-suggest" onClick={() => setP({ ...p, headline: `${DEPARTMENTS.find((d) => d.id === u?.department)?.ar || ''} — ${YEAR_NAMES[u?.year || 1]}${u?.track ? ` · ${u.track}` : ''}`.trim() })}>Use the suggestion as the short headline</button>}
+                These go into the CV automatically from your account without you typing them: <b>{u?.fullName || '—'}</b>{u?.year ? ` · ${YEAR_NAMES[u.year] || ''}` : ''}.
             </p>
+            <div className="azu-offnames">
+                <OfficialName label="Department" ar={DEPARTMENTS.find((d) => d.id === u?.department)?.ar || ''} />
+                <OfficialName label="Track" ar={u?.track} />
+            </div>
+            {!p.headline && <button type="button" className="azu-pf-suggest" onClick={() => setP({ ...p, headline: `${YEAR_NAMES[u?.year || 1]}${u?.department ? ` — ${DEPARTMENTS.find((d) => d.id === u?.department)?.ar || ''}` : ''}${u?.track ? ` · ${u.track}` : ''}`.trim() })}>Use the suggestion as the short headline</button>}
         </div>
 
         <div className="azu-pf-card" dir="auto">

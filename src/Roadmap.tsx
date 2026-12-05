@@ -3,6 +3,7 @@ import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { bylawTracksFor, type BylawTrack, type BylawCourse } from './bylaw';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { Icon } from './Icon';
+import { OfficialName } from './Official';
 
 /* الخريطة الدراسية + متابعة التقدم.
    الخريطة بتتبني حرفيًا من اللائحة الداخلية المعتمدة الموجودة في المنصة، والافتراضي سنة الطالب وشعبته.
@@ -185,9 +186,12 @@ export function RoadmapPage() {
         <div className="azu-kicker">STUDY ROADMAP</div>
         <h1 className="azu-title">Study Roadmap</h1>
         <p className="azu-pf-lead" dir="auto">
-            Your year's courses in the department <bdi dir="rtl">{dept?.ar || ''}</bdi> from the approved internal bylaws of <bdi dir="rtl">{faculty ? `${faculty.ar} — ${faculty.city}` : ''}</bdi>,
-            split across the two semesters. You can mark the ones you finished.
+            Your year's courses, from the approved internal bylaws, split across the two semesters. You can mark the ones you finished.
         </p>
+        <div className="azu-offnames">
+            <OfficialName label="Department" ar={dept?.ar} />
+            <OfficialName label="Faculty" ar={faculty ? `${faculty.ar} — ${faculty.city}` : ''} />
+        </div>
         <RoadmapBlock />
         <p className="azu-admin-note" dir="auto">
             Source: the internal bylaws of the Faculty of Science, the same data shown on the department and course pages. The "done" mark comes from the student, and it is not a grade or a rating. Credit hours and prerequisites are not shown until they are available from the official bylaws.

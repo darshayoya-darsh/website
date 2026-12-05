@@ -1963,3 +1963,13 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-int-extra .azu-input { max-width: 340px; }
 .azu-int-picked { margin-top: 10px; }
 .azu-art-dot { stroke: #f9f2dd; stroke-width: 2px; }
+
+/* ===== Official Arabic names inside English pages ===== */
+/* A name that must stay in its official Arabic form sits on its own line under
+   the sentence, smaller, so the English line is never cut mid-phrase. */
+.azu-offnames { display: flex; flex-direction: column; gap: 3px; margin: -2px 0 16px; }
+.azu-offname { display: block; font-size: 14px; line-height: 1.8; color: #3f5a5e; }
+.azu-offname bdi { font-weight: 700; }
+.azu-offname-l { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; margin-right: 7px; font-weight: 700; }
+@media (max-width: 640px) { .azu-offname { font-size: 13px; line-height: 1.9; } }
+.azu-choice-names { display: block; margin-top: 6px; font-size: .86em; line-height: 1.9; text-align: right; }

@@ -21,24 +21,24 @@ export interface NotifRow {
 export interface NotifSettings { daily_cap: number; digest_enabled: boolean }
 
 /* أسماء الأحداث كما تظهر للطالب. */
-export const NOTIF_EVENT_AR: Record<string, string> = {
-    file: 'ملف جديد',
-    schedule: 'جدول جديد',
-    schedule_change: 'تعديل في الجدول',
-    scholarship: 'منحة دراسية',
-    opportunity: 'فرصة',
-    news: 'خبر',
-    research: 'مصدر بحثي',
-    lab: 'محاكاة معملية',
-    course: 'مقرر دراسي',
-    program_open: 'فتح البرنامج',
-    manual: 'إشعار من الإدارة',
-    digest: 'ملخص أسبوعي',
-    suggestion: 'تحديث على اقتراحك',
+export const NOTIF_EVENT_LABEL: Record<string, string> = {
+    file: 'New file',
+    schedule: 'New schedule',
+    schedule_change: 'Schedule change',
+    scholarship: 'Scholarship',
+    opportunity: 'Opportunity',
+    news: 'News',
+    research: 'Research source',
+    lab: 'Lab simulation',
+    course: 'Course',
+    program_open: 'Programme open',
+    manual: 'Message from admin',
+    digest: 'Weekly digest',
+    suggestion: 'Update on your suggestion',
 };
 
 export function notifEventAr(k: string | null): string {
-    return (k && NOTIF_EVENT_AR[k]) || 'إشعار';
+    return (k && NOTIF_EVENT_LABEL[k]) || 'Notification';
 }
 
 async function rest(path: string, init?: RequestInit, authed = true): Promise<Response> {
@@ -49,7 +49,7 @@ async function rest(path: string, init?: RequestInit, authed = true): Promise<Re
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(d.message || 'حدث خطأ. أعد المحاولة.');
+        throw new Error(d.message || 'Something went wrong. Try again.');
     }
     return r;
 }
@@ -194,18 +194,18 @@ export async function pushOff(): Promise<void> {
     await rest('/push_subscriptions?endpoint=eq.' + encodeURIComponent(endpoint), { method: 'DELETE', headers: { Prefer: 'return=minimal' } }).catch(() => { /* صامت */ });
 }
 
-/* تاريخ مقروء بالعربية. */
+/* Readable date and relative time, English. */
 export function notifWhen(iso: string): string {
     const d = new Date(iso);
     const now = Date.now();
     const diff = Math.max(0, now - d.getTime());
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'الآن';
-    if (mins < 60) return `قبل ${mins} دقيقة`;
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'} ago`;
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `قبل ${hrs} ساعة`;
+    if (hrs < 24) return `${hrs} hour${hrs === 1 ? '' : 's'} ago`;
     const days = Math.floor(hrs / 24);
-    if (days < 7) return `قبل ${days} يوم`;
+    if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
     try {
         return d.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
     } catch {
