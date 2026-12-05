@@ -105,7 +105,7 @@ export function OpportunitiesPage() {
         <h1 className="azu-title" dir="auto">Opportunities</h1>
         <p className="azu-opp-lead" dir="auto">Student and career opportunities, published after their official source has been checked. Always confirm the date and the conditions at the source before you apply.</p>
         <div className="azu-tabs" role="tablist" aria-label="Opportunity sections" dir="auto">
-            {OPP_SECTIONS.map((s) => <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className={`azu-tab${section === s.id ? ' is-on' : ''}`} onClick={() => switchSection(s.id)}>{s.ar}</button>)}
+            {OPP_SECTIONS.map((s) => <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className={`azu-tab${section === s.id ? ' is-on' : ''}`} onClick={() => switchSection(s.id)}>{s.en || s.ar}</button>)}
         </div>
 
         <div className="azu-opp-toolbar" dir="auto">
