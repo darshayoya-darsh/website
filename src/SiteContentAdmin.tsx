@@ -116,17 +116,17 @@ function TextRow({ t, live, draft, busy, onSave, onDrop }: {
     const bad = validate(t, v);
     const changed = v.trim() !== live;
     return <div className="azu-admin-track" style={{ marginBottom: 12 }}>
-        <p className="azu-admin-term-head" dir="rtl">{t.label}</p>
-        <p className="azu-admin-row-meta" dir="rtl">المنشور الآن: {live === '' ? '(فاضي)' : live}</p>
+        <p className="azu-admin-term-head" dir="auto">{t.label}</p>
+        <p className="azu-admin-row-meta" dir="auto">المنشور الآن: {live === '' ? '(فاضي)' : live}</p>
         {t.multi
-            ? <textarea className="azu-input azu-textarea" dir="rtl" rows={3} maxLength={t.max} value={v} onChange={(e) => setV(e.target.value)} />
+            ? <textarea className="azu-input azu-textarea" dir="auto" rows={3} maxLength={t.max} value={v} onChange={(e) => setV(e.target.value)} />
             : <input className="azu-input" dir={t.url || t.key === 'contact.email' || t.key === 'contact.whatsapp' ? 'ltr' : 'rtl'} maxLength={t.max} value={v} onChange={(e) => setV(e.target.value)} />}
-        {t.hint && <p className="azu-admin-row-meta" dir="rtl">{t.hint}</p>}
-        {bad && <p className="azu-admin-err" dir="rtl" role="alert">{bad}</p>}
+        {t.hint && <p className="azu-admin-row-meta" dir="auto">{t.hint}</p>}
+        {bad && <p className="azu-admin-err" dir="auto" role="alert">{bad}</p>}
         <div className="azu-admin-row-actions">
             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad || !changed} onClick={() => onSave(v.trim())}>حفظ كمسودة</button>
             {draft && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={onDrop}>رجوع للمنشور</button>}
-            {draft && <span className="azu-admin-row-meta" dir="rtl">مسودة غير منشورة</span>}
+            {draft && <span className="azu-admin-row-meta" dir="auto">مسودة غير منشورة</span>}
         </div>
     </div>;
 }
@@ -143,12 +143,12 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
     };
     return <div>
         <p className="azu-admin-note">الأسئلة اللي بتظهر في صفحة الأسئلة الشائعة. لو مفيش ولا سؤال منشور، الموقع بيرجع للأسئلة الأصلية المدمجة في الكود.</p>
-        <p className="azu-admin-row-meta" dir="rtl">{rows.length} سؤال في اللوحة · {rows.filter((r) => r.status === 'live').length} منشور</p>
+        <p className="azu-admin-row-meta" dir="auto">{rows.length} سؤال في اللوحة · {rows.filter((r) => r.status === 'live').length} منشور</p>
         {rows.map((r) => <div key={r.id} className="azu-admin-row">
             {edit && edit.id === r.id
                 ? <div className="azu-admin-row-main">
-                    <input className="azu-input" dir="rtl" maxLength={300} placeholder="السؤال" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
-                    <textarea className="azu-input azu-textarea" dir="rtl" rows={4} maxLength={4000} placeholder="الجواب" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
+                    <input className="azu-input" dir="auto" maxLength={300} placeholder="السؤال" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
+                    <textarea className="azu-input azu-textarea" dir="auto" rows={4} maxLength={4000} placeholder="الجواب" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
                     <div className="azu-admin-row-actions">
                         <select className="azu-input" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value as 'live' | 'hidden' })} aria-label="الحالة">
                             <option value="live">منشور</option>
@@ -161,7 +161,7 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
                 </div>
                 : <>
                     <div className="azu-admin-row-main">
-                        <span className="azu-admin-row-title" dir="rtl">{r.q}</span>
+                        <span className="azu-admin-row-title" dir="auto">{r.q}</span>
                         <span className="azu-admin-row-meta">{r.status === 'live' ? 'منشور' : 'مخفي'} · ترتيب {r.pos}</span>
                     </div>
                     <div className="azu-admin-row-actions">
@@ -178,8 +178,8 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
         {edit && edit.id === null
             ? <div className="azu-admin-track">
                 <p className="azu-admin-term-head">سؤال جديد</p>
-                <input className="azu-input" dir="rtl" maxLength={300} placeholder="السؤال" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
-                <textarea className="azu-input azu-textarea" dir="rtl" rows={4} maxLength={4000} placeholder="الجواب" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
+                <input className="azu-input" dir="auto" maxLength={300} placeholder="السؤال" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
+                <textarea className="azu-input azu-textarea" dir="auto" rows={4} maxLength={4000} placeholder="الجواب" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
                 <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={save}>إضافة</button>
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>إلغاء</button>
@@ -202,15 +202,15 @@ function SwitchSection({ rows, busy, run }: { rows: SwitchRow[] | null; busy: bo
             const on = row ? row.enabled : d.def;
             return <div key={d.key} className="azu-admin-row">
                 <div className="azu-admin-row-main">
-                    <span className="azu-admin-row-title" dir="rtl">{d.label}</span>
-                    <span className="azu-admin-row-meta" dir="rtl">{d.where}</span>
+                    <span className="azu-admin-row-title" dir="auto">{d.label}</span>
+                    <span className="azu-admin-row-meta" dir="auto">{d.where}</span>
                 </div>
                 <div className="azu-admin-row-actions">
                     <button type="button" className={`azu-btn azu-btn-sm ${on ? 'azu-btn-outline' : 'azu-btn-primary'}`} disabled={busy}
                         onClick={() => void run(() => switchSet(d.key, !on), on ? `تم إخفاء ${d.label}.` : `تم إظهار ${d.label}.`)}>
                         {on ? 'إخفاء القسم' : 'إظهار القسم'}
                     </button>
-                    <span className="azu-admin-row-meta" dir="rtl">{on ? 'ظاهر حاليًا' : 'مخفي حاليًا'}</span>
+                    <span className="azu-admin-row-meta" dir="auto">{on ? 'ظاهر حاليًا' : 'مخفي حاليًا'}</span>
                 </div>
             </div>;
         })}
@@ -240,15 +240,15 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
             return <div key={p.id} className="azu-admin-row">
                 {edit && edit.id === p.id
                     ? <div className="azu-admin-row-main">
-                        <span className="azu-admin-row-title" dir="rtl">{p.ar}</span>
-                        <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`الساعات (الأصلي: ${p.hours || 'فاضي'})`} value={edit.hours} onChange={(e) => setEdit({ ...edit, hours: e.target.value })} />
-                        <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`لغة الدراسة (الأصلي: ${p.lang || 'فاضي'})`} value={edit.lang} onChange={(e) => setEdit({ ...edit, lang: e.target.value })} />
-                        <input className="azu-input" dir="rtl" maxLength={HOURS_MAX} placeholder={`المدة (الأصلي: ${p.duration || 'فاضي'})`} value={edit.duration} onChange={(e) => setEdit({ ...edit, duration: e.target.value })} />
-                        <textarea className="azu-input" dir="rtl" rows={3} maxLength={ABOUT_MAX} placeholder={`نبذة عن البرنامج (الأصلي: ${p.about || 'فاضي'})`} value={edit.about} onChange={(e) => setEdit({ ...edit, about: e.target.value })} />
-                        <input className="azu-input" dir="rtl" maxLength={HTITLE_MAX} placeholder={`عنوان المربع المميز (الأصلي: ${p.highlight?.title || 'فاضي'})`} value={edit.hTitle} onChange={(e) => setEdit({ ...edit, hTitle: e.target.value })} />
-                        <textarea className="azu-input" dir="rtl" rows={2} maxLength={HTEXT_MAX} placeholder="نص المربع المميز" value={edit.hText} onChange={(e) => setEdit({ ...edit, hText: e.target.value })} />
-                        <textarea className="azu-input" dir="rtl" rows={4} maxLength={ABOUT_MAX} placeholder={`لماذا تختار البرنامج؟ كل سطر نقطة (الأصلي: ${(p.why || []).length} نقطة)`} value={edit.why} onChange={(e) => setEdit({ ...edit, why: e.target.value })} />
-                        <textarea className="azu-input" dir="rtl" rows={4} maxLength={ABOUT_MAX} placeholder={`ماذا تكتسب؟ كل سطر نقطة (الأصلي: ${(p.gains || []).length} نقطة)`} value={edit.gains} onChange={(e) => setEdit({ ...edit, gains: e.target.value })} />
+                        <span className="azu-admin-row-title" dir="auto">{p.ar}</span>
+                        <input className="azu-input" dir="auto" maxLength={HOURS_MAX} placeholder={`الساعات (الأصلي: ${p.hours || 'فاضي'})`} value={edit.hours} onChange={(e) => setEdit({ ...edit, hours: e.target.value })} />
+                        <input className="azu-input" dir="auto" maxLength={HOURS_MAX} placeholder={`لغة الدراسة (الأصلي: ${p.lang || 'فاضي'})`} value={edit.lang} onChange={(e) => setEdit({ ...edit, lang: e.target.value })} />
+                        <input className="azu-input" dir="auto" maxLength={HOURS_MAX} placeholder={`المدة (الأصلي: ${p.duration || 'فاضي'})`} value={edit.duration} onChange={(e) => setEdit({ ...edit, duration: e.target.value })} />
+                        <textarea className="azu-input" dir="auto" rows={3} maxLength={ABOUT_MAX} placeholder={`نبذة عن البرنامج (الأصلي: ${p.about || 'فاضي'})`} value={edit.about} onChange={(e) => setEdit({ ...edit, about: e.target.value })} />
+                        <input className="azu-input" dir="auto" maxLength={HTITLE_MAX} placeholder={`عنوان المربع المميز (الأصلي: ${p.highlight?.title || 'فاضي'})`} value={edit.hTitle} onChange={(e) => setEdit({ ...edit, hTitle: e.target.value })} />
+                        <textarea className="azu-input" dir="auto" rows={2} maxLength={HTEXT_MAX} placeholder="نص المربع المميز" value={edit.hText} onChange={(e) => setEdit({ ...edit, hText: e.target.value })} />
+                        <textarea className="azu-input" dir="auto" rows={4} maxLength={ABOUT_MAX} placeholder={`لماذا تختار البرنامج؟ كل سطر نقطة (الأصلي: ${(p.why || []).length} نقطة)`} value={edit.why} onChange={(e) => setEdit({ ...edit, why: e.target.value })} />
+                        <textarea className="azu-input" dir="auto" rows={4} maxLength={ABOUT_MAX} placeholder={`ماذا تكتسب؟ كل سطر نقطة (الأصلي: ${(p.gains || []).length} نقطة)`} value={edit.gains} onChange={(e) => setEdit({ ...edit, gains: e.target.value })} />
                         <div className="azu-admin-row-actions">
                             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || bad}
                                 onClick={() => {
@@ -268,8 +268,8 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                     </div>
                     : <>
                         <div className="azu-admin-row-main">
-                            <span className="azu-admin-row-title" dir="rtl">{p.ar}</span>
-                            <span className="azu-admin-row-meta" dir="rtl">{state === true ? 'مفتوح' : state === false ? 'مغلق (قريبًا)' : 'زي الإعداد العام'} · الساعات: {c?.hours || p.hours || 'فاضي'} · اللغة: {c?.lang || p.lang || 'فاضي'} · المدة: {c?.duration || p.duration || 'فاضي'} · النصوص: {edited ? 'معدّلة' : 'الأصلية'}</span>
+                            <span className="azu-admin-row-title" dir="auto">{p.ar}</span>
+                            <span className="azu-admin-row-meta" dir="auto">{state === true ? 'مفتوح' : state === false ? 'مغلق (قريبًا)' : 'زي الإعداد العام'} · الساعات: {c?.hours || p.hours || 'فاضي'} · اللغة: {c?.lang || p.lang || 'فاضي'} · المدة: {c?.duration || p.duration || 'فاضي'} · النصوص: {edited ? 'معدّلة' : 'الأصلية'}</span>
                         </div>
                         <div className="azu-admin-row-actions">
                             {state !== true && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
@@ -305,12 +305,12 @@ function HistSection({ rows, busy, run }: { rows: HistRow[] | null; busy: boolea
         <p className="azu-admin-note">آخر 100 تعديل. «رجوع» بيرجّع القيمة اللي كانت قبل التعديل.</p>
         {rows.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title" dir="rtl">{TBL_AR[r.tbl] || r.tbl} · {OP_AR[r.op] || r.op} · {r.key || ''}</span>
-                <span className="azu-admin-row-meta" dir="rtl">{when(r.ts)} · {r.actor_email || 'غير معروف'} · {brief(r)}</span>
+                <span className="azu-admin-row-title" dir="auto">{TBL_AR[r.tbl] || r.tbl} · {OP_AR[r.op] || r.op} · {r.key || ''}</span>
+                <span className="azu-admin-row-meta" dir="auto">{when(r.ts)} · {r.actor_email || 'غير معروف'} · {brief(r)}</span>
             </div>
             <div className="azu-admin-row-actions">
                 {r.undone
-                    ? <span className="azu-admin-row-meta" dir="rtl">تم الرجوع</span>
+                    ? <span className="azu-admin-row-meta" dir="auto">تم الرجوع</span>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                         onClick={() => void run(() => histUndo(r.id), 'تم الرجوع للتعديل السابق.')}>رجوع</button>}
             </div>

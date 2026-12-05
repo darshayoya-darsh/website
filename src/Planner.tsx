@@ -93,7 +93,7 @@ function ExamsAndPlan() {
 
     return <>
         <h3 className="azu-pl-h">امتحاناتك والعد التنازلي</h3>
-        <form className="azu-pl-form" onSubmit={add} dir="rtl">
+        <form className="azu-pl-form" onSubmit={add} dir="auto">
             <input value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم المادة" aria-label="اسم المادة" maxLength={60} />
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="تاريخ الامتحان" />
             <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="وقت الامتحان" />
@@ -102,9 +102,9 @@ function ExamsAndPlan() {
             </select>
             <button type="submit" className="azu-pl-btn">إضافة</button>
         </form>
-        {err && <p className="azu-pl-err" role="alert" dir="rtl">{err}</p>}
-        {!exams.length && <p className="azu-pt-note" dir="rtl">لسه ما أضفتش امتحانات. أضف أول امتحان من النموذج فوق.</p>}
-        <ul className="azu-pl-list" dir="rtl">
+        {err && <p className="azu-pl-err" role="alert" dir="auto">{err}</p>}
+        {!exams.length && <p className="azu-pt-note" dir="auto">لسه ما أضفتش امتحانات. أضف أول امتحان من النموذج فوق.</p>}
+        <ul className="azu-pl-list" dir="auto">
             {exams.map((e) => <li key={e.id}>
                 <div><b>{e.name}</b><span>{new Date(e.at).toLocaleString('ar-EG', { dateStyle: 'full', timeStyle: 'short' })} · {LEVEL_AR[e.level]}</span></div>
                 <Countdown at={e.at} now={now} />
@@ -113,17 +113,17 @@ function ExamsAndPlan() {
         </ul>
 
         <h3 className="azu-pl-h">خطة المذاكرة المقترحة</h3>
-        <div className="azu-pl-hours" dir="rtl">
+        <div className="azu-pl-hours" dir="auto">
             <label htmlFor="pl-h">ساعات المذاكرة المتاحة يوميًا: <b>{hours}</b></label>
             <input id="pl-h" type="range" min={1} max={12} step={0.5} value={hours} onChange={(e) => setHours(Number(e.target.value))} />
         </div>
-        {!upcoming.length ? <p className="azu-pt-note" dir="rtl">أضف امتحانًا قادمًا لتظهر الخطة.</p> : <div className="azu-pl-plan" dir="rtl">
+        {!upcoming.length ? <p className="azu-pt-note" dir="auto">أضف امتحانًا قادمًا لتظهر الخطة.</p> : <div className="azu-pl-plan" dir="auto">
             {plan.map((r, i) => <div key={i} className="azu-pl-day">
                 <b>{i === 0 ? 'النهارده' : fmtDay(r.date)}</b>
                 {r.parts.length ? <ul>{r.parts.map((p) => <li key={p.name + p.h}><span>{p.name}</span><span dir="ltr">{p.h} h</span></li>)}</ul> : <span className="azu-pt-note">لا توجد امتحانات قادمة بعد هذا اليوم.</span>}
             </div>)}
         </div>}
-        <p className="azu-pt-note" dir="rtl">الخطة اقتراح بسيط وليست جدولًا رسميًا: توزع ساعاتك اليومية على الامتحانات القادمة، والأقرب والأصعب ياخد وقت أكبر. لا تُذاكر في يوم الامتحان نفسه. عدّل الصعوبة والساعات حسب احتياجك. بياناتك محفوظة في متصفحك فقط.</p>
+        <p className="azu-pt-note" dir="auto">الخطة اقتراح بسيط وليست جدولًا رسميًا: توزع ساعاتك اليومية على الامتحانات القادمة، والأقرب والأصعب ياخد وقت أكبر. لا تُذاكر في يوم الامتحان نفسه. عدّل الصعوبة والساعات حسب احتياجك. بياناتك محفوظة في متصفحك فقط.</p>
     </>;
 }
 
@@ -188,7 +188,7 @@ function Pomodoro() {
 
     return <>
         <h3 className="azu-pl-h">مؤقت بومودورو</h3>
-        <div className={'azu-pl-pomo is-' + phase} dir="rtl">
+        <div className={'azu-pl-pomo is-' + phase} dir="auto">
             <div className="azu-pl-phase">{PHASE_AR[phase]} · الجولة {round}</div>
             <div className="azu-pl-clock" dir="ltr" role="timer" aria-live="off">{two(t.m)}:{two(t.s)}</div>
             <div className="azu-pl-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div>
@@ -198,12 +198,12 @@ function Pomodoro() {
             </div>
             <p className="azu-pt-note">جولات المذاكرة المكتملة: <b>{done}</b></p>
         </div>
-        <div className="azu-pl-cfg" dir="rtl">
+        <div className="azu-pl-cfg" dir="auto">
             <label>مذاكرة (دقيقة) <input type="number" min={1} max={120} value={w} onChange={(e) => apply(setW, Number(e.target.value), 'work')} /></label>
             <label>راحة قصيرة <input type="number" min={1} max={120} value={s} onChange={(e) => apply(setS, Number(e.target.value), 'short')} /></label>
             <label>راحة طويلة <input type="number" min={1} max={120} value={l} onChange={(e) => apply(setL, Number(e.target.value), 'long')} /></label>
         </div>
-        <p className="azu-pt-note" dir="rtl">بعد كل 4 جولات مذاكرة تأتي راحة طويلة. يصدر المؤقت نغمة قصيرة عند نهاية كل مرحلة، وبيفضل يعد حتى لو التبويب في الخلفية.</p>
+        <p className="azu-pt-note" dir="auto">بعد كل 4 جولات مذاكرة تأتي راحة طويلة. يصدر المؤقت نغمة قصيرة عند نهاية كل مرحلة، وبيفضل يعد حتى لو التبويب في الخلفية.</p>
     </>;
 }
 

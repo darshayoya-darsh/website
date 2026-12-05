@@ -110,7 +110,7 @@ export function SchAdmin() {
             </div>
         </div>}
         <h4 className="azu-admin-h">المنح الحالية</h4>
-        <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالاسم أو الدولة…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالاسم أو الدولة…" value={q} onChange={(e) => setQ(e.target.value)} />
         {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
         {rows && shown.length === 0 && <p className="azu-admin-note">لا توجد منح مطابقة.</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">

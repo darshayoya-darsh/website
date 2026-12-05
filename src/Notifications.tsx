@@ -52,7 +52,7 @@ function PushCard() {
     if (state === 'loading') return null;
     if (!pushSupported()) return null;
     const iosNote = isIOS() && !isStandalone();
-    return <div className="azu-push-card" dir="rtl">
+    return <div className="azu-push-card" dir="auto">
         <div className="azu-push-text">
             <div className="azu-push-title">إشعارات الموبايل</div>
             <div className="azu-push-sub">{state === 'on' ? 'مفعّلة على الجهاز ده — هتوصلك على الموبايل حتى لو الموقع مقفول.' : 'فعّلها ليوصلك تنبيه على الموبايل لما ينزل جديد في قسمك.'}</div>
@@ -97,7 +97,7 @@ export function NotificationsPage() {
 
     if (!session) {
         return <section className="azu-section azu-flow">{head}
-            <p dir="rtl">الإشعارات تظهر بعد تسجيل الدخول.</p>
+            <p dir="auto">الإشعارات تظهر بعد تسجيل الدخول.</p>
             <p><Link to="/signin" className="azu-btn azu-btn-primary">تسجيل الدخول</Link></p>
         </section>;
     }
@@ -105,18 +105,18 @@ export function NotificationsPage() {
     return <section className="azu-section azu-flow">
         {head}
         <PushCard />
-        <p className="azu-notif-lead" dir="rtl">كل ما يُضاف إلى قسمك الدراسي، وتعديلات الجدول، والإشعارات الإدارية. {marking ? 'جارٍ تعليمها كمقروءة…' : ''}</p>
-        {err && <p className="azu-admin-err" dir="rtl">{err}</p>}
-        {rows === null && !err && <p dir="rtl">لحظات…</p>}
-        {rows && rows.length === 0 && <p dir="rtl">لا توجد إشعارات بعد.</p>}
+        <p className="azu-notif-lead" dir="auto">كل ما يُضاف إلى قسمك الدراسي، وتعديلات الجدول، والإشعارات الإدارية. {marking ? 'جارٍ تعليمها كمقروءة…' : ''}</p>
+        {err && <p className="azu-admin-err" dir="auto">{err}</p>}
+        {rows === null && !err && <p dir="auto">لحظات…</p>}
+        {rows && rows.length === 0 && <p dir="auto">لا توجد إشعارات بعد.</p>}
         {rows && rows.length > 0 && <ul className="azu-notif-list">
             {rows.map((r) => <li key={r.id} className={`azu-notif-item${r.is_read ? '' : ' is-new'}`}>
                 <div className="azu-notif-top">
                     <span className="azu-notif-tag">{notifEventAr(r.event_key)}</span>
                     <span className="azu-notif-when">{notifWhen(r.created_at)}</span>
                 </div>
-                <div className="azu-notif-title" dir="rtl">{r.title}</div>
-                {r.body && <div className="azu-notif-body" dir="rtl">{r.body}</div>}
+                <div className="azu-notif-title" dir="auto">{r.title}</div>
+                {r.body && <div className="azu-notif-body" dir="auto">{r.body}</div>}
                 {r.link && (r.link.startsWith('/')
                     ? <Link to={r.link} className="azu-notif-link">فتح <Icon name="arrow" size={14} /></Link>
                     : <a href={r.link} target="_blank" rel="noreferrer" className="azu-notif-link">فتح <Icon name="extlink" size={14} /></a>)}

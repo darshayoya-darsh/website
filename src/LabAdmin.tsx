@@ -86,7 +86,7 @@ export function LabAdmin() {
                     {sec.subs.map((x) => <option key={x.id} value={x.id}>{x.ar}</option>)}
                 </select>}
             </div>
-            <input className="azu-input" dir="rtl" list="azu-lab-topics" maxLength={200} placeholder="الموضوع (زي ما هو مكتوب في الصفحة، مثال: البندول البسيط وتعيين g)" value={d.topic} onChange={(e) => setD({ ...d, topic: e.target.value })} />
+            <input className="azu-input" dir="auto" list="azu-lab-topics" maxLength={200} placeholder="الموضوع (زي ما هو مكتوب في الصفحة، مثال: البندول البسيط وتعيين g)" value={d.topic} onChange={(e) => setD({ ...d, topic: e.target.value })} />
             <datalist id="azu-lab-topics">{topics.map((t) => <option key={t} value={t} />)}</datalist>
             <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap' }}>
                 <select className="azu-input" value={d.kind} aria-label="نوع المحاكاة" onChange={(e) => setD({ ...d, kind: e.target.value as LabSimRow['kind'] })}>
@@ -96,7 +96,7 @@ export function LabAdmin() {
             {(d.kind === 'phet' || d.kind === 'fendt') && <input className="azu-input" dir="ltr" maxLength={80} placeholder={KINDS.find((k) => k[0] === d.kind)![2]} value={d.sim_id} onChange={(e) => setD({ ...d, sim_id: e.target.value })} />}
             {d.kind === 'link' && <>
                 <input className="azu-input" dir="ltr" maxLength={300} placeholder="https://…" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} />
-                <input className="azu-input" dir="rtl" maxLength={120} placeholder="اسم الموقع صاحب الرابط (اختياري)" value={d.source} onChange={(e) => setD({ ...d, source: e.target.value })} />
+                <input className="azu-input" dir="auto" maxLength={120} placeholder="اسم الموقع صاحب الرابط (اختياري)" value={d.source} onChange={(e) => setD({ ...d, source: e.target.value })} />
             </>}
             <input className="azu-input" dir="ltr" maxLength={120} placeholder="الاسم الظاهر للطالب، مثال: Pendulum Lab" value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} />
             {bad && d.topic !== '' && <p className="azu-admin-err" role="alert">{bad}</p>}
@@ -111,8 +111,8 @@ export function LabAdmin() {
         {rows && rows.length === 0 && <p className="azu-admin-note">مفيش محاكاة مضافة من اللوحة. الصفحة شغالة بالمحاكاة الأصلية.</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title" dir="rtl">{r.topic}</span>
-                <span className="azu-admin-row-meta" dir="rtl">{secName(r.section_id)} · {subName(r.sub_id, r.section_id)} · {r.label} · {r.kind === 'link' ? (r.url || '') : (r.sim_id || '')} · {r.status === 'live' ? 'ظاهرة' : 'مخفية'}</span>
+                <span className="azu-admin-row-title" dir="auto">{r.topic}</span>
+                <span className="azu-admin-row-meta" dir="auto">{secName(r.section_id)} · {subName(r.sub_id, r.section_id)} · {r.label} · {r.kind === 'link' ? (r.url || '') : (r.sim_id || '')} · {r.status === 'live' ? 'ظاهرة' : 'مخفية'}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
@@ -127,6 +127,6 @@ export function LabAdmin() {
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>حذف</button>}
             </div>
         </div>)}
-        <p className="azu-admin-row-meta" dir="rtl"><Icon name="flask" size={13} /> المحاكاة المضافة بتظهر جوه الموضوع اللي بنفس الاسم. لو الاسم مش موجود، بتظهر كسطر جديد لوحده في نفس الفرع.</p>
+        <p className="azu-admin-row-meta" dir="auto"><Icon name="flask" size={13} /> المحاكاة المضافة بتظهر جوه الموضوع اللي بنفس الاسم. لو الاسم مش موجود، بتظهر كسطر جديد لوحده في نفس الفرع.</p>
     </div>;
 }

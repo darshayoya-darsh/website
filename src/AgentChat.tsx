@@ -214,14 +214,14 @@ export function AgentChat() {
                 <div className="azu-agent-head">
                     <span className="azu-agent-badge"><AgentIcon name="spark" size={16} /></span>
                     <div className="azu-agent-titles">
-                        <div className="azu-agent-title" dir="rtl">مساعد AZU Science</div>
+                        <div className="azu-agent-title" dir="auto">مساعد AZU Science</div>
                         <div className="azu-agent-sub">AI ASSISTANT</div>
                     </div>
                     {messages.length > 0 && <button type="button" className="azu-agent-new" onClick={newChat} disabled={busy}>محادثة جديدة</button>}
                     <button type="button" className="azu-agent-x" aria-label="إغلاق" onClick={() => setOpen(false)}><AgentIcon name="close" size={16} /></button>
                 </div>
                 <div className="azu-agent-body" ref={bodyRef}>
-                    {messages.length === 0 && <div className="azu-agent-chips" dir="rtl">
+                    {messages.length === 0 && <div className="azu-agent-chips" dir="auto">
                         {SUGGESTIONS.map(s => <button key={s} type="button" className="azu-agent-chip" onClick={() => send(s)}>{s}</button>)}
                         <div className="azu-agent-toolrow">
                             <span>افتح أداة من الموقع</span>
@@ -232,7 +232,7 @@ export function AgentChat() {
                     {messages.map((m: AgentMessage) => <div key={m.id} className={`azu-agent-msg ${m.role}`}>
                         <div className="azu-agent-bubble" dir="auto">{m.role === 'assistant' ? <ReplyText text={m.text} /> : m.text}</div>
                         {m.role === 'assistant' && <>
-                            {m.sources && m.sources.length > 0 && <div className="azu-agent-sources" dir="rtl">
+                            {m.sources && m.sources.length > 0 && <div className="azu-agent-sources" dir="auto">
                                 {m.sources.map((s: AgentSource) => s.url
                                     ? <a key={s.title} className="azu-agent-src" href={s.url} target="_blank" rel="noreferrer"><AgentIcon name="link" size={12} /> {s.title}</a>
                                     : <span key={s.title} className="azu-agent-src"><AgentIcon name="link" size={12} /> {s.title}</span>)}

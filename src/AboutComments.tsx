@@ -57,7 +57,7 @@ export function AboutComments() {
         catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ. أعد المحاولة.'); }
     };
 
-    return <section className="azu-cmts" dir="rtl">
+    return <section className="azu-cmts" dir="auto">
         <h3 className="azu-cmts-h">تعليقات وآراء</h3>
         <p className="azu-cmts-lead">لو عندك رأي أو ملاحظة على المنصة، اكتبها هنا. التعليقات بتظهر فورًا، والكتابة للمسجلين بس.</p>
 
@@ -125,7 +125,7 @@ export function AboutCommentsAdmin() {
 
     const n = st?.items.length || 0;
     const reported = (st?.items || []).filter((c) => c.reports > 0).length;
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">تعليقات صفحة About</h3>
         <p className="azu-admin-note">التعليقات بتظهر فورًا للمسجلين. من هنا تقدر تقفل التعليقات كلها، أو تخفي/تمسح تعليق. الإخفاء والمسح والقفل للمدير الأعلى بس.</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}

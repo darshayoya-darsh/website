@@ -62,7 +62,7 @@ export function SuggAdmin() {
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k as 'all' | SuggStatus)}>{l}</button>)}
         </div>
         <div className="azu-admin-grid">
-            <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالرقم المرجعي أو العنوان…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالرقم المرجعي أو العنوان…" value={q} onChange={(e) => setQ(e.target.value)} />
             <select className="azu-input" value={cat} onChange={(e) => setCat(e.target.value as 'all' | SuggCategory)}>
                 <option value="all">كل الأنواع</option>
                 {(Object.keys(SUGG_CAT_AR) as SuggCategory[]).map((c) => <option key={c} value={c}>{SUGG_CAT_AR[c]}</option>)}
@@ -78,7 +78,7 @@ export function SuggAdmin() {
                 <span className="azu-admin-row-title">{r.title}</span>
                 <span className="azu-admin-row-meta" dir="ltr">{r.ref}</span>
                 <span className="azu-admin-row-meta">{SUGG_CAT_AR[r.category] || r.category} · {r.target_section} · {SUGG_STATUS_AR[r.status] || r.status} · {fmtDate(r.created_at)}</span>
-                {openId === r.id && <div dir="rtl" style={{ display: 'grid', gap: 8 }}>
+                {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.description}</span>
                     <span className="azu-admin-row-meta">الاسم: {r.contact_name} · البريد: <span dir="ltr">{r.contact_email}</span></span>
                     {r.attachment_key && (imgUrl

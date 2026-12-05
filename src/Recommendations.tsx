@@ -44,10 +44,10 @@ export function RecommendationsBlock({ u, data, progress }: { u?: any; data: PfD
     }), [u?.department, u?.year, data, courses, remaining, hasResearch]);
 
     return <>
-        {!out.hasInputs && <p className="azu-admin-note" dir="rtl">
+        {!out.hasInputs && <p className="azu-admin-note" dir="auto">
             التوصيات دلوقتي مبنية على مقررات سنتك وقسمك. لو ضفت اهتماماتك وهدفك في <Link to="/tools/portfolio">ملفك العلمي</Link> هتبقى أدق.
         </p>}
-        {out.groups.map((g: RecGroup) => <div className="azu-rec-group" key={g.key} dir="rtl">
+        {out.groups.map((g: RecGroup) => <div className="azu-rec-group" key={g.key} dir="auto">
             <h2 className="azu-admin-h"><Icon name={g.icon} size={17} /> {g.ar}</h2>
             <div className="azu-rec-grid">
                 {g.items.map((it) => <Link key={it.id} to={it.to} className="azu-rec-card">
@@ -65,13 +65,13 @@ export function RecommendationsPage() {
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">RECOMMENDATIONS</div>
         <h1 className="azu-title">توصيات ليك</h1>
-        <p className="azu-pf-lead" dir="rtl">
+        <p className="azu-pf-lead" dir="auto">
             مبنية على مقررات سنتك {deptAr ? `في قسم ${deptAr}` : ''}، وعلى الاهتمامات والهدف اللي إنت كتبتهم بنفسك.
             كل حاجة هنا موجودة فعلاً في المنصة، ومفيش أي محتوى من برّه ولا خدمة مدفوعة.
         </p>
-        {err && <p className="azu-admin-err" role="alert" dir="rtl">{err}</p>}
+        {err && <p className="azu-admin-err" role="alert" dir="auto">{err}</p>}
         <RecommendationsBlock u={u} data={data} />
-        <p className="azu-admin-note" dir="rtl">
+        <p className="azu-admin-note" dir="auto">
             القواعد: مقررات سنتك، ثم تخصص قسمك، ثم كلمات اهتماماتك، ثم هدفك. عدّل اهتماماتك من ملفك العلمي والتوصيات هتتغير معاها.
         </p>
     </section>;

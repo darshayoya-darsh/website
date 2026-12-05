@@ -23,7 +23,7 @@ export function ComAdmin() {
         <p className="azu-admin-note">القائمة فيها كل المشاركين بأسماء حساباتهم. حذف مشارك بيمسح دقايقه من اللوحة، وهو يقدر ينضم تاني. للأسماء المسيئة غيّر الاسم من الحساب نفسه أو احذف المشارك.</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالاسم المستعار…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالاسم المستعار…" value={q} onChange={(e) => setQ(e.target.value)} />
         {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
         {rows && shown.length === 0 && <p className="azu-admin-note">لا توجد أسماء مطابقة.</p>}
         {shown.map((r) => <div key={r.user_id} className="azu-admin-row">

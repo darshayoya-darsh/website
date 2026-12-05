@@ -105,7 +105,7 @@ export function PeriodicTablePage() {
         <h1 className="azu-title">الجدول الدوري التفاعلي</h1>
         <p className="azu-lead">اضغط على أي عنصر لتشوف خصائصه. غيّر التلوين لتشوف الفئات، أو الحالة الفيزيائية عند أي درجة حرارة، أو السالبية الكهربية.</p>
 
-        <div className="azu-pt-controls" dir="rtl">
+        <div className="azu-pt-controls" dir="auto">
             <input className="azu-pt-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الرمز أو العدد الذري" aria-label="بحث عن عنصر" />
             <div className="azu-pt-modes" role="group" aria-label="التلوين">
                 {([['cat', 'الفئات'], ['state', 'الحالة الفيزيائية'], ['en', 'السالبية الكهربية']] as [Mode, string][]).map(([k, l]) =>
@@ -113,7 +113,7 @@ export function PeriodicTablePage() {
             </div>
         </div>
 
-        {mode === 'state' && <div className="azu-pt-temp" dir="rtl">
+        {mode === 'state' && <div className="azu-pt-temp" dir="auto">
             <label htmlFor="pt-t">درجة الحرارة: <b dir="ltr">{T} K</b> <span dir="ltr">({Math.round((T - 273.15) * 10) / 10} °C)</span></label>
             <input id="pt-t" type="range" min={0} max={6000} step={1} value={T} onChange={(e) => setT(Number(e.target.value))} />
             <div className="azu-pt-legend">
@@ -121,14 +121,14 @@ export function PeriodicTablePage() {
             </div>
         </div>}
 
-        {mode === 'cat' && <div className="azu-pt-legend" dir="rtl">
+        {mode === 'cat' && <div className="azu-pt-legend" dir="auto">
             {Object.entries(CAT).map(([k, v]) => <button key={k} type="button" className={'azu-pt-leg' + (cat === k ? ' is-on' : '')} onClick={() => setCat(cat === k ? '' : k)} aria-pressed={cat === k}>
                 <i className={'pt-' + v.c} /> {v.ar}</button>)}
         </div>}
 
-        {mode === 'en' && <p className="azu-pt-note" dir="rtl">اللون الأزرق للسالبية الأقل، والأحمر للأعلى (مقياس باولنج). الرمادي: لا توجد بيانات.</p>}
+        {mode === 'en' && <p className="azu-pt-note" dir="auto">اللون الأزرق للسالبية الأقل، والأحمر للأعلى (مقياس باولنج). الرمادي: لا توجد بيانات.</p>}
 
-        <p className="azu-pt-hint azu-pt-note" dir="rtl">اسحب الجدول يمينًا ويسارًا لعرض كل العناصر.</p>
+        <p className="azu-pt-hint azu-pt-note" dir="auto">اسحب الجدول يمينًا ويسارًا لعرض كل العناصر.</p>
         <div className="azu-pt-scroll" dir="ltr">
             <div className="azu-pt-grid">
                 {els.map(cell)}
@@ -137,7 +137,7 @@ export function PeriodicTablePage() {
             </div>
         </div>
 
-        {sel && <article className="azu-pt-detail" dir="rtl" aria-live="polite">
+        {sel && <article className="azu-pt-detail" dir="auto" aria-live="polite">
             <header>
                 <span className={'azu-pt-bigsym' + (mode === 'cat' ? ' pt-' + CAT[sel.cat].c : '')}>{sel.s}</span>
                 <div>
@@ -162,6 +162,6 @@ export function PeriodicTablePage() {
             </dl>
         </article>}
 
-        <p className="azu-pt-note" dir="rtl">المصدر: مجموعة بيانات الجدول الدوري في PubChem (المكتبة الوطنية الأمريكية للطب NIH). "غير متاح" تعني أن المصدر لا يحتوي القيمة. الأسماء العربية هي الصيغ الشائعة ولم تُراجع بواسطة متخصص. الحالة عند درجة حرارة معينة محسوبة من درجتي الانصهار والغليان وتفترض الضغط الجوي القياسي.</p>
+        <p className="azu-pt-note" dir="auto">المصدر: مجموعة بيانات الجدول الدوري في PubChem (المكتبة الوطنية الأمريكية للطب NIH). "غير متاح" تعني أن المصدر لا يحتوي القيمة. الأسماء العربية هي الصيغ الشائعة ولم تُراجع بواسطة متخصص. الحالة عند درجة حرارة معينة محسوبة من درجتي الانصهار والغليان وتفترض الضغط الجوي القياسي.</p>
     </section>;
 }

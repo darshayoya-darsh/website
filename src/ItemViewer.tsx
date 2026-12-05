@@ -119,7 +119,7 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
     const total = doc ? doc.numPages : 0;
     const zoomBy = (d: number) => setZoom(z => Math.min(3, Math.max(0.6, Math.round((z + d) * 100) / 100)));
 
-    return createPortal(<div className="azu-viewer" role="dialog" aria-modal="true" aria-label={item.title} dir="rtl">
+    return createPortal(<div className="azu-viewer" role="dialog" aria-modal="true" aria-label={item.title} dir="auto">
         <div className="azu-viewer-bar">
             <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>إغلاق</button>
             <span className="azu-viewer-title">{item.title}</span>

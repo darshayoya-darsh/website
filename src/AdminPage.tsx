@@ -50,7 +50,7 @@ function ConfirmDialog({ title, text, confirmLabel, busy, onConfirm, onCancel }:
     title: string; text: string; confirmLabel: string; busy?: boolean; onConfirm: () => void; onCancel: () => void;
 }) {
     return <div className="azu-modal-back" role="presentation" onClick={onCancel}>
-        <div className="azu-modal" role="alertdialog" aria-modal="true" aria-label={title} dir="rtl" onClick={(e) => e.stopPropagation()}>
+        <div className="azu-modal" role="alertdialog" aria-modal="true" aria-label={title} dir="auto" onClick={(e) => e.stopPropagation()}>
             <h3 className="azu-admin-h">{title}</h3>
             <p className="azu-admin-note">{text}</p>
             <div className="azu-modal-actions">
@@ -190,7 +190,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') upload(); };
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">رفع ملف مقرر</h3>
         <div className="azu-admin-grid">
             <Select value={faculty} label="الكلية" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
@@ -354,10 +354,10 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     });
     const reset = () => { setQ(''); setFac(''); setDep(''); setYr(''); setKind(''); };
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">الملفات ضمن نطاقك ({mine.length})</h3>
         {mine.length > 0 && <>
-            <input className="azu-input" type="search" dir="rtl" placeholder="ابحث باسم الملف أو كود المادة…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في الملفات" />
+            <input className="azu-input" type="search" dir="auto" placeholder="ابحث باسم الملف أو كود المادة…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في الملفات" />
             <div className="azu-admin-filters">
                 {facs.length > 1 && <Select label="الكلية" value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
                     <option value="">الكل</option>{facs.map((x) => <option key={x} value={x}>{facultyName(x)}</option>)}
@@ -391,7 +391,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             <div className="azu-admin-row-main">
                 {editId === f.id
                     ? <span className="azu-admin-edit">
-                        <input className="azu-input" dir="rtl" value={editVal} maxLength={200} onChange={(e) => setEditVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void saveName(f.id); if (e.key === 'Escape') setEditId(0); }} aria-label="الاسم الجديد" autoFocus />
+                        <input className="azu-input" dir="auto" value={editVal} maxLength={200} onChange={(e) => setEditVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void saveName(f.id); if (e.key === 'Escape') setEditId(0); }} aria-label="الاسم الجديد" autoFocus />
                         <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busyId === f.id} onClick={() => void saveName(f.id)}>حفظ</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEditId(0)}>إلغاء</button>
                     </span>
@@ -458,7 +458,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') add(); };
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">إدارة المشرفين</h3>
         <p className="azu-admin-note">عيّن مشرفًا ببريده الإلكتروني، حتى لو لم يسجّل حسابه بعد؛ تُطبَّق صلاحيته عند أول تسجيل دخول.</p>
         <label className="azu-field">البريد الإلكتروني للطالب
@@ -547,7 +547,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         finally { setRmId(0); }
     };
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{dept ? `مشرفو دفعات ${trackName(dept.category, dept.track || '')}` : 'مشرفو كليتك'}</h3>
         <p className="azu-admin-note">أي إضافة أو إزالة تُرسل للسوبر أدمن وتُطبَّق بعد موافقته فقط.</p>
         <label className="azu-field">البريد الإلكتروني للمشرف الجديد
@@ -672,7 +672,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
         finally { setBusy(false); setAsk(null); }
     };
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{TIER_AR[tier]}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
         {tier !== 'super' && !direct && <p className="azu-admin-note">أي إزالة أو ترقية تُرسل للسوبر أدمن وتُطبَّق بعد موافقته.</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
@@ -760,7 +760,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
     const kinds = (Object.keys(KIND_AR) as ReqKind[]).filter((k) => requests.some((r) => reqKind(r) === k) || k !== 'add-faculty');
     const inView = requests.filter((r) => (hist ? r.status !== 'pending' : r.status === 'pending') && (kind === 'all' || reqKind(r) === kind));
     const countOpen = (k: ReqKind | 'all') => open.filter((r) => k === 'all' || reqKind(r) === k).length;
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{isSuper ? 'الموافقات' : 'حالة طلباتك'}</h3>
         <div className="azu-admin-chips" role="tablist" aria-label="حالة الطلبات">
             <button type="button" className={`azu-admin-chip${!hist ? ' is-on' : ''}`} onClick={() => setHist(false)}>بانتظار القرار ({open.length})</button>
@@ -822,12 +822,12 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
     }, [isSuper]);
     const count = (t: Tier) => t === 'super' ? null : grants.filter((g) => g.scope === TIER_SCOPE[t]).length;
     return <div className="azu-flow">
-        <div className="azu-admin-card" dir="rtl">
+        <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">الفريق</h3>
             <div className="azu-admin-chips" role="tablist" aria-label="مستوى المشرف">
                 {tiers.map((t) => <button key={t} type="button" className={`azu-admin-chip${tier === t ? ' is-on' : ''}`} onClick={() => setTier(t)}>{TIER_AR[t]}{count(t) !== null ? ` (${count(t)})` : ''}</button>)}
             </div>
-            <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالبريد الإلكتروني…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالبريد الإلكتروني…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <TierList key={tier} tier={tier} grants={grants} requests={requests} isSuper={isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reloadAll} q={q} last={isSuper ? last : undefined} />
     </div>;
@@ -874,10 +874,10 @@ function AuditPanel() {
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">سجل النشاط</h3>
         <p className="azu-admin-note">آخر {lim} عملية للمشرفين (رفع، تعديل، حذف، إضافة وإزالة مشرفين، قرارات الطلبات). التسجيل بدأ من تاريخ تفعيل الميزة ولا يشمل ما قبله.</p>
-        <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالبريد أو اسم الملف أو العملية…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في السجل" />
+        <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالبريد أو اسم الملف أو العملية…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في السجل" />
         <div className="azu-admin-chips">
             {([['all', 'الكل'], ['files', 'الملفات'], ['team', 'الفريق والطلبات'], ['sched', 'الجداول']] as const).map(([k, ar]) =>
                 <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{ar}</button>)}
@@ -973,7 +973,7 @@ function NewsAdmin() {
     };
     const curImg = img ? imgPrev : (!removeImg && v.image_key ? newsImageUrl(v.image_key) : '');
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">الأخبار</h3>
         <p className="azu-admin-note">الأخبار المنشورة هنا تظهر في الصفحة الرئيسية وصفحة الأخبار. خبر STDF المدمج ثابت ويظل ظاهرًا، ولا يتعدل من هنا. هذه الصفحة للسوبر أدمن فقط.</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
@@ -1170,7 +1170,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
         </div>)}
     </div>;
     return <>
-        <div className="azu-admin-card" dir="rtl">
+        <div className="azu-admin-card" dir="auto">
             <div className="azu-admin-headrow">
                 <h3 className="azu-admin-h">مرحبًا، {role}</h3>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={refresh} disabled={spin}>{spin ? 'جارٍ التحديث…' : 'تحديث البيانات'}</button>
@@ -1195,14 +1195,14 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
             {!isSuper && <><div className="azu-minihead">نطاق صلاحيتك</div>
                 <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
         </div>
-        {mineFiles.length > 0 && <div className="azu-admin-card" dir="rtl">
+        {mineFiles.length > 0 && <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">توزيع الملفات</h3>
             <div className="azu-admin-split">
                 <div><div className="azu-minihead">حسب النوع</div><Bars rows={byKind} max={maxK} /></div>
                 {byFac.length > 1 && <div><div className="azu-minihead">حسب الكلية</div><Bars rows={byFac} max={maxF} /></div>}
             </div>
         </div>}
-        {recent.length > 0 && <div className="azu-admin-card" dir="rtl">
+        {recent.length > 0 && <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">آخر الملفات المرفوعة</h3>
             {recent.map((f) => <div key={f.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
@@ -1211,7 +1211,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                 </div>
             </div>)}
         </div>}
-        {isSuper && audit && audit.length > 0 && <div className="azu-admin-card" dir="rtl">
+        {isSuper && audit && audit.length > 0 && <div className="azu-admin-card" dir="auto">
             <div className="azu-admin-headrow">
                 <h3 className="azu-admin-h">آخر نشاط</h3>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => go('audit')}>السجل كله</button>
@@ -1311,14 +1311,14 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         </div>;
     };
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">الحسابات المسجلة{accounts ? ` (${accounts.length})` : ''}</h3>
         {superAsk && <ConfirmDialog title={superAsk.role === 'admin' ? 'إزالة سوبر أدمن' : 'ترقية لسوبر أدمن'}
             text={superAsk.role === 'admin' ? `ستُسحب صلاحية السوبر أدمن من ${superAsk.email}.` : `سيصبح ${superAsk.email} سوبر أدمن بكل الصلاحيات.`}
             confirmLabel={superAsk.role === 'admin' ? 'تأكيد الإزالة' : 'تأكيد الترقية'} busy={busyId === superAsk.id}
             onConfirm={() => void toggleSuper(superAsk)} onCancel={() => setSuperAsk(null)} />}
         <p className="azu-admin-note">كل الحسابات المسجلة على المنصة، مقسمة حسب نوع الحساب. التقسيم للعرض فقط ولا يغيّر أي صلاحية.</p>
-        <input className="azu-input" type="search" dir="rtl" placeholder="ابحث بالاسم أو البريد…"
+        <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالاسم أو البريد…"
             value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist" aria-label="نوع الحساب">
             <button type="button" role="tab" aria-selected={grp === 'all'} className={`azu-btn azu-btn-sm ${grp === 'all' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp('all')}>الكل ({shown.length})</button>
@@ -1348,7 +1348,7 @@ function FeedbackPanel() {
     const [err, setErr] = React.useState('');
     React.useEffect(() => { agentFeedbackCounts().then(setCounts).catch(() => setErr('تعذر تحميل التقييمات.')); }, []);
     React.useEffect(() => { setRows(null); listAgentFeedback(flt, 50).then(setRows).catch(() => setErr('تعذر تحميل التقييمات.')); }, [flt]);
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">تقييمات المساعد</h3>
         <p className="azu-admin-note">التقييمات مجهولة (بدون اسم أو حساب). نص السؤال والرد بيتحفظ مع التقييم عشان نحسّن الإجابات.</p>
         {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>مفيدة</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>غير مفيدة أو بلاغ</span></div></div>}
@@ -1385,7 +1385,7 @@ function TwoFactorCard() {
         try { await mfaVerify(enr.id, code); setSt('on'); setEnr(null); setCode(''); } catch (x) { setErr(x instanceof Error ? x.message : 'تعذر التحقق.'); }
         setBusy(false);
     };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">التحقق بخطوتين</h3>
         {st === 'on' && <p className="azu-admin-ok">مفعّل على حسابك. شكرًا.</p>}
         {st === 'off' && !enr && <>
@@ -1445,14 +1445,14 @@ export function AdminPage() {
 
     if (!session) {
         return <section className="azu-section azu-flow">{head}
-            <p dir="rtl">هذه الصفحة للمشرفين فقط. سجّل دخولك أولًا.</p>
+            <p dir="auto">هذه الصفحة للمشرفين فقط. سجّل دخولك أولًا.</p>
             <p><Link to="/signin" className="azu-btn azu-btn-primary">تسجيل الدخول</Link></p>
         </section>;
     }
-    if (grants === null && !loadErr) return <section className="azu-section azu-flow">{head}<p dir="rtl">لحظات…</p></section>;
+    if (grants === null && !loadErr) return <section className="azu-section azu-flow">{head}<p dir="auto">لحظات…</p></section>;
     if (!isSuper && (grants || []).length === 0) {
         return <section className="azu-section azu-flow">{head}
-            <p dir="rtl">ليست لديك صلاحية مشرف. إن كنت تعتقد أن هذا خطأ، تواصل مع إدارة المنصة.</p>
+            <p dir="auto">ليست لديك صلاحية مشرف. إن كنت تعتقد أن هذا خطأ، تواصل مع إدارة المنصة.</p>
         </section>;
     }
 
@@ -1505,9 +1505,9 @@ export function AdminPage() {
     const cur: Tab = groups.some((gr) => gr.tabs.some((t) => t.id === tab)) ? tab : 'overview';
     return <section className="azu-section azu-flow">
         {head}
-        {loadErr && <p className="azu-admin-err" dir="rtl" role="alert">{loadErr}</p>}
+        {loadErr && <p className="azu-admin-err" dir="auto" role="alert">{loadErr}</p>}
         <div className="azu-admin-shell">
-            <nav className="azu-admin-nav" dir="rtl" aria-label="أقسام اللوحة">
+            <nav className="azu-admin-nav" dir="auto" aria-label="أقسام اللوحة">
                 {groups.map((gr, gi) => <React.Fragment key={gi}>
                     {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
                     {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}>

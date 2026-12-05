@@ -85,12 +85,12 @@ export function AcadAdmin() {
                 return <>
                     {sel(custom ? '__custom' : add.track, (v) => setAdd({ ...add, track: v === '__custom' ? ' ' : v }),
                         [['', 'اختر الشعبة الرسمية…'], ...avail.map((n): [string, string] => [n, n]), ['__custom', 'شعبة مخصصة (خارج اللائحة)']])}
-                    {custom && <input className="azu-input" dir="rtl" maxLength={120} placeholder="اسم الشعبة المخصصة" value={add.track.trim()} onChange={(e) => setAdd({ ...add, track: e.target.value || ' ' })} />}
+                    {custom && <input className="azu-input" dir="auto" maxLength={120} placeholder="اسم الشعبة المخصصة" value={add.track.trim()} onChange={(e) => setAdd({ ...add, track: e.target.value || ' ' })} />}
                 </>;
             })()}
             {add.newTrack && sel(add.term, (v) => setAdd({ ...add, term: Number(v) }), [[1, 'الفصل الأول'], [2, 'الفصل الثاني']])}
-            <input className="azu-input" dir="rtl" maxLength={30} placeholder="الكود (اختياري)" value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
-            <input className="azu-input" dir="rtl" maxLength={200} placeholder="اسم المادة" list="acad-course-names" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={30} placeholder="الكود (اختياري)" value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={200} placeholder="اسم المادة" list="acad-course-names" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>إضافة</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>إلغاء</button></div>
@@ -111,7 +111,7 @@ export function AcadAdmin() {
                 </div>
             </div>
             {ren && ren.from === t.name && <div className="azu-admin-row-actions">
-                <input className="azu-input" dir="rtl" maxLength={120} list="acad-track-names" value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label="اسم الشعبة الجديد" />
+                <input className="azu-input" dir="auto" maxLength={120} list="acad-track-names" value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label="اسم الشعبة الجديد" />
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !ren.to.trim() || (ren.to.trim() !== t.name && tracks.some((x) => x.name === ren.to.trim()))}
                     onClick={() => run(() => acadRenameTrack(fac, dept, year, ren.from, ren.to.trim()), 'تمت إعادة التسمية.')}>حفظ</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>إلغاء</button>
@@ -121,8 +121,8 @@ export function AcadAdmin() {
                 {t.terms[term].map((c, ci, list) => <div key={c.id} className="azu-admin-row">
                     {edit && edit.id === c.id
                         ? <div className="azu-admin-row-main">
-                            <input className="azu-input" dir="rtl" maxLength={30} placeholder="الكود" value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value })} />
-                            <input className="azu-input" dir="rtl" maxLength={200} placeholder="اسم المادة" list="acad-course-names" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+                            <input className="azu-input" dir="auto" maxLength={30} placeholder="الكود" value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value })} />
+                            <input className="azu-input" dir="auto" maxLength={200} placeholder="اسم المادة" list="acad-course-names" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
                             <div className="azu-admin-row-actions">
                                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.name.trim()} onClick={() => {
                                 if (!codeOk(edit.code.trim())) { setErr('صيغة الكود غير مطابقة للائحة. مثال صحيح: ر151 أو ك101/ك102.'); return; }

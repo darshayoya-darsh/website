@@ -52,7 +52,7 @@ function AvatarEditor() {
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden onChange={onFile} />
         {session.user.avatarPath && <button type="button" className="azu-avatar-del" disabled={busy} onClick={() => setAskRemove(true)}>إزالة</button>}
         {askRemove && <div className="azu-modal-back" role="presentation" onClick={() => setAskRemove(false)}>
-            <div className="azu-modal" role="alertdialog" aria-modal="true" dir="rtl" onClick={(e) => e.stopPropagation()}>
+            <div className="azu-modal" role="alertdialog" aria-modal="true" dir="auto" onClick={(e) => e.stopPropagation()}>
                 <h3 className="azu-admin-h">إزالة الصورة؟</h3>
                 <p className="azu-admin-note">ستُحذف صورتك الشخصية. يمكنك رفع صورة جديدة في أي وقت.</p>
                 <div className="azu-modal-actions">
@@ -238,7 +238,7 @@ export function AuthPage() {
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">STUDENT ACCOUNT</div>
             <h1 className="azu-title">حسابي</h1>
-            <div className="azu-auth-card" dir="rtl">
+            <div className="azu-auth-card" dir="auto">
                 <div className="azu-auth-user">
                     <AvatarEditor />
                     <div>
@@ -288,7 +288,7 @@ export function AuthPage() {
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">STUDENT ACCOUNT</div>
             <h1 className="azu-title">{reset === 'new' ? 'كلمة مرور جديدة' : 'استعادة كلمة المرور'}</h1>
-            <div className="azu-auth-card" dir="rtl">
+            <div className="azu-auth-card" dir="auto">
                 {reset === 'email' && <>
                     <p className="azu-auth-note">اكتب بريدك وهنبعتلك كود مكوّن من أرقام لتغيير كلمة المرور.</p>
                     <label className="azu-field">البريد الإلكتروني
@@ -340,7 +340,7 @@ export function AuthPage() {
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">STUDENT ACCOUNT</div>
             <h1 className="azu-title">أدخل كود التأكيد</h1>
-            <div className="azu-auth-card" dir="rtl">
+            <div className="azu-auth-card" dir="auto">
                 <p className="azu-auth-note">أرسلنا كودًا من الأرقام إلى <bdi>{email}</bdi>. اكتبه هنا لتفعيل حسابك.</p>
                 <label className="azu-field">كود التأكيد
                     <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={10} value={code}
@@ -395,7 +395,7 @@ export function AuthPage() {
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">STUDENT ACCOUNT</div>
         <h1 className="azu-title">{mode === 'in' ? 'تسجيل الدخول' : 'حساب جديد'}</h1>
-        <div className="azu-auth-card" dir="rtl">
+        <div className="azu-auth-card" dir="auto">
             <div className="azu-auth-tabs" role="tablist">
                 <button type="button" role="tab" aria-selected={mode === 'in'} className={`azu-auth-tab${mode === 'in' ? ' is-on' : ''}`} onClick={() => { setMode('in'); setErr(''); }}>دخول</button>
                 <button type="button" role="tab" aria-selected={mode === 'up'} className={`azu-auth-tab${mode === 'up' ? ' is-on' : ''}`} onClick={() => { setMode('up'); setErr(''); }}>حساب جديد</button>

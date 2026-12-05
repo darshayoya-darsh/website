@@ -26,7 +26,7 @@ async function call(path: string, init: RequestInit = {}, authed = false): Promi
 function ExpCard({ e, children, reaction }: { e: Exp; children?: React.ReactNode; reaction?: React.ReactNode }) {
     const [open, setOpen] = React.useState(false);
     const long = e.body.length > 260;
-    return <article className="azu-exp" dir="rtl">
+    return <article className="azu-exp" dir="auto">
         <div className="azu-exp-tags"><span className="azu-tag">{e.field}</span><span className="azu-exp-place">{e.place}</span></div>
         <h3 className="azu-exp-title">{e.title}</h3>
         <p className="azu-exp-body">{open || !long ? e.body : e.body.slice(0, 260) + '…'}</p>
@@ -57,7 +57,7 @@ function ShareForm({ onDone }: { onDone: () => void }) {
     const [ok, setOk] = React.useState('');
     const set = (k: keyof typeof f, v: string) => setF((x) => ({ ...x, [k]: v }));
     if (!session) return <div className="azu-notice"><span className="azu-tag">شارك تجربتك</span>
-        <p dir="rtl">سجّل دخولك الأول عشان تقدر تشارك تجربتك. <Link to="/signin">تسجيل الدخول</Link></p></div>;
+        <p dir="auto">سجّل دخولك الأول عشان تقدر تشارك تجربتك. <Link to="/signin">تسجيل الدخول</Link></p></div>;
     const submit = async () => {
         setErr(''); setOk('');
         if (f.title.trim().length < 4) return setErr('اكتب عنوانا لا يقل عن 4 حروف.');
@@ -73,7 +73,7 @@ function ShareForm({ onDone }: { onDone: () => void }) {
         } catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
         setBusy(false);
     };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">شارك تجربتك</h3>
         <p className="azu-admin-note">اكتب تجربة حقيقية من تدريب أو مهارة أو شغل اتعلمت منه. التجارب بتتراجع قبل النشر، والإعلانات والترويج بيتم رفضهم.</p>
         <div className="azu-admin-grid">
@@ -107,7 +107,7 @@ function Review({ onChange }: { onChange: () => void }) {
             setMsg(status === 'published' ? 'اتنشرت التجربة.' : 'اتم الرفض.'); await load(); onChange();
         } catch (er) { setMsg(er instanceof Error ? er.message : 'حدث خطأ.'); }
     };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">مراجعة التجارب ({rows.length})</h3>
         <p className="azu-admin-note">للسوبر أدمن فقط. الموافقة بتنشرها فورا لكل الزوار.</p>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
@@ -160,24 +160,24 @@ export function ExperiencesPage() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Experiences' }]} />
         <div className="azu-kicker">EXPERIENCES</div>
         <h1 className="azu-title">تجارب وخبرات</h1>
-        <p className="azu-intro" dir="rtl">تجارب حقيقية من طلاب وخريجين في التدريب والمهارات والشغل. بتتراجع كلها قبل النشر.</p>
+        <p className="azu-intro" dir="auto">تجارب حقيقية من طلاب وخريجين في التدريب والمهارات والشغل. بتتراجع كلها قبل النشر.</p>
         {session?.user.role === 'admin' && <Review onChange={load} />}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {rows && fields.length > 1 && <div className="azu-filters" dir="rtl">
+        {rows && fields.length > 1 && <div className="azu-filters" dir="auto">
             <button type="button" className={`azu-filter${!field ? ' is-on' : ''}`} onClick={() => setField('')}>كل المجالات</button>
             {fields.map((x) => <button key={x} type="button" className={`azu-filter${field === x ? ' is-on' : ''}`} onClick={() => setField(x)}>{x}</button>)}
         </div>}
-        {rows && places.length > 1 && <div className="azu-filters" dir="rtl">
+        {rows && places.length > 1 && <div className="azu-filters" dir="auto">
             <button type="button" className={`azu-filter${!place ? ' is-on' : ''}`} onClick={() => setPlace('')}>كل الأماكن</button>
             {places.map((x) => <button key={x} type="button" className={`azu-filter${place === x ? ' is-on' : ''}`} onClick={() => setPlace(x)}>{x}</button>)}
         </div>}
-        {!rows && !err && <p className="azu-admin-note" dir="rtl">لحظات…</p>}
-        {rows && rows.length === 0 && <p className="azu-sched-empty" dir="rtl">لسه مفيش تجارب منشورة. التجارب الأولى جاية قريب، وتقدر تشارك تجربتك من تحت.</p>}
-        {rows && rows.length > 0 && shown.length === 0 && <p className="azu-sched-empty" dir="rtl">مفيش تجارب بالاختيار ده.</p>}
+        {!rows && !err && <p className="azu-admin-note" dir="auto">لحظات…</p>}
+        {rows && rows.length === 0 && <p className="azu-sched-empty" dir="auto">لسه مفيش تجارب منشورة. التجارب الأولى جاية قريب، وتقدر تشارك تجربتك من تحت.</p>}
+        {rows && rows.length > 0 && shown.length === 0 && <p className="azu-sched-empty" dir="auto">مفيش تجارب بالاختيار ده.</p>}
         <div className="azu-exp-grid">{shown.map((e) => <ExpCard key={e.id} e={e} reaction={
             <HeartBtn n={hearts ? (hearts[e.id]?.n ?? 0) : null} mine={!!hearts?.[e.id]?.mine} busy={heartBusy === e.id} onToggle={() => toggleHeart(e.id)} />
         } />)}</div>
-        {heartMsg && <p className="azu-admin-note" role="status" dir="rtl">{heartMsg} {!session && <Link to="/signin">تسجيل الدخول</Link>}</p>}
+        {heartMsg && <p className="azu-admin-note" role="status" dir="auto">{heartMsg} {!session && <Link to="/signin">تسجيل الدخول</Link>}</p>}
         <ShareForm onDone={() => undefined} />
     </section>;
 }

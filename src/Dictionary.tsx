@@ -101,7 +101,7 @@ function Suggest({ onDone }: { onDone: () => void }) {
         } catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
         setBusy(false);
     };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">اقترح مصطلح</h3>
         <div className="azu-admin-grid">
             <label className="azu-field">التخصص
@@ -141,7 +141,7 @@ function Review({ onChange }: { onChange: () => void }) {
             setMsg(accept ? 'اتنشر المصطلح.' : 'اتم الرفض.'); await load(); onChange();
         } catch (e) { setMsg(e instanceof Error ? e.message : 'حدث خطأ.'); }
     };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">مراجعة الاقتراحات ({rows.length})</h3>
         <p className="azu-admin-note">راجع التعريف علميا وعدّله لو لزم قبل النشر. الموافقة بتنشره فورا لكل الزوار.</p>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
@@ -171,7 +171,7 @@ function Inbox() {
     React.useEffect(() => { load(); }, [load]);
     const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'خطأ'); } };
     const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'خطأ'); } };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">بلاغات الأخطاء ({reports.length})</h3>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
         {reports.length === 0 && <p className="azu-sched-empty">مفيش بلاغات مفتوحة.</p>}
@@ -270,9 +270,9 @@ export function DictionaryPage() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Dictionary' }]} />
         <div className="azu-kicker">SCIENTIFIC DICTIONARY</div>
         <h1 className="azu-title">القاموس العلمي</h1>
-        <p className="azu-lead" dir="rtl">مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر. التعريفات مكتوبة خصيصا للموقع وبتتراجع، ومش بديل عن الكتاب الجامعي والمحاضرة. بتغطي الفيزياء والكيمياء والفلك والأرصاد والنبات والميكروبيولوجي والرياضيات وعلوم الحاسب والجيولوجيا والحيوان.</p>
+        <p className="azu-lead" dir="auto">مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر. التعريفات مكتوبة خصيصا للموقع وبتتراجع، ومش بديل عن الكتاب الجامعي والمحاضرة. بتغطي الفيزياء والكيمياء والفلك والأرصاد والنبات والميكروبيولوجي والرياضيات وعلوم الحاسب والجيولوجيا والحيوان.</p>
 
-        <div dir="rtl">
+        <div dir="auto">
             <label className="azu-field">ابحث بالعربي أو الإنجليزي
                 <input className="azu-input" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="مثال: entropy أو إنتروبي أو مكثف" />
             </label>
@@ -294,14 +294,14 @@ export function DictionaryPage() {
             {!loading && (loadErr || partial) && <div className="azu-pl-ctl"><p className="azu-admin-note">{partial ? 'بعض الأقسام لم تتحمل.' : ''}</p><button type="button" className="azu-pl-btn" onClick={() => setAttempt((n) => n + 1)}>حاول تاني</button></div>}
         </div>
 
-        <div className="azu-dict-list" dir="rtl">
+        <div className="azu-dict-list" dir="auto">
             {!loading && !loadErr && list.length === 0 && <p className="azu-sched-empty">مفيش مصطلح بالاسم ده. تقدر تقترحه تحت.</p>}
             {list.slice(0, limit).map((t) => <Card key={t.subject + t.en} t={t} all={all} signedIn={!!session} tag={panelEn.has(t.en) ? 'من اللوحة' : extraEn.has(t.en) ? 'مقترح ومراجَع' : undefined}
                 onRel={(en) => { setQ(en); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
         </div>
-        {list.length > limit && <p dir="rtl"><button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + PAGE)}>عرض المزيد</button></p>}
+        {list.length > limit && <p dir="auto"><button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + PAGE)}>عرض المزيد</button></p>}
 
-        <div dir="rtl">
+        <div dir="auto">
             {session
                 ? <p><button type="button" className="azu-btn azu-btn-outline" aria-expanded={showSuggest} onClick={() => setShowSuggest(!showSuggest)}>{showSuggest ? 'إخفاء اقتراح مصطلح' : 'اقترح مصطلح'}</button></p>
                 : <p><Link to="/signin" className="azu-btn azu-btn-outline">سجّل دخولك عشان تقترح مصطلح</Link></p>}
@@ -309,7 +309,7 @@ export function DictionaryPage() {
         {session && showSuggest && <Suggest onDone={() => { /* pending items are not public */ }} />}
         {reviewer && <Review onChange={loadExtra} />}
         {reviewer && <Inbox />}
-        <div className="azu-admin-card" dir="rtl">
+        <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">عن المحتوى</h3>
             <p className="azu-admin-note">التعريفات اتكتبت من الصفر للموقع (مفيش قاموس منسوخ). المصطلحات العربية حسب الشائع في الكتب الجامعية، وممكن تختلف التسمية من كتاب لكتاب. لو لقيت خطأ علمي ابعتلنا من صفحة "الإبلاغ عن مشكلة".</p>
         </div>

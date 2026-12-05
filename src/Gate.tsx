@@ -11,13 +11,13 @@ import { AuthPage } from './AuthPage';
 
 export function Welcome() {
     return <>
-        <section className="azu-section azu-flow azu-welcome" dir="rtl">
+        <section className="azu-section azu-flow azu-welcome" dir="auto">
             <div className="azu-kicker">AZU SCIENCE</div>
             <h1 className="azu-title">أهلًا بك في AZU Science</h1>
             <p className="azu-intro">منصة طلابية لطلاب كليات العلوم بجامعة الأزهر. سجّل دخولك أو أنشئ حسابًا بالبريد الإلكتروني لتفتح المحتوى الخاص بكليتك وقسمك وسنتك.</p>
         </section>
         <AuthPage />
-        <p className="azu-welcome-links" dir="rtl"><Link to="/contact">اتصل بنا</Link> · <Link to="/report">أبلغ عن مشكلة</Link></p>
+        <p className="azu-welcome-links" dir="auto"><Link to="/contact">اتصل بنا</Link> · <Link to="/report">أبلغ عن مشكلة</Link></p>
     </>;
 }
 
@@ -55,7 +55,7 @@ export function CompleteProfile() {
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">COMPLETE YOUR DATA</div>
         <h1 className="azu-title">أكمل بياناتك الدراسية</h1>
-        <div className="azu-auth-card" dir="rtl">
+        <div className="azu-auth-card" dir="auto">
             <p className="azu-auth-note">محتوى المنصة بيظهر حسب كليتك وقسمك وسنتك. اختار بياناتك لتكمل.</p>
             <div className="azu-form">
                 <AcademicFields v={a} set={setA} />
@@ -73,7 +73,7 @@ export function Suspended() {
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">ACCOUNT</div>
         <h1 className="azu-title">الحساب موقوف</h1>
-        <div className="azu-auth-card" dir="rtl">
+        <div className="azu-auth-card" dir="auto">
             <p className="azu-auth-note">تم إيقاف هذا الحساب. لو تعتقد أن هذا خطأ تواصل مع إدارة المنصة على <bdi>{CONTACT_EMAIL}</bdi>.</p>
             <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>تسجيل الخروج</button>
         </div>

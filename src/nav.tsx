@@ -95,10 +95,10 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
                 <button type="button" className="azu-iconbtn" aria-label="إغلاق البحث" onClick={onClose}><Icon name="close" size={17} /></button>
             </div>
             <div className="azu-search-results">
-                {q.trim() !== '' && results.length === 0 && <div className="azu-search-empty" dir="rtl">لا توجد نتائج مطابقة.</div>}
+                {q.trim() !== '' && results.length === 0 && <div className="azu-search-empty" dir="auto">لا توجد نتائج مطابقة.</div>}
                 {SEARCH_GROUP_ORDER.filter(g => byGroup[g]?.length).map(g => <div key={g} className="azu-search-group">
-                    <div className="azu-search-group-name" dir="rtl">{g}</div>
-                    {byGroup[g].slice(0, 8).map((r, i) => <Link key={`${r.to}-${i}`} to={r.to} className="azu-search-item" onClick={onClose} dir="rtl">
+                    <div className="azu-search-group-name" dir="auto">{g}</div>
+                    {byGroup[g].slice(0, 8).map((r, i) => <Link key={`${r.to}-${i}`} to={r.to} className="azu-search-item" onClick={onClose} dir="auto">
                         <span className="azu-search-item-t">{r.t}</span>
                         {r.s && <span className="azu-search-item-s">{r.s}</span>}
                     </Link>)}

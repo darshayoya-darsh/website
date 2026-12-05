@@ -32,7 +32,7 @@ export function ExpAdmin() {
             {([['all', 'الكل'], ['pending', `بانتظار المراجعة (${count('pending')})`], ['published', `منشورة (${count('published')})`], ['rejected', `مرفوضة (${count('rejected')})`]] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k)}>{l}</button>)}
         </div>
-        <input className="azu-input" type="search" dir="rtl" placeholder="ابحث في العنوان أو النص…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="azu-input" type="search" dir="auto" placeholder="ابحث في العنوان أو النص…" value={q} onChange={(e) => setQ(e.target.value)} />
         {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
         {rows && shown.length === 0 && <p className="azu-admin-note">لا توجد تجارب مطابقة.</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">

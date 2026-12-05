@@ -32,7 +32,7 @@ function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
             <span className="azu-rh-res-icon"><Icon name={KIND_LABEL[r.kind].icon} size={20} /></span>
             <div className="azu-rh-res-names">
                 <span className="azu-rh-res-name">{r.name}</span>
-                <span className="azu-rh-res-ar" dir="rtl">{r.ar}</span>
+                <span className="azu-rh-res-ar" dir="auto">{r.ar}</span>
             </div>
         </div>
         <div className="azu-rh-badges">
@@ -40,13 +40,13 @@ function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
             <AccessBadge a={r.access} />
             <LevelBadge l={r.level} />
         </div>
-        <p className="azu-rh-res-about" dir="rtl">{r.about}</p>
-        <div className="azu-rh-res-disc" dir="rtl">
+        <p className="azu-rh-res-about" dir="auto">{r.about}</p>
+        <div className="azu-rh-res-disc" dir="auto">
             <Icon name="target" size={13} />
             {r.disc.length ? r.disc.map(discAr).join(' · ') : 'كل التخصصات'}
         </div>
-        {withUses && r.uses.length > 0 && <ul className="azu-ticks azu-rh-uses" dir="rtl">{r.uses.map(u => <li key={u}>{u}</li>)}</ul>}
-        {r.note && <p className="azu-rh-res-note" dir="rtl">{r.note}</p>}
+        {withUses && r.uses.length > 0 && <ul className="azu-ticks azu-rh-uses" dir="auto">{r.uses.map(u => <li key={u}>{u}</li>)}</ul>}
+        {r.note && <p className="azu-rh-res-note" dir="auto">{r.note}</p>}
         <a className="azu-rh-visit" href={r.url} target="_blank" rel="noreferrer">
             Visit Platform <Icon name="extlink" size={13} />
         </a>
@@ -69,11 +69,11 @@ function HubSearch() {
         </div>
         {q.trim() !== '' && <div className="azu-rh-hits">
             {hits.length === 0
-                ? <div className="azu-rh-hit-empty" dir="rtl">مفيش نتائج مطابقة. جرّب كلمة تانية زي «PubMed» أو «تحليل البيانات».</div>
+                ? <div className="azu-rh-hit-empty" dir="auto">مفيش نتائج مطابقة. جرّب كلمة تانية زي «PubMed» أو «تحليل البيانات».</div>
                 : hits.map(h => <Link key={h.id} to={h.to} className="azu-rh-hit">
                     <span className="azu-rh-hit-k">{h.kind}</span>
                     <span className="azu-rh-hit-t">{h.title}</span>
-                    <span className="azu-rh-hit-s" dir="rtl">{h.sub}</span>
+                    <span className="azu-rh-hit-s" dir="auto">{h.sub}</span>
                 </Link>)}
         </div>}
     </div>;
@@ -96,7 +96,7 @@ export function ResearchHub() {
                 <div className="azu-kicker azu-kicker-light">RESEARCH HUB</div>
                 <h1 className="azu-rh-title">Research Hub</h1>
                 <div className="azu-rh-sub">From Learning to Discovery</div>
-                <p className="azu-rh-text" dir="rtl">
+                <p className="azu-rh-text" dir="auto">
                     بوابتك للمعرفة العلمية وأدوات البحث والاكتشاف. اتعلم مهارات البحث، استكشف المصادر العلمية، وخد أول خطوة في طريق البحث العلمي.
                 </p>
                 <HubSearch />
@@ -111,8 +111,8 @@ export function ResearchHub() {
             {HUB_SECTIONS.map(s => <Link key={s.to} to={s.to} className="azu-rh-sec">
                 <span className="azu-rh-sec-icon"><Icon name={s.icon} size={24} /></span>
                 <span className="azu-rh-sec-en">{s.en}</span>
-                <span className="azu-rh-sec-ar" dir="rtl">{s.ar}</span>
-                <span className="azu-rh-sec-text" dir="rtl">{s.text}</span>
+                <span className="azu-rh-sec-ar" dir="auto">{s.ar}</span>
+                <span className="azu-rh-sec-text" dir="auto">{s.text}</span>
                 <span className="azu-rh-sec-go">Enter <Icon name="arrow" size={14} /></span>
             </Link>)}
         </Reveal>
@@ -120,14 +120,14 @@ export function ResearchHub() {
         <div className="azu-rh-head">
             <div className="azu-kicker">EXPLORE BY DISCIPLINE</div>
             <h2 className="azu-title">استكشف حسب تخصصك</h2>
-            <p className="azu-lead" dir="rtl">كل تخصص له صفحته اللي فيها أهم المصادر العلمية المرتبطة بيه وطبيعة الوصول لكل مصدر.</p>
+            <p className="azu-lead" dir="auto">كل تخصص له صفحته اللي فيها أهم المصادر العلمية المرتبطة بيه وطبيعة الوصول لكل مصدر.</p>
         </div>
         <Reveal stagger className="azu-rh-discgrid">
             {RESEARCH_DISCIPLINES.map(d => <Link key={d.id} to={`/research/discipline/${d.id}`} className="azu-rh-disc">
                 <span className="azu-rh-disc-icon"><Icon name={d.icon} size={22} /></span>
-                <span className="azu-rh-disc-ar" dir="rtl">{d.ar}</span>
+                <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
-                <span className="azu-rh-disc-text" dir="rtl">{d.blurb}</span>
+                <span className="azu-rh-disc-text" dir="auto">{d.blurb}</span>
                 <span className="azu-rh-disc-count">{RESOURCES.filter(r => inDisc(r, d.id)).length} مصدرًا</span>
             </Link>)}
         </Reveal>
@@ -135,7 +135,7 @@ export function ResearchHub() {
         <div className="azu-rh-head">
             <div className="azu-kicker">FEATURED RESOURCES</div>
             <h2 className="azu-title">مصادر مميزة</h2>
-            <p className="azu-lead" dir="rtl">أكتر المصادر اللي هتحتاجها في أول بحث ليك.</p>
+            <p className="azu-lead" dir="auto">أكتر المصادر اللي هتحتاجها في أول بحث ليك.</p>
         </div>
         <Reveal stagger className="azu-rh-resgrid">
             {FEATURED_IDS.map(id => resourceById(id)).filter((r): r is Resource => !!r).map(r => <ResCard key={r.id} r={r} />)}
@@ -144,20 +144,20 @@ export function ResearchHub() {
         <div className="azu-rh-head">
             <div className="azu-kicker">START YOUR RESEARCH JOURNEY</div>
             <h2 className="azu-title">ابدأ رحلتك البحثية</h2>
-            <p className="azu-lead" dir="rtl">خمس خطوات بالترتيب: من أول فكرة لحد النشر.</p>
+            <p className="azu-lead" dir="auto">خمس خطوات بالترتيب: من أول فكرة لحد النشر.</p>
         </div>
         <Reveal stagger className="azu-rh-journey">
             {JOURNEY.map(j => <div key={j.n} className="azu-rh-step">
                 <span className="azu-rh-step-n">{j.n}</span>
-                <span className="azu-rh-step-title" dir="rtl">{j.title}</span>
-                <p className="azu-rh-step-text" dir="rtl">{j.text}</p>
+                <span className="azu-rh-step-title" dir="auto">{j.title}</span>
+                <p className="azu-rh-step-text" dir="auto">{j.text}</p>
                 <Link to={j.to} className="azu-rh-step-go">{j.cta} <Icon name="arrow" size={13} /></Link>
             </div>)}
         </Reveal>
 
         <div className="azu-notice">
             <span className="azu-tag">Learn · Explore · Research</span>
-            <p dir="rtl">فلسفة القسم: اتعلم أساسيات البحث، استكشف المصادر المتخصصة، بعدين استخدم الأدوات في تنفيذ بحثك.</p>
+            <p dir="auto">فلسفة القسم: اتعلم أساسيات البحث، استكشف المصادر المتخصصة، بعدين استخدم الأدوات في تنفيذ بحثك.</p>
         </div>
     </section>;
 }
@@ -173,23 +173,23 @@ function CoursesSection() {
     return <div id="courses" className="azu-rh-courses">
         <div className="azu-kicker">COURSES</div>
         <h3 className="azu-title azu-rh-subtitle">الكورسات</h3>
-        <p className="azu-intro" dir="rtl">
+        <p className="azu-intro" dir="auto">
             كورسات مختارة في مهارات البحث العلمي، كل واحد فتحت صفحته الرسمية وتأكدت من شروط الوصول المجاني بنفسي.
             لو في شهادة مدفوعة أو مدة وصول محدودة، مكتوب ده على الكارت.
         </p>
-        <div className="azu-rh-filterrow" dir="rtl">
+        <div className="azu-rh-filterrow" dir="auto">
             {langs.map(x => <button key={x.id} type="button" className={`azu-rh-fchip${lang === x.id ? ' is-on' : ''}`} onClick={() => setLang(x.id)}>{x.t}</button>)}
             <span className="azu-rh-fsep" />
             {lvls.map(x => <button key={x.id} type="button" className={`azu-rh-fchip${lvl === x.id ? ' is-on' : ''}`} onClick={() => setLvl(x.id)}>{x.t}</button>)}
         </div>
-        {list.length === 0 && <p className="azu-note" dir="rtl">مفيش كورسات بالفلاتر دي لسه.</p>}
+        {list.length === 0 && <p className="azu-note" dir="auto">مفيش كورسات بالفلاتر دي لسه.</p>}
         <div className="azu-rh-courselist">
             {list.map(c => <div key={c.id} className="azu-rh-res azu-rh-course">
                 <div className="azu-rh-res-top">
                     <span className="azu-rh-res-icon"><Icon name="cap" size={20} /></span>
                     <div className="azu-rh-res-names">
                         <span className="azu-rh-res-name" dir="auto">{c.title}</span>
-                        <span className="azu-rh-res-ar" dir="rtl">{c.providerAr} · {c.provider}</span>
+                        <span className="azu-rh-res-ar" dir="auto">{c.providerAr} · {c.provider}</span>
                     </div>
                 </div>
                 <div className="azu-rh-badges">
@@ -197,9 +197,9 @@ function CoursesSection() {
                     <AccessBadge a={c.access} />
                     <LevelBadge l={c.level} />
                 </div>
-                <p className="azu-rh-res-about" dir="rtl">{c.about}</p>
-                <div className="azu-rh-res-disc" dir="rtl"><Icon name="target" size={13} />{COURSE_TOPIC[c.topic]}</div>
-                <p className="azu-rh-res-note" dir="rtl">{c.note}</p>
+                <p className="azu-rh-res-about" dir="auto">{c.about}</p>
+                <div className="azu-rh-res-disc" dir="auto"><Icon name="target" size={13} />{COURSE_TOPIC[c.topic]}</div>
+                <p className="azu-rh-res-note" dir="auto">{c.note}</p>
                 <a className="azu-rh-visit" href={c.url} target="_blank" rel="noreferrer">Open Course <Icon name="extlink" size={13} /></a>
             </div>)}
         </div>
@@ -214,14 +214,14 @@ export function ResearchAcademy() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Research Academy' }]} />
         <div className="azu-kicker">RESEARCH ACADEMY</div>
         <h1 className="azu-title">أكاديمية البحث العلمي</h1>
-        <p className="azu-intro" dir="rtl">
+        <p className="azu-intro" dir="auto">
             مسار تعليمي متدرج من 7 مراحل: من الطالب اللي ملوش خبرة في البحث، للطالب اللي عنده أساسيات وعايز يطوّرها.
             كل مرحلة ليها هدف واضح ونتيجة المفروض تطلع بيها قبل ما تنتقل للي بعدها.
         </p>
-        <p dir="rtl"><a className="azu-rh-visit" href="#courses" onClick={e => { e.preventDefault(); document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }); }}>الكورسات <Icon name="down" size={13} /></a></p>
+        <p dir="auto"><a className="azu-rh-visit" href="#courses" onClick={e => { e.preventDefault(); document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }); }}>الكورسات <Icon name="down" size={13} /></a></p>
         <div className="azu-rh-levels">
             {(Object.keys(LEVEL_LABEL) as ('beginner' | 'intermediate' | 'advanced')[]).map(l => <span key={l} className="azu-rh-levelkey">
-                <LevelBadge l={l} /> <span dir="rtl">{l === 'beginner' ? 'تبدأ من هنا' : l === 'intermediate' ? 'بعد الأساسيات' : 'للطلاب المتقدمين'}</span>
+                <LevelBadge l={l} /> <span dir="auto">{l === 'beginner' ? 'تبدأ من هنا' : l === 'intermediate' ? 'بعد الأساسيات' : 'للطلاب المتقدمين'}</span>
             </span>)}
         </div>
         <div className="azu-rh-stages">
@@ -229,16 +229,16 @@ export function ResearchAcademy() {
                 <button type="button" className="azu-rh-stage-q" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? '' : s.id)}>
                     <span className="azu-rh-stage-n">{s.n}</span>
                     <span className="azu-rh-stage-names">
-                        <span className="azu-rh-stage-ar" dir="rtl">{s.ar}</span>
+                        <span className="azu-rh-stage-ar" dir="auto">{s.ar}</span>
                         <span className="azu-rh-stage-en">{s.en}</span>
                     </span>
                     <LevelBadge l={s.level} />
                     <Icon name="down" size={16} />
                 </button>
                 {open === s.id && <div className="azu-rh-stage-body">
-                    <div className="azu-minihead" dir="rtl">المحتوى</div>
-                    <ul className="azu-ticks" dir="rtl">{s.bullets.map(b => <li key={b}>{b}</li>)}</ul>
-                    <div className="azu-rh-outcome" dir="rtl"><strong>النتيجة:</strong> {s.outcome}</div>
+                    <div className="azu-minihead" dir="auto">المحتوى</div>
+                    <ul className="azu-ticks" dir="auto">{s.bullets.map(b => <li key={b}>{b}</li>)}</ul>
+                    <div className="azu-rh-outcome" dir="auto"><strong>النتيجة:</strong> {s.outcome}</div>
                 </div>}
             </div>)}
         </div>
@@ -247,16 +247,16 @@ export function ResearchAcademy() {
 
         <div className="azu-rh-twocol">
             <div className="azu-block">
-                <div className="azu-minihead" dir="rtl">طريقة عرض المحتوى</div>
-                <ul className="azu-ticks" dir="rtl">{ACADEMY_FORMATS.map(f => <li key={f}>{f}</li>)}</ul>
+                <div className="azu-minihead" dir="auto">طريقة عرض المحتوى</div>
+                <ul className="azu-ticks" dir="auto">{ACADEMY_FORMATS.map(f => <li key={f}>{f}</li>)}</ul>
             </div>
             <div className="azu-block">
-                <div className="azu-minihead" dir="rtl">مصادر تعليمية مقترحة</div>
-                <ul className="azu-ticks azu-links-list" dir="rtl">
+                <div className="azu-minihead" dir="auto">مصادر تعليمية مقترحة</div>
+                <ul className="azu-ticks azu-links-list" dir="auto">
                     {['inasp', 'coursera', 'edraak', 'rwaq'].map(id => resourceById(id)).filter((r): r is Resource => !!r)
                         .map(r => <li key={r.id}><a href={r.url} target="_blank" rel="noreferrer">{r.ar} — {r.name} <Icon name="extlink" size={13} /></a></li>)}
                 </ul>
-                <p className="azu-note" dir="rtl">راجع أي دورة قبل ما تعتمد عليها: المستوى، واللغة، وشروط الوصول.</p>
+                <p className="azu-note" dir="auto">راجع أي دورة قبل ما تعتمد عليها: المستوى، واللغة، وشروط الوصول.</p>
             </div>
         </div>
     </section>;
@@ -285,7 +285,7 @@ export function ResearchLibrary() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Resources' }]} />
         <div className="azu-kicker">SCIENTIFIC RESOURCES</div>
         <h1 className="azu-title">المكتبة العلمية</h1>
-        <p className="azu-intro" dir="rtl">
+        <p className="azu-intro" dir="auto">
             كل مصدر هنا متسجل بنوعه (قاعدة بيانات، مستودع، دوريات، بيانات، أداة) وطبيعة الوصول ليه ومستوى المستخدم المناسب،
             عشان تعرف بالظبط إيه اللي بيديهولك وإيه اللي محتاج اشتراك أو حساب.
         </p>
@@ -326,7 +326,7 @@ export function ResearchLibrary() {
         </div>
 
         {list.length === 0
-            ? <div className="azu-rh-empty" dir="rtl">
+            ? <div className="azu-rh-empty" dir="auto">
                 <Icon name="search" size={26} />
                 <p>مفيش مصادر مطابقة للفلاتر دي. جرّب تشيل فلتر أو تغيّر التخصص.</p>
             </div>
@@ -334,7 +334,7 @@ export function ResearchLibrary() {
 
         <div className="azu-notice">
             <span className="azu-tag">معايير الإضافة</span>
-            <p dir="rtl">
+            <p dir="auto">
                 كل مصدر لازم يكون تابع لجهة علمية موثوقة، والرابط يودي على الموقع الرسمي، ويوضّح طبيعة الوصول (مجاني/مفتوح/اشتراك/حساب)،
                 ومن غير ما نقدّم منصة على إنها مجانية بالكامل لو جزء من خدماتها مدفوع. الروابط بتتراجع دوريًا.
             </p>
@@ -349,7 +349,7 @@ export function ResearchTools() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Research Tools' }]} />
         <div className="azu-kicker">RESEARCH TOOLS</div>
         <h1 className="azu-title">أدوات الباحث العلمي</h1>
-        <p className="azu-intro" dir="rtl">
+        <p className="azu-intro" dir="auto">
             الأدوات مرتبة حسب وظيفتها في رحلة البحث: من اكتشاف الأبحاث لحد كتابة البحث وتنظيم مراجعه.
         </p>
         {TOOL_FUNCTIONS.map(f => {
@@ -358,19 +358,19 @@ export function ResearchTools() {
             return <div key={f.id} className="azu-block">
                 <div className="azu-rh-fnhead">
                     <span className="azu-rh-fn-en">{f.en}</span>
-                    <span className="azu-rh-fn-ar" dir="rtl">{f.ar}</span>
-                    <span className="azu-rh-fn-note" dir="rtl">{f.note}</span>
+                    <span className="azu-rh-fn-ar" dir="auto">{f.ar}</span>
+                    <span className="azu-rh-fn-note" dir="auto">{f.note}</span>
                 </div>
                 <Reveal stagger className="azu-rh-resgrid">{items.map(r => <ResCard key={r.id} r={r} />)}</Reveal>
             </div>;
         })}
         <div className="azu-notice">
             <span className="azu-tag">برامج التخصص</span>
-            <p dir="rtl">دور على برنامج تحليل أو محاكاة لتخصصك (R، Python، SPSS وغيرها)؟ شوفها في <Link to="/tools/software">مكتبة البرامج العلمية</Link>.</p>
+            <p dir="auto">دور على برنامج تحليل أو محاكاة لتخصصك (R، Python، SPSS وغيرها)؟ شوفها في <Link to="/tools/software">مكتبة البرامج العلمية</Link>.</p>
         </div>
         <div className="azu-notice">
             <span className="azu-tag">نصيحة</span>
-            <p dir="rtl">ابدأ بـ Google Scholar للاكتشاف وZotero لتجميع المراجع. الاتنين مجانيين وتأثيرهم على ترتيب بحثك كبير.</p>
+            <p dir="auto">ابدأ بـ Google Scholar للاكتشاف وZotero لتجميع المراجع. الاتنين مجانيين وتأثيرهم على ترتيب بحثك كبير.</p>
         </div>
     </section>;
 }
@@ -384,29 +384,29 @@ export function ResearchJournals() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Journals' }]} />
         <div className="azu-kicker">SCIENTIFIC JOURNALS</div>
         <h1 className="azu-title">الدوريات والمجلات العلمية</h1>
-        <p className="azu-intro" dir="rtl">
+        <p className="azu-intro" dir="auto">
             مش كل ورقة على الإنترنت بحث محكم. الفرق بين المجلة المحكمة والمستودع البحثي هو أول حاجة لازم تعرفها قبل ما تعتمد على أي مصدر أو تفكر تنشر.
         </p>
 
         <Reveal stagger className="azu-rh-typegrid">
             {JOURNAL_TYPES.map(t => <div key={t.en} className="azu-rh-type">
-                <span className="azu-rh-type-ar" dir="rtl">{t.ar}</span>
+                <span className="azu-rh-type-ar" dir="auto">{t.ar}</span>
                 <span className="azu-rh-type-en">{t.en}</span>
-                <p className="azu-rh-type-text" dir="rtl">{t.text}</p>
+                <p className="azu-rh-type-text" dir="auto">{t.text}</p>
             </div>)}
         </Reveal>
 
         <div className="azu-rh-head">
             <div className="azu-kicker">BEFORE YOU SUBMIT</div>
             <h2 className="azu-title">قبل ما تبعت بحثك لمجلة</h2>
-            <p className="azu-lead" dir="rtl">سبع أسئلة بتفرق بين مجلة محكمة ومجلة مفترسة.</p>
+            <p className="azu-lead" dir="auto">سبع أسئلة بتفرق بين مجلة محكمة ومجلة مفترسة.</p>
         </div>
         <div className="azu-rh-checks">
             {JOURNAL_CHECKS.map((c, i) => <div key={c.q} className="azu-rh-check">
                 <span className="azu-rh-check-n"><Icon name="check" size={13} /></span>
                 <div>
-                    <div className="azu-rh-check-q" dir="rtl">{i + 1}. {c.q}</div>
-                    <p className="azu-rh-check-a" dir="rtl">{c.a}</p>
+                    <div className="azu-rh-check-q" dir="auto">{i + 1}. {c.q}</div>
+                    <p className="azu-rh-check-a" dir="auto">{c.a}</p>
                 </div>
             </div>)}
         </div>
@@ -414,14 +414,14 @@ export function ResearchJournals() {
         <div className="azu-rh-head">
             <div className="azu-kicker">VERIFY</div>
             <h2 className="azu-title">أدوات التحقق</h2>
-            <p className="azu-lead" dir="rtl">أدلة وفهارس تتأكد بيها من المجلة قبل النشر.</p>
+            <p className="azu-lead" dir="auto">أدلة وفهارس تتأكد بيها من المجلة قبل النشر.</p>
         </div>
         <Reveal stagger className="azu-rh-resgrid">{indexes.map(r => <ResCard key={r.id} r={r} withUses />)}</Reveal>
 
         <div className="azu-rh-head">
             <div className="azu-kicker">PUBLISHERS</div>
             <h2 className="azu-title">دوريات وناشرون</h2>
-            <p className="azu-lead" dir="rtl">منصات الناشرين العلميين. الملخصات غالبًا متاحة والنص الكامل بيتطلب اشتراك أو وصول من الجامعة.</p>
+            <p className="azu-lead" dir="auto">منصات الناشرين العلميين. الملخصات غالبًا متاحة والنص الكامل بيتطلب اشتراك أو وصول من الجامعة.</p>
         </div>
         <Reveal stagger className="azu-rh-resgrid">{publishers.map(r => <ResCard key={r.id} r={r} />)}</Reveal>
     </section>;
@@ -438,9 +438,9 @@ export function ResearchDiscipline({ disc }: { disc: Discipline }) {
         <div className="azu-rh-dishero">
             <span className="azu-rh-dishero-icon"><Icon name={disc.icon} size={30} /></span>
             <div>
-                <div className="azu-rh-dishero-ar" dir="rtl">{disc.ar}</div>
+                <div className="azu-rh-dishero-ar" dir="auto">{disc.ar}</div>
                 <div className="azu-rh-dishero-en">{disc.en}</div>
-                <p className="azu-rh-dishero-text" dir="rtl">{disc.blurb}</p>
+                <p className="azu-rh-dishero-text" dir="auto">{disc.blurb}</p>
             </div>
         </div>
 
@@ -448,13 +448,13 @@ export function ResearchDiscipline({ disc }: { disc: Discipline }) {
             const items = mine.filter(r => r.kind === k);
             if (!items.length) return null;
             return <div key={k} className="azu-block">
-                <div className="azu-minihead" dir="rtl">{KIND_LABEL[k].ar}</div>
+                <div className="azu-minihead" dir="auto">{KIND_LABEL[k].ar}</div>
                 <Reveal stagger className="azu-rh-resgrid">{items.map(r => <ResCard key={r.id} r={r} withUses />)}</Reveal>
             </div>;
         })}
 
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">أدوات ومسارات تفيدك في أي تخصص</div>
+            <div className="azu-minihead" dir="auto">أدوات ومسارات تفيدك في أي تخصص</div>
             <Reveal stagger className="azu-rh-resgrid">
                 {['google-scholar', 'zotero', 'overleaf', 'inasp'].map(id => resourceById(id)).filter((r): r is Resource => !!r).map(r => <ResCard key={r.id} r={r} />)}
             </Reveal>

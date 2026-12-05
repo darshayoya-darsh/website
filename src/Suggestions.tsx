@@ -30,10 +30,10 @@ function SubmitCard() {
     }, [session]);
 
     if (!session) return <div className="azu-notice"><span className="azu-tag">أرسل مقترحك</span>
-        <p dir="rtl">صندوق المقترحات للطلاب المسجلين. سجّل دخولك الأول عشان تقدر تبعت. <Link to="/signin">تسجيل الدخول</Link></p></div>;
+        <p dir="auto">صندوق المقترحات للطلاب المسجلين. سجّل دخولك الأول عشان تقدر تبعت. <Link to="/signin">تسجيل الدخول</Link></p></div>;
     const u = session.user;
     if (!u.faculty || !u.department || !u.year) return <div className="azu-notice"><span className="azu-tag">أرسل مقترحك</span>
-        <p dir="rtl">كمّل بياناتك الدراسية (الكلية والقسم والسنة) من صفحة حسابك الأول، وبعدها تقدر تبعت مقترحك. <Link to="/signin">صفحة حسابك</Link></p></div>;
+        <p dir="auto">كمّل بياناتك الدراسية (الكلية والقسم والسنة) من صفحة حسابك الأول، وبعدها تقدر تبعت مقترحك. <Link to="/signin">صفحة حسابك</Link></p></div>;
 
     const pickImg = (file: File | null) => {
         setErr('');
@@ -62,7 +62,7 @@ function SubmitCard() {
         setBusy(false);
     };
 
-    if (ref) return <div className="azu-admin-card" dir="rtl">
+    if (ref) return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">وصل مقترحك</h3>
         <p className="azu-admin-note">احفظ الرقم المرجعي ده، هتحتاجه لمتابعة حالة مقترحك في أي وقت:</p>
         <p className="azu-sugg-ref" dir="ltr">{ref}</p>
@@ -72,7 +72,7 @@ function SubmitCard() {
         </div>
     </div>;
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">أرسل مقترحك أو شكواك</h3>
         <p className="azu-admin-note">رأيك بيفرق: مقترح أو شكوى أو مشكلة تقنية أو استفسار أو إشادة. كل رسالة بتتسجل برقم مرجعي وتتراجع من إدارة المنصة.</p>
         <div className="azu-admin-grid">
@@ -108,7 +108,7 @@ function TrackCard() {
         catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ. أعد المحاولة.'); }
         setBusy(false);
     };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">تابع حالة مقترحك</h3>
         <p className="azu-admin-note">اكتب الرقم المرجعي اللي وصلك بعد الإرسال (يبدأ بـ AZS).</p>
         <div className="azu-sugg-track">
@@ -134,9 +134,9 @@ export function SuggestionsPage() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Suggestions' }]} />
         <div className="azu-kicker">SUGGESTIONS</div>
         <h1 className="azu-title">صندوق المقترحات</h1>
-        <p className="azu-intro" dir="rtl">صوتك بيوصل. ابعت مقترحك أو شكواك أو ملاحظتك، وتابع حالتها برقم مرجعي من غير ما تحتاج تتواصل مع الإدارة.</p>
+        <p className="azu-intro" dir="auto">صوتك بيوصل. ابعت مقترحك أو شكواك أو ملاحظتك، وتابع حالتها برقم مرجعي من غير ما تحتاج تتواصل مع الإدارة.</p>
         <SubmitCard />
         <TrackCard />
-        <div className="azu-notice" dir="rtl"><Icon name="spark" size={16} /> <span>عندك مشكلة عامة في الموقع؟ تقدر برضه تستخدم <Link to="/report">صفحة الإبلاغ عن مشكلة</Link>.</span></div>
+        <div className="azu-notice" dir="auto"><Icon name="spark" size={16} /> <span>عندك مشكلة عامة في الموقع؟ تقدر برضه تستخدم <Link to="/report">صفحة الإبلاغ عن مشكلة</Link>.</span></div>
     </section>;
 }

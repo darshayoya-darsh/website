@@ -68,8 +68,8 @@ export function NotifAdmin() {
     return <div className="azu-admin-grid">
         <div className="azu-admin-card">
             <div className="azu-admin-h"><Icon name="bell" size={18} /> إشعار يدوي</div>
-            <p className="azu-admin-note" dir="rtl">يوصل فورًا للطلاب المستهدفين، ويظهر في جرس الإشعارات وفي صفحة الإشعارات.</p>
-            <form onSubmit={send} className="azu-admin-newsform" dir="rtl">
+            <p className="azu-admin-note" dir="auto">يوصل فورًا للطلاب المستهدفين، ويظهر في جرس الإشعارات وفي صفحة الإشعارات.</p>
+            <form onSubmit={send} className="azu-admin-newsform" dir="auto">
                 <label className="azu-field"><span>العنوان</span>
                     <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="مثال: فتح باب تسجيل المقررات" />
                 </label>
@@ -99,24 +99,24 @@ export function NotifAdmin() {
                         </select>
                     </label>
                 </div>
-                <div className="azu-admin-note" dir="rtl">المستهدفون: {scope}</div>
-                {err && <div className="azu-admin-err" dir="rtl">{err}</div>}
-                {ok && <div className="azu-admin-ok" dir="rtl">{ok}</div>}
+                <div className="azu-admin-note" dir="auto">المستهدفون: {scope}</div>
+                {err && <div className="azu-admin-err" dir="auto">{err}</div>}
+                {ok && <div className="azu-admin-ok" dir="auto">{ok}</div>}
                 <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'جارٍ الإرسال…' : 'إرسال الآن'}</button>
             </form>
         </div>
 
         <div className="azu-admin-card">
             <div className="azu-admin-h"><Icon name="clock" size={18} /> إعدادات الإشعارات</div>
-            <div className="azu-admin-newsform" dir="rtl">
+            <div className="azu-admin-newsform" dir="auto">
                 <label className="azu-field"><span>الحد اليومي لكل طالب (إشعارات تلقائية)</span>
                     <input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" />
                 </label>
                 <label className="azu-admin-check">
                     <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} /> <span>الملخص الأسبوعي (صباح الأحد)</span>
                 </label>
-                <p className="azu-admin-note" dir="rtl">الحد يمنع تكرار الإزعاج: بعد الوصول للرقم، الإشعارات التلقائية الزائدة تُجمع في الملخص الأسبوعي. الإشعارات اليدوية لا تُحسب عليه.</p>
-                {setMsg && <div className="azu-admin-ok" dir="rtl">{setMsg}</div>}
+                <p className="azu-admin-note" dir="auto">الحد يمنع تكرار الإزعاج: بعد الوصول للرقم، الإشعارات التلقائية الزائدة تُجمع في الملخص الأسبوعي. الإشعارات اليدوية لا تُحسب عليه.</p>
+                {setMsg && <div className="azu-admin-ok" dir="auto">{setMsg}</div>}
                 <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? 'جارٍ الحفظ…' : 'حفظ الإعداد'}</button>
             </div>
         </div>

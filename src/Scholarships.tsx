@@ -9,8 +9,8 @@ import { useScholarships } from './schStore';
 function List({ title, items }: { title: string; items: string[] }) {
     if (!items.length) return null;
     return <div className="azu-sch-blk">
-        <div className="azu-sch-lbl" dir="rtl">{title}</div>
-        <ul className="azu-ticks" dir="rtl">{items.map(i => <li key={i}>{i}</li>)}</ul>
+        <div className="azu-sch-lbl" dir="auto">{title}</div>
+        <ul className="azu-ticks" dir="auto">{items.map(i => <li key={i}>{i}</li>)}</ul>
     </div>;
 }
 
@@ -18,22 +18,22 @@ function SchCard({ s }: { s: Scholarship }) {
     return <article className="azu-rh-res azu-sch-card">
         <div className="azu-rh-res-names">
             <span className="azu-rh-res-name">{s.name}</span>
-            <span className="azu-rh-res-ar" dir="rtl">{s.ar}</span>
+            <span className="azu-rh-res-ar" dir="auto">{s.ar}</span>
         </div>
         <div className="azu-rh-badges">
             <span className="azu-rh-badge is-free">{s.country}</span>
             {s.levels.map(l => <span key={l} className="azu-rh-badge azu-rh-level">{LEVEL_AR[l]}</span>)}
         </div>
-        {s.status && <p className="azu-sch-status" dir="rtl">{s.status}</p>}
+        {s.status && <p className="azu-sch-status" dir="auto">{s.status}</p>}
         <List title="ماذا تغطي" items={s.coverage} />
         <List title="شروط التقديم" items={s.eligibility} />
         <List title="ملاحظات" items={s.conditions} />
         <div className="azu-sch-blk">
-            <div className="azu-sch-lbl" dir="rtl">الموعد</div>
-            <p className="azu-sch-deadline" dir="rtl">{s.deadline || 'غير موثق هنا. راجع الصفحة الرسمية.'}</p>
+            <div className="azu-sch-lbl" dir="auto">الموعد</div>
+            <p className="azu-sch-deadline" dir="auto">{s.deadline || 'غير موثق هنا. راجع الصفحة الرسمية.'}</p>
         </div>
         <a className="azu-rh-visit" href={s.url} target="_blank" rel="noreferrer">الصفحة الرسمية <Icon name="extlink" size={13} /></a>
-        {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="rtl">{s.extraUrl.label}</a>}
+        {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="auto">{s.extraUrl.label}</a>}
     </article>;
 }
 
@@ -42,7 +42,7 @@ const LEVEL_ORDER: SchLevel[] = ['master', 'phd', 'diploma', 'research'];
 function Filters({ list, cty, lvl, setCty, setLvl }: { list: Scholarship[]; cty: string; lvl: string; setCty: (v: string) => void; setLvl: (v: string) => void }) {
     const cs = countriesOf(list);
     const ls = LEVEL_ORDER.map(l => ({ l, n: list.filter(s => s.levels.includes(l)).length })).filter(x => x.n > 0);
-    return <div className="azu-sch-filters" dir="rtl">
+    return <div className="azu-sch-filters" dir="auto">
         <div className="azu-sch-filter" role="group" aria-label="تصفية حسب الدرجة">
             <span className="azu-sch-filter-lbl">الدرجة</span>
             <button type="button" className={`azu-filter${lvl === '' ? ' is-on' : ''}`} onClick={() => setLvl('')}>الكل</button>
@@ -61,7 +61,7 @@ function pass(s: Scholarship, cty: string, lvl: string) {
 }
 
 function Note() {
-    return <p className="azu-sch-note" dir="rtl">كل بيان في هذه الصفحة مأخوذ من الصفحة الرسمية للمنحة بتاريخ {CHECKED_AR}. المواعيد والشروط بتتغير، فراجع الرابط الرسمي قبل التقديم. أي تفصيلة مش مذكورة في المصدر الرسمي تركناها بدل ما نخمّن.</p>;
+    return <p className="azu-sch-note" dir="auto">كل بيان في هذه الصفحة مأخوذ من الصفحة الرسمية للمنحة بتاريخ {CHECKED_AR}. المواعيد والشروط بتتغير، فراجع الرابط الرسمي قبل التقديم. أي تفصيلة مش مذكورة في المصدر الرسمي تركناها بدل ما نخمّن.</p>;
 }
 
 export function ScholarshipsHub() {
@@ -75,26 +75,26 @@ export function ScholarshipsHub() {
         <div className="azu-rh-head">
             <div className="azu-kicker">SCHOLARSHIPS ABROAD</div>
             <h1 className="azu-title">المنح الدراسية بالخارج</h1>
-            <p className="azu-lead" dir="rtl">منح ماجستير ودكتوراه خارج مصر لخريجي كلية العلوم: ممولة بالكامل أو جزئيا. اختار تخصصك وهتلاقي المنح الخاصة بيه، ومعاها المنح المفتوحة لكل التخصصات.</p>
+            <p className="azu-lead" dir="auto">منح ماجستير ودكتوراه خارج مصر لخريجي كلية العلوم: ممولة بالكامل أو جزئيا. اختار تخصصك وهتلاقي المنح الخاصة بيه، ومعاها المنح المفتوحة لكل التخصصات.</p>
         </div>
         <Note />
         <Reveal stagger className="azu-rh-discgrid">
             {SCH_SECTIONS.map((d: SchSection) => <Link key={d.id} to={`/scholarships/${d.id}`} className="azu-rh-disc">
                 <span className="azu-rh-disc-icon"><Icon name={d.icon} size={22} /></span>
-                <span className="azu-rh-disc-ar" dir="rtl">{d.ar}</span>
+                <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
-                <span className="azu-rh-disc-text" dir="rtl">{d.blurb}</span>
+                <span className="azu-rh-disc-text" dir="auto">{d.blurb}</span>
                 <span className="azu-rh-disc-count">{forSection(d.id).length + openToAll().length} منحة</span>
             </Link>)}
         </Reveal>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">منح مفتوحة لكل التخصصات ({shown.length})</div>
+            <div className="azu-minihead" dir="auto">منح مفتوحة لكل التخصصات ({shown.length})</div>
             <Filters list={all} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
             <div className="azu-rh-resgrid">{shown.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">دول بحثنا فيها ولم نجد منحة متاحة للمصريين</div>
-            <div className="azu-sch-notes">{COUNTRY_NOTES.map(n => <p key={n.country} className="azu-sch-note" dir="rtl"><b>{n.country}:</b> {n.text} <a className="azu-sch-extra" href={n.url} target="_blank" rel="noreferrer">المصدر الرسمي</a></p>)}</div>
+            <div className="azu-minihead" dir="auto">دول بحثنا فيها ولم نجد منحة متاحة للمصريين</div>
+            <div className="azu-sch-notes">{COUNTRY_NOTES.map(n => <p key={n.country} className="azu-sch-note" dir="auto"><b>{n.country}:</b> {n.text} <a className="azu-sch-extra" href={n.url} target="_blank" rel="noreferrer">المصدر الرسمي</a></p>)}</div>
         </div>
     </section>;
 }
@@ -113,21 +113,21 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
         <div className="azu-rh-dishero">
             <span className="azu-rh-dishero-icon"><Icon name={sec.icon} size={30} /></span>
             <div>
-                <div className="azu-rh-dishero-ar" dir="rtl">{sec.ar}</div>
+                <div className="azu-rh-dishero-ar" dir="auto">{sec.ar}</div>
                 <div className="azu-rh-dishero-en">{sec.en}</div>
-                <p className="azu-rh-dishero-text" dir="rtl">{sec.blurb}</p>
+                <p className="azu-rh-dishero-text" dir="auto">{sec.blurb}</p>
             </div>
         </div>
         <Note />
         <Filters list={pool} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">منح خاصة بتخصص {sec.ar} ({mine.length})</div>
+            <div className="azu-minihead" dir="auto">منح خاصة بتخصص {sec.ar} ({mine.length})</div>
             {mine.length
                 ? <div className="azu-rh-resgrid">{mine.map(s => <SchCard key={s.id} s={s} />)}</div>
-                : (cty || lvl) ? <p className="azu-sch-note" dir="rtl">لا توجد منحة خاصة بهذا التخصص بهذه الاختيارات.</p> : <p className="azu-sch-note" dir="rtl">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
+                : (cty || lvl) ? <p className="azu-sch-note" dir="auto">لا توجد منحة خاصة بهذا التخصص بهذه الاختيارات.</p> : <p className="azu-sch-note" dir="auto">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="rtl">منح مفتوحة لكل التخصصات ({others.length})</div>
+            <div className="azu-minihead" dir="auto">منح مفتوحة لكل التخصصات ({others.length})</div>
             <div className="azu-rh-resgrid">{others.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-backrow">

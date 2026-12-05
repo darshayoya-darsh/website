@@ -174,22 +174,22 @@ export function PortfolioPage() {
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">SCIENTIFIC PORTFOLIO</div>
         <h1 className="azu-title">ملفي العلمي</h1>
-        <p className="azu-pf-lead" dir="rtl">
+        <p className="azu-pf-lead" dir="auto">
             كل اللي بتضيفه هنا بتدخله بنفسك، ومحفوظ في حسابك وخاص بيك لوحدك — مفيش أي طالب تاني بيشوفه.
             من نفس البيانات دي تقدر تنزّل سيرة ذاتية PDF.
         </p>
 
-        <div className="azu-pf-bar" dir="rtl">
+        <div className="azu-pf-bar" dir="auto">
             <button type="button" className="azu-btn azu-btn-primary" onClick={() => { resetForm(); setOpenForm((v) => !v); }}>
                 <Icon name="spark" size={18} /> {openForm ? 'إغلاق النموذج' : 'أضف عنصر'}
             </button>
             <Link to="/tools/portfolio/cv" className="azu-btn azu-btn-outline"><Icon name="download" size={18} /> السيرة الذاتية (CV)</Link>
         </div>
 
-        {err && <p className="azu-admin-err" role="alert" dir="rtl">{err}</p>}
-        {msg && <p className="azu-admin-ok" dir="rtl">{msg}</p>}
+        {err && <p className="azu-admin-err" role="alert" dir="auto">{err}</p>}
+        {msg && <p className="azu-admin-ok" dir="auto">{msg}</p>}
 
-        {openForm && <form className="azu-pf-form" onSubmit={saveItem} dir="rtl">
+        {openForm && <form className="azu-pf-form" onSubmit={saveItem} dir="auto">
             <h3 className="azu-admin-h">{editId ? 'تعديل عنصر' : 'عنصر جديد'}</h3>
             <div className="azu-pf-grid">
                 <label className="azu-field">النوع
@@ -228,7 +228,7 @@ export function PortfolioPage() {
         {(() => {
             const all = data?.items || [];
             const c = completeness(data?.profile, all, 0);
-            return <div className="azu-pf-card azu-pf-done" dir="rtl">
+            return <div className="azu-pf-card azu-pf-done" dir="auto">
                 <div className="azu-pf-done-row">
                     <b>ملفك مكتمل {c.pct}%</b>
                     <span>{c.next}</span>
@@ -237,7 +237,7 @@ export function PortfolioPage() {
             </div>;
         })()}
 
-        <div className="azu-pf-card" dir="rtl">
+        <div className="azu-pf-card" dir="auto">
             <h2 className="azu-admin-h">بيانات جاهزة من حسابك</h2>
             <p className="azu-admin-note">
                 دي بتدخل الـCV تلقائي من حسابك من غير ما تكتبها: <b>{u?.fullName || '—'}</b>
@@ -248,7 +248,7 @@ export function PortfolioPage() {
             </p>
         </div>
 
-        <div className="azu-pf-card" dir="rtl">
+        <div className="azu-pf-card" dir="auto">
             <h2 className="azu-admin-h">نبذة عنك</h2>
             <p className="azu-admin-note">دي أساس الـCV والتوصيات. اكتبها بكلماتك، ومفيش داعي لمبالغة: المنصة بتكتب جنب كل حاجة إنها من إدخالك.</p>
             <div className="azu-pf-grid">
@@ -304,7 +304,7 @@ export function PortfolioPage() {
             </div>
         </div>
 
-        <div className="azu-pf-card" dir="rtl">
+        <div className="azu-pf-card" dir="auto">
             <h2 className="azu-admin-h">عناصر ملفك <span className="azu-pf-count">{items.length}</span></h2>
             {!items.length && <p className="azu-admin-note">لسه فاضي. ابدأ بأول عنصر: كورس خدته، شهادة، مشروع، أو تطوع — أي حاجة تقدر تثبتها.</p>}
             {counts.length > 0 && <div className="azu-pf-chips">{counts.map((c) => <span key={c.id} className="azu-pf-chip">{c.ar} · {c.n}</span>)}</div>}
@@ -317,7 +317,7 @@ export function PortfolioPage() {
                     <div className="azu-pf-item-meta">
                         {it.org && <span>{it.org}</span>}
                         {it.role && <span>{it.role}</span>}
-                        {(it.start_date || it.end_date) && <span dir="rtl">{rangeAr(it.start_date, it.end_date)}</span>}
+                        {(it.start_date || it.end_date) && <span dir="auto">{rangeAr(it.start_date, it.end_date)}</span>}
                     </div>
                     {it.description && <p className="azu-pf-item-desc">{it.description}</p>}
                     {it.link && <a className="azu-pf-item-link" href={it.link} target="_blank" rel="noopener noreferrer nofollow" dir="ltr">{it.link}</a>}
@@ -329,7 +329,7 @@ export function PortfolioPage() {
             </ul>
         </div>
 
-        <p className="azu-admin-note" dir="rtl">
+        <p className="azu-admin-note" dir="auto">
             {u?.fullName ? `${u.fullName} — ` : ''}كل العناصر هنا مكتوبة بإدخالك، والمنصة مش بتضيف أو بتتحقق من صحتها.
         </p>
     </section>;
@@ -355,14 +355,14 @@ export function CvPage() {
     const facAr = fac ? `${fac.ar} — ${fac.city}` : '';
 
     return <section className="azu-section azu-flow">
-        <div className="azu-cv-tools" dir="rtl">
+        <div className="azu-cv-tools" dir="auto">
             <Link to="/tools/portfolio" className="azu-btn azu-btn-outline"><Icon name="back" size={18} /> رجوع للملف</Link>
             <button type="button" className="azu-btn azu-btn-primary" onClick={() => window.print()}><Icon name="download" size={18} /> اطبع أو احفظ PDF</button>
         </div>
-        <p className="azu-admin-note" dir="rtl">من نافذة الطباعة اختار «حفظ كـ PDF». كل البيانات دي من إدخالك في الملف العلمي.</p>
+        <p className="azu-admin-note" dir="auto">من نافذة الطباعة اختار «حفظ كـ PDF». كل البيانات دي من إدخالك في الملف العلمي.</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
 
-        <article className="azu-cv-wrap" dir="rtl">
+        <article className="azu-cv-wrap" dir="auto">
             <header className="azu-cv-head">
                 <h1>{u?.fullName || 'الاسم'}</h1>
                 {pr?.headline && <p className="azu-cv-headline">{pr.headline}</p>}

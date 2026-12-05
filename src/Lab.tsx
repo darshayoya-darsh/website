@@ -87,17 +87,17 @@ export function LabPage() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Lab' }]} />
         <div className="azu-kicker">VIRTUAL LAB</div>
         <h1 className="azu-title">المعمل</h1>
-        <p className="azu-lead" dir="rtl">تجارب محاكاة مجانية من مصادر مختلفة مجمعة في مكان واحد، مقسمة حسب التخصص. اختار التجربة وشغّل المحاكاة هنا في الصفحة، أو افتح الرابط عند صاحبه. معظم المحتوى بالإنجليزية، وPhET بالعربي لمعظم محاكاته. المحاكاة بتساعدك على الفهم وما بتغنيش عن المعمل الحقيقي.</p>
-        <div className="azu-lab-tabs" role="tablist" dir="rtl">
+        <p className="azu-lead" dir="auto">تجارب محاكاة مجانية من مصادر مختلفة مجمعة في مكان واحد، مقسمة حسب التخصص. اختار التجربة وشغّل المحاكاة هنا في الصفحة، أو افتح الرابط عند صاحبه. معظم المحتوى بالإنجليزية، وPhET بالعربي لمعظم محاكاته. المحاكاة بتساعدك على الفهم وما بتغنيش عن المعمل الحقيقي.</p>
+        <div className="azu-lab-tabs" role="tablist" dir="auto">
             {SECTIONS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => { setTab(t.id); setSubId(''); setQ(''); }}>{t.ar}</button>)}
         </div>
 
-        {sec.subs.length > 1 && <div className="azu-lab-tabs azu-lab-subs" role="tablist" dir="rtl">
+        {sec.subs.length > 1 && <div className="azu-lab-tabs azu-lab-subs" role="tablist" dir="auto">
             {sec.subs.map((x) => <button key={x.id} type="button" role="tab" aria-selected={sub.id === x.id && !nq} className={`azu-admin-tab${sub.id === x.id && !nq ? ' is-on' : ''}`} onClick={() => { setSubId(x.id); setQ(''); }}>{x.ar}</button>)}
         </div>}
 
         <Mechanisms />
-        {active && src && <div className="azu-admin-card" dir="rtl" ref={viewerRef}>
+        {active && src && <div className="azu-admin-card" dir="auto" ref={viewerRef}>
             <div className="azu-lab-bar">
                 <strong>{active.title}</strong>
                 {active.kind === 'phet' && active.ar && <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'عربي'}</button>}
@@ -110,13 +110,13 @@ export function LabPage() {
             <p className="azu-admin-note" dir="ltr" style={{ textAlign: 'left', marginTop: 12 }}>{CREDIT[active.kind]}</p>
         </div>}
 
-        <div dir="rtl">
+        <div dir="auto">
             <label className="azu-field">ابحث عن تجربة
                 <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="مثال: بندول، معايرة، دوبلر" />
             </label>
             <p className="azu-admin-note">{rows.length} تجربة في {nq ? sec.ar : sub.ar}. {!nq && sec.subs.length > 1 && <>المواد في اللائحة: {sub.courses}. </>} زر "تشغيل" يشغّل المحاكاة هنا، وزر "فتح" يفتح الموقع الأصلي في تاب جديد.</p>
         </div>
-        <div className="azu-lab-list" dir="rtl">
+        <div className="azu-lab-list" dir="auto">
             {rows.length === 0 && <p className="azu-sched-empty">مفيش تجربة بالاسم ده.</p>}
             {rows.map((r) => <div key={r.t} className="azu-lab-row">
                 <div className="azu-lab-rowt">{r.t}</div>
@@ -128,12 +128,12 @@ export function LabPage() {
             </div>)}
         </div>
 
-        <div className="azu-admin-card" dir="rtl">
+        <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">تجارب مالهاش محاكاة مجانية</h3>
             <p>{nq ? sec.missing : (sub.missing ? sub.missing : sec.missing)}</p>
             {!nq && sub.missing && <p className="azu-admin-note">{sec.missing}</p>}
         </div>
-        <div className="azu-admin-card" dir="rtl">
+        <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">المصادر والتراخيص</h3>
             <ul className="azu-ticks">
                 {SOURCES.map((s) => <li key={s.key}>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name} · {s.license} · {s.mode}</li>)}

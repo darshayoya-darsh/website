@@ -49,6 +49,6 @@ export function AboutHeart() {
             <Icon name="heart" size={17} />
             <span className="azu-heart-n">{st === null ? '–' : st.n}</span>
         </button>
-        {msg && <p className="azu-admin-note" role="status" dir="rtl">{msg} {!session && <Link to="/signin">تسجيل الدخول</Link>}</p>}
+        {msg && <p className="azu-admin-note" role="status" dir="auto">{msg} {!session && <Link to="/signin">تسجيل الدخول</Link>}</p>}
     </div>;
 }

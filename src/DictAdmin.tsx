@@ -38,12 +38,12 @@ export function DictAdmin() {
 
         <div className="azu-admin-row-main" style={{ gap: 8 }}>
             <input className="azu-input" dir="ltr" maxLength={EN_MAX} placeholder="المصطلح بالإنجليزي" value={form.en} onChange={(e) => setForm({ ...form, en: e.target.value })} />
-            <input className="azu-input" dir="rtl" maxLength={AR_MAX} placeholder="المصطلح بالعربي" value={form.ar} onChange={(e) => setForm({ ...form, ar: e.target.value })} />
-            <textarea className="azu-input" dir="rtl" rows={2} maxLength={DEF_MAX} placeholder="التعريف (5 حروف على الأقل)" value={form.def} onChange={(e) => setForm({ ...form, def: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={AR_MAX} placeholder="المصطلح بالعربي" value={form.ar} onChange={(e) => setForm({ ...form, ar: e.target.value })} />
+            <textarea className="azu-input" dir="auto" rows={2} maxLength={DEF_MAX} placeholder="التعريف (5 حروف على الأقل)" value={form.def} onChange={(e) => setForm({ ...form, def: e.target.value })} />
             <select className="azu-input" value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })}>
                 {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}
             </select>
-            <input className="azu-input" dir="rtl" maxLength={AREA_MAX} placeholder="الفرع (مثال: الميكانيكا)" value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={AREA_MAX} placeholder="الفرع (مثال: الميكانيكا)" value={form.area} onChange={(e) => setForm({ ...form, area: e.target.value })} />
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || bad(form)}
                     onClick={() => void run(async () => {
@@ -59,12 +59,12 @@ export function DictAdmin() {
                 {edit && edit.id === r.id
                     ? <div className="azu-admin-row-main" style={{ gap: 8 }}>
                         <input className="azu-input" dir="ltr" maxLength={EN_MAX} value={edit.en} onChange={(e) => setEdit({ ...edit, en: e.target.value })} />
-                        <input className="azu-input" dir="rtl" maxLength={AR_MAX} value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
-                        <textarea className="azu-input" dir="rtl" rows={2} maxLength={DEF_MAX} value={edit.def} onChange={(e) => setEdit({ ...edit, def: e.target.value })} />
+                        <input className="azu-input" dir="auto" maxLength={AR_MAX} value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
+                        <textarea className="azu-input" dir="auto" rows={2} maxLength={DEF_MAX} value={edit.def} onChange={(e) => setEdit({ ...edit, def: e.target.value })} />
                         <select className="azu-input" value={edit.subject} onChange={(e) => setEdit({ ...edit, subject: e.target.value })}>
                             {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}
                         </select>
-                        <input className="azu-input" dir="rtl" maxLength={AREA_MAX} value={edit.area} onChange={(e) => setEdit({ ...edit, area: e.target.value })} />
+                        <input className="azu-input" dir="auto" maxLength={AREA_MAX} value={edit.area} onChange={(e) => setEdit({ ...edit, area: e.target.value })} />
                         <div className="azu-admin-row-actions">
                             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || bad(edit)}
                                 onClick={() => void run(async () => {
@@ -76,8 +76,8 @@ export function DictAdmin() {
                     </div>
                     : <>
                         <div className="azu-admin-row-main">
-                            <span className="azu-admin-row-title" dir="rtl">{r.ar} · <bdi dir="ltr">{r.en}</bdi></span>
-                            <span className="azu-admin-row-meta" dir="rtl">{subjAr(r.subject)} · {r.area} · {r.status === 'live' ? 'ظاهر' : 'مخفي'}</span>
+                            <span className="azu-admin-row-title" dir="auto">{r.ar} · <bdi dir="ltr">{r.en}</bdi></span>
+                            <span className="azu-admin-row-meta" dir="auto">{subjAr(r.subject)} · {r.area} · {r.status === 'live' ? 'ظاهر' : 'مخفي'}</span>
                         </div>
                         <div className="azu-admin-row-actions">
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit(r)}>تعديل</button>
@@ -114,7 +114,7 @@ function ElSection() {
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-main" style={{ gap: 8 }}>
             <input className="azu-input" dir="ltr" inputMode="numeric" maxLength={3} placeholder="الرقم الذري (1-118)" value={z} onChange={(e) => setZ(e.target.value)} />
-            <input className="azu-input" dir="rtl" maxLength={60} placeholder="الاسم بالعربي" value={ar} onChange={(e) => setAr(e.target.value)} />
+            <input className="azu-input" dir="auto" maxLength={60} placeholder="الاسم بالعربي" value={ar} onChange={(e) => setAr(e.target.value)} />
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !zOk || !ar.trim()}
                     onClick={() => void run(async () => { await elSave(+z, ar.trim()); setZ(''); setAr(''); }, 'تم حفظ اسم العنصر.')}>حفظ الاسم</button>
@@ -124,8 +124,8 @@ function ElSection() {
             ? <p className="azu-admin-note">مفيش أسماء معدّلة لسه.</p>
             : rows.map((r) => <div key={r.z} className="azu-admin-row">
                 <div className="azu-admin-row-main">
-                    <span className="azu-admin-row-title" dir="rtl">العنصر {r.z} · {r.ar}</span>
-                    <span className="azu-admin-row-meta" dir="rtl">{r.status === 'live' ? 'مطبّق' : 'متوقف'}</span>
+                    <span className="azu-admin-row-title" dir="auto">العنصر {r.z} · {r.ar}</span>
+                    <span className="azu-admin-row-meta" dir="auto">{r.status === 'live' ? 'مطبّق' : 'متوقف'}</span>
                 </div>
                 <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}

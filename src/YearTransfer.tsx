@@ -78,38 +78,38 @@ export function YearStatusPage() {
 
     if (!session) {
         return <section className="azu-section azu-flow">{head}
-            <p dir="rtl">الصفحة دي للطلبة المسجلين. سجّل الدخول الأول.</p>
+            <p dir="auto">الصفحة دي للطلبة المسجلين. سجّل الدخول الأول.</p>
             <p><Link to="/signin" className="azu-btn azu-btn-primary">تسجيل الدخول</Link></p>
         </section>;
     }
 
     return <section className="azu-section azu-flow">{head}
-        {err && <p className="azu-admin-err" dir="rtl" role="alert">{err}</p>}
-        {!data && !err && <p dir="rtl">لحظات…</p>}
-        {data && !data.cycle && <p dir="rtl">مفيش إعلان مفتوح دلوقتي. لما تبدأ الإدارة العام الدراسي الجديد هتلاقي إشعار وصفحة التسجيل هنا.</p>}
+        {err && <p className="azu-admin-err" dir="auto" role="alert">{err}</p>}
+        {!data && !err && <p dir="auto">لحظات…</p>}
+        {data && !data.cycle && <p dir="auto">مفيش إعلان مفتوح دلوقتي. لما تبدأ الإدارة العام الدراسي الجديد هتلاقي إشعار وصفحة التسجيل هنا.</p>}
         {data && data.cycle && <>
-            <p className="azu-admin-note" dir="rtl">العام الدراسي: <b>{data.cycle.label}</b></p>
-            {data.cycle.status === 'executed' && <p dir="rtl">اتنفّذت ردود الطلبة اللي ردوا. لو ردّك اتنفّذ، سنتك ومسارك اتحدّثوا بالفعل. تقدر تراجع صفحة <Link to="/academic">الأكاديمي</Link>.</p>}
-            {data.cycle.status === 'undone' && <p dir="rtl">الإدارة رجّعت التغييرات. بياناتك زي ما كانت، والتسجيل مقفول في الدورة دي.</p>}
+            <p className="azu-admin-note" dir="auto">العام الدراسي: <b>{data.cycle.label}</b></p>
+            {data.cycle.status === 'executed' && <p dir="auto">اتنفّذت ردود الطلبة اللي ردوا. لو ردّك اتنفّذ، سنتك ومسارك اتحدّثوا بالفعل. تقدر تراجع صفحة <Link to="/academic">الأكاديمي</Link>.</p>}
+            {data.cycle.status === 'undone' && <p dir="auto">الإدارة رجّعت التغييرات. بياناتك زي ما كانت، والتسجيل مقفول في الدورة دي.</p>}
             {open && <>
-                <fieldset className="azu-fieldset" dir="rtl">
+                <fieldset className="azu-fieldset" dir="auto">
                     <legend>حالتك في العام الجديد</legend>
                     {CHOICES.map((c) => <label key={c.id} className="azu-choice">
                         <input type="radio" name="yt-choice" checked={choice === c.id} onChange={() => { setChoice(c.id); setTrack(''); }} />
                         <span><b>{c.title}</b><br /><small>{c.note}</small></span>
                     </label>)}
                 </fieldset>
-                {needTrack && <label className="azu-field" dir="rtl">مسارك الجديد
+                {needTrack && <label className="azu-field" dir="auto">مسارك الجديد
                     <select className="azu-input" value={track} onChange={(e) => setTrack(e.target.value)}>
                         <option value="">اختر…</option>
                         {tracks.map((t) => <option key={t.track} value={t.track}>{t.track}</option>)}
                     </select>
                 </label>}
-                {choice === 'promoted' && <p className="azu-admin-note" dir="rtl">سنتك هتتحوّل من {u?.year || '—'} لـ {nextYear} لما الإدارة تنفّذ.</p>}
+                {choice === 'promoted' && <p className="azu-admin-note" dir="auto">سنتك هتتحوّل من {u?.year || '—'} لـ {nextYear} لما الإدارة تنفّذ.</p>}
                 <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={send}>{busy ? 'بنسجّل…' : (data.reply ? 'عدّل ردّي' : 'سجّل ردّي')}</button></p>
             </>}
-            {data.reply && <p className="azu-admin-note" dir="rtl" role="status">ردّك الحالي: <b>{CHOICES.find((c) => c.id === data.reply?.choice)?.title}</b>{data.reply.new_track ? ` — المسار: ${data.reply.new_track}` : ''}.</p>}
-            {msg && <p className="azu-admin-note" dir="rtl" role="status">{msg}</p>}
+            {data.reply && <p className="azu-admin-note" dir="auto" role="status">ردّك الحالي: <b>{CHOICES.find((c) => c.id === data.reply?.choice)?.title}</b>{data.reply.new_track ? ` — المسار: ${data.reply.new_track}` : ''}.</p>}
+            {msg && <p className="azu-admin-note" dir="auto" role="status">{msg}</p>}
         </>}
     </section>;
 }
@@ -149,7 +149,7 @@ export function YearTransfer() {
 
     const c = st?.cycle;
     const n = st?.counts;
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">العام الدراسي الجديد</h3>
         <p className="azu-admin-note">إعلان واحد للكل، وكل طالب بيسجّل حالته بنفسه من صفحة «سجّل حالتك». التنفيذ بيطبّق ردود اللي ردوا بس — اللي مردّش بياناته زي ما هي. مفيش أي لمس لحسابات المشرفين.</p>
 
@@ -212,7 +212,7 @@ export function TrackNotice() {
     const u = session?.user;
     if (!u || u.role !== 'student') return null;
     if (u.track) return null;
-    return <div className="azu-track-notice" dir="rtl" role="status">
+    return <div className="azu-track-notice" dir="auto" role="status">
         <span>لسه مختارتش مسارك. تقدر تكمل عادي، ولما تحب اختار مسارك من صفحة <Link to="/academic">الأكاديمي</Link>.</span>
     </div>;
 }

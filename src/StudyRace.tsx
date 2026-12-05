@@ -25,7 +25,7 @@ export function StudyRace() {
 
     const wrap = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); setStamp((n) => n + 1); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
 
-    return <div className="azu-pl-race" dir="rtl">
+    return <div className="azu-pl-race" dir="auto">
         <h3 className="azu-pl-h">سباق المذاكرة</h3>
         {!session && <p className="azu-pt-note">السباق لأعضاء المنصة المسجلين بس. <Link to="/signin">سجّل دخولك</Link> عشان تشارك. المؤقت فوق شغال لك من غير حساب.</p>}
         {session && me && !me.joined && <div className="azu-pl-card">

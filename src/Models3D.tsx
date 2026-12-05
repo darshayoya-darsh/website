@@ -178,28 +178,28 @@ export function Models3DPage() {
         <div className="azu-kicker">3D MODELS</div>
         <h1 className="azu-title">المجسمات ثلاثية الأبعاد</h1>
         <p className="azu-lead">لف المجسم بإصبعك أو بالماوس، وكبّر وصغّر. جزيئات حقيقية من قاعدة بيانات البروتين، ومجسمات مركبات ومراصد من ناسا.</p>
-        <div className="azu-pl-ctl" dir="rtl">
+        <div className="azu-pl-ctl" dir="auto">
             <button type="button" className={'azu-pl-btn' + (tab === 'mol' ? '' : ' is-ghost')} onClick={() => setTab('mol')}>جزيئات حيوية</button>
             <button type="button" className={'azu-pl-btn' + (tab === 'space' ? '' : ' is-ghost')} onClick={() => setTab('space')}>الفضاء (ناسا)</button>
             <button type="button" className={'azu-pl-btn' + (tab === 'organ' ? '' : ' is-ghost')} onClick={() => setTab('organ')}>أعضاء الجسم</button>
         </div>
         {tab === 'mol' ? <>
             <MolViewer mol={m} />
-            <div className="azu-3d-pick" dir="rtl">{MOLS.map((x, i) => <button key={x.id} type="button" className={'azu-3d-chip' + (i === mi ? ' is-on' : '')} onClick={() => setMi(i)}>{x.ar}</button>)}</div>
-            <div className="azu-3d-info" dir="rtl"><h3>{m.ar} <span dir="ltr">· {m.en}</span></h3><p>{m.note}</p>
+            <div className="azu-3d-pick" dir="auto">{MOLS.map((x, i) => <button key={x.id} type="button" className={'azu-3d-chip' + (i === mi ? ' is-on' : '')} onClick={() => setMi(i)}>{x.ar}</button>)}</div>
+            <div className="azu-3d-info" dir="auto"><h3>{m.ar} <span dir="ltr">· {m.en}</span></h3><p>{m.note}</p>
                 <p className="azu-pt-note">رقم الإدخال في قاعدة بيانات البروتين: <b dir="ltr">{m.id}</b> · الدقة: <span dir="ltr">{m.res} Å</span> · <a href={`https://www.rcsb.org/structure/${m.id}`} target="_blank" rel="noopener noreferrer">المصدر في RCSB</a></p></div>
         </> : tab === 'space' ? <>
             <CraftViewer c={c} />
-            <div className="azu-3d-pick" dir="rtl">{CRAFT.map((x, i) => <button key={x.f} type="button" className={'azu-3d-chip' + (i === ci ? ' is-on' : '')} onClick={() => setCi(i)}>{x.ar}</button>)}</div>
-            <div className="azu-3d-info" dir="rtl"><h3>{c.ar} <span dir="ltr">· {c.en}</span></h3><p>{c.note}</p>
+            <div className="azu-3d-pick" dir="auto">{CRAFT.map((x, i) => <button key={x.f} type="button" className={'azu-3d-chip' + (i === ci ? ' is-on' : '')} onClick={() => setCi(i)}>{x.ar}</button>)}</div>
+            <div className="azu-3d-info" dir="auto"><h3>{c.ar} <span dir="ltr">· {c.en}</span></h3><p>{c.note}</p>
                 <p className="azu-pt-note">حجم الملف تقريبًا {c.mb} ميجابايت وبيتحمل لما تفتح المجسم بس.</p></div>
         </> : <>
             <OrganViewer o={o} />
-            <div className="azu-3d-pick" dir="rtl">{ORGANS.map((x, i) => <button key={x.slug} type="button" className={'azu-3d-chip' + (i === oi ? ' is-on' : '')} onClick={() => setOi(i)}>{x.ar}</button>)}</div>
-            <div className="azu-3d-info" dir="rtl"><h3>{o.ar} <span dir="ltr">· {o.en}</span></h3><p>{o.note}</p>
+            <div className="azu-3d-pick" dir="auto">{ORGANS.map((x, i) => <button key={x.slug} type="button" className={'azu-3d-chip' + (i === oi ? ' is-on' : '')} onClick={() => setOi(i)}>{x.ar}</button>)}</div>
+            <div className="azu-3d-info" dir="auto"><h3>{o.ar} <span dir="ltr">· {o.en}</span></h3><p>{o.note}</p>
                 <p className="azu-pt-note">مجسم مرجعي من أطلس المرجع البشري (Human Reference Atlas) المنشور على NIH 3D · نموذج {o.sex} · حجم الملف تقريبًا {o.mb} ميجابايت وبيتحمل لما تفتح المجسم بس.</p>
                 <p className="azu-pt-note" dir="ltr" style={{ textAlign: 'start' }}>{o.attr} <a href={`https://doi.org/${o.doi}`} target="_blank" rel="noopener noreferrer">doi:{o.doi}</a> · CC-BY · <a href={`https://3d.nih.gov/entries/${o.pid}`} target="_blank" rel="noopener noreferrer">NIH 3D {o.pid}</a></p></div>
         </>}
-        <p className="azu-pt-note" dir="rtl">المصادر: بيانات الجزيئات من <a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">RCSB Protein Data Bank</a> (بيانات مفتوحة CC0). مجسمات الفضاء من <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener noreferrer">NASA 3D Resources</a> (ناسا تنشرها مجانًا وبدون حقوق نشر)، ومنزلّة على موقعنا عشان تفتح من غير ما تعتمد على موقع تاني. مجسمات الأعضاء من <a href="https://3d.nih.gov" target="_blank" rel="noopener noreferrer">NIH 3D</a> لأطلس المرجع البشري، برخصة CC-BY مع ذكر المؤلف لكل مجسم. الأسماء العربية والملاحظات القصيرة كتبناها ولم يراجعها متخصص بعد، والمجسمات نماذج مرجعية عامة وليست صورًا لأشخاص حقيقيين.</p>
+        <p className="azu-pt-note" dir="auto">المصادر: بيانات الجزيئات من <a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">RCSB Protein Data Bank</a> (بيانات مفتوحة CC0). مجسمات الفضاء من <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener noreferrer">NASA 3D Resources</a> (ناسا تنشرها مجانًا وبدون حقوق نشر)، ومنزلّة على موقعنا عشان تفتح من غير ما تعتمد على موقع تاني. مجسمات الأعضاء من <a href="https://3d.nih.gov" target="_blank" rel="noopener noreferrer">NIH 3D</a> لأطلس المرجع البشري، برخصة CC-BY مع ذكر المؤلف لكل مجسم. الأسماء العربية والملاحظات القصيرة كتبناها ولم يراجعها متخصص بعد، والمجسمات نماذج مرجعية عامة وليست صورًا لأشخاص حقيقيين.</p>
     </section>;
 }

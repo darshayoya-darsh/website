@@ -140,7 +140,7 @@ export function Mechanisms() {
     const stage = mech.stages[i];
     const pick = (id: string) => { setMechId(id); setI(0); };
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">عارض الخطوات: إزاي بتشتغل</h3>
         <p className="azu-admin-note">اختار الآلية، وبعدين امشي على الخطوات بالترتيب. كل آلية اتراجعِت خطوة بخطوة على مصادر رسمية، ومصادرها مكتوبة تحتها.</p>
 
@@ -168,6 +168,6 @@ export function Mechanisms() {
             </div>
         </div>
 
-        <p className="azu-admin-note" dir="rtl">المصادر: {[mech.src, ...(mech.more || [])].map((x, k) => <React.Fragment key={x.url}>{k > 0 ? ' · ' : ''}<a href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a></React.Fragment>)}. الرسومات أصلية بكود (مفيش صور أو مجسمات خارجية).</p>
+        <p className="azu-admin-note" dir="auto">المصادر: {[mech.src, ...(mech.more || [])].map((x, k) => <React.Fragment key={x.url}>{k > 0 ? ' · ' : ''}<a href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a></React.Fragment>)}. الرسومات أصلية بكود (مفيش صور أو مجسمات خارجية).</p>
     </div>;
 }

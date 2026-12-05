@@ -36,7 +36,7 @@ export function CohortPicker({ value, onChange, yearFilter }: {
         ? bylawTracksFor(v.faculty, v.department, Number(v.year)).map((t) => t.track)
         : [];
     const years = [1, 2, 3, 4].filter((y) => !yearFilter || !v.faculty || !v.department || yearFilter(v.faculty, v.department, y));
-    return <div className="azu-admin-grid" dir="rtl">
+    return <div className="azu-admin-grid" dir="auto">
         <Field label="الكلية" value={v.faculty} onChange={(x) => onChange({ ...v, faculty: x, department: '', year: '', track: '' })}>
             <option value="">اختار الكلية…</option>
             {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
@@ -136,13 +136,13 @@ export function ScheduleTool() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'My Schedule' }]} />
         <div className="azu-kicker">MY SCHEDULE</div>
         <h1 className="azu-title">جدولي</h1>
-        <p className="azu-lead" dir="rtl">اختار كليتك وقسمك وفرقتك وشعبتك، وشوف جدول دفعتك. احفظه في حسابك أو نزّله على تقويم جوجل.</p>
-        <div className="azu-admin-card" dir="rtl">
+        <p className="azu-lead" dir="auto">اختار كليتك وقسمك وفرقتك وشعبتك، وشوف جدول دفعتك. احفظه في حسابك أو نزّله على تقويم جوجل.</p>
+        <div className="azu-admin-card" dir="auto">
             <CohortPicker value={pick} onChange={setPick} />
         </div>
-        {ready && rows !== null && <div className="azu-admin-card" dir="rtl">
+        {ready && rows !== null && <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">{cohortTitle(pick)}</h3>
-            <div className="azu-lab-tabs" role="tablist" dir="rtl">
+            <div className="azu-lab-tabs" role="tablist" dir="auto">
                 {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{SCHED_AR[t]}</button>)}
             </div>
             {files.length > 0 && <div className="azu-sched-files">
@@ -255,7 +255,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
     };
     const typed = rows.filter((r) => r.sched_type === stype);
 
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">رفع الجدول</h3>
         <p className="azu-admin-note">اختار الدفعة اللي ضمن صلاحيتك ونوع الجدول، وارفع ملف (PDF أو صورة) و/أو ضيف الحصص واحدة واحدة. جدول الامتحانات بيفضل فاضي لحد ما يترفع، وبعدها يظهر لكل طلاب الدفعة. لو الدفعة فيها شعب ومختارتش شعبة، الجدول بيظهر لكل الشعب.</p>
         <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
@@ -341,7 +341,7 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
         try { await saveBatchLinks(key, { whatsapp_url: w, telegram_url: g }); setOk(w || g ? 'تم الحفظ.' : 'تم مسح الروابط.'); }
         catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر الحفظ.'); } finally { setBusy(false); }
     };
-    return <div className="azu-admin-card" dir="rtl">
+    return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">روابط مجتمع الدفعة</h3>
         <p className="azu-admin-note">اختار الدفعة والشعبة اللي ضمن صلاحيتك، والصق رابط مجتمع واتساب ورابط بوت تيليجرام. الأيقونة بتظهر للطلاب بس لو الرابط موجود. سيب الخانتين فاضيتين لمسح الروابط.</p>
         <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />

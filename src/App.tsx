@@ -85,7 +85,7 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
     };
 
     const kindAr = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || id;
-    return <div className="azu-block" dir="rtl">
+    return <div className="azu-block" dir="auto">
         <div className="azu-minihead">Files: {ar}</div>
         {rows === null && <p className="azu-admin-note">Loading files…</p>}
         {rows !== null && rows.length === 0 && <p className="azu-admin-note">No files have been uploaded here yet. Department moderators add them as soon as they are uploaded.</p>}
@@ -358,9 +358,9 @@ function Home() {
                 {NEWS.map(n => <article key={n.title} className="azu-news-card">
                     {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}
                     <div className="azu-news-body">
-                        <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="rtl">{n.date}</span></div>
-                        <div className="azu-news-title" dir="rtl">{n.title}</div>
-                        <p className="azu-news-text" dir="rtl">{n.text}</p>
+                        <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="auto">{n.date}</span></div>
+                        <div className="azu-news-title" dir="auto">{n.title}</div>
+                        <p className="azu-news-text" dir="auto">{n.text}</p>
                         <Link to="/news" className="azu-news-more">Read More <Icon name="arrow" size={14} /></Link>
                     </div>
                 </article>)}
@@ -392,9 +392,9 @@ function Academic() {
         <Reveal stagger className="azu-faculty-grid">
             {FACULTIES.map(f => <Link key={f.id} to={`/academic/${f.id}`} className="azu-faculty-card">
                 <span className="azu-faculty-icon"><Icon name="cap" size={26} /></span>
-                <span className="azu-faculty-ar" dir="rtl">كلية العلوم — {f.ar.split(' ')[1]}</span>
+                <span className="azu-faculty-ar" dir="auto">كلية العلوم — {f.ar.split(' ')[1]}</span>
                 <span className="azu-faculty-en">{f.en}</span>
-                <span className="azu-faculty-city" dir="rtl">{f.city}</span>
+                <span className="azu-faculty-city" dir="auto">{f.city}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
@@ -443,7 +443,7 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
             {deptsFor(faculty.id).map(d => <Link key={d.id} to={`/academic/${faculty.id}/basic/${d.id}`} className="azu-dept">
                 <span className="azu-dept-icon"><Icon name={d.icon} size={24} /></span>
                 <span className="azu-dept-names">
-                    <span className="azu-dept-ar" dir="rtl">{d.ar}</span>
+                    <span className="azu-dept-ar" dir="auto">{d.ar}</span>
                     <span className="azu-dept-en">{d.en}</span>
                 </span>
                 {d.provisional && <span className="azu-tag">Provisional structure</span>}
@@ -491,7 +491,7 @@ function ProgramSoon({ faculty, program }: { faculty: Faculty; program: Program 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: program.ar }]} />
         <div className="azu-kicker">SPECIAL PROGRAMS</div>
-        <h1 className="azu-title" dir="rtl">{program.ar}</h1>
+        <h1 className="azu-title" dir="auto">{program.ar}</h1>
         <div className="azu-empty"><Icon name="spark" size={30} /><p>Coming soon.</p></div>
     </section>;
 }
@@ -519,7 +519,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
                 const inner = <>
                     <span className="azu-prog-icon"><Icon name="spark" size={22} /></span>
                     <span className="azu-prog-names">
-                        <span className="azu-prog-ar" dir="rtl">{p.ar}</span>
+                        <span className="azu-prog-ar" dir="auto">{p.ar}</span>
                         <span className="azu-prog-en">{p.en}</span>
                     </span>
                     <span className="azu-prog-facts">{[hours, lang ? `Study language: ${lang}` : ''].filter(Boolean).join(' · ')}</span>
@@ -533,13 +533,13 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
 
         {COMPARE_OPEN && faculty.id !== 'girls-cairo' && <div className="azu-compare">
             <div className="azu-kicker">COMPARE</div>
-            <h3 className="azu-subtitle" dir="rtl">Not sure what to choose? Compare the programming and software specializations</h3>
+            <h3 className="azu-subtitle" dir="auto">Not sure what to choose? Compare the programming and software specializations</h3>
             <Reveal stagger className="azu-compare-grid">
                 {COMPARE_PROGRAMS.map(c => <div key={c.name} className="azu-compare-card">
-                    <div className="azu-compare-name" dir="rtl">{c.name}</div>
-                    <div className="azu-compare-tag" dir="rtl">{c.tag}</div>
-                    <p className="azu-compare-study" dir="rtl">{c.study}</p>
-                    {c.verdict && <div className="azu-compare-verdict" dir="rtl">{c.verdict}</div>}
+                    <div className="azu-compare-name" dir="auto">{c.name}</div>
+                    <div className="azu-compare-tag" dir="auto">{c.tag}</div>
+                    <p className="azu-compare-study" dir="auto">{c.study}</p>
+                    {c.verdict && <div className="azu-compare-verdict" dir="auto">{c.verdict}</div>}
                 </div>)}
             </Reveal>
         </div>}
@@ -571,22 +571,22 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
         {stats.length > 0 && <Reveal stagger className="azu-progstats">
             {stats.map(s => <div key={s.label} className="azu-progstat">
                 <Icon name={s.icon} size={22} />
-                <div className="azu-progstat-label" dir="rtl">{s.label}</div>
-                <div className="azu-progstat-value" dir="rtl">{s.value}</div>
+                <div className="azu-progstat-label" dir="auto">{s.label}</div>
+                <div className="azu-progstat-value" dir="auto">{s.value}</div>
             </div>)}
         </Reveal>}
-        {about && <p className="azu-intro" dir="rtl">{about}</p>}
-        {hl && <div className="azu-callout" dir="rtl">
+        {about && <p className="azu-intro" dir="auto">{about}</p>}
+        {hl && <div className="azu-callout" dir="auto">
             <div className="azu-callout-title">{hl.title}</div>
             <p>{hl.text}</p>
         </div>}
         {why && <div className="azu-block">
             <div className="azu-minihead">Why choose this program?</div>
-            <ul className="azu-ticks" dir="rtl">{why.map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="azu-ticks" dir="auto">{why.map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
         {gains && <div className="azu-block">
             <div className="azu-minihead">What you gain</div>
-            <ul className="azu-ticks" dir="rtl">{gains.map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="azu-ticks" dir="auto">{gains.map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
         {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>Full program details are coming soon.</p></div>}
         <LiveFiles faculty={faculty.id} track={program.id} ar={`Program ${program.ar}`} />
@@ -603,19 +603,19 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Academic', to: '/academic' }, { label: `${faculty.ar} — ${faculty.city}`, to: `/academic/${faculty.id}` }, { label: 'Core departments', to: `/academic/${faculty.id}/basic` }, { label: dept.ar }]} />
         <div className="azu-kicker">{dept.en.toUpperCase()}</div>
         <h1 className="azu-title">Department: <bdi dir="rtl">{dept.ar}</bdi></h1>
-        {dept.intro && <p className="azu-intro" dir="rtl">{dept.intro}</p>}
+        {dept.intro && <p className="azu-intro" dir="auto">{dept.intro}</p>}
         <p className="azu-lead azu-lead-space">Choose the academic year.</p>
         <Reveal stagger className="azu-year-grid">
             {[1, 2, 3, 4].map(y => <Link key={y} to={`/academic/${faculty.id}/basic/${dept.id}/year/${y}`} className="azu-year">
                 <span className="azu-year-num">{y}</span>
-                <span className="azu-year-name" dir="rtl">{YEAR_NAMES[y]}</span>
+                <span className="azu-year-name" dir="auto">{YEAR_NAMES[y]}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
         {SHOW_DEPT_EXTRAS && <LiveFiles faculty={faculty.id} track={dept.id} ar={`Department ${dept.ar}`} />}
         {SHOW_DEPT_EXTRAS && dept.compare && <div className="azu-block">
             <div className="azu-minihead">Differences between tracks</div>
-            <div className="azu-vs" dir="rtl">
+            <div className="azu-vs" dir="auto">
                 <div className="azu-vs-col">
                     <div className="azu-vs-title">{dept.compare.aTitle}</div>
                     <ul className="azu-ticks">{dept.compare.aPoints.map(x => <li key={x}>{x}</li>)}</ul>
@@ -630,12 +630,12 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
         {SHOW_DEPT_EXTRAS && dept.diplomas && <div className="azu-block">
             <div className="azu-minihead">Diplomas available in Geology</div>
             <Reveal stagger className="azu-chip-grid">
-                {dept.diplomas.map(d => <span key={d} className="azu-chip2" dir="rtl">{d}</span>)}
+                {dept.diplomas.map(d => <span key={d} className="azu-chip2" dir="auto">{d}</span>)}
             </Reveal>
         </div>}
         {SHOW_DEPT_EXTRAS && dept.lists && dept.lists.map(l => <div key={l.title} className="azu-block">
-            <div className="azu-minihead" dir="rtl">{l.title}</div>
-            <ul className="azu-ticks" dir="rtl">{l.items.map(x => <li key={x}>{x}</li>)}</ul>
+            <div className="azu-minihead" dir="auto">{l.title}</div>
+            <ul className="azu-ticks" dir="auto">{l.items.map(x => <li key={x}>{x}</li>)}</ul>
         </div>)}
     </section>;
 }
@@ -677,9 +677,9 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year}</div>
-        <h1 className="azu-title" dir="rtl">{dept.ar} — {YEAR_NAMES[year]}</h1>
+        <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
         <p className="azu-lead">Choose your track.</p>
-        <div className="azu-termbtns" dir="rtl">
+        <div className="azu-termbtns" dir="auto">
             {tracks.map((t, ti) => <Link key={t.track} to={`${base}/track/${ti}`} className="azu-termbtn"><Icon name="cap" size={20} /> Track: <bdi dir="rtl">{t.track}</bdi></Link>)}
         </div>
     </section>;
@@ -692,8 +692,8 @@ function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year:
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year}</div>
-        <h1 className="azu-title" dir="rtl">{dept.ar} — {YEAR_NAMES[year]}</h1>
-        <div className="azu-termbtns" dir="rtl">
+        <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
+        <div className="azu-termbtns" dir="auto">
             <Link to={`${base}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${base}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
         </div>
@@ -715,7 +715,7 @@ function BatchBar({ faculty, dept, year, section }: { faculty: string; dept: str
         { href: links?.whatsapp_url ?? '', label: 'Batch community', icon: <BrandIcon name="whatsapp" size={22} /> },
     ].filter(i => /^https:\/\//.test(i.href));
     if (!items.length) return null;
-    return <div className="azu-batchbar" dir="rtl" role="group" aria-label="Batch community">
+    return <div className="azu-batchbar" dir="auto" role="group" aria-label="Batch community">
         <span className="azu-batchbar-title">Batch community</span>
         <div className="azu-batchbar-items">
             {items.map(i => <a key={i.label} href={i.href} target="_blank" rel="noopener noreferrer" className="azu-batchbar-item" dir="ltr">{i.icon}<span>{i.label}</span></a>)}
@@ -736,7 +736,7 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
         <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year}</div>
         <h1 className="azu-title">Track <bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</h1>
-        <div className="azu-termbtns" dir="rtl">
+        <div className="azu-termbtns" dir="auto">
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${tbase}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
         </div>
@@ -766,7 +766,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
         {courses.length === 0
             ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
             : <div className="azu-course-grid">
-                {courses.map((c, ci) => <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="rtl">
+                {courses.map((c, ci) => <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="auto">
                     <span className="azu-coursebtn-name">{c[1]}</span>
                     {c[0] && <span className="azu-coursebtn-code">{c[0]}</span>}
                 </Link>)}
@@ -823,9 +823,9 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: trackIdx, name: track.track } : undefined, term, course[1])} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — YEAR {year} — TERM {term}</div>
-        <h1 className="azu-title" dir="rtl">{course[1]}</h1>
-        {course[0] && <div dir="rtl"><span className="azu-coursebtn-code">{course[0]}</span></div>}
-        {!cat && <div className="azu-res-grid" dir="rtl">
+        <h1 className="azu-title" dir="auto">{course[1]}</h1>
+        {course[0] && <div dir="auto"><span className="azu-coursebtn-code">{course[0]}</span></div>}
+        {!cat && <div className="azu-res-grid" dir="auto">
             {resCats.map(r => {
                 const count = (files[r.id] ?? []).length + live.rows.filter(f => f.kind === r.id).length;
                 return count === 0
@@ -841,7 +841,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                     </button>;
             })}
         </div>}
-        {cat && <div dir="rtl">
+        {cat && <div dir="auto">
             <div className="azu-items-head">
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => setCatId(null)}>Back to categories</button>
                 <h2 className="azu-items-title">{cat.ar}</h2>
@@ -859,7 +859,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
             </div>
         </div>}
         {live.needSignIn && <p className="azu-admin-note" role="status">Opening files requires an account. <Link to="/signin">Sign in</Link> and try again.</p>}
-        {live.msg && <p className="azu-admin-err" dir="rtl" role="alert">{live.msg}</p>}
+        {live.msg && <p className="azu-admin-err" dir="auto" role="alert">{live.msg}</p>}
         {viewing && <ItemViewer item={viewing} onClose={() => setViewing(null)} />}
     </section>;
 }
@@ -1078,21 +1078,21 @@ function SoftwarePage({ soft }: { soft: Software }) {
         <div className="azu-kicker">SOFTWARE — {d?.ar}</div>
         <h1 className="azu-title">{soft.name}</h1>
         <Reveal stagger className="azu-progstats">
-            <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label">Field</div><div className="azu-progstat-value" dir="rtl">{d?.ar}</div></div>
+            <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label">Field</div><div className="azu-progstat-value" dir="auto">{d?.ar}</div></div>
             <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">Official website</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
         </Reveal>
-        <p className="azu-intro" dir="rtl">{soft.about}</p>
+        <p className="azu-intro" dir="auto">{soft.about}</p>
         <div className="azu-block">
             <div className="azu-minihead">Main uses</div>
-            <ul className="azu-ticks" dir="rtl">{soft.uses.map(u => <li key={u}>{u}</li>)}</ul>
+            <ul className="azu-ticks" dir="auto">{soft.uses.map(u => <li key={u}>{u}</li>)}</ul>
         </div>
         <div className="azu-block">
             <div className="azu-minihead">Fields that need it</div>
-            <div className="azu-chip-grid">{soft.specs.map(sp => <span key={sp} className="azu-chip2" dir="rtl">{sp}</span>)}</div>
+            <div className="azu-chip-grid">{soft.specs.map(sp => <span key={sp} className="azu-chip2" dir="auto">{sp}</span>)}</div>
         </div>
         <div className="azu-block">
             <div className="azu-minihead">System requirements</div>
-            <p className="azu-note" dir="rtl">{soft.requirements}</p>
+            <p className="azu-note" dir="auto">{soft.requirements}</p>
         </div>
         <div className="azu-block">
             <div className="azu-minihead">Learning resources</div>
@@ -1142,7 +1142,7 @@ function FaqPage() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'FAQ' }]} />
         <div className="azu-kicker">FAQ</div>
         <h1 className="azu-title">Frequently asked questions</h1>
-        <div className="azu-faq-list" dir="rtl" style={{ marginBottom: 20 }}>
+        <div className="azu-faq-list" style={{ marginBottom: 20 }}>
             <h3 className="azu-subtitle">New student guide in 4 steps</h3>
             <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
                 <li>Choose your faculty and department from the <Link to="/academic">Courses</Link> page and see the available courses and files.</li>
@@ -1151,7 +1151,7 @@ function FaqPage() {
                 <li>Create an account from the sign-in page if you want to save your data, and ask the assistant if you need guidance.</li>
             </ol>
         </div>
-        <div className="azu-faq-list" dir="rtl">
+        <div className="azu-faq-list">
             {faqs.map((f, i) => <div key={i} className={`azu-faq${open === i ? ' is-open' : ''}`}>
                 <button type="button" className="azu-faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
                     <span>{f.q}</span>
@@ -1203,14 +1203,14 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: isReport ? 'Report an Issue' : 'Contact Us' }]} />
         <div className="azu-kicker">{isReport ? 'REPORT AN ISSUE' : 'CONTACT US'}</div>
-        <h1 className="azu-title" dir="rtl">{isReport ? 'Report a problem' : 'Contact us'}</h1>
-        {ready && <div className="azu-contact-lines" dir="rtl">
+        <h1 className="azu-title" dir="auto">{isReport ? 'Report a problem' : 'Contact us'}</h1>
+        {ready && <div className="azu-contact-lines" dir="auto">
             <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>Email:</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
             {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>WhatsApp:</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
             {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>Facebook:</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
         </div>}
-        {note !== '' && <p className="azu-note" dir="rtl">{note}</p>}
-        <div className="azu-form" dir="rtl">
+        {note !== '' && <p className="azu-note" dir="auto">{note}</p>}
+        <div className="azu-form" dir="auto">
             <label className="azu-field">Name
                 <input className="azu-input" value={name} onChange={e => setName(e.target.value)} onKeyDown={enter} disabled={!ready} />
             </label>
@@ -1233,7 +1233,7 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
 function ConfirmedBanner() {
     const session = useAuth();
     if (!session?.justConfirmed) return null;
-    return <div className="azu-confirmed" dir="rtl" role="status">
+    return <div className="azu-confirmed" dir="auto" role="status">
         <Icon name="check" size={16} />
         <span>Your email was confirmed. Welcome to the platform.</span>
         <button type="button" className="azu-iconbtn" aria-label="Close" onClick={() => clearJustConfirmed()}><Icon name="close" size={15} /></button>
@@ -1344,11 +1344,11 @@ function MemberApp() {
                         {NEWS.map(n => <article key={n.title} className="azu-news-card">
                             {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}
                             <div className="azu-news-body">
-                                <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="rtl">{n.date}</span></div>
-                                <div className="azu-news-title" dir="rtl">{n.title}</div>
-                                <p className="azu-news-text" dir="rtl">{n.text}</p>
-                                {n.points && <ul className="azu-ticks azu-news-points" dir="rtl">{n.points.map(x => <li key={x}>{x}</li>)}</ul>}
-                                {n.source && <a className="azu-news-more" href={n.source.href} target="_blank" rel="noopener noreferrer" dir="rtl">{n.source.label} <Icon name="arrow" size={14} /></a>}
+                                <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="auto">{n.date}</span></div>
+                                <div className="azu-news-title" dir="auto">{n.title}</div>
+                                <p className="azu-news-text" dir="auto">{n.text}</p>
+                                {n.points && <ul className="azu-ticks azu-news-points" dir="auto">{n.points.map(x => <li key={x}>{x}</li>)}</ul>}
+                                {n.source && <a className="azu-news-more" href={n.source.href} target="_blank" rel="noopener noreferrer" dir="auto">{n.source.label} <Icon name="arrow" size={14} /></a>}
                             </div>
                         </article>)}
                     </Reveal>
@@ -1363,7 +1363,7 @@ function MemberApp() {
                     <p className="azu-intro">AZU Science is a student platform built to make academic life easier in the Faculties of Science at Al-Azhar University.</p>
                     <figure className="azu-about-photo">
                         <img src={aboutPhoto} alt="Mustafa Mahmoud, founder of AZU Science" loading="lazy" />
-                        <figcaption dir="rtl">
+                        <figcaption dir="auto">
                             <div className="azu-about-founders">Platform founder</div>
                             <div className="azu-about-names">مصطفى محمود<br />Physics and Mathematics</div>
                             <AboutHeart />

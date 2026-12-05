@@ -32,7 +32,7 @@ export function MfaGate() {
         try { await mfaVerify(fid, code); setCode(''); } catch (x: any) { setErr(x.message); }
         setBusy(false);
     };
-    return <div className="azu-modal-back" dir="rtl" style={{ zIndex: 200, background: 'rgba(8,74,83,.92)' }}>
+    return <div className="azu-modal-back" dir="auto" style={{ zIndex: 200, background: 'rgba(8,74,83,.92)' }}>
         <form className="azu-modal" onSubmit={submit}>
             <h3 className="azu-account-h">خطوة تحقق إضافية للمشرف الأعلى</h3>
             {enroll

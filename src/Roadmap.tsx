@@ -141,10 +141,10 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
     }, [tracks, u?.track]);
 
     if (!u?.faculty || !u?.department) {
-        return <p className="azu-admin-note" dir="rtl">كمّل كليتك وقسمك من صفحة حسابك عشان نعرض خريطتك.</p>;
+        return <p className="azu-admin-note" dir="auto">كمّل كليتك وقسمك من صفحة حسابك عشان نعرض خريطتك.</p>;
     }
     if (!tracks.length) {
-        return <p className="azu-admin-note" dir="rtl">
+        return <p className="azu-admin-note" dir="auto">
             اللائحة لهذه السنة/الكلية مش متاحة عندنا لحد الآن، فمش بنعرض مواد من عندنا. لو اللائحة الرسمية عندك، ابعتها ونضيفها.
         </p>;
     }
@@ -154,20 +154,20 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
     const mineDone = mineAll.filter((x) => p.done.has(courseKey(year, x.term, x.c))).length;
 
     return <>
-        <div className="azu-rm-current" dir="rtl">
+        <div className="azu-rm-current" dir="auto">
             <span className="azu-rm-badge">{YEAR_NAMES[year]}</span>
             <span className="azu-rm-note">{year === myYear ? 'سنتك الحالية' : 'سنة تانية للمعاينة'}</span>
             {withOtherYears && <button type="button" className="azu-rm-peek" onClick={() => setPeek((v) => !v)}>
                 {peek ? 'إخفاء السنين التانية' : 'شوف سنين تانية'}
             </button>}
         </div>
-        {year === myYear && <div className="azu-rm-overall" dir="rtl">
+        {year === myYear && <div className="azu-rm-overall" dir="auto">
             <b>تقدمك في سنتك</b>
             <Bar n={mineDone} total={mineAll.length} />
             <span className="azu-admin-note">علّم المقرر اللي خلصته، والتقدم بيتحفظ في حسابك.</span>
         </div>}
-        {p.err && <p className="azu-admin-err" role="alert" dir="rtl">{p.err}</p>}
-        {peek && <div className="azu-rm-years" dir="rtl">
+        {p.err && <p className="azu-admin-err" role="alert" dir="auto">{p.err}</p>}
+        {peek && <div className="azu-rm-years" dir="auto">
             {YEARS.map((y) => <button key={y} type="button" className={`azu-rm-year${y === year ? ' on' : ''}`}
                 aria-pressed={y === year} onClick={() => setYear(y)}>
                 {YEAR_NAMES[y]}{y === myYear && <span className="azu-rm-mine">سنتك</span>}
@@ -184,12 +184,12 @@ export function RoadmapPage() {
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">STUDY ROADMAP</div>
         <h1 className="azu-title">الخريطة الدراسية</h1>
-        <p className="azu-pf-lead" dir="rtl">
+        <p className="azu-pf-lead" dir="auto">
             مواد سنتك في قسم {dept?.ar || ''} من اللائحة الداخلية المعتمدة لكلية {faculty ? `${faculty.ar} — ${faculty.city}` : ''}،
             مقسومة على الفصلين، وتقدر تعلّم اللي خلصته.
         </p>
         <RoadmapBlock />
-        <p className="azu-admin-note" dir="rtl">
+        <p className="azu-admin-note" dir="auto">
             المصدر: اللائحة الداخلية لكلية العلوم — نفس البيانات المعروضة في صفحات الأقسام والمواد. علامة "خلصت" من الطالب نفسه،
             ومش درجة ولا تقدير، ومفيش عدد ساعات معتمدة أو متطلبات سابقة لحد ما تتوفر من اللائحة الرسمية.
         </p>

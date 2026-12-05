@@ -74,7 +74,7 @@ export function ResAdmin() {
             <p className="azu-admin-term-head">إضافة مصدر بحثي</p>
             <input className="azu-input" dir="ltr" maxLength={40} placeholder="المعرّف، مثال: pubmed-central" value={d.id} onChange={(e) => setD({ ...d, id: e.target.value })} />
             <input className="azu-input" dir="ltr" maxLength={120} placeholder="الاسم بالإنجليزي، مثال: PubMed Central" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} />
-            <input className="azu-input" dir="rtl" maxLength={160} placeholder="الاسم بالعربي" value={d.ar} onChange={(e) => setD({ ...d, ar: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={160} placeholder="الاسم بالعربي" value={d.ar} onChange={(e) => setD({ ...d, ar: e.target.value })} />
             <input className="azu-input" dir="ltr" maxLength={300} placeholder="https://…" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} />
             <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap' }}>
                 <select className="azu-input" value={d.kind} aria-label="النوع" onChange={(e) => setD({ ...d, kind: e.target.value as ResKind })}>
@@ -91,9 +91,9 @@ export function ResAdmin() {
                 {RESEARCH_DISCIPLINES.map((x) => <button key={x.id} type="button" className={`azu-btn azu-btn-sm ${d.disc.includes(x.id) ? 'azu-btn-primary' : 'azu-btn-outline'}`}
                     aria-pressed={d.disc.includes(x.id)} onClick={() => toggleDisc(x.id)}>{x.ar}</button>)}
             </div>
-            <textarea className="azu-input azu-textarea" dir="rtl" rows={3} maxLength={1000} placeholder="وصف المصدر للطالب (٢٠ حرف على الأقل)" value={d.about} onChange={(e) => setD({ ...d, about: e.target.value })} />
-            <textarea className="azu-input azu-textarea" dir="rtl" rows={3} maxLength={1200} placeholder="الاستخدامات، كل استخدام في سطر (١ لـ ٦)" value={d.uses} onChange={(e) => setD({ ...d, uses: e.target.value })} />
-            <input className="azu-input" dir="rtl" maxLength={300} placeholder="ملاحظة اختيارية (مثل: محتاج حساب مجاني)" value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} />
+            <textarea className="azu-input azu-textarea" dir="auto" rows={3} maxLength={1000} placeholder="وصف المصدر للطالب (٢٠ حرف على الأقل)" value={d.about} onChange={(e) => setD({ ...d, about: e.target.value })} />
+            <textarea className="azu-input azu-textarea" dir="auto" rows={3} maxLength={1200} placeholder="الاستخدامات، كل استخدام في سطر (١ لـ ٦)" value={d.uses} onChange={(e) => setD({ ...d, uses: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={300} placeholder="ملاحظة اختيارية (مثل: محتاج حساب مجاني)" value={d.note} onChange={(e) => setD({ ...d, note: e.target.value })} />
             {bad && d.id !== '' && <p className="azu-admin-err" role="alert">{bad}</p>}
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={add}>إضافة المصدر</button>
@@ -106,8 +106,8 @@ export function ResAdmin() {
         {rows && rows.length === 0 && <p className="azu-admin-note">مفيش مصادر مضافة من اللوحة. المكتبة شغالة بالمصادر الأصلية.</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title" dir="rtl">{r.ar} — <bdi dir="ltr">{r.name}</bdi></span>
-                <span className="azu-admin-row-meta" dir="rtl">{KIND_LABEL[r.kind as ResKind]?.ar || r.kind} · {r.disc.map((x) => RESEARCH_DISCIPLINES.find((y) => y.id === x)?.ar || x).join(' · ')} · {r.status === 'live' ? 'ظاهر' : 'مخفي'}</span>
+                <span className="azu-admin-row-title" dir="auto">{r.ar} — <bdi dir="ltr">{r.name}</bdi></span>
+                <span className="azu-admin-row-meta" dir="auto">{KIND_LABEL[r.kind as ResKind]?.ar || r.kind} · {r.disc.map((x) => RESEARCH_DISCIPLINES.find((y) => y.id === x)?.ar || x).join(' · ')} · {r.status === 'live' ? 'ظاهر' : 'مخفي'}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}

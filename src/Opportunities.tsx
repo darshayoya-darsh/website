@@ -32,7 +32,7 @@ function StateBadge({ s }: { s: OppState }) {
 function OppCard({ r, today }: { r: OppRow; today: string }) {
     const s = oppState(r, today);
     const left = daysLeft(r.closes_at, today);
-    return <article className="azu-opp-card" dir="rtl">
+    return <article className="azu-opp-card" dir="auto">
         <div className="azu-opp-head">
             <StateBadge s={s} />
             {r.kind && <span className="azu-opp-kind">{r.kind}</span>}
@@ -60,7 +60,7 @@ function CareerGuides({ query }: { query: string }) {
     const q = query.trim().toLowerCase();
     const guides = CAREER_GUIDES.filter((g) => !q || (g.title + ' ' + g.summary + ' ' + g.points.join(' ')).toLowerCase().includes(q));
     if (!guides.length) return <div className="azu-empty"><p>لا توجد نتائج مطابقة للبحث.</p></div>;
-    return <div className="azu-opp-guides" dir="rtl">
+    return <div className="azu-opp-guides" dir="auto">
         {guides.map((g) => <details key={g.id} className="azu-opp-guide">
             <summary>{g.title}</summary>
             <p>{g.summary}</p>
@@ -102,13 +102,13 @@ export function OpportunitiesPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Opportunities' }]} />
         <div className="azu-kicker">OPPORTUNITIES</div>
-        <h1 className="azu-title" dir="rtl">الفرص</h1>
-        <p className="azu-opp-lead" dir="rtl">فرص طلابية ومهنية منشورة بعد مراجعة مصدرها الرسمي. تحقق دائمًا من الموعد والشروط في المصدر قبل التقديم.</p>
-        <div className="azu-tabs" role="tablist" aria-label="أقسام الفرص" dir="rtl">
+        <h1 className="azu-title" dir="auto">الفرص</h1>
+        <p className="azu-opp-lead" dir="auto">فرص طلابية ومهنية منشورة بعد مراجعة مصدرها الرسمي. تحقق دائمًا من الموعد والشروط في المصدر قبل التقديم.</p>
+        <div className="azu-tabs" role="tablist" aria-label="أقسام الفرص" dir="auto">
             {OPP_SECTIONS.map((s) => <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className={`azu-tab${section === s.id ? ' is-on' : ''}`} onClick={() => switchSection(s.id)}>{s.ar}</button>)}
         </div>
 
-        <div className="azu-opp-toolbar" dir="rtl">
+        <div className="azu-opp-toolbar" dir="auto">
             <label className="azu-opp-field azu-opp-search">بحث
                 <input className="azu-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم الفرصة أو الجهة أو التخصص" />
             </label>
@@ -131,25 +131,25 @@ export function OpportunitiesPage() {
             </>}
         </div>
 
-        {section === 'scholarships_training' && <div className="azu-notice" dir="rtl">
+        {section === 'scholarships_training' && <div className="azu-notice" dir="auto">
             <p>للمنح الدراسية الموثقة من مصادرها الرسمية افتح صفحة <Link to="/scholarships">المنح</Link>.</p>
         </div>}
 
         {isCareer && <>
-            <h2 className="azu-opp-sub" dir="rtl">أدلة التطوير المهني</h2>
+            <h2 className="azu-opp-sub" dir="auto">أدلة التطوير المهني</h2>
             <CareerGuides query={q} />
         </>}
 
-        {loading && <p className="azu-opp-note" role="status" dir="rtl">لحظات…</p>}
+        {loading && <p className="azu-opp-note" role="status" dir="auto">لحظات…</p>}
         {error && <div className="azu-empty" role="alert"><p>تعذر تحميل الفرص الآن. أعد المحاولة بعد قليل.</p></div>}
         {!loading && !error && (!isCareer || inSection.length > 0) && (shown.length === 0
-            ? <div className="azu-empty" dir="rtl"><p>{inSection.length === 0
+            ? <div className="azu-empty" dir="auto"><p>{inSection.length === 0
                 ? 'لا توجد فرص منشورة في هذا القسم حاليًا. تُضاف الفرص بعد التحقق من مصدرها الرسمي.'
                 : view === 'closed' ? 'لا توجد فرص منتهية.' : 'لا توجد نتائج مطابقة. جرّب تغيير البحث أو الفلاتر.'}</p></div>
             : <>
-                {isCareer && <h2 className="azu-opp-sub" dir="rtl">مقالات وروابط</h2>}
+                {isCareer && <h2 className="azu-opp-sub" dir="auto">مقالات وروابط</h2>}
                 <div className="azu-opp-grid">{shown.map((r) => <OppCard key={r.id} r={r} today={today} />)}</div>
-                {view !== 'closed' && closedCount > 0 && !isCareer && <p className="azu-opp-note" dir="rtl">{closedCount} فرصة منتهية محفوظة في الأرشيف. اختر "المنتهية (أرشيف)" من فلتر الحالة لعرضها.</p>}
+                {view !== 'closed' && closedCount > 0 && !isCareer && <p className="azu-opp-note" dir="auto">{closedCount} فرصة منتهية محفوظة في الأرشيف. اختر "المنتهية (أرشيف)" من فلتر الحالة لعرضها.</p>}
             </>)}
     </section>;
 }

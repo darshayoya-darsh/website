@@ -67,7 +67,7 @@ export function ResCatsAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             {edit && edit.id === r.id
                 ? <div className="azu-admin-row-main">
-                    <input className="azu-input" dir="rtl" maxLength={60} placeholder="اسم الفئة" value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
+                    <input className="azu-input" dir="auto" maxLength={60} placeholder="اسم الفئة" value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
                     {iconSel(edit.icon, (x) => setEdit({ ...edit, icon: x }))}
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), 'تم الحفظ.')}>حفظ</button>
@@ -95,7 +95,7 @@ export function ResCatsAdmin() {
         </div>}
         {add && <div className="azu-admin-track">
             <p className="azu-admin-term-head">فئة جديدة</p>
-            <input className="azu-input" dir="rtl" maxLength={60} placeholder="اسم الفئة (مثال: ملخصات)" value={add.ar} onChange={(e) => setAdd({ ...add, ar: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={60} placeholder="اسم الفئة (مثال: ملخصات)" value={add.ar} onChange={(e) => setAdd({ ...add, ar: e.target.value })} />
             {iconSel(add.icon, (x) => setAdd({ ...add, icon: x }))}
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>إضافة</button>
