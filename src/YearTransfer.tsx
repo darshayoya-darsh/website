@@ -124,7 +124,7 @@ const ACTION_AR: Record<string, string> = {
     'year_transfer.execute': 'تنفيذ',
     'year_transfer.undo': 'تراجع',
 };
-const when = (s: string) => { try { return new Date(s).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); } catch { return s; } };
+const when = (s: string) => { try { return new Date(s).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return s; } };
 
 export function YearTransfer() {
     const [st, setSt] = React.useState<AdminState | null>(null);

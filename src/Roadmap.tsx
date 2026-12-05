@@ -19,7 +19,7 @@ async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : 'حدث خطأ. أعد المحاولة.');
+        throw new Error(typeof d.message === 'string' ? d.message : 'Something went wrong. Try again.');
     }
     return r.json();
 }
@@ -63,7 +63,7 @@ export function useProgress() {
         if (!session) return;
         rpc<{ keys: string[] }>('cp_list')
             .then((d) => setDone(new Set(d.keys || [])))
-            .catch((e) => setErr(e instanceof Error ? e.message : 'تعذر تحميل التقدم.'));
+            .catch((e) => setErr(e instanceof Error ? e.message : 'Could not load progress.'));
     }, [session]);
 
     const toggle = React.useCallback(async (key: string, on: boolean) => {
@@ -71,7 +71,7 @@ export function useProgress() {
         try { await rpc('cp_toggle', { p_key: key, p_done: on }); }
         catch (e) {
             setDone((prev) => { const n = new Set(prev); if (on) n.delete(key); else n.add(key); return n; });
-            setErr(e instanceof Error ? e.message : 'تعذر حفظ التقدم.');
+            setErr(e instanceof Error ? e.message : 'Could not save progress.');
         }
     }, []);
 
@@ -80,9 +80,9 @@ export function useProgress() {
 
 function Bar({ n, total }: { n: number; total: number }) {
     const pct = total ? Math.round((n / total) * 100) : 0;
-    return <div className="azu-rm-bar" aria-label={`التقدم ${pct}%`}>
+    return <div className="azu-rm-bar" aria-label={`Progress ${pct}%`}>
         <div className="azu-rm-bar-track"><div className="azu-rm-bar-fill" style={{ width: `${pct}%` }} /></div>
-        <span className="azu-rm-bar-txt">{n} من {total} · {pct}%</span>
+        <span className="azu-rm-bar-txt">{n} of {total} · {pct}%</span>
     </div>;
 }
 
@@ -93,7 +93,7 @@ function TrackBlock({ t, mine, year, done, onToggle }: { t: BylawTrack; mine: bo
     return <div className={`azu-rm-track${mine ? ' mine' : ''}`}>
         <button type="button" className="azu-rm-trackhead" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
             <span className="azu-rm-trackname"><Icon name="books" size={16} /> {t.track}</span>
-            <span className="azu-rm-trackmeta">{all.length} مقرر{mine ? ' · شعبتك' : ''} · خلصت {nDone}</span>
+            <span className="azu-rm-trackmeta">{all.length} courses{mine ? ' · your track' : ''} · {nDone} done</span>
         </button>
         {open && <>
             <div className="azu-rm-progress"><Bar n={nDone} total={all.length} /></div>
@@ -110,7 +110,7 @@ function TrackBlock({ t, mine, year, done, onToggle }: { t: BylawTrack; mine: bo
                                 return <li key={`${c[0]}-${c[1]}-${i}`} className={isDone ? 'done' : ''}>
                                     <label className="azu-rm-check">
                                         <input type="checkbox" checked={isDone} onChange={(e) => onToggle(k, e.target.checked)} />
-                                        <span className="sr-only">خلصت {c[1]}</span>
+                                        <span className="sr-only">Done: {c[1]}</span>
                                     </label>
                                     {c[0] ? <span className="azu-rm-code">{c[0]}</span> : <span className="azu-rm-code azu-rm-nocode">—</span>}
                                     <span className="azu-rm-name">{c[1]}</span>
@@ -141,11 +141,11 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
     }, [tracks, u?.track]);
 
     if (!u?.faculty || !u?.department) {
-        return <p className="azu-admin-note" dir="auto">كمّل كليتك وقسمك من صفحة حسابك عشان نعرض خريطتك.</p>;
+        return <p className="azu-admin-note" dir="auto">Complete your faculty and department from your account page so we can show your roadmap.</p>;
     }
     if (!tracks.length) {
         return <p className="azu-admin-note" dir="auto">
-            اللائحة لهذه السنة/الكلية مش متاحة عندنا لحد الآن، فمش بنعرض مواد من عندنا. لو اللائحة الرسمية عندك، ابعتها ونضيفها.
+            The bylaws for this year/faculty are not available to us yet, so we do not show courses of our own. If you have the official bylaws, send them and we will add them.
         </p>;
     }
 
@@ -156,21 +156,21 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
     return <>
         <div className="azu-rm-current" dir="auto">
             <span className="azu-rm-badge">{YEAR_NAMES[year]}</span>
-            <span className="azu-rm-note">{year === myYear ? 'سنتك الحالية' : 'سنة تانية للمعاينة'}</span>
+            <span className="azu-rm-note">{year === myYear ? 'Your current year' : 'Another year to preview'}</span>
             {withOtherYears && <button type="button" className="azu-rm-peek" onClick={() => setPeek((v) => !v)}>
-                {peek ? 'إخفاء السنين التانية' : 'شوف سنين تانية'}
+                {peek ? 'Hide other years' : 'See other years'}
             </button>}
         </div>
         {year === myYear && <div className="azu-rm-overall" dir="auto">
-            <b>تقدمك في سنتك</b>
+            <b>Your progress this year</b>
             <Bar n={mineDone} total={mineAll.length} />
-            <span className="azu-admin-note">علّم المقرر اللي خلصته، والتقدم بيتحفظ في حسابك.</span>
+            <span className="azu-admin-note">Mark the courses you finished. Progress is saved to your account.</span>
         </div>}
         {p.err && <p className="azu-admin-err" role="alert" dir="auto">{p.err}</p>}
         {peek && <div className="azu-rm-years" dir="auto">
             {YEARS.map((y) => <button key={y} type="button" className={`azu-rm-year${y === year ? ' on' : ''}`}
                 aria-pressed={y === year} onClick={() => setYear(y)}>
-                {YEAR_NAMES[y]}{y === myYear && <span className="azu-rm-mine">سنتك</span>}
+                {YEAR_NAMES[y]}{y === myYear && <span className="azu-rm-mine">Your year</span>}
             </button>)}
         </div>}
         {sorted.map((t) => <TrackBlock key={t.track} t={t} mine={t.track === u.track} year={year} done={p.done} onToggle={p.toggle} />)}
@@ -183,15 +183,14 @@ export function RoadmapPage() {
     const dept = DEPARTMENTS.find((d) => d.id === u?.department);
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">STUDY ROADMAP</div>
-        <h1 className="azu-title">الخريطة الدراسية</h1>
+        <h1 className="azu-title">Study Roadmap</h1>
         <p className="azu-pf-lead" dir="auto">
-            مواد سنتك في قسم {dept?.ar || ''} من اللائحة الداخلية المعتمدة لكلية {faculty ? `${faculty.ar} — ${faculty.city}` : ''}،
-            مقسومة على الفصلين، وتقدر تعلّم اللي خلصته.
+            Your year's courses in the department <bdi dir="rtl">{dept?.ar || ''}</bdi> from the approved internal bylaws of <bdi dir="rtl">{faculty ? `${faculty.ar} — ${faculty.city}` : ''}</bdi>,
+            split across the two semesters. You can mark the ones you finished.
         </p>
         <RoadmapBlock />
         <p className="azu-admin-note" dir="auto">
-            المصدر: اللائحة الداخلية لكلية العلوم — نفس البيانات المعروضة في صفحات الأقسام والمواد. علامة "خلصت" من الطالب نفسه،
-            ومش درجة ولا تقدير، ومفيش عدد ساعات معتمدة أو متطلبات سابقة لحد ما تتوفر من اللائحة الرسمية.
+            Source: the internal bylaws of the Faculty of Science, the same data shown on the department and course pages. The "done" mark comes from the student, and it is not a grade or a rating. Credit hours and prerequisites are not shown until they are available from the official bylaws.
         </p>
     </section>;
 }

@@ -610,7 +610,7 @@ const AUDIT_AR: Record<string, string> = {
     'opportunities.insert': 'إضافة فرصة', 'opportunities.update': 'تعديل فرصة', 'opportunities.delete': 'حذف فرصة',
 };
 const auditAr = (a: string) => AUDIT_AR[a] || a;
-const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
+const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
 const lastText = (m: Map<string, AuditRow> | null | undefined, email: string) => {
     if (!m) return 'آخر نشاط: لحظات…';
     const r = m.get(email.toLowerCase());
@@ -1263,7 +1263,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         return parts.length ? parts.join(' · ') : '';
     };
     const fmtDate = (iso: string) => {
-        try { return new Date(iso).toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' }); }
+        try { return new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }); }
         catch { return ''; }
     };
 
@@ -1360,7 +1360,7 @@ function FeedbackPanel() {
         {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
         {rows && rows.length === 0 && <p className="azu-admin-note">لا توجد تقييمات هنا بعد.</p>}
         {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #dddecd', padding: '10px 0' }}>
-            <div className="azu-admin-note">{new Date(r.created_at).toLocaleString('ar-EG')}{r.comment ? ` · ${r.comment}` : ''}</div>
+            <div className="azu-admin-note">{new Date(r.created_at).toLocaleString('en-GB')}{r.comment ? ` · ${r.comment}` : ''}</div>
             <div><strong>السؤال:</strong> {r.question}</div>
             <div style={{ whiteSpace: 'pre-wrap' }}><strong>الرد:</strong> {r.answer.slice(0, 600)}</div>
         </div>)}

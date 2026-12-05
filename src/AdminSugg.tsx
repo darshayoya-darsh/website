@@ -6,7 +6,7 @@ import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelet
 const STATUS_FLOW: SuggStatus[] = ['received', 'reviewing', 'working', 'done', 'closed'];
 
 function fmtDate(iso: string): string {
-    try { return new Date(iso).toLocaleString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    try { return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
     catch { return iso; }
 }
 

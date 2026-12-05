@@ -15,9 +15,9 @@ export interface Cohort { faculty: string; category: 'basic' | 'special'; depart
 
 /* ISO weekday numbers; the Egyptian week is shown Saturday first. */
 export const DAY_ORDER = [6, 7, 1, 2, 3, 4, 5];
-export const DAY_AR: Record<number, string> = { 1: 'الإثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت', 7: 'الأحد' };
+export const DAY_AR: Record<number, string> = { 1: 'Monday', 2: 'Tuesday', 3: 'Wednesday', 4: 'Thursday', 5: 'Friday', 6: 'Saturday', 7: 'Sunday' };
 const ICS_DAY: Record<number, string> = { 1: 'MO', 2: 'TU', 3: 'WE', 4: 'TH', 5: 'FR', 6: 'SA', 7: 'SU' };
-export const KIND_AR: Record<string, string> = { lecture: 'محاضرة', section: 'سكشن', lab: 'معمل' };
+export const KIND_AR: Record<string, string> = { lecture: 'Lecture', section: 'Section', lab: 'Lab' };
 
 const COLS = 'id,faculty,category,department,year,track,day,start_time,end_time,course,kind,room,instructor,sched_type,exam_date';
 const hm = (t: string) => t.slice(0, 5);
@@ -31,7 +31,7 @@ async function call(path: string, init: RequestInit = {}, authed = false): Promi
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(r.status === 403 || d.code === '42501' ? 'ليس لديك صلاحية على هذه الدفعة.' : (d.message || 'حدث خطأ. أعد المحاولة.'));
+        throw new Error(r.status === 403 || d.code === '42501' ? 'You do not have permission for this batch.' : (d.message || 'Something went wrong. Try again.'));
     }
     return r;
 }
@@ -49,7 +49,7 @@ export async function addSlot(s: Omit<SlotRow, 'id'>): Promise<void> {
 export async function deleteSlot(id: number): Promise<void> {
     const r = await call(`/schedules?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } }, true);
     const rows = await r.json().catch(() => []);
-    if (Array.isArray(rows) && rows.length === 0) throw new Error('لا تملك صلاحية الحذف لهذه الدفعة.');
+    if (Array.isArray(rows) && rows.length === 0) throw new Error('You do not have permission to delete for this batch.');
 }
 export async function getSaved(): Promise<Cohort | null> {
     const r = await call('/my_schedule?select=faculty,category,department,year,track&limit=1', {}, true);
@@ -79,7 +79,7 @@ export function buildIcs(rows: SlotRow[], title: string, from = new Date()): str
         lines.push('BEGIN:VEVENT', `UID:azu-${s.id}-${s.faculty}-${s.department}@azu-science`, `DTSTAMP:${stamp}`,
             `DTSTART;TZID=Africa/Cairo:${date}T${t(s.start_time)}`, `DTEND;TZID=Africa/Cairo:${date}T${t(s.end_time)}`,
             ...(s.sched_type === 'exam' ? [] : [`RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=${ICS_DAY[s.day]}`]),
-            `SUMMARY:${esc(s.sched_type === 'exam' ? `امتحان ${s.course}` : `${s.course} (${KIND_AR[s.kind]})`)}`,
+            `SUMMARY:${esc(s.sched_type === 'exam' ? `Exam: ${s.course}` : `${s.course} (${KIND_AR[s.kind]})`)}`,
             ...(s.room ? [`LOCATION:${esc(s.room)}`] : []),
             ...(s.instructor ? [`DESCRIPTION:${esc(s.instructor)}`] : []),
             'END:VEVENT');
@@ -93,7 +93,7 @@ export function buildIcs(rows: SlotRow[], title: string, from = new Date()): str
    The section (if any) is kept after the marker in course_code. */
 export type SchedType = 'lecture' | 'exam';
 const MARK = '_schedule';
-export const SCHED_AR: Record<SchedType, string> = { lecture: 'جدول المحاضرات', exam: 'جدول الامتحانات' };
+export const SCHED_AR: Record<SchedType, string> = { lecture: 'Lecture schedule', exam: 'Exam schedule' };
 export async function loadScheduleFiles(c: { faculty: string; category: string; department: string; year: number }, type: SchedType, track: string): Promise<FileRow[]> {
     const r = await call(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&kind=eq.sched_${type}&${q(c)}&order=created_at.desc&limit=50`);
     const rows: FileRow[] = await r.json();

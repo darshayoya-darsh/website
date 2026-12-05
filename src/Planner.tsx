@@ -89,7 +89,7 @@ function ExamsAndPlan() {
 
     const upcoming = exams.filter((e) => new Date(e.at).getTime() > now);
     const plan = React.useMemo(() => makePlan(upcoming, hours, new Date(now)), [exams, hours, Math.floor(now / 3600000)]);
-    const fmtDay = (d: Date) => d.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    const fmtDay = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
 
     return <>
         <h3 className="azu-pl-h">Your exams and countdown</h3>
@@ -106,7 +106,7 @@ function ExamsAndPlan() {
         {!exams.length && <p className="azu-pt-note" dir="auto">You have not added any exams yet. Add your first exam from the form above.</p>}
         <ul className="azu-pl-list" dir="auto">
             {exams.map((e) => <li key={e.id}>
-                <div><b>{e.name}</b><span>{new Date(e.at).toLocaleString('ar-EG', { dateStyle: 'full', timeStyle: 'short' })} · {LEVEL_AR[e.level]}</span></div>
+                <div><b>{e.name}</b><span>{new Date(e.at).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' })} · {LEVEL_AR[e.level]}</span></div>
                 <Countdown at={e.at} now={now} />
                 <button type="button" className="azu-pl-x" onClick={() => del(e.id)} aria-label={`Delete ${e.name}`}>Delete</button>
             </li>)}

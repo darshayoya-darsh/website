@@ -9,9 +9,9 @@ const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
 export type SuggCategory = 'suggestion' | 'complaint' | 'technical' | 'inquiry' | 'praise';
 export type SuggStatus = 'received' | 'reviewing' | 'working' | 'done' | 'closed';
 
-export const SUGG_CAT_AR: Record<SuggCategory, string> = { suggestion: 'مقترح', complaint: 'شكوى', technical: 'مشكلة تقنية', inquiry: 'استفسار', praise: 'إشادة' };
-export const SUGG_STATUS_AR: Record<SuggStatus, string> = { received: 'تم الاستلام', reviewing: 'قيد المراجعة', working: 'جارٍ العمل عليه', done: 'تم التنفيذ', closed: 'تم إغلاق الطلب' };
-export const SUGG_SECTIONS = ['الأقسام الأساسية', 'البرامج المتميزة', 'الملفات والمحاضرات', 'الجداول', 'الأدوات', 'البحث العلمي', 'المنح الدراسية', 'التجارب والخبرات', 'الفرص', 'الأخبار', 'المساعد الذكي', 'الحساب وتسجيل الدخول', 'أخرى'];
+export const SUGG_CAT_AR: Record<SuggCategory, string> = { suggestion: 'Suggestion', complaint: 'Complaint', technical: 'Technical problem', inquiry: 'Inquiry', praise: 'Praise' };
+export const SUGG_STATUS_AR: Record<SuggStatus, string> = { received: 'Received', reviewing: 'Under review', working: 'In progress', done: 'Done', closed: 'Closed' };
+export const SUGG_SECTIONS = ['Core departments', 'Distinguished programs', 'Files and lectures', 'Schedules', 'Tools', 'Scientific research', 'Scholarships', 'Experiences', 'Opportunities', 'News', 'Smart assistant', 'Account and sign-in', 'Other'];
 
 export interface SuggRow {
     id: number; ref: string; title: string; category: SuggCategory; target_section: string;
@@ -31,7 +31,7 @@ async function rest(path: string, init?: RequestInit, authed = true): Promise<Re
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(d.message || 'حدث خطأ. أعد المحاولة.');
+        throw new Error(d.message || 'Something went wrong. Try again.');
     }
     return r;
 }
@@ -46,7 +46,7 @@ export async function suggSubmit(f: { title: string; category: SuggCategory; tar
 export async function suggTrack(ref: string): Promise<SuggTrackResult> {
     const r = await rest('/rpc/sugg_track', { method: 'POST', body: JSON.stringify({ p_ref: ref }) }, false);
     const rows = await r.json();
-    if (!rows[0]) throw new Error('الرقم المرجعي غير موجود.');
+    if (!rows[0]) throw new Error('Reference number not found.');
     return rows[0];
 }
 
@@ -57,7 +57,7 @@ export async function suggUploadImage(file: File): Promise<string> {
     form.append('file', file);
     const r = await fetch(`${WORKER}/sugg-image-upload`, { method: 'POST', headers: { Authorization: `Bearer ${at}` }, body: form });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || 'تعذر رفع الصورة. أعد المحاولة.');
+    if (!r.ok) throw new Error(d.error || 'Could not upload the image. Try again.');
     return d.key as string;
 }
 
@@ -93,6 +93,6 @@ export async function suggHistory(id: number): Promise<{ status: SuggStatus; cre
 export async function suggImageUrl(key: string): Promise<string> {
     const at = await ensureFreshToken();
     const r = await fetch(`${WORKER}/sugg-image?key=${encodeURIComponent(key)}`, { headers: { Authorization: `Bearer ${at}` } });
-    if (!r.ok) throw new Error('تعذر فتح المرفق.');
+    if (!r.ok) throw new Error('Could not open the attachment.');
     return URL.createObjectURL(await r.blob());
 }

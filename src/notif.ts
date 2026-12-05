@@ -207,7 +207,7 @@ export function notifWhen(iso: string): string {
     const days = Math.floor(hrs / 24);
     if (days < 7) return `قبل ${days} يوم`;
     try {
-        return d.toLocaleDateString('ar-EG', { year: 'numeric', month: 'long', day: 'numeric' });
+        return d.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
     } catch {
         return d.toISOString().slice(0, 10);
     }

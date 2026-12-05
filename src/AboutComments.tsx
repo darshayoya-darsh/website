@@ -19,7 +19,7 @@ async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise
     return r.json();
 }
 
-const when = (s: string) => { try { return new Date(s).toLocaleString('ar-EG', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
+const when = (s: string) => { try { return new Date(s).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
 
 type Cmt = { id: number; name: string; body: string; created_at: string; mine: boolean; reported: boolean };
 type ListState = { on: boolean; items: Cmt[] };
