@@ -40,7 +40,7 @@ const LOADERS: Record<Subject, (() => Mod)[]> = {
     physics: [() => import('./dictS_physics'), () => import('./dictX_physics_1')],
     chemistry: [() => import('./dictS_chemistry'), () => import('./dictX_chemistry_1')],
     astromet: [() => import('./dictS_astromet'), () => import('./dictX_astromet_1'), () => import('./dictX_astromet_2')],
-    botany: [() => import('./dictS_botany'), () => import('./dictX_botany_1')],
+    botany: [() => import('./dictS_botany'), () => import('./dictX_botany_1'), () => import('./dictX_botany_2')],
     micro: [() => import('./dictS_micro'), () => import('./dictX_micro_1')],
     math: [() => import('./dictS_math'), () => import('./dictX_math_1')],
     cs: [() => import('./dictS_cs'), () => import('./dictX_cs_1'), () => import('./dictX_cs_2')],
