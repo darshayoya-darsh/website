@@ -1979,11 +1979,13 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
    ?pal=a / ?pal=b / ?pal=c on the URL; without it the current logo-only palette stays. */
 /* Default palette: A (warm paper). Body text 6.98:1 on the page, muted 5.27:1 on the page
    and 4.62:1 on cards, so every text pair clears WCAG AA. */
+/* Default palette: B (soft sage), chosen by the owner. Body 8.13:1 on the page,
+   muted 4.55:1 on cards, button text 6.52:1. Every pair clears WCAG AA. */
 :root {
-    --azu-ink: #2b5257; --azu-bg: #efe7d6; --azu-card: #e3d9c3; --azu-soft: #f5eeda;
-    --azu-mid: #4a7478; --azu-mid2: #37666a; --azu-accent: #38696c; --azu-deep: #2e5f62;
-    --azu-muted: #486363; --azu-line: #d6c9af; --azu-faint: #8ea49b; --azu-onhero: #d9d3c0;
-    --azu-hero-rgb: 30,56,58; --azu-fill: #2e5f62; --azu-fill2: #37696d;
+    --azu-ink: #34464a; --azu-bg: #efe8dc; --azu-card: #e4ddd0; --azu-soft: #f6f1e6;
+    --azu-mid: #4d7576; --azu-mid2: #3a6869; --azu-accent: #3b6b6c; --azu-deep: #315d5f;
+    --azu-muted: #4d6264; --azu-line: #ded6c8; --azu-faint: #94a49d; --azu-onhero: #d8d4c6;
+    --azu-hero-rgb: 36,58,58; --azu-fill: #315d5f; --azu-fill2: #3a6a6b;
 }
 /* A - Warm Paper: the softest of the three. Warmer, deeper cream, and the ink is lifted a
    long way from full dark teal so the text does not cut the page. Body 6.98:1, muted 4.69:1. */
@@ -1998,7 +2000,7 @@ html.pal-a {
 html.pal-b {
     --azu-ink: #34464a; --azu-bg: #efe8dc; --azu-card: #e4ddd0; --azu-soft: #f6f1e6;
     --azu-mid: #4d7576; --azu-mid2: #3a6869; --azu-accent: #3b6b6c; --azu-deep: #315d5f;
-    --azu-muted: #55696b; --azu-line: #ded6c8; --azu-faint: #94a49d; --azu-onhero: #d8d4c6;
+    --azu-muted: #4d6264; --azu-line: #ded6c8; --azu-faint: #94a49d; --azu-onhero: #d8d4c6;
     --azu-hero-rgb: 36,58,58; --azu-fill: #315d5f; --azu-fill2: #3a6a6b;
 }
 /* C - Teal Calm: keeps the teal identity of the logo palette but lifts every dark fill a
