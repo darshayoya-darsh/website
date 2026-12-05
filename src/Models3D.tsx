@@ -20,7 +20,10 @@ const MOLS: Mol[] = [
 ];
 
 type Craft = { f: string; ar: string; en: string; note: string; mb: number };
-const NASA = (f: string) => 'https://raw.githubusercontent.com/nasa/NASA-3D-Resources/master/3D%20Models/' + f.split('/').map(encodeURIComponent).join('/');
+/* NASA models are served from this site: the page's CSP only lets the page fetch from our own origin
+   and the APIs it already uses, so loading them straight from raw.githubusercontent.com was blocked
+   and every NASA model showed the "could not load" message. */
+const SPACE_SRC = (f: string) => `${import.meta.env.BASE_URL}models/space/${f.split('/').pop()!.replace(/\.glb$/i, '').toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.glb`;
 const CRAFT: Craft[] = [
     { f: '1999 RQ36 asteroid/1999 RQ36 asteroid.glb', ar: 'الكويكب بينو (1999 RQ36)', en: 'Asteroid 1999 RQ36 (Bennu)', note: 'مجسم للكويكب القريب من الأرض الذي زارته مركبة OSIRIS-REx.', mb: 0.33 },
     { f: 'Origins, Spectral Interpretation, Resource Identification, and Security - Regolith Explorer (OSIRIS-REx)/OSIRIS-REx.glb', ar: 'مركبة OSIRIS-REx', en: 'OSIRIS-REx', note: 'مركبة ناسا التي جمعت عينة من كويكب.', mb: 1.28 },
@@ -37,6 +40,24 @@ const CRAFT: Craft[] = [
     { f: 'Landsat 8/Landsat 8.glb', ar: 'القمر لاندسات 8', en: 'Landsat 8', note: 'قمر صناعي لتصوير سطح الأرض، يُستخدم في الجيولوجيا والزراعة وتتبع تغيرات الأرض.', mb: 0.78 },
     { f: 'International Space Station (ISS) (B)/International Space Station (ISS) (B).glb', ar: 'محطة الفضاء الدولية', en: 'International Space Station', note: 'مختبر يدور حول الأرض يعمل فيه رواد من عدة دول.', mb: 0.48 },
 ];
+
+/* Organs: reference organ models from the NIH Human Reference Atlas, published on NIH 3D (3d.nih.gov).
+   Licence CC-BY, and each model keeps its own attribution line as the licence requires.
+   The NIH file host does not send CORS headers, so the files are served from this site and nothing
+   is fetched from a third party when a model is opened. */
+type Organ = { slug: string; ar: string; en: string; sex: string; note: string; mb: number; pid: string; attr: string; doi: string };
+const ORGANS: Organ[] = [
+    { slug: 'heart', ar: 'القلب', en: 'Heart, Male', sex: 'رجل', note: 'عضلة تدفع الدم في الجسم كله، وفيها أربع حجرات.', mb: 3.79, pid: '3DPX-021000', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Heart, Male v1.2.', doi: '10.48539/HBM373.VSTV.568' },
+    { slug: 'brain', ar: 'المخ', en: 'Brain, Female', sex: 'أنثى', note: 'مركز التحكم في الجسم؛ المجسم يوضح نصفي المخ والتلافيف على السطح.', mb: 12.15, pid: '3DPX-020959', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Brain, Female v1.3.', doi: '10.48539/HBM425.NDKM.969' },
+    { slug: 'kidney', ar: 'الكلية (اليسرى)', en: 'Kidney, Male, Left', sex: 'رجل', note: 'عضو بشكل حبة الفول ينقّي الدم ويكوّن البول.', mb: 1.54, pid: '3DPX-021001', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Kidney, Male, Left v1.2.', doi: '10.48539/HBM562.JGPS.244' },
+    { slug: 'liver', ar: 'الكبد', en: 'Liver, Male', sex: 'رجل', note: 'أكبر عضو داخلي، يعالج الغذاء القادم من الأمعاء وينقّي الدم.', mb: 1.13, pid: '3DPX-021007', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Liver, Male v1.1.', doi: '10.48539/HBM677.HVRF.764' },
+    { slug: 'large-intestine', ar: 'الأمعاء الغليظة', en: 'Large Intestine, Male', sex: 'رجل', note: 'آخر جزء من القناة الهضمية، يمتص الماء ويكوّن الفضلات.', mb: 0.65, pid: '3DPX-021005', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Large intestine, Male v1.2.', doi: '10.48539/HBM334.LVTH.937' },
+    { slug: 'small-intestine', ar: 'الأمعاء الدقيقة', en: 'Small Intestine, Female', sex: 'أنثى', note: 'أطول جزء في القناة الهضمية، وفيه يُمتص معظم الغذاء.', mb: 0.82, pid: '3DPX-020987', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Small Intestine, Female v1.1.', doi: '10.48539/HBM887.PSNL.257' },
+    { slug: 'pancreas', ar: 'البنكرياس', en: 'Pancreas, Male', sex: 'رجل', note: 'غدة تفرز إنزيمات هضمية وهرمون الإنسولين.', mb: 2.13, pid: '3DPX-021013', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Pancreas, Male v1.2.', doi: '10.48539/HBM368.XMJZ.722' },
+    { slug: 'spleen', ar: 'الطحال', en: 'Spleen, Female', sex: 'أنثى', note: 'عضو في الجهاز اللمفاوي يرشّح الدم ويتخلص من كرات الدم القديمة.', mb: 0.2, pid: '3DPX-020989', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Spleen, Female v1.2.', doi: '10.48539/HBM459.JHVH.373' },
+    { slug: 'bronchus', ar: 'الشعبة الهوائية الرئيسية', en: 'Main Bronchus, Male', sex: 'رجل', note: 'الأنبوب الذي يمر منه الهواء من القصبة الهوائية إلى الرئة.', mb: 0.39, pid: '3DPX-021010', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Main Bronchus, Male v1.0.', doi: '10.48539/HBM795.LVRX.842' },
+];
+const ORGAN_SRC = (slug: string) => `${import.meta.env.BASE_URL}models/organs/${slug}.glb`;
 
 const KIND = ['cartoon', 'stick', 'sphere'] as const;
 type Kind = typeof KIND[number];
@@ -115,17 +136,35 @@ function CraftViewer({ c }: { c: Craft }) {
         const bad = () => setErr(true); el.addEventListener('error', bad); return () => el.removeEventListener('error', bad);
     }, [ready, c.f]);
     return <div className="azu-3d-stage">
-        {ready && React.createElement('model-viewer', { key: c.f, ref, src: NASA(c.f), alt: c.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
+        {ready && React.createElement('model-viewer', { key: c.f, ref, src: SPACE_SRC(c.f), alt: c.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
+        {(!ready || err) && <span className="azu-3d-msg">{err ? 'تعذر تحميل المجسم الآن. جرّب تاني بعد شوية.' : 'جارٍ التحميل...'}</span>}
+        <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? 'إيقاف الدوران' : 'دوران'}</button>
+    </div>;
+}
+
+function OrganViewer({ o }: { o: Organ }) {
+    const [rotate, setRotate] = React.useState(false);
+    const [ready, setReady] = React.useState(false);
+    const [err, setErr] = React.useState(false);
+    const ref = React.useRef<HTMLElement | null>(null);
+    React.useEffect(() => { let d = false; import('@google/model-viewer').then(() => { if (!d) setReady(true); }).catch(() => setErr(true)); return () => { d = true; }; }, []);
+    React.useEffect(() => {
+        const el = ref.current; if (!el) return; setErr(false);
+        const bad = () => setErr(true); el.addEventListener('error', bad); return () => el.removeEventListener('error', bad);
+    }, [ready, o.slug]);
+    return <div className="azu-3d-stage">
+        {ready && React.createElement('model-viewer', { key: o.slug, ref, src: ORGAN_SRC(o.slug), alt: o.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
         {(!ready || err) && <span className="azu-3d-msg">{err ? 'تعذر تحميل المجسم الآن. جرّب تاني بعد شوية.' : 'جارٍ التحميل...'}</span>}
         <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? 'إيقاف الدوران' : 'دوران'}</button>
     </div>;
 }
 
 export function Models3DPage() {
-    const [tab, setTab] = React.useState<'mol' | 'space'>('mol');
+    const [tab, setTab] = React.useState<'mol' | 'space' | 'organ'>('mol');
     const [mi, setMi] = React.useState(0);
     const [ci, setCi] = React.useState(0);
-    const m = MOLS[mi], c = CRAFT[ci];
+    const [oi, setOi] = React.useState(0);
+    const m = MOLS[mi], c = CRAFT[ci], o = ORGANS[oi];
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: '3D Models' }]} />
         <div className="azu-kicker">3D MODELS</div>
@@ -134,18 +173,25 @@ export function Models3DPage() {
         <div className="azu-pl-ctl" dir="rtl">
             <button type="button" className={'azu-pl-btn' + (tab === 'mol' ? '' : ' is-ghost')} onClick={() => setTab('mol')}>جزيئات حيوية</button>
             <button type="button" className={'azu-pl-btn' + (tab === 'space' ? '' : ' is-ghost')} onClick={() => setTab('space')}>الفضاء (ناسا)</button>
+            <button type="button" className={'azu-pl-btn' + (tab === 'organ' ? '' : ' is-ghost')} onClick={() => setTab('organ')}>أعضاء الجسم</button>
         </div>
         {tab === 'mol' ? <>
             <MolViewer mol={m} />
             <div className="azu-3d-pick" dir="rtl">{MOLS.map((x, i) => <button key={x.id} type="button" className={'azu-3d-chip' + (i === mi ? ' is-on' : '')} onClick={() => setMi(i)}>{x.ar}</button>)}</div>
             <div className="azu-3d-info" dir="rtl"><h3>{m.ar} <span dir="ltr">· {m.en}</span></h3><p>{m.note}</p>
                 <p className="azu-pt-note">رقم الإدخال في قاعدة بيانات البروتين: <b dir="ltr">{m.id}</b> · الدقة: <span dir="ltr">{m.res} Å</span> · <a href={`https://www.rcsb.org/structure/${m.id}`} target="_blank" rel="noopener noreferrer">المصدر في RCSB</a></p></div>
-        </> : <>
+        </> : tab === 'space' ? <>
             <CraftViewer c={c} />
             <div className="azu-3d-pick" dir="rtl">{CRAFT.map((x, i) => <button key={x.f} type="button" className={'azu-3d-chip' + (i === ci ? ' is-on' : '')} onClick={() => setCi(i)}>{x.ar}</button>)}</div>
             <div className="azu-3d-info" dir="rtl"><h3>{c.ar} <span dir="ltr">· {c.en}</span></h3><p>{c.note}</p>
                 <p className="azu-pt-note">حجم الملف تقريبًا {c.mb} ميجابايت وبيتحمل لما تفتح المجسم بس.</p></div>
+        </> : <>
+            <OrganViewer o={o} />
+            <div className="azu-3d-pick" dir="rtl">{ORGANS.map((x, i) => <button key={x.slug} type="button" className={'azu-3d-chip' + (i === oi ? ' is-on' : '')} onClick={() => setOi(i)}>{x.ar}</button>)}</div>
+            <div className="azu-3d-info" dir="rtl"><h3>{o.ar} <span dir="ltr">· {o.en}</span></h3><p>{o.note}</p>
+                <p className="azu-pt-note">مجسم مرجعي من أطلس المرجع البشري (Human Reference Atlas) المنشور على NIH 3D · نموذج {o.sex} · حجم الملف تقريبًا {o.mb} ميجابايت وبيتحمل لما تفتح المجسم بس.</p>
+                <p className="azu-pt-note" dir="ltr" style={{ textAlign: 'start' }}>{o.attr} <a href={`https://doi.org/${o.doi}`} target="_blank" rel="noopener noreferrer">doi:{o.doi}</a> · CC-BY · <a href={`https://3d.nih.gov/entries/${o.pid}`} target="_blank" rel="noopener noreferrer">NIH 3D {o.pid}</a></p></div>
         </>}
-        <p className="azu-pt-note" dir="rtl">المصادر: بيانات الجزيئات من <a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">RCSB Protein Data Bank</a> (بيانات مفتوحة CC0). مجسمات الفضاء من <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener noreferrer">NASA 3D Resources</a> (ناسا تنشرها مجانًا وبدون حقوق نشر). الأسماء العربية والملاحظات القصيرة كتبناها ولم يراجعها متخصص بعد.</p>
+        <p className="azu-pt-note" dir="rtl">المصادر: بيانات الجزيئات من <a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">RCSB Protein Data Bank</a> (بيانات مفتوحة CC0). مجسمات الفضاء من <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener noreferrer">NASA 3D Resources</a> (ناسا تنشرها مجانًا وبدون حقوق نشر)، ومنزلّة على موقعنا عشان تفتح من غير ما تعتمد على موقع تاني. مجسمات الأعضاء من <a href="https://3d.nih.gov" target="_blank" rel="noopener noreferrer">NIH 3D</a> لأطلس المرجع البشري، برخصة CC-BY مع ذكر المؤلف لكل مجسم. الأسماء العربية والملاحظات القصيرة كتبناها ولم يراجعها متخصص بعد، والمجسمات نماذج مرجعية عامة وليست صورًا لأشخاص حقيقيين.</p>
     </section>;
 }
