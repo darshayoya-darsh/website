@@ -19,15 +19,15 @@ const DEPT_DISC: Record<string, string[]> = {
 
 /* مفردات مطابقة بسيطة: الكلمة اللي الطالب بيكتبها بتقابل تخصص معين. مش محتوى منشور، مجرد مطابقة نص. */
 const KEYWORDS: Record<string, string[]> = {
-    chemistry: ['كيمياء', 'كيميائ', 'تحليل', 'عضوية', 'طيف', 'بوليمر', 'صناع', 'chemistry'],
-    physics: ['فيزياء', 'طاقة', 'ميكانيكا', 'بصريات', 'موجات', 'إلكترونيات', 'نووي', 'physics'],
-    'math-cs': ['رياض', 'برمج', 'حاسب', 'بيانات', 'خوارزم', 'python', 'بايثون', 'إحصاء', 'math'],
-    biology: ['أحياء', 'بيولوج', 'خلية', 'وراث', 'جين', 'ميكروب', 'فسيولوج', 'حيوي', 'biology'],
-    botany: ['نبات', 'botany'],
-    zoology: ['حيوان', 'zoology'],
-    astronomy: ['فلك', 'أرصاد', 'طقس', 'فضاء', 'astronomy'],
-    geology: ['جيولوج', 'صخور', 'معادن', 'بترول', 'geology'],
-    ai: ['ذكاء', 'تعلم آلي', 'machine learning', 'ai'],
+    chemistry: ['chemistry', 'analytical', 'organic', 'inorganic', 'biochem', 'polymer', 'كيمياء', 'كيميائ', 'تحليل', 'عضوية', 'طيف', 'بوليمر', 'صناع', 'chemistry'],
+    physics: ['physics', 'optic', 'spectro', 'electronic', 'nuclear', 'energy', 'mechanic', 'فيزياء', 'طاقة', 'ميكانيكا', 'بصريات', 'موجات', 'إلكترونيات', 'نووي', 'physics'],
+    'math-cs': ['math', 'statistic', 'programming', 'data', 'algorithm', 'comput', 'رياض', 'برمج', 'حاسب', 'بيانات', 'خوارزم', 'python', 'بايثون', 'إحصاء', 'math'],
+    biology: ['biolog', 'genetic', 'microb', 'physiolog', 'environment', 'cell', 'أحياء', 'بيولوج', 'خلية', 'وراث', 'جين', 'ميكروب', 'فسيولوج', 'حيوي', 'biology'],
+    botany: ['botany', 'plant', 'نبات', 'botany'],
+    zoology: ['zoology', 'animal', 'حيوان', 'zoology'],
+    astronomy: ['astronom', 'space', 'meteorolog', 'فلك', 'أرصاد', 'طقس', 'فضاء', 'astronomy'],
+    geology: ['geolog', 'petroleum', 'geophys', 'جيولوج', 'صخور', 'معادن', 'بترول', 'geology'],
+    ai: ['artificial', 'machine learning', 'ذكاء', 'تعلم آلي', 'machine learning', 'ai'],
 };
 
 const norm = (s: string) => s.toLowerCase().replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
@@ -48,50 +48,50 @@ export function recommend(opts: { dept: string | null; year: number | null; inte
     const score = (title: string, text: string, tags: string[]): { n: number; why: string[] } => {
         let n = 0; const why: string[] = [];
         const deptHit = tags.find((t) => disc.includes(t));
-        if (deptHit) { n += 3; why.push(`قسمك ${deptAr}`); }
+        if (deptHit) { n += 3; why.push(`Your department: ${deptAr}`); }
         for (const it of interests) {
             const tagOfInterest = interestTag(it) || Object.keys(KEYWORDS).find((k) => KEYWORDS[k].some((w) => norm(it).includes(norm(w))));
-            if (tagOfInterest && tags.includes(tagOfInterest)) { n += 2; why.push(`اهتمامك: ${it}`); continue; }
-            if (hit(it, [text])) { n += 1; why.push(`اهتمامك: ${it}`); }
+            if (tagOfInterest && tags.includes(tagOfInterest)) { n += 2; why.push(`Your interest: ${it}`); continue; }
+            if (hit(it, [text])) { n += 1; why.push(`Your interest: ${it}`); }
         }
-        if (goal && hit(goal, [text])) { n += 1; why.push('قريب من هدفك'); }
+        if (goal && hit(goal, [text])) { n += 1; why.push('Close to your goal'); }
         const wordMatch = (c: string) => c.split(/\s+/).some((w) => w.length >= 5 && hit(title, [w]));
         const remainHit = (opts.remaining || []).find(wordMatch);
-        if (remainHit) { n += 3; why.push(`من المقررات اللي لسه عليك: ${remainHit}`); }
+        if (remainHit) { n += 3; why.push(`From the courses you still have: ${remainHit}`); }
         else {
             const courseHit = (opts.courses || []).find(wordMatch);
-            if (courseHit) { n += 1; why.push(`من مقررات سنتك: ${courseHit}`); }
+            if (courseHit) { n += 1; why.push(`From your year's courses: ${courseHit}`); }
         }
         return { n, why };
     };
 
     const software: Rec[] = SOFTWARE.map((s) => {
         const r = score(s.name, `${s.name} ${s.about} ${(s.specs || []).join(' ')}`, [s.disc]);
-        return { id: `sw-${s.id}`, title: s.name, why: r.why.join(' · ') || 'من مكتبة البرامج العلمية', to: `/tools/software/${s.id}`, score: r.n };
+        return { id: `sw-${s.id}`, title: s.name, why: r.why.join(' · ') || 'From the Scientific Software Hub', to: `/tools/software/${s.id}`, score: r.n };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4);
 
     const research: Rec[] = RESEARCH_DISCIPLINES.map((d) => {
         const r = score(d.ar, `${d.ar} ${d.blurb}`, [d.id]);
         const bonus = opts.hasResearch && r.n > 0 ? 1 : 0;
-        return { id: `rs-${d.id}`, title: d.ar, why: r.why.join(' · ') || 'من أدوات البحث العلمي', to: '/research/resources', score: r.n + bonus };
+        return { id: `rs-${d.id}`, title: d.ar, why: r.why.join(' · ') || 'From the research tools', to: '/research/resources', score: r.n + bonus };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
 
     const lab: Rec[] = SECTIONS.map((s) => {
         const r = score(s.ar, s.ar, [s.id]);
-        return { id: `lab-${s.id}`, title: s.ar, why: r.why.join(' · ') || 'تجارب متاحة في المعمل', to: '/tools/lab', score: r.n };
+        return { id: `lab-${s.id}`, title: s.ar, why: r.why.join(' · ') || 'Experiments available in the lab', to: '/tools/lab', score: r.n };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
 
     const steps: Rec[] = [
-        { id: 'st-roadmap', title: 'خريطة سنتك الدراسية', why: 'مواد سنتك وشعبتك من اللائحة الرسمية', to: '/tools/roadmap', score: 1 },
+        { id: 'st-roadmap', title: 'Your year roadmap', why: 'Your year and track courses from the official bylaws', to: '/tools/roadmap', score: 1 },
     ];
-    if ((opts.year || 1) >= 3) steps.push({ id: 'st-sch', title: 'المنح الدراسية', why: 'السنوات الأخيرة هي وقت التقديم على المنح', to: '/scholarships', score: 1 });
-    if (interests.length || goal) steps.push({ id: 'st-port', title: 'كمّل ملفك العلمي', why: 'كل ما تضيفه بيحسّن التوصيات والـCV', to: '/tools/portfolio', score: 1 });
+    if ((opts.year || 1) >= 3) steps.push({ id: 'st-sch', title: 'Scholarships', why: 'The final years are the time to apply for scholarships', to: '/scholarships', score: 1 });
+    if (interests.length || goal) steps.push({ id: 'st-port', title: 'Complete your portfolio', why: 'Everything you add improves the recommendations and the CV', to: '/tools/portfolio', score: 1 });
 
     const groups: RecGroup[] = [
-        { key: 'software', ar: 'برامج تفيدك', icon: 'code', items: software },
-        { key: 'research', ar: 'مجالات بحثية قريبة منك', icon: 'microscope', items: research },
-        { key: 'lab', ar: 'تجارب معملية تناسبك', icon: 'flask', items: lab },
-        { key: 'steps', ar: 'الخطوة الجاية', icon: 'arrow', items: steps },
+        { key: 'software', ar: 'Software that helps you', icon: 'code', items: software },
+        { key: 'research', ar: 'Research areas close to you', icon: 'microscope', items: research },
+        { key: 'lab', ar: 'Lab experiments that suit you', icon: 'flask', items: lab },
+        { key: 'steps', ar: 'Next steps', icon: 'arrow', items: steps },
     ].filter((g) => g.items.length > 0);
 
     return { groups, hasInputs };

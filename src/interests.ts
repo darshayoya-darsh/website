@@ -5,24 +5,24 @@ export interface InterestGroup { id: string; ar: string; items: string[] }
 
 export const INTEREST_GROUPS: InterestGroup[] = [
     {
-        id: 'chem', ar: 'الكيمياء',
-        items: ['كيمياء تحليلية', 'كيمياء عضوية', 'كيمياء غير عضوية', 'كيمياء فيزيائية', 'كيمياء حيوية', 'بلمرات', 'كيمياء صناعية'],
+        id: 'chem', ar: 'Chemistry',
+        items: ['Analytical chemistry', 'Organic chemistry', 'Inorganic chemistry', 'Physical chemistry', 'Biochemistry', 'Polymers', 'Industrial chemistry'],
     },
     {
-        id: 'phys', ar: 'الفيزياء',
-        items: ['فيزياء نووية', 'بصريات وطيف', 'إلكترونيات', 'طاقة متجددة', 'ميكانيكا', 'فلك وفضاء'],
+        id: 'phys', ar: 'Physics',
+        items: ['Nuclear physics', 'Optics and spectroscopy', 'Electronics', 'Renewable energy', 'Mechanics', 'Astronomy and space'],
     },
     {
-        id: 'math', ar: 'الرياضيات والحاسب',
-        items: ['رياضيات تطبيقية', 'إحصاء', 'برمجة', 'تحليل بيانات', 'ذكاء اصطناعي', 'تعلم آلي'],
+        id: 'math', ar: 'Mathematics and computing',
+        items: ['Applied mathematics', 'Statistics', 'Programming', 'Data analysis', 'Artificial intelligence', 'Machine learning'],
     },
     {
-        id: 'bio', ar: 'الأحياء والجيولوجيا',
-        items: ['أحياء دقيقة', 'وراثة', 'فسيولوجيا', 'نبات', 'حيوان', 'جيولوجيا', 'بترول وجيوفيزياء', 'علوم بيئة'],
+        id: 'bio', ar: 'Biology and geology',
+        items: ['Microbiology', 'Genetics', 'Physiology', 'Botany', 'Zoology', 'Geology', 'Petroleum and geophysics', 'Environmental science'],
     },
     {
-        id: 'skills', ar: 'مهارات ومسار مهني',
-        items: ['بحث أكاديمي', 'كتابة علمية', 'تدريب معملي', 'تدريس وتطوع', 'ريادة أعمال', 'منح ودراسات عليا', 'عمل صناعي'],
+        id: 'skills', ar: 'Skills and career',
+        items: ['Academic research', 'Scientific writing', 'Lab training', 'Teaching and volunteering', 'Entrepreneurship', 'Scholarships and graduate studies', 'Industry work'],
     },
 ];
 
@@ -40,6 +40,8 @@ const TAG: Record<string, string> = {
     'نبات': 'botany', 'حيوان': 'zoology',
     'جيولوجيا': 'geology', 'بترول وجيوفيزياء': 'geology',
     'بحث أكاديمي': 'research', 'كتابة علمية': 'research', 'تدريب معملي': 'lab',
+    /* English labels (current list); the Arabic keys above stay so interests saved earlier still map */
+    'Analytical chemistry': 'chemistry', 'Organic chemistry': 'chemistry', 'Inorganic chemistry': 'chemistry', 'Physical chemistry': 'chemistry', 'Biochemistry': 'chemistry', 'Polymers': 'chemistry', 'Industrial chemistry': 'chemistry', 'Nuclear physics': 'physics', 'Optics and spectroscopy': 'physics', 'Electronics': 'physics', 'Renewable energy': 'physics', 'Mechanics': 'physics', 'Astronomy and space': 'astronomy', 'Applied mathematics': 'math-cs', 'Statistics': 'math-cs', 'Programming': 'math-cs', 'Data analysis': 'math-cs', 'Artificial intelligence': 'ai', 'Machine learning': 'ai', 'Microbiology': 'biology', 'Genetics': 'biology', 'Physiology': 'biology', 'Environmental science': 'biology', 'Botany': 'botany', 'Zoology': 'zoology', 'Geology': 'geology', 'Petroleum and geophysics': 'geology', 'Academic research': 'research', 'Scientific writing': 'research', 'Lab training': 'lab',
 };
 
 export function interestTag(label: string): string | null {
