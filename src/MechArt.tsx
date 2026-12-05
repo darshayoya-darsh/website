@@ -248,6 +248,42 @@ function Induction({ step }: P) {
     </Svg>;
 }
 
+/* ---------- دورة الصخور ---------- */
+function RockCycle({ step }: P) {
+    const on = (k: number) => (step === k ? HOT : DIM);
+    const arw = step === 5 ? ACCENT : '#c9b8b6';
+    return <Svg vb="30 8 290 190" label="دورة الصخور: صهارة وصخور نارية ورسوبية ومتحولة">
+        {/* السماء والأرض */}
+        <rect x="34" y="26" width="282" height="50" fill="#f2f6f4" />
+        <rect x="34" y="76" width="282" height="116" fill="#efe7d6" />
+        <line x1="34" y1="76" x2="316" y2="76" stroke="#cbbfa6" strokeWidth="2" />
+        {/* البركان (ناري سطحي) */}
+        <path d="M56 76 L100 38 L144 76 z" fill={on(1)} stroke={step === 1 ? ACCENT : '#d9d2c2'} strokeWidth="1.5" />
+        <path d="M92 76 L100 60 L108 76 z" fill={step === 1 ? ACCENT : '#c9c1b0'} />
+        {/* طبقات رسوبية */}
+        {[88, 101, 114].map((y) => <rect key={y} x="210" y={y} width="88" height="11" fill={on(3)} stroke={step === 3 ? ACCENT : '#ddd6c6'} />)}
+        {/* صخر متحول */}
+        <rect x="210" y="130" width="88" height="16" fill={on(4)} stroke={step === 4 ? ACCENT : '#ddd6c6'} />
+        {step === 4 && <path d="M212 145 L296 131" stroke={ACCENT} strokeWidth="1" strokeDasharray="3 3" />}
+        {/* صخر ناري جوفي */}
+        <ellipse cx="164" cy="150" rx="28" ry="15" fill={on(1)} stroke={step === 1 ? ACCENT : '#d9d2c2'} />
+        {/* حجرة الصهارة */}
+        <ellipse cx="94" cy="158" rx="40" ry="18" fill={on(0)} stroke={step === 0 ? ACCENT : '#d9d2c2'} strokeWidth="1.5" />
+        {step === 0 && <path d="M118 138 V112" stroke={ACCENT} strokeWidth="2.5" markerEnd="url(#arw2)" />}
+        {/* تجوية وتعرية */}
+        {(step === 2 || step === 5) && [150, 166, 182].map((x) => <circle key={x} cx={x} cy={68} r="3" fill={ACCENT} className="azu-art-dot" />)}
+        {step === 2 && <path d="M150 62 q16 -12 32 0" fill="none" stroke={ACCENT} strokeWidth="2" strokeDasharray="4 4" />}
+        {/* رجوع للصهر */}
+        {step === 5 && <path d="M252 148 C 216 178, 160 182, 126 168" fill="none" stroke={arw} strokeWidth="2.5" markerEnd="url(#arw2)" />}
+        <defs><marker id="arw2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill={step === 5 ? ACCENT : '#c9b8b6'} /></marker></defs>
+        {/* لافتات */}
+        <text x="100" y="20" textAnchor="middle" fontSize="9" fill="#5b6779">سطح الأرض</text>
+        <text x="254" y="84" textAnchor="middle" fontSize="9" fill="#5b6779">رواسب</text>
+        <text x="164" y="130" textAnchor="middle" fontSize="9" fill="#5b6779">ناري جوفي</text>
+        <text x="94" y="134" textAnchor="middle" fontSize="9" fill="#5b6779">صهارة</text>
+    </Svg>;
+}
+
 export function MechArt({ id, step }: { id: string; step: number }) {
     if (id === 'digestion') return <Digestion step={step} />;
     if (id === 'heart') return <Heart step={step} />;
@@ -256,5 +292,6 @@ export function MechArt({ id, step }: { id: string; step: number }) {
     if (id === 'fission') return <Fission step={step} />;
     if (id === 'electrolysis') return <Electrolysis step={step} />;
     if (id === 'induction') return <Induction step={step} />;
+    if (id === 'rockcycle') return <RockCycle step={step} />;
     return null;
 }
