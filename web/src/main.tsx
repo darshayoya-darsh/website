@@ -1,7 +1,13 @@
 import React from 'react';
 
-/* Candidate palette: ?pal=a|b|c on the URL. Test lane only. */
-{ const _p = new URLSearchParams(location.search).get('pal'); if (_p === 'old' || (_p && _p.length === 1 && 'abc'.includes(_p))) document.documentElement.classList.add('pal-' + _p); }
+import { applyTheme, readTheme, type ThemeMode } from '../../src/theme';
+
+/* Colour mode: the saved one for this tab, or ?pal=old|mid|new on the URL (screenshots). */
+{
+    const _p = new URLSearchParams(location.search).get('pal') || '';
+    const MAP: Record<string, ThemeMode> = { old: 'old', mid: 'mid', b: 'mid', new: 'new', c: 'new', a: 'mid' };
+    applyTheme(MAP[_p] || readTheme());
+}
 import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import '../../src/arValidation';

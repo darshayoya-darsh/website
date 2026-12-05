@@ -1989,6 +1989,13 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 }
 /* A - Warm Paper: the softest of the three. Warmer, deeper cream, and the ink is lifted a
    long way from full dark teal so the text does not cut the page. Body 6.98:1, muted 4.69:1. */
+/* OLD - the palette that was live before tonight, before the logo-only change. */
+html.pal-old {
+    --azu-ink: #22302d; --azu-bg: #f5f0e6; --azu-card: #eae3d4; --azu-soft: #f5f0e6;
+    --azu-mid: #4b6b63; --azu-mid2: #2d6156; --azu-accent: #146b5d; --azu-deep: #0c3a34;
+    --azu-muted: #5c6b64; --azu-line: #e3dbc9; --azu-faint: #9fb0a4; --azu-onhero: #cfc9ba;
+    --azu-hero-rgb: 8,40,36; --azu-fill: #0c3a34; --azu-fill2: #125049;
+}
 html.pal-a {
     --azu-ink: #2b5257; --azu-bg: #efe7d6; --azu-card: #e3d9c3; --azu-soft: #f5eeda;
     --azu-mid: #4a7478; --azu-mid2: #37666a; --azu-accent: #38696c; --azu-deep: #2e5f62;
@@ -1997,7 +2004,7 @@ html.pal-a {
 }
 /* B - Soft Sage: closest to the palette he found comfortable, but the cream is warmer and
    deeper than both earlier versions, so it is no longer near-white. Body 8.13:1. */
-html.pal-b {
+html.pal-mid {
     --azu-ink: #34464a; --azu-bg: #efe8dc; --azu-card: #e4ddd0; --azu-soft: #f6f1e6;
     --azu-mid: #4d7576; --azu-mid2: #3a6869; --azu-accent: #3b6b6c; --azu-deep: #315d5f;
     --azu-muted: #4d6264; --azu-line: #ded6c8; --azu-faint: #94a49d; --azu-onhero: #d8d4c6;
@@ -2005,8 +2012,8 @@ html.pal-b {
 }
 /* C - Teal Calm: keeps the teal identity of the logo palette but lifts every dark fill a
    step and warms the paper. Body 8.16:1, fills 6.5:1 instead of 8.7:1. */
-/* OLD - the previous logo-only palette, kept only so it can be compared: ?pal=old */
-html.pal-old {
+/* NEW - the logo-only palette that was live before tonight */
+html.pal-new {
     --azu-ink: #084a53; --azu-bg: #f7f0dc; --azu-card: #e2e1d0; --azu-soft: #f9f2dd;
     --azu-mid: #3e7071; --azu-mid2: #205b60; --azu-accent: #31676a; --azu-deep: #19565c;
     --azu-muted: #437474; --azu-line: #d8daca; --azu-faint: #93aca3; --azu-onhero: #c6cec0;
@@ -2023,3 +2030,14 @@ html.pal-c {
 .azu-admin-tab.is-on, .azu-admin-chip.is-on {
     background: linear-gradient(135deg, var(--azu-fill), var(--azu-fill2));
 }
+
+/* ===== Colour mode switch (header) ===== */
+.azu-themes { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border-radius: 10px; border: 1px solid var(--azu-line); background: var(--azu-soft); }
+.azu-theme-btn {
+    border: 0; background: transparent; cursor: pointer; font: inherit; font-size: 11.5px; font-weight: 700;
+    letter-spacing: .04em; color: var(--azu-muted); padding: 6px 9px; border-radius: 7px; line-height: 1;
+    transition: background .18s ease, color .18s ease;
+}
+.azu-theme-btn:hover { color: var(--azu-ink); }
+.azu-theme-btn.is-on { background: linear-gradient(135deg, var(--azu-fill), var(--azu-fill2)); color: var(--azu-soft); }
+@media (max-width: 640px) { .azu-themes { padding: 2px; } .azu-theme-btn { font-size: 10.5px; padding: 6px 7px; } }

@@ -8,6 +8,7 @@ import aboutPhoto from './photos/founder-mustafa.jpg';
 import { AboutHeart } from './AboutHeart';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
 import { OfficialName } from './Official';
+import { ThemeSwitch } from './ThemeSwitch';
 import { PortfolioPage, CvPage } from './Portfolio';
 import { RoadmapPage } from './Roadmap';
 import { RecommendationsPage } from './Recommendations';
@@ -205,6 +206,7 @@ function TopBar() {
                 onClick={() => window.dispatchEvent(new CustomEvent(AGENT_OPEN_EVENT))}>
                 <Icon name="spark" size={16} />
             </button>
+            <ThemeSwitch />
             <NotifBell />
             <SignInLink />
         </header>
@@ -1410,6 +1412,7 @@ function GuestApp() {
                     <Link to="/contact">Contact us</Link>
                     <Link to="/report">Report a problem</Link>
                 </nav>
+                <ThemeSwitch />
             </header>
             <Routes>
                 <Route path="/" element={<Welcome />} />
