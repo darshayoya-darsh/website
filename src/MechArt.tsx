@@ -205,6 +205,49 @@ function Electrolysis({ step }: P) {
     </Svg>;
 }
 
+/* ---------- الحث الكهرومغناطيسي ---------- */
+function Induction({ step }: P) {
+    const on = (k: number) => (step === k ? HOT : DIM);
+    const coil = (cx: number, color: string, key: string) => <g key={key}>
+        {[0, 1, 2, 3, 4].map((k) => <ellipse key={k} cx={cx + k * 11} cy={92} rx="7" ry="30" fill="none" stroke={color} strokeWidth="4" />)}
+    </g>;
+    return <Svg vb="28 6 294 196" label="الحث الكهرومغناطيسي: مغناطيس وملف">
+        {/* المغناطيس وخطوط المجال (مش في خطوة المحول) */}
+        {step <= 4 && <>
+            <rect x="46" y="74" width="34" height="36" rx="4" fill={step <= 1 ? ACCENT : '#d9c9c8'} />
+            <rect x="80" y="74" width="34" height="36" rx="4" fill={step <= 1 ? COLD : '#c7d1dc'} />
+            <text x="63" y="97" textAnchor="middle" fontSize="12" fill="#fff">N</text>
+            <text x="97" y="97" textAnchor="middle" fontSize="12" fill="#fff">S</text>
+            {[74, 92, 110].map((y) => <line key={y} x1="116" y1={y} x2="168" y2={y} stroke={step <= 1 ? ACCENT : DIM} strokeWidth="2" strokeDasharray="6 5" />)}
+            {coil(168, step >= 2 ? HOT : DIM, 'c1')}
+        </>}
+        {/* حركة المغناطيس */}
+        {step === 0 && <>
+            <path d="M60 132 H136" fill="none" stroke={ACCENT} strokeWidth="2.5" markerEnd="url(#arw)" />
+            <text x="98" y="150" textAnchor="middle" fontSize="10" fill="#5b6779">حركة المغناطيس</text>
+        </>}
+        <defs><marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill={ACCENT} /></marker></defs>
+        {/* اتجاه التيار */}
+        {(step === 2 || step === 3) && <>
+            <path d="M186 58 q14 -12 28 0" fill="none" stroke={ACCENT} strokeWidth="2.5" markerEnd="url(#arw)" />
+            <text x="228" y="62" fontSize="10" fill="#5b6779">{step === 2 ? 'تيار مستحث' : 'يعاكس التغير'}</text>
+        </>}
+        {/* الدوران */}
+        {step === 4 && <>
+            <path d="M176 34 a22 10 0 1 1 44 0" fill="none" stroke={COLD} strokeWidth="2.5" markerEnd="url(#arw)" />
+            <text x="240" y="40" fontSize="10" fill="#5b6779">دوران الملف</text>
+        </>}
+        {/* المحول */}
+        {step === 5 && <>
+            <rect x="138" y="58" width="132" height="68" rx="4" fill="#eef2ee" stroke="#cdd8d0" />
+            {coil(146, '#7f8f86', 'c1p')}
+            {coil(212, HOT, 'c1s')}
+            <text x="172" y="142" textAnchor="middle" fontSize="10" fill="#5b6779">ابتدائي</text>
+            <text x="238" y="142" textAnchor="middle" fontSize="10" fill="#5b6779">ثانوي</text>
+        </>}
+    </Svg>;
+}
+
 export function MechArt({ id, step }: { id: string; step: number }) {
     if (id === 'digestion') return <Digestion step={step} />;
     if (id === 'heart') return <Heart step={step} />;
@@ -212,5 +255,6 @@ export function MechArt({ id, step }: { id: string; step: number }) {
     if (id === 'kidney') return <Kidney step={step} />;
     if (id === 'fission') return <Fission step={step} />;
     if (id === 'electrolysis') return <Electrolysis step={step} />;
+    if (id === 'induction') return <Induction step={step} />;
     return null;
 }
