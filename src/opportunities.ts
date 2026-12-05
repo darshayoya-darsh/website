@@ -24,7 +24,7 @@ export const OPP_COLS = 'id,created_at,updated_at,section,title,org,kind,descrip
 
 export type OppState = 'open' | 'closing' | 'closed' | 'upcoming' | 'review';
 export const OPP_STATE_AR: Record<OppState, string> = {
-    open: 'متاحة', closing: 'تغلق قريبًا', closed: 'منتهية', upcoming: 'قريبًا', review: 'راجع المصدر',
+    open: 'Open', closing: 'Closing soon', closed: 'Closed', upcoming: 'Coming soon', review: 'Check the source',
 };
 export const CLOSING_SOON_DAYS = 7;
 

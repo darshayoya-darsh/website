@@ -12,14 +12,14 @@ import {
 const fmtDate = (iso: string | null) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
     if (!m) return '';
-    const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
     return `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}`;
 };
 
 type View = 'active' | 'apply' | 'upcoming' | 'review' | 'closed';
 const VIEWS: { id: View; ar: string }[] = [
-    { id: 'active', ar: 'النشطة' }, { id: 'apply', ar: 'متاحة للتقديم' }, { id: 'upcoming', ar: 'قريبًا' },
-    { id: 'review', ar: 'راجع المصدر' }, { id: 'closed', ar: 'المنتهية (أرشيف)' },
+    { id: 'active', ar: 'Active' }, { id: 'apply', ar: 'Open to apply' }, { id: 'upcoming', ar: 'Coming soon' },
+    { id: 'review', ar: 'Check the source' }, { id: 'closed', ar: 'Closed (archive)' },
 ];
 const viewMatch = (v: View, s: OppState) =>
     v === 'active' ? s !== 'closed' : v === 'apply' ? s === 'open' || s === 'closing' : v === 'upcoming' ? s === 'upcoming' : v === 'review' ? s === 'review' : s === 'closed';
@@ -41,31 +41,31 @@ function OppCard({ r, today }: { r: OppRow; today: string }) {
         <div className="azu-opp-org">{r.org}</div>
         <p className="azu-opp-desc">{r.description}</p>
         <dl className="azu-opp-meta">
-            {r.specialties.length > 0 && <><dt>التخصصات</dt><dd>{r.specialties.join('، ')}</dd></>}
-            {r.audience && <><dt>الفئة المستهدفة</dt><dd>{r.audience}</dd></>}
-            {r.conditions && <><dt>الشروط</dt><dd>{r.conditions}</dd></>}
-            {r.opens_at && <><dt>يبدأ التقديم</dt><dd>{fmtDate(r.opens_at)}</dd></>}
-            <dt>آخر موعد</dt>
-            <dd>{r.closes_at ? `${fmtDate(r.closes_at)}${s === 'closing' && left !== null ? ` (باقي ${left === 0 ? 'اليوم' : `${left} يوم`})` : ''}` : 'غير موثق، راجع المصدر الرسمي'}</dd>
+            {r.specialties.length > 0 && <><dt>Specialties</dt><dd>{r.specialties.join(', ')}</dd></>}
+            {r.audience && <><dt>Who it is for</dt><dd>{r.audience}</dd></>}
+            {r.conditions && <><dt>Conditions</dt><dd>{r.conditions}</dd></>}
+            {r.opens_at && <><dt>Applications open</dt><dd>{fmtDate(r.opens_at)}</dd></>}
+            <dt>Deadline</dt>
+            <dd>{r.closes_at ? `${fmtDate(r.closes_at)}${s === 'closing' && left !== null ? ` (${left === 0 ? 'today' : `${left} day${left === 1 ? '' : 's'} left`})` : ''}` : 'Not verified, check the official source'}</dd>
         </dl>
         <div className="azu-opp-actions">
-            {r.apply_url && isHttps(r.apply_url) && s !== 'closed' && <a className="azu-btn azu-btn-primary azu-btn-sm" href={r.apply_url} target="_blank" rel="noopener noreferrer">رابط التقديم</a>}
-            <a className="azu-btn azu-btn-outline azu-btn-sm" href={r.source_url} target="_blank" rel="noopener noreferrer">المصدر الرسمي</a>
+            {r.apply_url && isHttps(r.apply_url) && s !== 'closed' && <a className="azu-btn azu-btn-primary azu-btn-sm" href={r.apply_url} target="_blank" rel="noopener noreferrer">Apply link</a>}
+            <a className="azu-btn azu-btn-outline azu-btn-sm" href={r.source_url} target="_blank" rel="noopener noreferrer">Official source</a>
         </div>
-        <div className="azu-opp-verified">آخر تحقق: {fmtDate(r.last_verified)}</div>
+        <div className="azu-opp-verified">Last verified: {fmtDate(r.last_verified)}</div>
     </article>;
 }
 
 function CareerGuides({ query }: { query: string }) {
     const q = query.trim().toLowerCase();
     const guides = CAREER_GUIDES.filter((g) => !q || (g.title + ' ' + g.summary + ' ' + g.points.join(' ')).toLowerCase().includes(q));
-    if (!guides.length) return <div className="azu-empty"><p>لا توجد نتائج مطابقة للبحث.</p></div>;
+    if (!guides.length) return <div className="azu-empty"><p>No results match the search.</p></div>;
     return <div className="azu-opp-guides" dir="auto">
         {guides.map((g) => <details key={g.id} className="azu-opp-guide">
             <summary>{g.title}</summary>
             <p>{g.summary}</p>
             <ul>{g.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
-            <div className="azu-opp-sources">المصادر: {g.sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" dir="ltr">{s.label}</a>)}</div>
+            <div className="azu-opp-sources">Sources: {g.sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" dir="ltr">{s.label}</a>)}</div>
         </details>)}
     </div>;
 }
@@ -102,54 +102,54 @@ export function OpportunitiesPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Opportunities' }]} />
         <div className="azu-kicker">OPPORTUNITIES</div>
-        <h1 className="azu-title" dir="auto">الفرص</h1>
-        <p className="azu-opp-lead" dir="auto">فرص طلابية ومهنية منشورة بعد مراجعة مصدرها الرسمي. تحقق دائمًا من الموعد والشروط في المصدر قبل التقديم.</p>
-        <div className="azu-tabs" role="tablist" aria-label="أقسام الفرص" dir="auto">
+        <h1 className="azu-title" dir="auto">Opportunities</h1>
+        <p className="azu-opp-lead" dir="auto">Student and career opportunities, published after their official source has been checked. Always confirm the date and the conditions at the source before you apply.</p>
+        <div className="azu-tabs" role="tablist" aria-label="Opportunity sections" dir="auto">
             {OPP_SECTIONS.map((s) => <button key={s.id} type="button" role="tab" aria-selected={section === s.id} className={`azu-tab${section === s.id ? ' is-on' : ''}`} onClick={() => switchSection(s.id)}>{s.ar}</button>)}
         </div>
 
         <div className="azu-opp-toolbar" dir="auto">
-            <label className="azu-opp-field azu-opp-search">بحث
-                <input className="azu-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="اسم الفرصة أو الجهة أو التخصص" />
+            <label className="azu-opp-field azu-opp-search">Search
+                <input className="azu-input" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Opportunity, organisation or specialty" />
             </label>
             {!isCareer && <>
-                <label className="azu-opp-field">الحالة
+                <label className="azu-opp-field">Status
                     <select className="azu-input" value={view} onChange={(e) => setView(e.target.value as View)}>{VIEWS.map((v) => <option key={v.id} value={v.id}>{v.ar}</option>)}</select>
                 </label>
-                {kinds.length > 0 && <label className="azu-opp-field">النوع
-                    <select className="azu-input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">الكل</option>{kinds.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+                {kinds.length > 0 && <label className="azu-opp-field">Type
+                    <select className="azu-input" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All</option>{kinds.map((k) => <option key={k} value={k}>{k}</option>)}</select>
                 </label>}
-                {specs.length > 0 && <label className="azu-opp-field">التخصص
-                    <select className="azu-input" value={spec} onChange={(e) => setSpec(e.target.value)}><option value="">الكل</option>{specs.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+                {specs.length > 0 && <label className="azu-opp-field">Specialty
+                    <select className="azu-input" value={spec} onChange={(e) => setSpec(e.target.value)}><option value="">All</option>{specs.map((k) => <option key={k} value={k}>{k}</option>)}</select>
                 </label>}
-                {auds.length > 0 && <label className="azu-opp-field">الفئة
-                    <select className="azu-input" value={aud} onChange={(e) => setAud(e.target.value)}><option value="">الكل</option>{auds.map((k) => <option key={k} value={k}>{k}</option>)}</select>
+                {auds.length > 0 && <label className="azu-opp-field">Audience
+                    <select className="azu-input" value={aud} onChange={(e) => setAud(e.target.value)}><option value="">All</option>{auds.map((k) => <option key={k} value={k}>{k}</option>)}</select>
                 </label>}
-                <label className="azu-opp-field">الترتيب
-                    <select className="azu-input" value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="close">أقرب موعد إغلاق</option><option value="new">الأحدث إضافة</option></select>
+                <label className="azu-opp-field">Sort
+                    <select className="azu-input" value={sort} onChange={(e) => setSort(e.target.value as Sort)}><option value="close">Closing soonest</option><option value="new">Newest first</option></select>
                 </label>
             </>}
         </div>
 
         {section === 'scholarships_training' && <div className="azu-notice" dir="auto">
-            <p>للمنح الدراسية الموثقة من مصادرها الرسمية افتح صفحة <Link to="/scholarships">المنح</Link>.</p>
+            <p>For scholarships verified from their official sources, open the <Link to="/scholarships">Scholarships</Link> page.</p>
         </div>}
 
         {isCareer && <>
-            <h2 className="azu-opp-sub" dir="auto">أدلة التطوير المهني</h2>
+            <h2 className="azu-opp-sub" dir="auto">Career development guides</h2>
             <CareerGuides query={q} />
         </>}
 
-        {loading && <p className="azu-opp-note" role="status" dir="auto">لحظات…</p>}
-        {error && <div className="azu-empty" role="alert"><p>تعذر تحميل الفرص الآن. أعد المحاولة بعد قليل.</p></div>}
+        {loading && <p className="azu-opp-note" role="status" dir="auto">One moment…</p>}
+        {error && <div className="azu-empty" role="alert"><p>Could not load opportunities right now. Try again in a moment.</p></div>}
         {!loading && !error && (!isCareer || inSection.length > 0) && (shown.length === 0
             ? <div className="azu-empty" dir="auto"><p>{inSection.length === 0
-                ? 'لا توجد فرص منشورة في هذا القسم حاليًا. تُضاف الفرص بعد التحقق من مصدرها الرسمي.'
-                : view === 'closed' ? 'لا توجد فرص منتهية.' : 'لا توجد نتائج مطابقة. جرّب تغيير البحث أو الفلاتر.'}</p></div>
+                ? 'No opportunities are published in this section yet. They are added once their official source is checked.'
+                 : view === 'closed' ? 'No closed opportunities.' : 'No results match. Try changing the search or the filters.'}</p></div>
             : <>
-                {isCareer && <h2 className="azu-opp-sub" dir="auto">مقالات وروابط</h2>}
+                {isCareer && <h2 className="azu-opp-sub" dir="auto">Articles and links</h2>}
                 <div className="azu-opp-grid">{shown.map((r) => <OppCard key={r.id} r={r} today={today} />)}</div>
-                {view !== 'closed' && closedCount > 0 && !isCareer && <p className="azu-opp-note" dir="auto">{closedCount} فرصة منتهية محفوظة في الأرشيف. اختر "المنتهية (أرشيف)" من فلتر الحالة لعرضها.</p>}
+                {view !== 'closed' && closedCount > 0 && !isCareer && <p className="azu-opp-note" dir="auto">{closedCount} closed opportunities are kept in the archive. Choose "Closed (archive)" in the status filter to see them.</p>}
             </>)}
     </section>;
 }
