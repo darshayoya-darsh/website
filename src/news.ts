@@ -9,6 +9,10 @@ const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
 export type NewsItem = {
     chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string;
     points?: string[]; source?: { label: string; href: string }; iso?: string; subtitle?: string;
+    /* Arabic variants of the built-in items. Rows published from the admin
+       panel stay in whatever language the author wrote them. */
+    titleAr?: string; textAr?: string; chipAr?: string; dateAr?: string;
+    pointsAr?: string[]; sourceAr?: string;
 };
 
 export const newsImageUrl = (key: string) => `${WORKER}/news-image?key=${encodeURIComponent(key)}`;

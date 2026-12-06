@@ -1,10 +1,11 @@
+import { yearLabel, termLabel } from './labels';
 /* AZU Science — real content from Mustafa's infographics & brochures (25 Nov 2026) */
 
 export type SpecDetail = { desc?: string; req?: string; study?: string[]; careers?: string[] };
 export type Track = { name: string; req?: string; desc?: string; careers?: string[] };
 export type Term = { title: string; courses: { name: string; note?: string }[] };
 export type ListSection = { title: string; items: string[] };
-export type Dept = {
+export type Dept = { introAr?: string;
     id: string; ar: string; en: string; icon: string; provisional?: boolean;
     onlyFaculties?: string[];
     years: Record<number, string[]>;
@@ -50,7 +51,7 @@ export const DEPARTMENTS: Dept[] = [
     {
         id: 'physics-math', ar: 'فيزياء ورياضيات', en: 'Physics & Mathematics', icon: 'sigma',
         years: { 1: ['الفيزياء والرياضيات'], 2: ['الفيزياء والرياضيات', 'الفلك والأرصاد الجوية'], 3: PHYS_MATH_34, 4: PHYS_MATH_34 },
-        intro: 'The Physics and Mathematics department at Al-Azhar University in Cairo covers four main specialisations and combines theoretical study with practical work, opening wide prospects in research, industry and community service.',
+        intro: 'The Physics and Mathematics department at Al-Azhar University in Cairo covers four main specialisations and combines theoretical study with practical work, opening wide prospects in research, industry and community service.', introAr: 'قسم الفيزياء والرياضيات بجامعة الأزهر بالقاهرة يغطي أربع شعب رئيسية، ويجمع بين الدراسة النظرية والعمل العملي، ويفتح آفاقًا واسعة في البحث العلمي والصناعة وخدمة المجتمع.',
         specDetails: {
             'الفلك والأرصاد الجوية': PM_ASTRO,
             'الفلك الخاص': PM_ASTRO,
@@ -68,7 +69,7 @@ export const DEPARTMENTS: Dept[] = [
     {
         id: 'chemistry', ar: 'كيمياء', en: 'Chemistry', icon: 'flask',
         years: { 1: ['الكيمياء'], 2: ['الكيمياء الخاصة والتطبيقية', 'الكيمياء الحيوية'], 3: CHEM_34, 4: CHEM_34 },
-        intro: 'Chemistry is the highest department by entry grade because of the very high demand for it.',
+        intro: 'Chemistry is the highest department by entry grade because of the very high demand for it.', introAr: 'الكيمياء أعلى الأقسام في مجموع القبول بسبب الإقبال الشديد عليه.',
         terms: [
             { title: 'First term', courses: [
                 { name: 'كيميا عضوية' },
@@ -104,7 +105,7 @@ export const DEPARTMENTS: Dept[] = [
         id: 'geology', ar: 'جيولوجيا', en: 'Geology', icon: 'rock',
         onlyFaculties: ['boys-cairo', 'boys-assiut'],
         years: { 1: ['الجيولوجيا'], 2: ['الجيولوجي', 'الجيولوجي / كيمياء'], 3: GEO_SPEC, 4: GEO_SPEC },
-        intro: 'Geology is the Earth sciences specialisation: it studies everything about the Earth, its mountains, seas and oceans and their history, and looks for the most important natural resources such as oil, minerals, water, rocks and fossils.',
+        intro: 'Geology is the Earth sciences specialisation: it studies everything about the Earth, its mountains, seas and oceans and their history, and looks for the most important natural resources such as oil, minerals, water, rocks and fossils.', introAr: 'الجيولوجيا هي تخصص علوم الأرض: تدرس كل ما يتعلق بالأرض وجبالها وبحارها ومحيطاتها وتاريخها، وتبحث عن أهم الثروات الطبيعية مثل البترول والمعادن والمياه والصخور والحفريات.',
         specDetails: {
             'الجيوفيزياء': { desc: 'It covers exploration for oil, groundwater, mineral ores and buried antiquities, and soil studies for engineering and environmental purposes.' },
             'الجيوكيمياء': { desc: 'It studies the formation and structure of the Earth and the distribution of chemical elements in rocks, minerals, soil and water, and analyses chemical data to understand geological processes and to advise research, industry and the environment.' },
@@ -126,7 +127,7 @@ export const DEPARTMENTS: Dept[] = [
     {
         id: 'biology', ar: 'بيولوجي', en: 'Biology', icon: 'leaf',
         years: { 1: ['البيولوجيا'], 2: ['البيولوجي', 'البيولوجي / كيمياء'], 3: [], 4: [] },
-        intro: 'Biology means the science of life in all its detail: cells, living organisms, humans, plants, chemistry and more. The Biology department is the second highest in the faculty after Chemistry.',
+        intro: 'Biology means the science of life in all its detail: cells, living organisms, humans, plants, chemistry and more. The Biology department is the second highest in the faculty after Chemistry.', introAr: 'علم الأحياء هو علم الحياة بتفاصيلها: الخلية والكائنات الحية والإنسان والنبات والكيمياء وغيرها. وقسم الأحياء هو الثاني في الكلية بعد الكيمياء من حيث مجموع القبول.',
         terms: [
             { title: 'First term', courses: [
                 { name: 'علم الحيوان', note: 'Cytology — parasitology — classification of kingdoms — histology' },
@@ -456,8 +457,18 @@ export const FACULTIES: Faculty[] = [
     { id: 'girls-assiut', ar: 'علوم بنات', en: 'Science — Girls', city: 'Assiut' },
 ];
 
-export const YEAR_NAMES: Record<number, string> = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year' };
-export const TERM_NAMES: Record<number, string> = { 1: 'First semester', 2: 'Second semester' };
+/* Read through the translation layer at render time, so every place that
+   prints a year name follows the selected language. */
+export const YEAR_NAMES: Record<number, string> = {
+    get 1() { return yearLabel(1); },
+    get 2() { return yearLabel(2); },
+    get 3() { return yearLabel(3); },
+    get 4() { return yearLabel(4); },
+};
+export const TERM_NAMES: Record<number, string> = {
+    get 1() { return termLabel(1); },
+    get 2() { return termLabel(2); },
+};
 
 /* Destination for Contact / Report messages; empty until an official address is set. */
 export const CONTACT_EMAIL: string = 'darsh.nassar.cr7@gmail.com';

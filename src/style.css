@@ -4454,3 +4454,119 @@ html.pal-mid .azu-hero-title span, html.pal-mid .azu-hero-title .azu-words { col
 @media (min-width: 901px) {
     .azu-footer { padding-bottom: 96px; }
 }
+
+/* ===== Arabic / RTL layer (2026-12-06) =====
+   The whole page mirrors when <html dir="rtl">: flex rows, grids and
+   inset-inline-* already follow the writing direction, so this block only
+   handles what direction alone cannot: Arabic type metrics, physical
+   paddings, directional icons and the motion that slides from the left. */
+html[lang="ar"] { --azu-body-lh: 1.95; --azu-body-ls: 0; --azu-h-weight: 700; }
+html[lang="ar"] .azu-page,
+html[lang="ar"] .azu-page p,
+html[lang="ar"] .azu-page li,
+html[lang="ar"] .azu-page .azu-intro,
+html[lang="ar"] .azu-page .azu-lead,
+html[lang="ar"] .azu-page .azu-choice-text {
+    line-height: 1.95;
+    letter-spacing: 0;
+}
+html[lang="ar"] .azu-title,
+html[lang="ar"] .azu-hero-title,
+html[lang="ar"] .azu-about-title,
+html[lang="ar"] .azu-card-title,
+html[lang="ar"] .azu-news-title,
+html[lang="ar"] .azu-choice-title,
+html[lang="ar"] .azu-brand-name,
+html[lang="ar"] .azu-footer-name,
+html[lang="ar"] .azu-stat-value,
+html[lang="ar"] .azu-minihead {
+    font-family: 'Almarai', 'Inter', sans-serif;
+    font-weight: 700;
+    line-height: 1.55;
+    letter-spacing: 0;
+}
+html[lang="ar"] .azu-kicker,
+html[lang="ar"] .azu-offname-l {
+    letter-spacing: 0;
+    text-transform: none;
+    font-weight: 700;
+}
+html[lang="ar"] .azu-title { font-size: clamp(24px, 3.4vw, 34px); }
+html[lang="ar"] .azu-hero-title { font-size: clamp(30px, 5.2vw, 52px); }
+html[lang="ar"] .azu-news-title, html[lang="ar"] .azu-card-title { font-size: 17px; }
+html[lang="ar"] .azu-btn, html[lang="ar"] .azu-theme-btn, html[lang="ar"] .azu-lang-btn { letter-spacing: 0; }
+
+/* Physical paddings that direction does not flip */
+[dir="rtl"] .azu-st-points li { padding-left: 0; padding-right: 22px; }
+[dir="rtl"] .azu-st-points li::before { left: auto; right: 0; }
+[dir="rtl"] .azu-offname-l { margin-right: 0; margin-left: 7px; }
+[dir="rtl"] .azu-about-blurb { margin-left: auto; margin-right: auto; }
+[dir="rtl"] .azu-st-q summary::after { margin-left: 0; margin-right: auto; }
+
+/* Motion: everything that slid in from the left now slides in from the right */
+[dir="rtl"] .azu-reveal { transform: translateX(48px); }
+[dir="rtl"] .azu-stagger > * { transform: translateX(-40px) translateY(4px); }
+[dir="rtl"] .azu-stagger > *:nth-child(even) { transform: translateX(40px) translateY(4px); }
+[dir="rtl"] .azu-btn:hover svg,
+[dir="rtl"] .azu-news-card:hover .azu-news-more svg { transform: translateX(-4px); }
+[dir="rtl"] .azu-footer-col a:hover { transform: translateX(-4px); }
+[dir="rtl"] .azu-card:hover .azu-card-arrow,
+[dir="rtl"] .azu-dept:hover .azu-card-arrow { transform: translateX(-5px); }
+[dir="rtl"] .azu-year .azu-card-arrow { transform: translateX(50%); }
+[dir="rtl"] .azu-year:hover .azu-card-arrow { transform: translateX(50%) scale(1.12); }
+
+/* Directional glyphs point the other way; the logo and social marks never flip */
+[dir="rtl"] .azu-card-arrow svg,
+[dir="rtl"] .azu-news-more svg,
+[dir="rtl"] .azu-backrow svg,
+[dir="rtl"] .azu-crumb svg,
+[dir="rtl"] .azu-nav-caret svg { transform: scaleX(-1); }
+[dir="rtl"] .azu-brand img,
+[dir="rtl"] .azu-logo img,
+[dir="rtl"] .azu-footer-logo,
+[dir="rtl"] .azu-social svg,
+[dir="rtl"] .azu-social a svg { transform: none; }
+
+/* Tables and form labels follow the right edge */
+[dir="rtl"] table th, [dir="rtl"] table td { text-align: right; }
+[dir="rtl"] form label, [dir="rtl"] .azu-label, [dir="rtl"] .azu-field label { text-align: right; }
+[dir="rtl"] input, [dir="rtl"] textarea, [dir="rtl"] select { text-align: right; }
+[dir="rtl"] input[type="email"], [dir="rtl"] input[type="url"], [dir="rtl"] input[type="tel"] { direction: ltr; text-align: right; }
+
+/* Latin islands inside Arabic: numbers, codes, formulas, file names */
+[dir="rtl"] code, [dir="rtl"] kbd, [dir="rtl"] pre, [dir="rtl"] .azu-ltr,
+[dir="rtl"] .azu-formula, [dir="rtl"] .azu-num {
+    direction: ltr;
+    unicode-bidi: isolate;
+    text-align: left;
+}
+[dir="rtl"] .azu-progstat-value, [dir="rtl"] .azu-stat-value { direction: ltr; unicode-bidi: isolate; }
+/* The language pair sits beside the theme pair, same weight, a hair apart. */
+.azu-langs { margin-inline-start: 6px; }
+.azu-langs .azu-theme-btn[lang="ar"] { font-family: 'Almarai', 'Inter', sans-serif; font-size: 12.5px; line-height: 1; padding-block: 5px; }
+@media (max-width: 400px) { .azu-langs { margin-inline-start: 4px; } .azu-langs .azu-theme-btn { padding: 6px 6px; } }
+
+/* Directional glyphs by name, so the flip is exact and never hits a
+   download, check or close icon. */
+[dir="rtl"] svg[data-i="arrow"],
+[dir="rtl"] svg[data-i="back"],
+[dir="rtl"] svg[data-i="extlink"] { transform: scaleX(-1); }
+[dir="rtl"] .azu-btn:hover svg[data-i="arrow"],
+[dir="rtl"] .azu-btn:hover svg[data-i="back"] { transform: scaleX(-1) translateX(4px); }
+[dir="rtl"] .azu-news-card:hover .azu-news-more svg[data-i="arrow"] { transform: scaleX(-1) translateX(4px); }
+
+/* Entrance motion never moves content sideways in Arabic: the staggered
+   ±40px slide made neighbouring cards overlap mid-flight in a mirrored
+   grid. Vertical only, so no card can ever sit on another. */
+[dir="rtl"] .azu-reveal { transform: translateY(28px); }
+[dir="rtl"] .azu-stagger > *,
+[dir="rtl"] .azu-stagger > *:nth-child(even) { transform: translateY(14px); }
+/* Light mode: the two choice cards on a faculty page are cream, so their
+   titles must be ink, not the on-fill white they inherited. */
+html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink); }
+
+/* The track banner already separates the header from the page, so the
+   section under it does not need its full top padding: that stack was
+   reading as an empty band at wide widths. */
+.azu-track-notice + .azu-section { padding-top: 22px; }
+@media (min-width: 768px) { .azu-track-notice + .azu-section { padding-top: 30px; } }

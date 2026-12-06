@@ -1,3 +1,4 @@
+import { t, useLang } from './i18n';
 import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
@@ -209,11 +210,12 @@ export function YearTransfer() {
 
 /* تنبيه صغير للطالب اللي من غير مسار: بيكمل عادي، بس بنذكّره. */
 export function TrackNotice() {
+    useLang();
     const session = useAuth();
     const u = session?.user;
     if (!u || u.role !== 'student') return null;
     if (u.track) return null;
     return <div className="azu-track-notice" dir="auto" role="status">
-        <span>You have not chosen your track yet. You can carry on as normal, and pick your track from the <Link to="/academic">Academic</Link> page whenever you like.</span>
+        <span>{t('track.notice_a')}<Link to="/academic">{t('nav.academic')}</Link>{t('track.notice_b')}</span>
     </div>;
 }

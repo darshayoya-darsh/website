@@ -1,6 +1,7 @@
 import React from 'react';
 import { bylawTracksFor } from './bylaw';
 import { DEPARTMENTS, programsFor, FACULTIES, YEAR_NAMES } from './data';
+import { t } from './i18n';
 
 /* Shared academic-data picker: faculty, type, department/program, year, track.
    Used by sign-up and by the complete-your-data gate. Tracks come only from the bylaw. */
@@ -13,11 +14,11 @@ export function acadTracks(a: Acad) {
 }
 /* Returns an Arabic error for the first missing field, or '' when complete. */
 export function acadError(a: Acad): string {
-    if (!a.faculty) return 'Choose the faculty.';
-    if (!a.dept) return a.category === 'special' ? 'Choose the programme.' : 'Choose the department.';
-    if (!a.year) return 'Choose the academic year.';
+    if (!a.faculty) return t('gate.err.faculty');
+    if (!a.dept) return t('gate.err.dept');
+    if (!a.year) return t('gate.err.year');
     const tr = acadTracks(a);
-    if (tr.length > 0 && !tr.some((t) => t.track === a.track)) return 'Choose your track.';
+    if (tr.length > 0 && !tr.some((x) => x.track === a.track)) return t('gate.err.track');
     return '';
 }
 
@@ -26,33 +27,33 @@ export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) 
     const list = v.category === 'special' ? programsFor(v.faculty) : depts;
     const tr = acadTracks(v);
     return <>
-        <label className="azu-field">Faculty
+        <label className="azu-field">{t('gate.field.faculty')}
             <select className="azu-input" value={v.faculty} onChange={(e) => set({ ...v, faculty: e.target.value, dept: '', track: '' })}>
-                <option value="">Choose…</option>
+                <option value="">{t('gate.choose')}</option>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {f.city}</option>)}
             </select>
         </label>
-        <label className="azu-field">Type
+        <label className="azu-field">{t('gate.field.type')}
             <select className="azu-input" value={v.category} onChange={(e) => set({ ...v, category: e.target.value as 'basic' | 'special', dept: '', track: '' })}>
-                <option value="basic">Core department</option>
-                <option value="special">Special programme</option>
+                <option value="basic">{t('gate.core_department')}</option>
+                <option value="special">{t('gate.special_programme')}</option>
             </select>
         </label>
-        <label className="azu-field">{v.category === 'special' ? 'Programme' : 'Department'}
+        <label className="azu-field">{v.category === 'special' ? t('gate.field.programme') : t('gate.field.department')}
             <select className="azu-input" value={v.dept} disabled={!v.faculty} onChange={(e) => set({ ...v, dept: e.target.value, track: '' })}>
-                <option value="">{v.faculty ? 'Choose…' : 'Choose the faculty first'}</option>
+                <option value="">{v.faculty ? t('gate.choose') : t('gate.choose_faculty_first')}</option>
                 {list.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </select>
         </label>
-        <label className="azu-field">Academic year
+        <label className="azu-field">{t('gate.field.year')}
             <select className="azu-input" value={v.year} onChange={(e) => set({ ...v, year: e.target.value, track: '' })}>
-                <option value="">Choose…</option>
+                <option value="">{t('gate.choose')}</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </select>
         </label>
-        {tr.length > 0 && <label className="azu-field">Track
+        {tr.length > 0 && <label className="azu-field">{t('gate.field.track')}
             <select className="azu-input" value={v.track} onChange={(e) => set({ ...v, track: e.target.value })}>
-                <option value="">Choose…</option>
+                <option value="">{t('gate.choose')}</option>
                 {tr.map((t) => <option key={t.track} value={t.track}>{t.track}</option>)}
             </select>
         </label>}
