@@ -1313,7 +1313,7 @@ function MemberApp() {
             <TopBar />
             <ConfirmedBanner />
             <TrackNotice />
-            {session && session.user.role === 'admin' ? <MfaGate /> : null}
+            <MfaGate />
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/academic" element={<Academic />} />
