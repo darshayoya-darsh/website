@@ -234,3 +234,13 @@ Object.assign(STRINGS, {
     'acad.special_lead': { en: 'Credit-hour programs taught in English. Program details are coming soon.', ar: 'برامج بالساعات المعتمدة تُدرَّس بالإنجليزية. تفاصيل البرامج قريبًا.' },
     'acad.study_lang': { en: 'Study language: {v}', ar: 'لغة الدراسة: {v}' },
 });
+Object.assign(STRINGS, {
+    'nav.tools': { en: 'Tools', ar: 'الأدوات' },
+    'nav.about': { en: 'About', ar: 'عن المنصة' },
+    'nav.faq': { en: 'FAQ', ar: 'الأسئلة الشائعة' },
+    'nav.calc': { en: 'Academic Calculator', ar: 'الحاسبة الأكاديمية' },
+    'nav.software': { en: 'Scientific Software Hub', ar: 'مركز البرامج العلمية' },
+    'nav.software_hub': { en: 'Software Hub', ar: 'مركز البرامج' },
+    'nav.telegram': { en: 'Telegram bot', ar: 'بوت تيليجرام' },
+    'nav.batch': { en: 'Batch community', ar: 'جروب الدفعة' },
+});
