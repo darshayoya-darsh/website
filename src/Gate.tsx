@@ -5,6 +5,7 @@ import { useAuth, updateProfile, signOut } from './auth';
 import { AcademicFields, Acad, EMPTY_ACAD, acadError, acadTracks, takePending, clearPending } from './AcademicFields';
 import { programsFor, CONTACT_EMAIL } from './data';
 import { AuthPage } from './AuthPage';
+import { humanErr } from './errs';
 
 /* No guests: before sign-in only the welcome/sign-in page plus Contact and Report exist.
    After sign-in, a profile without full academic data sees only the complete-your-data page. */
@@ -37,7 +38,7 @@ export function CompleteProfile() {
             await updateProfile({ faculty: v.faculty, department: v.dept, year: Number(v.year), track: tr });
             clearPending();
             return true;
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not save. Try again.'); return false; }
+        } catch (ex) { setErr(humanErr(ex, 'Could not save. Try again.')); return false; }
         finally { setBusy(false); }
     }, []);
     /* Data typed at sign-up is applied once, right after the email is confirmed. */

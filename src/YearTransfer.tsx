@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { bylawTracksFor } from './bylaw';
+import { humanErr } from './errs';
 
 /* العام الدراسي الجديد — التصميم المعتمد:
    إعلان واحد للكل → كل طالب بيسجّل حالته بنفسه (انتقلت / لسه في سنتي / تخرجت) ويختار مساره
@@ -49,7 +50,7 @@ export function YearStatusPage() {
                 setData(d);
                 if (d.reply) { setChoice(d.reply.choice); setTrack(d.reply.new_track || ''); }
             })
-            .catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
+            .catch((e) => setErr(humanErr(e, 'Could not load.')));
     }, []);
     React.useEffect(() => { if (session) load(); }, [session, load]);
 
@@ -67,7 +68,7 @@ export function YearStatusPage() {
             await rpc('yt_reply', { p_choice: choice, p_track: t });
             setMsg('Your answer is saved. You can change it until the administration applies it.');
             load();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
 
@@ -136,14 +137,14 @@ export function YearTransfer() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<AdminState>('yt_state').then(setSt).catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
+        rpc<AdminState>('yt_state').then(setSt).catch((e) => setErr(humanErr(e, 'Could not load.')));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<unknown>, ok: string) => {
         setErr(''); setMsg(''); setBusy(true);
         try { await fn(); setMsg(ok); setWord(''); setConfirmUndo(false); load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
 

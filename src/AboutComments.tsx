@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { humanErr } from './errs';
 
 /* تعليقات صفحة About: للمسجلين بس، بتظهر فورًا، وفيها زر إبلاغ.
    المدير الأعلى بس يقدر يخفي/يمسح تعليق ويقفل التعليقات — الحماية في قاعدة البيانات. */
@@ -47,14 +48,14 @@ export function AboutComments() {
             setBody('');
             setMsg('Your comment is posted.');
             load();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
+        } catch (e) { setErr(humanErr(e, 'Something went wrong. Try again.')); }
         setBusy(false);
     };
 
     const report = async (id: number) => {
         setErr('');
         try { await rpc('about_comment_report', { p_id: id }); load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
+        catch (e) { setErr(humanErr(e, 'Something went wrong. Try again.')); }
     };
 
     return <section className="azu-cmts" dir="auto">
@@ -112,14 +113,14 @@ export function AboutCommentsAdmin() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<AdminState>('about_comments_admin').then(setSt).catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
+        rpc<AdminState>('about_comments_admin').then(setSt).catch((e) => setErr(humanErr(e, 'Could not load.')));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<unknown>, ok: string) => {
         setErr(''); setMsg(''); setBusy(true);
         try { await fn(); setMsg(ok); load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
 

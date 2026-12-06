@@ -57,6 +57,7 @@ import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { useResCats, catLabel } from './resStore';
 import type { FileRow } from './admin';
 import type { Dept, Program, SpecDetail, Track, Term, ListSection, Software, Faculty } from './data';
+import { humanErr } from './errs';
 
 const ASTRO_TRACKS = ['فلك وأرصاد', 'فلك خاص', 'أرصاد خاص'];
 
@@ -85,7 +86,7 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
         setErr(''); setNeedSignIn(false);
         if (!getAuth()) { setNeedSignIn(true); return; }
         try { window.open(await fileUrl(id), '_blank'); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not open the file.'); }
+        catch (ex) { setErr(humanErr(ex, 'Could not open the file.')); }
     };
 
     const kindAr = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || id;
@@ -796,7 +797,7 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     const open = async (id: number) => {
         setMsg(''); setNeedSignIn(false);
         if (!getAuth()) { setNeedSignIn(true); return; }
-        try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(ex instanceof Error ? ex.message : 'Could not open the file.'); }
+        try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(humanErr(ex, 'Could not open the file.')); }
     };
     return { rows: rows as (FileRow & { kind: string })[], open, msg, needSignIn };
 }

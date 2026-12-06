@@ -27,6 +27,7 @@ import { ResCatsAdmin } from './AdminResCats';
 import { SiteContentAdmin } from './SiteContentAdmin';
 import { NotifAdmin } from './NotifAdmin';
 import { useResCats, getResCats, loadResCats, catLabel } from './resStore';
+import { humanErr } from './errs';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
@@ -186,7 +187,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             setFile(null); setTitle(''); setOrder(''); setCourse(''); setKind('');
             onUploaded(row);
         } catch (ex) {
-            setErr(ex instanceof Error ? ex.message : 'Could not upload the file. Try again.');
+            setErr(humanErr(ex, 'Could not upload the file. Try again.'));
         } finally { setBusy(false); setProg(''); }
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') upload(); };
@@ -297,7 +298,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     const open = async (id: number) => {
         setErr('');
         try { window.open(await fileUrl(id), '_blank'); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not open the file.'); }
+        catch (ex) { setErr(humanErr(ex, 'Could not open the file.')); }
     };
     const remove = async (id: number) => {
         setBusyId(id); setErr(''); setOk('');
@@ -305,7 +306,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             await deleteFile(id);
             setFiles(files.filter((f) => f.id !== id));
             setSel((c) => { const n = new Set(c); n.delete(id); return n; });
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not delete the file.'); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not delete the file.')); }
         finally { setBusyId(0); setConfirmId(0); }
     };
     const removeMany = async () => {
@@ -313,7 +314,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         const done: number[] = []; let fail = 0; let lastErr = '';
         for (const f of selList) {
             try { await deleteFile(f.id); done.push(f.id); }
-            catch (ex) { fail++; lastErr = ex instanceof Error ? ex.message : ''; }
+            catch (ex) { fail++; lastErr = humanErr(ex, ''); }
         }
         const gone = new Set(done);
         setFiles(files.filter((f) => !gone.has(f.id)));
@@ -335,7 +336,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             const next = new Map(order.map((id, k) => [id, k + 1]));
             for (const x of g) if ((x.sort_order ?? 0) !== next.get(x.id)) await patchFile(x.id, { sort_order: next.get(x.id) });
             setFiles(files.map((x) => next.has(x.id) ? { ...x, sort_order: next.get(x.id) } : x));
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not change the order.'); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not change the order.')); }
         finally { setBusyId(0); }
     };
     const saveName = async (id: number) => {
@@ -343,7 +344,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         if (!t || t.length > 200) { setErr('A name is required (up to 200 characters).'); return; }
         setBusyId(id); setErr(''); setOk('');
         try { await patchFile(id, { title: t }); setFiles(files.map((x) => x.id === id ? { ...x, title: t } : x)); setEditId(0); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not edit the name.'); }
+        catch (ex) { setErr(humanErr(ex, 'Could not edit the name.')); }
         finally { setBusyId(0); }
     };
     const toggle = (id: number) => setSel((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -448,7 +449,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             setOk(`${email.trim()} was added as a supervisor.`);
             setEmail('');
             await reload();
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not add. Try again.'); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not add. Try again.')); }
         finally { setBusy(false); }
     };
     const remove = async (id: number) => {
@@ -538,13 +539,13 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
             await requestAdd({ email: email.trim().toLowerCase(), scope, faculty, category, perms, track: department, year: scope === 'cohort' ? Number(year) : null });
             setOk('The request was sent to the super admin. It is applied only after approval.');
             setEmail(''); await reloadAll();
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not send the request.'); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not send the request.')); }
         finally { setBusy(false); }
     };
     const askRemove = async (id: number) => {
         setErr(''); setOk('');
         try { await requestRemove(id); setOk('The removal request was sent to the super admin.'); await reloadAll(); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not send the request.'); }
+        catch (ex) { setErr(humanErr(ex, 'Could not send the request.')); }
         finally { setRmId(0); }
     };
 
@@ -669,7 +670,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                 }
             }
             await reloadAll();
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not complete.'); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not complete.')); }
         finally { setBusy(false); setAsk(null); }
     };
 
@@ -739,7 +740,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         if (!dlg) return;
         setBusy(true); setErr('');
         try { await (dlg.act === 'approve' ? approveRequest(dlg.id) : rejectRequest(dlg.id)); await reloadAll(); setDlg(null); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not run the decision.'); setDlg(null); }
+        catch (ex) { setErr(humanErr(ex, 'Could not run the decision.')); setDlg(null); }
         finally { setBusy(false); }
     };
     const target = dlg ? requests.find((r) => r.id === dlg.id) : undefined;
@@ -751,7 +752,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         let done = 0; let fail = 0; let last = '';
         for (const id of ids) {
             try { await (bulk === 'approve' ? approveRequest(id) : rejectRequest(id)); done++; }
-            catch (ex) { fail++; last = ex instanceof Error ? ex.message : ''; }
+            catch (ex) { fail++; last = humanErr(ex, ''); }
         }
         await reloadAll();
         setSel(new Set()); setBulk(null); setBusy(false);
@@ -1244,11 +1245,11 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         setSuperAsk(null);
         setBusyId(a.id); setErr('');
         try { await setSuper(a.email, on); setAccounts(await listAccounts()); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not complete.'); }
+        catch (ex) { setErr(humanErr(ex, 'Could not complete.')); }
         finally { setBusyId(''); }
     };
     React.useEffect(() => {
-        listAccounts().then(setAccounts).catch((ex) => setErr(ex instanceof Error ? ex.message : 'Could not load the accounts.'));
+        listAccounts().then(setAccounts).catch((ex) => setErr(humanErr(ex, 'Could not load the accounts.')));
     }, []);
 
     const needle = q.trim().toLowerCase();
@@ -1378,12 +1379,12 @@ function TwoFactorCard() {
     const [err, setErr] = React.useState('');
     React.useEffect(() => { mfaStatus().then((m) => setSt(m.factorId ? 'on' : 'off')).catch(() => setSt('err')); }, []);
     if (st === 'load' || st === 'err') return null;
-    const start = async () => { setErr(''); setBusy(true); try { setEnr(await mfaEnroll()); } catch (x) { setErr(x instanceof Error ? x.message : 'Could not start. Try again.'); } setBusy(false); };
+    const start = async () => { setErr(''); setBusy(true); try { setEnr(await mfaEnroll()); } catch (x) { setErr(humanErr(x, 'Could not start. Try again.')); } setBusy(false); };
     const verify = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!enr || !/^\d{6}$/.test(code.trim())) { setErr('Enter the six-digit code.'); return; }
         setBusy(true); setErr('');
-        try { await mfaVerify(enr.id, code); setSt('on'); setEnr(null); setCode(''); } catch (x) { setErr(x instanceof Error ? x.message : 'Could not verify.'); }
+        try { await mfaVerify(enr.id, code); setSt('on'); setEnr(null); setCode(''); } catch (x) { setErr(humanErr(x, 'Could not verify.')); }
         setBusy(false);
     };
     return <div className="azu-admin-card" dir="auto">
@@ -1423,7 +1424,7 @@ export function AdminPage() {
             const more = await listFiles(files.length);
             setFiles((cur) => { const seen = new Set(cur.map((x) => x.id)); return [...cur, ...more.filter((x) => !seen.has(x.id))]; });
             setFilesMore(more.length >= FILES_FETCH);
-        } catch (ex) { setLoadErr(ex instanceof Error ? ex.message : 'Could not load more.'); }
+        } catch (ex) { setLoadErr(humanErr(ex, 'Could not load more.')); }
     };
     const reload = React.useCallback(async () => {
         try {
@@ -1432,7 +1433,7 @@ export function AdminPage() {
             /* Requests exist only after the approval migration; before it, hide the feature. */
             listRequests().then(setRequests).catch(() => setRequests([]));
         } catch (ex) {
-            setLoadErr(ex instanceof Error ? ex.message : 'Could not load the data.');
+            setLoadErr(humanErr(ex, 'Could not load the data.'));
         }
     }, []);
 

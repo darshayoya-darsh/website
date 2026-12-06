@@ -9,6 +9,7 @@ import { bylawTracksFor } from './bylaw';
 import { useAcad } from './acadStore';
 import { areasForCourses } from './dictCourses';
 import type { Term, Subject } from './dictData';
+import { humanErr } from './errs';
 
 /* "Science dictionary": bilingual term cards. Built-in terms are written for this site.
    Student suggestions are reviewed before they appear (table term_suggestions). */
@@ -41,7 +42,7 @@ function Card({ t, all, onRel, tag, signedIn }: { t: Term; all: Term[]; onRel: (
         try {
             await call('/term_reports', { method: 'POST', body: JSON.stringify({ subject: t.subject, en: t.en, note: note.trim() }), headers: { Prefer: 'return=minimal' } }, true);
             setMsg('The report arrived, thank you. It will be reviewed.'); setNote(''); setOpen(false);
-        } catch (e) { setMsg(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { setMsg(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
     return <article className="azu-dict-card">
@@ -98,7 +99,7 @@ function Suggest({ onDone }: { onDone: () => void }) {
             await call('/term_suggestions', { method: 'POST', body: JSON.stringify({ subject, area, en: en.trim(), ar: ar.trim(), def: def.trim() }), headers: { Prefer: 'return=minimal' } }, true);
             setOk('Your suggestion arrived. It will be reviewed before it appears in the dictionary.');
             setEn(''); setAr(''); setDef(''); onDone();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
     return <div className="azu-admin-card" dir="auto">
@@ -129,7 +130,7 @@ function Review({ onChange }: { onChange: () => void }) {
     const [msg, setMsg] = React.useState('');
     const load = React.useCallback(async () => {
         try { const r = await call('/term_suggestions?select=id,subject,area,en,ar,def,status&status=eq.pending&order=created_at.asc&limit=100', {}, true); setRows(await r.json()); }
-        catch (e) { setMsg(e instanceof Error ? e.message : 'Could not load.'); }
+        catch (e) { setMsg(humanErr(e, 'Could not load.')); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
     const edit = (id: number, k: 'en' | 'ar' | 'def', v: string) => setRows((rs) => rs.map((r) => r.id === id ? { ...r, [k]: v } : r));
@@ -139,7 +140,7 @@ function Review({ onChange }: { onChange: () => void }) {
             if (accept) await call(`/term_suggestions?id=eq.${r.id}`, { method: 'PATCH', body: JSON.stringify({ en: r.en.trim(), ar: r.ar.trim(), def: r.def.trim(), status: 'accepted', reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, true);
             else await call(`/term_suggestions?id=eq.${r.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'rejected', reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, true);
             setMsg(accept ? 'The term was published.' : 'It was rejected.'); await load(); onChange();
-        } catch (e) { setMsg(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { setMsg(humanErr(e, 'Something went wrong.')); }
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Review suggestions ({rows.length})</h3>
@@ -166,11 +167,11 @@ function Inbox() {
         try {
             const a = await call('/term_reports?select=id,subject,en,note&status=eq.open&order=created_at.asc&limit=100', {}, true); setReports(await a.json());
             const b = await call('/term_misses?select=q,n&order=n.desc,last_at.desc&limit=40', {}, true); setMisses(await b.json());
-        } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not load.'); }
+        } catch (e) { setMsg(humanErr(e, 'Could not load.')); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
-    const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'Something went wrong'); } };
-    const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'Something went wrong'); } };
+    const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(humanErr(e, 'Something went wrong')); } };
+    const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(humanErr(e, 'Something went wrong')); } };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Error reports ({reports.length})</h3>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}

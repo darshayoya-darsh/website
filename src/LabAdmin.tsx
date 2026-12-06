@@ -3,6 +3,7 @@ import { Icon } from './Icon';
 import { labList, labAdd, labUpdate, labDelete, type LabSimRow } from './admin';
 import { loadSite, resetSite } from './siteStore';
 import { SECTIONS } from './labData';
+import { humanErr } from './errs';
 
 /* Super admin: the virtual lab table. Adds a simulation to a topic on /tools/lab,
    hides it or deletes it. Built-in rows stay as they are; these rows are extra. */
@@ -43,7 +44,7 @@ export function LabAdmin() {
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); resetSite(); await loadSite(); load(); setOk(msg); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Could not save. Try again.'); load(); }
+        catch (e) { setErr(humanErr(e, 'Could not save. Try again.')); load(); }
         finally { setBusy(false); }
     };
 

@@ -1,5 +1,6 @@
 import React from 'react';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
+import { humanErr } from './errs';
 
 /* لوحة Suggestion box — سوبر أدمن فقط (RLS يفرض ذلك أيضًا). */
 
@@ -31,7 +32,7 @@ export function SuggAdmin() {
     const act = async (fn: () => Promise<void>, done: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); setOk(done); setConfirmDel(null); await load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Could not carry out the action. Try again.'); }
+        catch (e) { setErr(humanErr(e, 'Could not carry out the action. Try again.')); }
         finally { setBusy(false); }
     };
 

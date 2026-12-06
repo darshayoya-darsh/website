@@ -13,6 +13,7 @@ import type { SlotRow, SchedType } from './schedule';
 import { deleteFile } from './admin';
 import { loadBatchLinks, saveBatchLinks, extractUrl, checkWhatsapp, checkTelegram } from './batchLinks';
 import type { FileRow } from './admin';
+import { humanErr } from './errs';
 
 const EMPTY_TEXT = 'The schedule has not been added yet';
 
@@ -108,7 +109,7 @@ export function ScheduleTool() {
     const openFile = async (id: number) => {
         setErr('');
         if (!session) { setErr('Sign in to open the schedule file.'); return; }
-        try { window.open(await fileUrl(id), '_blank', 'noopener'); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not open the file.'); }
+        try { window.open(await fileUrl(id), '_blank', 'noopener'); } catch (ex) { setErr(humanErr(ex, 'Could not open the file.')); }
     };
 
     const save = async () => {
@@ -116,7 +117,7 @@ export function ScheduleTool() {
         try {
             await saveCohort({ faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year), track: pick.track || null });
             setMsg('Your schedule was saved to your account. It will be ready every time you open the page.');
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not save.'); } finally { setBusy(false); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not save.')); } finally { setBusy(false); }
     };
     const download = () => {
         if (!rows || rows.length === 0) return;
@@ -226,12 +227,12 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
         try {
             await uploadScheduleFile(cohort, stype, pick.track, label.trim(), file);
             setOk('The schedule was uploaded and will be shown to students.'); setFile(null); setLabel(''); if (fileRef.current) fileRef.current.value = ''; reload();
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not upload.'); } finally { setBusy(false); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not upload.')); } finally { setBusy(false); }
     };
     const [confirmDel, setConfirmDel] = React.useState('');
     const delFile = async (id: number) => {
         setErr(''); setOk(''); setConfirmDel('');
-        try { await deleteFile(id); setFiles(files.filter((f) => f.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not delete.'); }
+        try { await deleteFile(id); setFiles(files.filter((f) => f.id !== id)); } catch (ex) { setErr(humanErr(ex, 'Could not delete.')); }
     };
     const add = async () => {
         setErr(''); setOk('');
@@ -247,11 +248,11 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 sched_type: stype, exam_date: stype === 'exam' ? date : null,
             });
             setOk('Added.'); setCourse(''); setRoom(''); setInst(''); reload();
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not add.'); } finally { setBusy(false); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not add.')); } finally { setBusy(false); }
     };
     const del = async (id: number) => {
         setErr(''); setOk(''); setConfirmDel('');
-        try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not delete.'); }
+        try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(humanErr(ex, 'Could not delete.')); }
     };
     const typed = rows.filter((r) => r.sched_type === stype);
 
@@ -339,7 +340,7 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
         if (problems.length) { setErr(problems.join(' ')); return; }
         setWa(w); setTg(g); setBusy(true);
         try { await saveBatchLinks(key, { whatsapp_url: w, telegram_url: g }); setOk(w || g ? 'Saved.' : 'Links cleared.'); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not save.'); } finally { setBusy(false); }
+        catch (ex) { setErr(humanErr(ex, 'Could not save.')); } finally { setBusy(false); }
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Batch community links</h3>

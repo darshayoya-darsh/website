@@ -21,7 +21,7 @@ let joinedFlag = false;
 let segmentOpen = false;
 const subs = new Set<() => void>();
 export const setJoinedFlag = (v: boolean) => { if (joinedFlag === v) return; joinedFlag = v; subs.forEach((f) => f()); };
-export const fetchMe = async (): Promise<Me> => { const r = await rpc<Me[]>('study_me'); const m = r[0]; setJoinedFlag(!!m?.joined); return m; };
+export const fetchMe = async (): Promise<Me> => { const r = await rpc<Me[]>('study_me'); const m = Array.isArray(r) ? r[0] : undefined; setJoinedFlag(!!m?.joined); return m || { joined: false, nickname: null, week_minutes: 0, total_minutes: 0 }; };
 export const joinRace = async () => { const n = await rpc<string>('study_join', {}); setJoinedFlag(true); return n; };
 export const leaveRace = async () => { await rpc('study_leave'); setJoinedFlag(false); segmentOpen = false; };
 export const isModerator = () => rpc<boolean>('study_is_moderator');

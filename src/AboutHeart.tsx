@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Icon } from './Icon';
+import { humanErr } from './errs';
 
 /* قلب واحد لكل مستخدم على بطاقة المؤسس في صفحة About — نفس سلوك قلب التجارب:
    العدّ والتبديل بيحصلوا في السيرفر (جدول about_hearts + دوال security definer)
@@ -38,7 +39,7 @@ export function AboutHeart() {
         try {
             const res: { n: number; mine: boolean }[] = await (await call('/rpc/about_heart_toggle', { method: 'POST' }, true)).json();
             if (res[0]) setSt({ n: res[0].n, mine: res[0].mine });
-        } catch (e) { load(); setMsg(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { load(); setMsg(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
 

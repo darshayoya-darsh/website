@@ -3,6 +3,7 @@ import { researchList, researchAdd, researchUpdate, researchDelete, type ResResR
 import { loadSite, resetSite } from './siteStore';
 import { RESEARCH_DISCIPLINES, RESOURCES, KIND_LABEL, ACCESS_LABEL, LEVEL_LABEL } from './research';
 import type { ResKind, ResAccess, ResLevel } from './research';
+import { humanErr } from './errs';
 
 /* Super admin: research resources added from the panel. They join the built-in library,
    so they show on the resources page, the discipline pages and in search. */
@@ -47,7 +48,7 @@ export function ResAdmin() {
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); resetSite(); await loadSite(); load(); setOk(msg); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Could not save. Try again.'); load(); }
+        catch (e) { setErr(humanErr(e, 'Could not save. Try again.')); load(); }
         finally { setBusy(false); }
     };
 

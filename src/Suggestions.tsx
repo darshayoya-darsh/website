@@ -4,6 +4,7 @@ import { useAuth } from './auth';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
 import { suggSubmit, suggTrack, suggUploadImage, SUGG_CAT_AR, SUGG_STATUS_AR, SUGG_SECTIONS, type SuggCategory, type SuggTrackResult } from './sugg';
+import { humanErr } from './errs';
 
 /* صندوق المقترحات: نموذج إرسال + متابعة بالرقم المرجعي.
    الإرسال للمسجلين اللي كمّلوا بياناتهم الدراسية فقط (الشرط مفروض في قاعدة البيانات). */
@@ -58,7 +59,7 @@ function SubmitCard() {
             setRef(r);
             setF({ title: '', category: 'suggestion', target_section: '', description: '', contact_name: f.contact_name, contact_email: f.contact_email });
             setImg(null);
-        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
+        } catch (e) { setErr(humanErr(e, 'Something went wrong. Try again.')); }
         setBusy(false);
     };
 
@@ -105,7 +106,7 @@ function TrackCard() {
         if (!ref.trim()) return setErr('Enter the reference number.');
         setBusy(true);
         try { setRes(await suggTrack(ref.trim())); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
+        catch (e) { setErr(humanErr(e, 'Something went wrong. Try again.')); }
         setBusy(false);
     };
     return <div className="azu-admin-card" dir="auto">

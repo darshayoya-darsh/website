@@ -3,6 +3,7 @@ import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth } from './auth';
 import { NotifRow, notifFeed, notifUnread, notifMarkRead, notifEventAr, notifWhen, NOTIF_CHANGED, notifChanged, pushCurrent, pushOn, pushOff, pushSupported, isIOS, isStandalone, isBrave } from './notif';
+import { humanErr } from './errs';
 
 /* جرس الإشعارات في الشريط العلوي: يظهر للمسجلين فقط، وعدد غير المقروء. */
 export function NotifBell() {
@@ -84,7 +85,7 @@ export function NotificationsPage() {
             const unread = d.filter((x) => !x.is_read).map((x) => x.id);
             if (unread.length) { setMarking(true); notifMarkRead(unread).then(() => notifChanged()).catch(() => { /* صامت */ }).finally(() => setMarking(false)); }
         } catch (ex) {
-            setErr(ex instanceof Error ? ex.message : 'Could not load notifications.');
+            setErr(humanErr(ex, 'Could not load notifications.'));
         }
     }, []);
 

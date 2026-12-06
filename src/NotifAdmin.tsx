@@ -2,6 +2,7 @@ import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
 import { notifSend, notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave } from './notif';
+import { humanErr } from './errs';
 
 /* تبويب الإشعارات في لوحة المشرفين: إرسال يدوي فوري + إعداد الحد اليومي.
    الإرسال مسموح للسوبر أدمن فقط، وقاعدة البيانات تفرض ذلك أيضًا. */
@@ -98,7 +99,7 @@ export function NotifAdmin() {
             setOk(`Sent immediately (notification ID ${id}).`);
             setTitle(''); setBody(''); setLink('');
         } catch (ex) {
-            setErr(ex instanceof Error ? ex.message : 'Could not send.');
+            setErr(humanErr(ex, 'Could not send.'));
         } finally {
             setBusy(false);
         }
@@ -113,7 +114,7 @@ export function NotifAdmin() {
             await notifSettingsSave({ daily_cap: Math.round(n), digest_enabled: digest });
             setSetMsg('The setting was saved.');
         } catch (ex) {
-            setErr(ex instanceof Error ? ex.message : 'Could not save.');
+            setErr(humanErr(ex, 'Could not save.'));
         } finally {
             setSavingSet(false);
         }

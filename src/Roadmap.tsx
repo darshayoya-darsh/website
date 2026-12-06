@@ -4,6 +4,7 @@ import { bylawTracksFor, type BylawTrack, type BylawCourse } from './bylaw';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { Icon } from './Icon';
 import { OfficialName } from './Official';
+import { humanErr } from './errs';
 
 /* الخريطة الدراسية + متابعة التقدم.
    الخريطة بتتبني حرفيًا من اللائحة الداخلية المعتمدة الموجودة في المنصة، والافتراضي سنة الطالب وشعبته.
@@ -64,7 +65,7 @@ export function useProgress() {
         if (!session) return;
         rpc<{ keys: string[] }>('cp_list')
             .then((d) => setDone(new Set(d.keys || [])))
-            .catch((e) => setErr(e instanceof Error ? e.message : 'Could not load progress.'));
+            .catch((e) => setErr(humanErr(e, 'Could not load progress.')));
     }, [session]);
 
     const toggle = React.useCallback(async (key: string, on: boolean) => {
@@ -72,7 +73,7 @@ export function useProgress() {
         try { await rpc('cp_toggle', { p_key: key, p_done: on }); }
         catch (e) {
             setDone((prev) => { const n = new Set(prev); if (on) n.delete(key); else n.add(key); return n; });
-            setErr(e instanceof Error ? e.message : 'Could not save progress.');
+            setErr(humanErr(e, 'Could not save progress.'));
         }
     }, []);
 

@@ -7,6 +7,7 @@ import { AcademicFields, Acad, EMPTY_ACAD, acadError, savePending } from './Acad
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
+import { humanErr } from './errs';
 
 /* Student sign-in / sign-up page (replaces the قريبًا placeholder at /signin). */
 
@@ -32,7 +33,7 @@ function AvatarEditor() {
             const blob = await downscaleAvatar(f);
             await uploadAvatar(blob);
         } catch (ex) {
-            setErr(ex instanceof Error ? ex.message : 'Could not upload the image. Try again.');
+            setErr(humanErr(ex, 'Could not upload the image. Try again.'));
         } finally { setBusy(false); }
     };
     const [askRemove, setAskRemove] = React.useState(false);
@@ -118,7 +119,7 @@ function AccountDetails() {
     const run = async (k: string, fn: () => Promise<void>, done: string) => {
         setBusy(k); setMsg(null);
         try { await fn(); setMsg({ k, ok: true, t: done }); }
-        catch (ex) { setMsg({ k, ok: false, t: ex instanceof Error ? ex.message : 'Could not save. Try again.' }); }
+        catch (ex) { setMsg({ k, ok: false, t: humanErr(ex, 'Could not save. Try again.') }); }
         finally { setBusy(''); }
     };
     const saveName = () => {
@@ -272,7 +273,7 @@ export function AuthPage() {
             if (code.replace(/\D/g, '').length < 6) { setErr('Enter the numeric code sent to your email.'); return; }
             setBusy(true);
             try { setRTok(await verifyResetCode(email.trim(), code)); setReset('new'); setPw(''); setPw2(''); }
-            catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not complete the request. Try again.'); }
+            catch (ex) { setErr(humanErr(ex, 'Could not complete the request. Try again.')); }
             finally { setBusy(false); }
         };
         const saveNew = async () => {
@@ -282,7 +283,7 @@ export function AuthPage() {
             if (!rTok) { setErr('The session expired. Start again.'); return; }
             setBusy(true);
             try { await setNewPasswordWithToken(rTok, pw); setReset(null); setPw(''); setPw2(''); setCode(''); setRTok(null); }
-            catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not save the password. Try again.'); }
+            catch (ex) { setErr(humanErr(ex, 'Could not save the password. Try again.')); }
             finally { setBusy(false); }
         };
         return <section className="azu-section azu-flow">
@@ -328,7 +329,7 @@ export function AuthPage() {
             if (code.replace(/\D/g, '').length < 6) { setErr('Enter the numeric code sent to your email.'); return; }
             setBusy(true);
             try { await verifyCode(email.trim(), code); }
-            catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.'); }
+            catch (ex) { setErr(humanErr(ex, 'Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.')); }
             finally { setBusy(false); }
         };
         const doResend = async () => {
@@ -383,7 +384,7 @@ export function AuthPage() {
             }
         } catch (ex) {
             const e = ex as Error & { code?: string };
-            setErr(e instanceof Error ? e.message : 'Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.');
+            setErr(humanErr(e, 'Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.'));
             const notConfirmed = (e.code || '').includes('email_not_confirmed');
             setUnconfirmed(notConfirmed);
             if (notConfirmed && mode === 'in') { setErr(''); setCodeMsg('Your account is not confirmed yet. Enter the code sent to your email, or press "New code".'); setConfirmSent(true); }

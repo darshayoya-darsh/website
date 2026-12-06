@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ensureFreshToken } from './auth';
 import { fileUrl } from './admin';
+import { humanErr } from './errs';
 
 const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
 
@@ -113,7 +114,7 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
     }, [item.id, isPdf]);
 
     const download = async () => {
-        try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(e instanceof Error ? e.message : 'Could not download.'); }
+        try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(humanErr(e, 'Could not download.')); }
     };
     const onVisible = React.useCallback((n: number) => setCur(n), []);
     const total = doc ? doc.numPages : 0;

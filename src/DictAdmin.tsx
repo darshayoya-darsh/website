@@ -2,6 +2,7 @@ import React from 'react';
 import { Icon } from './Icon';
 import { dictList, dictAdd, dictUpdate, dictDelete, elList, elSave, type DictRowA, type ElNameRow } from './admin';
 import { SUBJECTS } from './dictData';
+import { humanErr } from './errs';
 
 /* Dictionary terms and periodic-table Arabic names from the panel (M5).
    Panel terms are added to the built-in dictionary; an element name here overrides
@@ -19,7 +20,7 @@ export function DictAdmin() {
 
     const run = async (f: () => Promise<void>, msg: string) => {
         setBusy(true); setOk(''); setErr('');
-        try { await f(); setOk(msg); setRows(await dictList()); } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        try { await f(); setOk(msg); setRows(await dictList()); } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
     React.useEffect(() => { dictList().then(setRows).catch(() => { setRows([]); setErr('Could not load the dictionary.'); }); }, []);
@@ -102,7 +103,7 @@ function ElSection() {
     const [ar, setAr] = React.useState('');
     const run = async (f: () => Promise<void>, msg: string) => {
         setBusy(true); setOk(''); setErr('');
-        try { await f(); setOk(msg); setRows(await elList()); } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        try { await f(); setOk(msg); setRows(await elList()); } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
     React.useEffect(() => { elList().then(setRows).catch(() => { setRows([]); }); }, []);

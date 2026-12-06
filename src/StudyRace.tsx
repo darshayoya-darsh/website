@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { useAuth } from './auth';
 import { fetchMe, joinRace, leaveRace, fetchBoard, useRaceTick, type Me, type Row } from './studyRace';
+import { humanErr } from './errs';
 
 const fmt = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} m` : `${m} m`);
 
@@ -18,12 +19,12 @@ export function StudyRace() {
     const [stamp, setStamp] = React.useState(0);
 
     const reload = React.useCallback(async () => {
-        try { setErr(''); const m = await fetchMe(); setMe(m); if (m.joined) setRows(await fetchBoard(period)); }
-        catch (e) { setErr((e as Error).message); }
+        try { setErr(''); const m = await fetchMe(); setMe(m); if (m?.joined) setRows(await fetchBoard(period)); }
+        catch (e) { setErr(humanErr(e)); }
     }, [period]);
     React.useEffect(() => { if (session) void reload(); else { setMe(null); setRows(null); } }, [session?.user.id, period, stamp, tick, reload]);
 
-    const wrap = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); setStamp((n) => n + 1); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); } };
+    const wrap = async (f: () => Promise<unknown>) => { setBusy(true); setErr(''); try { await f(); setStamp((n) => n + 1); } catch (e) { setErr(humanErr(e)); } finally { setBusy(false); } };
 
     return <div className="azu-pl-race" dir="auto">
         <h3 className="azu-pl-h">Study race</h3>

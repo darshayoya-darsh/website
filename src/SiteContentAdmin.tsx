@@ -10,6 +10,7 @@ import { PROGRAMS } from './data';
 import { LabAdmin } from './LabAdmin';
 import { ResAdmin } from './ResAdmin';
 import { DictAdmin } from './DictAdmin';
+import { humanErr } from './errs';
 
 /* Super admin: edit the site's own text, contacts, FAQ, section switches and
    program open/close. Text edits are saved as a draft first, then published.
@@ -51,7 +52,7 @@ export function SiteContentAdmin() {
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); resetSite(); await loadSite(); load(); setOk(msg); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Could not save. Try again.'); load(); }
+        catch (e) { setErr(humanErr(e, 'Could not save. Try again.')); load(); }
         finally { setBusy(false); }
     };
 

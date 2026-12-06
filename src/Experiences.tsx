@@ -3,6 +3,7 @@ import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
+import { humanErr } from './errs';
 
 /* "تجارب وخبرات": students and graduates share real experience (training, skills, work).
    Entries are published only after the super admin approves them (table experiences, RLS). */
@@ -70,7 +71,7 @@ function ShareForm({ onDone }: { onDone: () => void }) {
             setOk('Your experience arrived. It is reviewed before it appears on the page.');
             setF({ title: '', field: '', place: '', body: '', author_name: '', author_kind: f.author_kind });
             onDone();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
     return <div className="azu-admin-card" dir="auto">
@@ -97,7 +98,7 @@ function Review({ onChange }: { onChange: () => void }) {
     const [msg, setMsg] = React.useState('');
     const load = React.useCallback(async () => {
         try { setRows(await (await call(`/experiences?select=${COLS}&status=eq.pending&order=created_at.asc&limit=100`, {}, true)).json()); }
-        catch (e) { setMsg(e instanceof Error ? e.message : 'Could not load.'); }
+        catch (e) { setMsg(humanErr(e, 'Could not load.')); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
     const act = async (e: Exp, status: 'published' | 'rejected') => {
@@ -105,7 +106,7 @@ function Review({ onChange }: { onChange: () => void }) {
         try {
             await call(`/experiences?id=eq.${e.id}`, { method: 'PATCH', body: JSON.stringify({ status, reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, true);
             setMsg(status === 'published' ? 'The experience is published.' : 'The experience was rejected.'); await load(); onChange();
-        } catch (er) { setMsg(er instanceof Error ? er.message : 'Something went wrong.'); }
+        } catch (er) { setMsg(humanErr(er, 'Something went wrong.')); }
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Review experiences ({rows.length})</h3>
@@ -150,7 +151,7 @@ export function ExperiencesPage() {
         try {
             const res: { n: number; mine: boolean }[] = await (await call('/rpc/exp_heart_toggle', { method: 'POST', body: JSON.stringify({ p_id: id }) }, true)).json();
             if (res[0]) setHearts((h) => ({ ...h, [id]: { n: res[0].n, mine: res[0].mine } }));
-        } catch (e) { loadHearts(); setHeartMsg(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { loadHearts(); setHeartMsg(humanErr(e, 'Something went wrong.')); }
         setHeartBusy(0);
     };
     const fields = [...new Set((rows || []).map((r) => r.field))];

@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import { OfficialName } from './Official';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
 import { useProgress, myTracks, trackCourses, courseKey } from './Roadmap';
+import { humanErr } from './errs';
 
 /* الملف العلمي للطالب (Portfolio) — خاص بصاحبه فقط.
    كل عنصر بيدخله الطالب بنفسه، ومكتوب عليه كده صريح. مفيش أي بيانات مولّدة.
@@ -116,7 +117,7 @@ export function PortfolioPage() {
                 skills: (pr.skills || []).join(', '), interests: pr.interests || [], goal: pr.goal || '',
                 showEmail: !!pr.show_email,
             });
-        }).catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
+        }).catch((e) => setErr(humanErr(e, 'Could not load.')));
     }, []);
     React.useEffect(() => { if (session) load(); }, [session, load]);
 
@@ -145,7 +146,7 @@ export function PortfolioPage() {
             await rpc('pf_profile_save', { p_headline: p.headline, p_summary: p.summary, p_skills: toList(p.skills), p_interests: p.interests, p_goal: p.goal, p_show_email: p.showEmail });
             flash('Your details were saved.');
             load();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
 
@@ -160,14 +161,14 @@ export function PortfolioPage() {
             });
             flash(editId ? 'Item updated.' : 'Item added.');
             resetForm(); setOpenForm(false); load();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
 
     const del = async (id: number) => {
         setErr('');
         try { await rpc('pf_item_delete', { p_id: id }); flash('Item deleted.'); load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
+        catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
     };
 
     const items = data?.items || [];
@@ -347,7 +348,7 @@ export function CvPage() {
 
     React.useEffect(() => {
         if (!session) return;
-        loadPortfolio().then(setData).catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
+        loadPortfolio().then(setData).catch((e) => setErr(humanErr(e, 'Could not load.')));
     }, [session]);
 
     const items = data?.items || [];

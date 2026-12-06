@@ -7,6 +7,7 @@ import { recommend, type RecGroup } from './recommend';
 import { myCourses, remainingCourses, useProgress } from './Roadmap';
 import { DEPARTMENTS } from './data';
 import { OfficialName } from './Official';
+import { humanErr } from './errs';
 
 /* التوصيات: بتتحسب في المتصفح بقواعد ثابتة من محتوى المنصة، ومربوطة بمقررات سنة الطالب
    (من الخريطة الدراسية) + اهتماماته وهدفه (من ملفه العلمي). مفيش أي خدمة خارجية. */
@@ -17,7 +18,7 @@ export function useStudentData() {
     const [err, setErr] = React.useState('');
     React.useEffect(() => {
         if (!session) return;
-        loadPortfolio().then(setData).catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
+        loadPortfolio().then(setData).catch((e) => setErr(humanErr(e, 'Could not load.')));
     }, [session]);
     return { u: session?.user, data, err };
 }
