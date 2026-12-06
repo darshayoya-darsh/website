@@ -20,6 +20,7 @@ import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
 import { SuggAdmin } from './AdminSugg';
+import { MessagesAdmin } from './AdminMessages';
 import { ComAdmin } from './AdminCom';
 import { AcadAdmin } from './AdminAcad';
 import { ResCatsAdmin } from './AdminResCats';
@@ -1403,7 +1404,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'rescats' | 'content' | 'notifs';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1492,6 +1493,7 @@ export function AdminPage() {
             { id: 'sch' as Tab, ar: 'Scholarships', icon: 'cap' },
             { id: 'exp' as Tab, ar: 'Experiences', icon: 'users' },
             { id: 'sugg' as Tab, ar: 'Suggestions', icon: 'megaphone' },
+            { id: 'msgs' as Tab, ar: 'Messages', icon: 'mail' },
             { id: 'notifs' as Tab, ar: 'Notifications', icon: 'bell' },
             { id: 'acad' as Tab, ar: 'Courses and sections', icon: 'cap' },
             { id: 'rescats' as Tab, ar: 'File categories', icon: 'books' },
@@ -1538,6 +1540,7 @@ export function AdminPage() {
                 {cur === 'sch' && isSuper && <SchAdmin />}
                 {cur === 'exp' && isSuper && <ExpAdmin />}
                 {cur === 'sugg' && isSuper && <SuggAdmin />}
+                {cur === 'msgs' && isSuper && <MessagesAdmin />}
                 {cur === 'com' && isSuper && <ComAdmin />}
                 {cur === 'acad' && isSuper && <AcadAdmin />}
                 {cur === 'rescats' && isSuper && <ResCatsAdmin />}

@@ -35,6 +35,7 @@ import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 import { useSite, siteText, switchOn, progCfg, faqList } from './siteStore';
 import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
+import { msgSend } from './msg';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
@@ -1184,27 +1185,18 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     const fb = siteText(site, 'contact.facebook').trim();
     const fbLabel = siteText(site, 'contact.facebook_label').trim();
     const note = siteText(site, 'contact.note').trim();
-    const ready = mail !== '';
+    const auth = useAuth();
+    const uid = auth?.user?.id || '';
+    const ready = !!uid;
     const [state, setState] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
     /* Click + Enter handlers, never <form> submit: the File viewer iframe
-       sandbox blocks form submissions (no allow-forms). */
-    const mailto = () => {
-        const subject = isReport ? 'Problem report: AZU Science' : 'Message from the AZU Science platform';
-        const page = isReport ? `\n\nPage: ${window.location.href}` : '';
-        const body = `Name: ${name}\nEmail: ${from}\n\n${msg}${page}`;
-        window.location.href = `mailto:${mail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    };
+       sandbox blocks form submissions (no allow-forms). Messages go to the
+       in-platform inbox; on failure the text stays in the form. */
     const submit = async () => {
         if (!ready || !name.trim() || !msg.trim() || state === 'sending') return;
         setState('sending');
         try {
-            const r = await fetch('https://azu-science-agent.darshayoya.workers.dev/message', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ kind, name: name.trim(), from: from.trim(), message: msg.trim(), page: isReport ? window.location.href : undefined }),
-            });
-            if (r.status === 503) { setState('idle'); mailto(); return; } // mail not wired yet
-            if (!r.ok) { setState('error'); return; }
+            await msgSend({ kind, name: name.trim(), email: from.trim() || undefined, body: msg.trim(), page: isReport ? window.location.href : undefined, user_id: uid });
             setState('sent');
         } catch { setState('error'); }
     };
@@ -1229,11 +1221,11 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
             <label className="azu-field">{isReport ? 'Describe the problem' : 'Your message'}
                 <textarea className="azu-input azu-textarea" rows={5} value={msg} onChange={e => setMsg(e.target.value)} disabled={!ready} />
             </label>
-            {state === 'sent' && <p className="azu-note" role="status">Your message was sent. We will reply soon.</p>}
-            {state === 'error' && <p className="azu-note" role="alert">Could not send. Try again or email us directly.</p>}
+            {state === 'sent' && <p className="azu-note" role="status">Your message was sent. Thank you.</p>}
+            {state === 'error' && <p className="azu-note" role="alert">We could not send your message just now. Your text is still here, so you can try again in a moment.</p>}
             {ready
                 ? <button type="button" className="azu-btn azu-btn-primary" onClick={submit} disabled={state === 'sending' || state === 'sent' || !name.trim() || !msg.trim()}><Icon name="mail" size={15} /> {state === 'sending' ? 'Sending...' : 'Send'}</button>
-                : <span className="azu-tag">Soon</span>}
+                : <p className="azu-note" dir="auto">Sign in to send a message from this page.{mail !== '' ? ' You can also use the contact details above.' : ''}</p>}
         </div>
     </section>;
 }
