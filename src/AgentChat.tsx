@@ -227,7 +227,7 @@ export function AgentChat() {
                             <span>Open a tool on the site</span>
                             {TOOL_LINKS.map(t => <button key={t.to} type="button" className="azu-agent-chip azu-agent-toolchip" onClick={() => openTool(t.to)}>{t.label}</button>)}
                         </div>
-                        <p className="azu-agent-privacy">المحادثة بتتحفظ على جهازك بس عشان تكمل منها، وتتمسح بزرار "New conversation". لو قيّمت رد أو بلّغت عنه، بيتبعت السؤال والرد بدون اسمك أو حسابك.</p>
+                        <p className="azu-agent-privacy">The conversation is saved on your device only so you can pick it up again, and it is cleared with the "New conversation" button. If you rate or report a reply, the question and reply are sent without your name or account.</p>
                     </div>}
                     {messages.map((m: AgentMessage) => <div key={m.id} className={`azu-agent-msg ${m.role}`}>
                         <div className="azu-agent-bubble" dir="auto">{m.role === 'assistant' ? <ReplyText text={m.text} /> : m.text}</div>
