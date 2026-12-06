@@ -548,7 +548,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
     };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">{dept ? `Cohort supervisors ${trackName(dept.category, dept.track || '')}` : 'Your faculty's supervisors'}</h3>
+        <h3 className="azu-admin-h">{dept ? `Cohort supervisors ${trackName(dept.category, dept.track || '')}` : 'Your faculty supervisors'}</h3>
         <p className="azu-admin-note">Any addition or removal goes to the super admin and is applied only after approval.</p>
         <label className="azu-field">New supervisor email
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="student@example.com" />
