@@ -69,7 +69,7 @@ const BASE: Base[] = [
             { t: 'Bernoulli and flow', chips: [L('oPhysics (Fluids)', 'https://ophysics.com/', 'oPhysics')] },
             { t: 'Astronomy', chips: [L('Stellarium Web', 'https://stellarium-web.org/', 'Stellarium'), L('NASA Eyes', 'https://eyes.nasa.gov/', 'NASA')] },
         ],
-        missing: 'أدوات القياس (فيرنييه وميكرومتر)، معامل يونج، اللزوجة (ستوكس)، التوتر السطحي، المسعر والحرارة النوعية، التوصيل الحراري، الاستقطاب، حلقات نيوتن، الشبكة الحيودية والسبكترومتر، الليزر، e/m، ميليكان، فرانك-هيرتز، تأثير هول، عداد جايجر، أشعة إكس، الرنين المغناطيسي النووي، التوصيل الفائق، الانبعاث الحراري.',
+        missing: 'Measuring instruments (vernier and micrometer), Young's modulus, viscosity (Stokes), surface tension, calorimeter and specific heat, thermal conductivity, polarisation, Newton's rings, diffraction grating and spectrometer, lasers, e/m, Millikan, Franck-Hertz, the Hall effect, the Geiger counter, X-rays, NMR, superconductivity, thermionic emission.',
     },
     {
         id: 'chemistry', ar: 'Chemistry',
@@ -90,7 +90,7 @@ const BASE: Base[] = [
             { t: 'Conductivity, potentiometry and electrochemical cells', chips: [L('Virtual Labs: Electroanalytical', 'https://vlab.co.in/', 'CC BY-NC-SA 3.0'), L('ChemCollective', 'https://chemcollective.org/vlabs', 'CC BY-NC-ND 3.0')] },
             { t: 'Proteins and DNA (molecular view)', chips: [L('3Dmol.js', 'https://3dmol.org/', 'BSD-3-Clause'), L('NGL Viewer', 'https://nglviewer.org/ngl/', 'MIT'), L('RCSB PDB', 'https://www.rcsb.org/', 'Free data')] },
         ],
-        missing: 'التحليل الوزني، التقطير والاستخلاص والتسامي، إعادة التبلور ونقطة الانصهار، الكروماتوغرافيا (ورقية وTLC وعمود)، التحضير العضوي، البلمرات، التحليل الطيفي باللهب وAAS، تفسير IR وNMR وMS، حيود الأشعة السينية، المسعر.',
+        missing: 'Gravimetric analysis, distillation, extraction and sublimation, recrystallisation and melting point, chromatography (paper, TLC and column), organic preparation, polymers, flame photometry and AAS, reading IR, NMR and MS spectra, X-ray diffraction, the calorimeter.',
     },
     {
         id: 'zoology', ar: 'Zoology and biology',
@@ -111,7 +111,7 @@ const BASE: Base[] = [
             { t: 'Genetics and molecular techniques', chips: [L('Learn.Genetics Virtual Labs', 'https://learn.genetics.utah.edu/content/labs/', 'U. Utah'), L('HHMI BioInteractive', 'https://www.biointeractive.org/', 'HHMI')] },
             { t: 'Ecology and distribution', chips: [L('Virtual Biology Lab', 'https://virtualbiologylab.org/', 'Virtual Biology Lab'), L('NetLogo Web', 'https://netlogoweb.org/', 'GPL-2.0')] },
         ],
-        missing: 'تشريح حقيقي تفاعلي لأي حيوان غير الضفدع، تشريح الحشرات والأسماك، الطفيليات، تحضير الشرائح بالطرق الميكروتقنية، علم وظائف الأعضاء بالتجربة.',
+        missing: 'Interactive dissection of any animal other than the frog, insect and fish dissection, parasitology, slide preparation by microtechnique, experimental physiology.',
     },
     {
         id: 'anatomy', ar: 'Anatomy',
@@ -123,7 +123,7 @@ const BASE: Base[] = [
             { t: 'Radiology and cross-sections', chips: [L('Radiopaedia', 'https://radiopaedia.org/', 'Radiopaedia')] },
             { t: 'Human histology', chips: [L('Michigan Histology', 'https://histology.medicine.umich.edu/', 'U. Michigan'), L('Histology Guide', 'https://histologyguide.com/', 'All rights reserved')] },
         ],
-        missing: 'مفيش مصدر مجاني لتشريح بشري تفاعلي كامل بمستوى كلية الطب. المتاح نماذج وأطالس للمراجعة والمشاهدة.',
+        missing: 'There is no free source for a full interactive human dissection at medical-school level. What exists is models and atlases for review and viewing.',
     },
     {
         id: 'botany', ar: 'Botany',
@@ -134,7 +134,7 @@ const BASE: Base[] = [
             { t: 'Algae and fungi', chips: [L('AlgaeBase', 'https://www.algaebase.org/', 'AlgaeBase'), L('Mushroom Observer', 'https://mushroomobserver.org/', 'Mushroom Observer')] },
             { t: 'Plant growth and tracking an experiment', chips: [L('Fast Plants', 'https://fastplants.org/', 'U. Wisconsin')] },
         ],
-        missing: 'النتح والتمثيل الضوئي بمحاكاة تفاعلية، الأنسجة النباتية بالمجهر، زراعة الأنسجة، التصنيف العملي.',
+        missing: 'Transpiration and photosynthesis as an interactive simulation, plant tissues under the microscope, tissue culture, practical classification.',
     },
 ];
 
@@ -199,7 +199,7 @@ export const SECTIONS: Section[] = [
                 R('Live wind and weather', L('earth.nullschool.net', 'https://earth.nullschool.net/', U), L('Windy', 'https://www.windy.com/', U)),
                 R('The greenhouse effect', P('greenhouse-effect', 'Greenhouse Effect')),
                 R('Climate and policy', L('En-ROADS', 'https://climateinteractive.org/tools/en-roads/', U))],
-              missing: 'قراءة الخرائط السينوبتيكية عمليا، فيزياء السحب، الرادار والأقمار الصناعية بشكل تدريبي.' },
+              missing: 'Reading synoptic charts in practice, cloud physics, and hands-on radar and satellite work.' },
         ],
         missing: 'Almost all the astronomy and meteorology sources are links only, because their licences were not read.',
     },
@@ -218,7 +218,7 @@ export const SECTIONS: Section[] = [
               rows: [R('Sources for the organic chemistry lab', L('Waterloo Organic Chemistry Lab online resources', 'https://uwaterloo.ca/racicot-organic-chemistry-lab/online-resources', U)),
                 R('Virtual reality organic labs', L('NC State VR Organic Chemistry Labs', 'https://sites.google.com/ncsu.edu/ncstatevrorganicchemistrylabs/home', U)),
                 R('Molecular viewing', L('Mol* Viewer', 'https://molstar.org/', 'MIT'))],
-              missing: 'التقطير والاستخلاص والتسامي، إعادة التبلور ونقطة الانصهار، التحضير العضوي، تفسير IR وNMR وMS.' },
+              missing: 'Distillation, extraction and sublimation, recrystallisation and melting point, organic preparation, reading IR, NMR and MS spectra.' },
             { id: 'biochem', ar: 'Biochemistry and polymers', courses: 'Biochemistry, polymers, industrial chemistry',
               rows: pick('chemistry', ['Proteins and DNA (molecular view)']),
               missing: 'An interactive simulation of polymers, industrial chemistry and petroleum.' },
@@ -303,7 +303,7 @@ export const SECTIONS: Section[] = [
               rows: [R('Rock chemical composition databases', L('EarthChem PetDB', 'https://earthchem.org/petdb', 'EarthChem'), L('GEOROC', 'https://georoc.eu/georoc/', U + ' (the site returned an error when it was checked)'))],
               missing: 'Interactive geochemical simulation: no documented free tool.' },
         ],
-        missing: 'الجيولوجيا الاقتصادية والتعدين ونظم المعلومات الجغرافية والاستشعار عن بعد: مفيش محاكاة مجانية موثقة.',
+        missing: 'Economic geology, mining, GIS and remote sensing: no documented free simulation.',
     },
     {
         id: 'mathcs', ar: 'Mathematics and computer science',
