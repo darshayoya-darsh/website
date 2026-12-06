@@ -37,8 +37,8 @@ export function RecommendationsBlock({ u, data, progress }: { u?: any; data: PfD
     const out = React.useMemo(() => recommend({
         dept: u?.department || null,
         year: u?.year || null,
-        interests: data?.profile.interests || [],
-        goal: data?.profile.goal || null,
+        interests: data?.profile?.interests || [],
+        goal: data?.profile?.goal || null,
         courses,
         remaining,
         hasResearch,

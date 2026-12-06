@@ -49,7 +49,7 @@ export function JourneyPage() {
                 ? { t: 'Add the first item to your portfolio', d: 'A course, certificate, project or research. One minute and it shows on the CV.', to: '/tools/portfolio', cta: 'Open my portfolio' }
                 : doneCount === 0
                     ? { t: 'Mark the courses you finished on your roadmap', d: 'Progress is saved to your account, and recommendations change based on it.', to: '#jr-map', cta: 'Go to the roadmap' }
-                    : !(data?.profile.interests?.length)
+                    : !(data?.profile?.interests?.length)
                         ? { t: 'Add your interests', d: 'This makes recommendations about you, not only your department.', to: '/tools/portfolio', cta: 'Edit my portfolio' }
                         : c.pct < 100
                             ? { t: c.next, d: `Your portfolio is ${c.pct}% complete, one step left.`, to: '/tools/portfolio', cta: 'Finish my portfolio' }

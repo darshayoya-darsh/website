@@ -110,10 +110,11 @@ export function PortfolioPage() {
     const load = React.useCallback(() => {
         loadPortfolio().then((d) => {
             setData(d);
+            const pr = (d && d.profile) || ({} as any);
             setP({
-                headline: d.profile.headline || '', summary: d.profile.summary || '',
-                skills: (d.profile.skills || []).join(', '), interests: d.profile.interests || [], goal: d.profile.goal || '',
-                showEmail: !!d.profile.show_email,
+                headline: pr.headline || '', summary: pr.summary || '',
+                skills: (pr.skills || []).join(', '), interests: pr.interests || [], goal: pr.goal || '',
+                showEmail: !!pr.show_email,
             });
         }).catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
     }, []);
