@@ -238,7 +238,7 @@ export function AgentChat() {
                                     : <span key={s.title} className="azu-agent-src"><AgentIcon name="link" size={12} /> {s.title}</span>)}
                             </div>}
                             <div className="azu-agent-actions" dir="ltr">
-                                <CopyButton text={m.text} label="نسخ" compact />
+                                <CopyButton text={m.text} label="Copy" compact />
                                 <button type="button" title="Helpful answer" aria-label="Helpful answer" className={rated[m.id] === 'up' ? 'on' : ''}
                                     onClick={() => rate(m, 'up')}>
                                     <AgentIcon name="up" size={14} />

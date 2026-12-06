@@ -15,7 +15,7 @@ async function call(path: string, init: RequestInit = {}, authed = false): Promi
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(r.status === 403 || d.code === '42501' ? 'ليس لديك صلاحية على هذه الدفعة.' : d.code === '23514' ? 'الرابط غير صالح. استخدم رابط واتساب (chat.whatsapp.com) أو تيليجرام (t.me).' : 'Something went wrong. Try again.');
+        throw new Error(r.status === 403 || d.code === '42501' ? 'You do not have permission on this batch.' : d.code === '23514' ? 'That link is not valid. Use a WhatsApp link (chat.whatsapp.com) or a Telegram link (t.me).' : 'Something went wrong. Try again.');
     }
     return r;
 }
@@ -41,9 +41,9 @@ export function extractUrl(raw: string): string {
 }
 export function checkWhatsapp(u: string): string {
     if (!u) return '';
-    return /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com)\/[A-Za-z0-9_/?=&.%-]+$/.test(u) ? '' : 'رابط واتساب غير صالح. لازم يبدأ بـ https://chat.whatsapp.com/';
+    return /^https:\/\/(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com)\/[A-Za-z0-9_/?=&.%-]+$/.test(u) ? '' : 'That is not a valid WhatsApp link. It must start with https://chat.whatsapp.com/';
 }
 export function checkTelegram(u: string): string {
     if (!u) return '';
-    return /^https:\/\/(t\.me|telegram\.me)\/[A-Za-z0-9_/?=&.%+-]+$/.test(u) ? '' : 'رابط تيليجرام غير صالح. لازم يبدأ بـ https://t.me/';
+    return /^https:\/\/(t\.me|telegram\.me)\/[A-Za-z0-9_/?=&.%+-]+$/.test(u) ? '' : 'That is not a valid Telegram link. It must start with https://t.me/';
 }

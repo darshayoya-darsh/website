@@ -17,7 +17,7 @@ export type SendOpts = { profile?: Record<string, unknown>; onDelta?: (t: string
 class SoonProvider implements AgentProvider {
     name = 'soon';
     async send(): Promise<AgentReply> {
-        return { text: 'مساعد AZU Science الذكي — قريبًا.' };
+        return { text: 'The AZU Science assistant is coming soon.' };
     }
 }
 
@@ -64,7 +64,7 @@ class HttpProvider implements AgentProvider {
                             } catch { /* skip */ }
                         }
                     }
-                    return final ?? { text: acc.trim() || 'تعذر الحصول على إجابة الآن. حاول مرة أخرى.' };
+                    return final ?? { text: acc.trim() || 'Could not get an answer right now. Try again.' };
                 }
                 return await res.json();
             } catch (err) {

@@ -126,29 +126,29 @@ export function AboutCommentsAdmin() {
     const n = st?.items.length || 0;
     const reported = (st?.items || []).filter((c) => c.reports > 0).length;
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">تعليقات صفحة About</h3>
-        <p className="azu-admin-note">التعليقات بتظهر فورًا للمسجلين. من هنا تقدر تقفل التعليقات كلها، أو تخفي/تمسح تعليق. الإخفاء والمسح والقفل للمدير الأعلى بس.</p>
+        <h3 className="azu-admin-h">About page comments</h3>
+        <p className="azu-admin-note">Comments appear to signed-in students straight away. From here you can close comments entirely, or hide or delete a comment. Hiding, deleting and closing are for the super admin only.</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!st && !err && <p className="azu-admin-note">جاري التحميل…</p>}
+        {!st && !err && <p className="azu-admin-note">Loading…</p>}
         {st && <>
-            <p className="azu-admin-note">الحالة: <b>{st.on ? 'مفتوحة' : 'مقفولة'}</b> · تعليقات: <b>{n}</b> · عليها إبلاغ: <b>{reported}</b></p>
+            <p className="azu-admin-note">Status: <b>{st.on ? 'open' : 'closed'}</b> · comments: <b>{n}</b> · reported: <b>{reported}</b></p>
             <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy}
-                onClick={() => act(() => rpc('about_comments_switch', { p_on: !st.on }), st.on ? 'التعليقات اتقفلت.' : 'التعليقات اتفتحت.')}>
-                {st.on ? 'اقفل التعليقات' : 'افتح التعليقات'}</button></p>
-            {n === 0 && <p className="azu-admin-note">مفيش تعليقات لسه.</p>}
+                onClick={() => act(() => rpc('about_comments_switch', { p_on: !st.on }), st.on ? 'Comments are now closed.' : 'Comments are now open.')}>
+                {st.on ? 'Close comments' : 'Open comments'}</button></p>
+            {n === 0 && <p className="azu-admin-note">No comments yet.</p>}
             {n > 0 && <ul className="azu-cmts-list">
                 {st.items.map((c) => <li key={c.id} className="azu-cmt">
                     <div className="azu-cmt-head">
                         <span className="azu-cmt-name" dir="auto">{c.name}</span>
-                        <span className="azu-cmt-when">{when(c.created_at)}{c.status === 'hidden' ? ' — مخفي' : ''}{c.reports ? ` — إبلاغات: ${c.reports}` : ''}</span>
+                        <span className="azu-cmt-when">{when(c.created_at)}{c.status === 'hidden' ? ' — hidden' : ''}{c.reports ? ` — reports: ${c.reports}` : ''}</span>
                     </div>
                     <p className="azu-cmt-body" dir="auto">{c.body}</p>
                     <div className="azu-cmt-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                            onClick={() => act(() => rpc('about_comment_hide', { p_id: c.id, p_hide: c.status !== 'hidden' }), c.status === 'hidden' ? 'التعليق رجع ظاهر.' : 'التعليق اتخفي.')}>
+                            onClick={() => act(() => rpc('about_comment_hide', { p_id: c.id, p_hide: c.status !== 'hidden' }), c.status === 'hidden' ? 'The comment is visible again.' : 'The comment is hidden.')}>
                             {c.status === 'hidden' ? 'Show' : 'Hide'}</button>
                         {' '}<button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                            onClick={() => act(() => rpc('about_comment_delete', { p_id: c.id }), 'التعليق اتمسح.')}>مسح</button>
+                            onClick={() => act(() => rpc('about_comment_delete', { p_id: c.id }), 'The comment was deleted.')}>Delete</button>
                     </div>
                 </li>)}
             </ul>}

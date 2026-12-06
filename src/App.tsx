@@ -1372,7 +1372,7 @@ function MemberApp() {
                     <figure className="azu-about-photo">
                         <img src={aboutPhoto} alt="Mustafa Mahmoud, founder of AZU Science" loading="lazy" />
                         <figcaption dir="auto">
-                            <div className="azu-about-founders" dir="rtl">مؤسس المنصة</div>
+                            <div className="azu-about-founders">Founder of the platform</div>
                             <div className="azu-about-names">مصطفى محمود<br /><span dir="rtl">الفيزياء والرياضيات</span></div>
                             <AboutHeart />
                         </figcaption>

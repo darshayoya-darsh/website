@@ -8,9 +8,9 @@ async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise
     let r: Response;
     try {
         r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
-    } catch { throw new Error('تعذر الاتصال بالخادم. جرّب تاني.'); }
+    } catch { throw new Error('Could not reach the server. Try again.'); }
     const data = await r.json().catch(() => null);
-    if (!r.ok) throw new Error((data && (data.message as string)) || 'حصل خطأ، جرّب تاني.');
+    if (!r.ok) throw new Error((data && (data.message as string)) || 'Something went wrong. Try again.');
     return data as T;
 }
 

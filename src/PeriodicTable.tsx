@@ -29,7 +29,7 @@ function stateAt(e: El, T: number): 'solid' | 'liquid' | 'gas' | 'unk' {
     return 'gas';
 }
 
-const STATE_AR = { solid: 'صلب', liquid: 'Liquid', gas: 'غاز', unk: 'Unknown' };
+const STATE_AR = { solid: 'Solid', liquid: 'Liquid', gas: 'Gas', unk: 'Unknown' };
 
 function fmt(v: number | null, unit = '') {
     return v == null ? 'Not available' : `${v}${unit ? ' ' + unit : ''}`;
@@ -99,7 +99,7 @@ export function PeriodicTablePage() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Periodic Table' }]} />
         <div className="azu-kicker">PERIODIC TABLE</div>
         <h1 className="azu-title">Interactive periodic table</h1>
-        <p className="azu-lead">اضغط على أي عنصر لتشوف خصائصه. غيّر التلوين لتشوف الفئات، أو الحالة الفيزيائية عند أي درجة حرارة، أو السالبية الكهربية.</p>
+        <p className="azu-lead">Tap any element to see its properties. Change the colouring to see the categories, the physical state at any temperature, or electronegativity.</p>
 
         <div className="azu-pt-controls" dir="auto">
             <input className="azu-pt-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, symbol or atomic number" aria-label="Search for an element" />
@@ -110,10 +110,10 @@ export function PeriodicTablePage() {
         </div>
 
         {mode === 'state' && <div className="azu-pt-temp" dir="auto">
-            <label htmlFor="pt-t">درجة الحرارة: <b dir="ltr">{T} K</b> <span dir="ltr">({Math.round((T - 273.15) * 10) / 10} °C)</span></label>
+            <label htmlFor="pt-t">Temperature: <b dir="ltr">{T} K</b> <span dir="ltr">({Math.round((T - 273.15) * 10) / 10} °C)</span></label>
             <input id="pt-t" type="range" min={0} max={6000} step={1} value={T} onChange={(e) => setT(Number(e.target.value))} />
             <div className="azu-pt-legend">
-                <span><i className="pts-solid" /> صلب</span><span><i className="pts-liquid" /> سائل</span><span><i className="pts-gas" /> غاز</span><span><i className="pts-unk" /> غير معروف (لا توجد بيانات)</span>
+                <span><i className="pts-solid" /> Solid</span><span><i className="pts-liquid" /> Liquid</span><span><i className="pts-gas" /> Gas</span><span><i className="pts-unk" /> Unknown (no data)</span>
             </div>
         </div>}
 
@@ -122,7 +122,7 @@ export function PeriodicTablePage() {
                 <i className={'pt-' + v.c} /> {v.ar}</button>)}
         </div>}
 
-        {mode === 'en' && <p className="azu-pt-note" dir="auto">اللون الأزرق للسالبية الأقل، والأحمر للأعلى (مقياس باولنج). الرمادي: لا توجد بيانات.</p>}
+        {mode === 'en' && <p className="azu-pt-note" dir="auto">Blue is the lowest electronegativity and red the highest (Pauling scale). Grey means no data.</p>}
 
         <p className="azu-pt-hint azu-pt-note" dir="auto">Swipe the table left and right to see every element.</p>
         <div className="azu-pt-scroll" dir="ltr">
@@ -149,7 +149,7 @@ export function PeriodicTablePage() {
                 <div><dt>First ionisation energy</dt><dd>{fmt(sel.ie, 'eV')}</dd></div>
                 <div><dt>Electron affinity</dt><dd>{fmt(sel.ea, 'eV')}</dd></div>
                 <div><dt>Oxidation states</dt><dd dir="ltr">{sel.ox || 'Not available'}</dd></div>
-                <div><dt>Standard state</dt><dd>{sel.st === 'Solid' ? 'صلب' : sel.st === 'Liquid' ? 'Liquid' : sel.st === 'Gas' ? 'غاز' : 'Predicted (not measured)'}</dd></div>
+                <div><dt>Standard state</dt><dd>{sel.st === 'Solid' ? 'Solid' : sel.st === 'Liquid' ? 'Liquid' : sel.st === 'Gas' ? 'Gas' : 'Predicted (not measured)'}</dd></div>
                 <div><dt>Melting point</dt><dd>{fmt(sel.mp, 'K')}</dd></div>
                 <div><dt>Boiling point</dt><dd>{fmt(sel.bp, 'K')}</dd></div>
                 <div><dt>Density</dt><dd>{fmt(sel.d, 'g/cm³')}</dd></div>
@@ -158,6 +158,6 @@ export function PeriodicTablePage() {
             </dl>
         </article>}
 
-        <p className="azu-pt-note" dir="auto">المصدر: مجموعة بيانات الجدول الدوري في PubChem (المكتبة الوطنية الأمريكية للطب NIH). "Not available" تعني أن المصدر لا يحتوي القيمة. الأسماء العربية هي الصيغ الشائعة ولم تُراجع بواسطة متخصص. الحالة عند درجة حرارة معينة محسوبة من درجتي الانصهار والغليان وتفترض الضغط الجوي القياسي.</p>
+        <p className="azu-pt-note" dir="auto">Source: the PubChem periodic table dataset (US National Library of Medicine, NIH). "Not available" means the source holds no value. The state at a given temperature is worked out from the melting and boiling points and assumes standard atmospheric pressure.</p>
     </section>;
 }
