@@ -293,6 +293,17 @@ export async function listAudit(limit = 300): Promise<AuditRow[]> {
 /* ---------- News (super admin only; enforced by RLS and the worker) ---------- */
 import type { NewsRow } from './news';
 export const NEWS_CHIPS = ['خبر', 'فرصة تمويل بحثي', 'scholarship', 'إعلان', 'فعالية', 'تنبيه أكاديمي'];
+/* The stored values above stay as they are until the English copy is applied to the database
+   (db/2026-12-06-news-chips-en.sql). Until then the interface shows the English label. */
+export const NEWS_CHIP_EN: Record<string, string> = {
+    'خبر': 'News',
+    'فرصة تمويل بحثي': 'Research funding opportunity',
+    'scholarship': 'Scholarship',
+    'إعلان': 'Announcement',
+    'فعالية': 'Event',
+    'تنبيه أكاديمي': 'Academic notice',
+};
+export const chipLabel = (c: string) => NEWS_CHIP_EN[c] || c;
 export type NewsInput = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>;
 const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status';
 

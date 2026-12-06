@@ -12,7 +12,7 @@ import {
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
     uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow,
-    NEWS_CHIPS, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
+    NEWS_CHIPS, chipLabel, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -986,7 +986,7 @@ function NewsAdmin() {
             </label>
             <div className="azu-admin-row2">
                 <label className="azu-field">Type
-                    <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{c}</option>)}</select>
+                    <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{chipLabel(c)}</option>)}</select>
                 </label>
                 <label className="azu-field">Date
                     <input className="azu-input" type="date" value={v.news_date} onChange={(e) => setV({ ...v, news_date: e.target.value })} />
@@ -1028,7 +1028,7 @@ function NewsAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{r.chip} · {fmtNewsDate(r.news_date)} · {r.status === 'live' ? 'Published' : 'Hidden'}{r.image_key ? ' · with image' : ''}</span>
+                <span className="azu-admin-row-meta">{chipLabel(r.chip)} · {fmtNewsDate(r.news_date)} · {r.status === 'live' ? 'Published' : 'Hidden'}{r.image_key ? ' · with image' : ''}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>Edit</button>

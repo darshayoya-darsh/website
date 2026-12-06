@@ -51,7 +51,7 @@ import { PeriodicTablePage } from './PeriodicTable';
 import { Models3DPage } from './Models3D';
 import { PlannerPage } from './Planner';
 import { StudyHelperPage, STUDY_LANE } from './StudyHelper';
-import { fileUrl, FILE_KINDS, fmtSize, courseLabel } from './admin';
+import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { useResCats, catLabel } from './resStore';
 import type { FileRow } from './admin';
@@ -361,7 +361,7 @@ function Home() {
                 {NEWS.map(n => <article key={n.title} className="azu-news-card">
                     {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}
                     <div className="azu-news-body">
-                        <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="auto">{n.date}</span></div>
+                        <div className="azu-news-meta"><span className="azu-chip">{chipLabel(n.chip)}</span><span className="azu-news-date" dir="auto">{n.date}</span></div>
                         <div className="azu-news-title" dir="auto">{n.title}</div>
                         <p className="azu-news-text" dir="auto">{n.text}</p>
                         <Link to="/news" className="azu-news-more">Read More <Icon name="arrow" size={14} /></Link>
@@ -1352,7 +1352,7 @@ function MemberApp() {
                         {NEWS.map(n => <article key={n.title} className="azu-news-card">
                             {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}
                             <div className="azu-news-body">
-                                <div className="azu-news-meta"><span className="azu-chip">{n.chip}</span><span className="azu-news-date" dir="auto">{n.date}</span></div>
+                                <div className="azu-news-meta"><span className="azu-chip">{chipLabel(n.chip)}</span><span className="azu-news-date" dir="auto">{n.date}</span></div>
                                 <div className="azu-news-title" dir="auto">{n.title}</div>
                                 <p className="azu-news-text" dir="auto">{n.text}</p>
                                 {n.points && <ul className="azu-ticks azu-news-points" dir="auto">{n.points.map(x => <li key={x}>{x}</li>)}</ul>}

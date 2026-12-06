@@ -1,0 +1,12 @@
+{
+  "column": "news.chip",
+  "note": "Old stored value to new stored value. Prepared, not applied.",
+  "map": {
+    "خبر": "News",
+    "فرصة تمويل بحثي": "Research funding opportunity",
+    "scholarship": "Scholarship",
+    "إعلان": "Announcement",
+    "فعالية": "Event",
+    "تنبيه أكاديمي": "Academic notice"
+  }
+}
