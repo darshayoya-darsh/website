@@ -32,7 +32,7 @@ function SchCard({ s }: { s: Scholarship }) {
             <div className="azu-sch-lbl" dir="auto">Deadline</div>
             <p className="azu-sch-deadline" dir="auto">{s.deadline || 'Not documented here. Check the official page.'}</p>
         </div>
-        <a className="azu-rh-visit" href={s.url} target="_blank" rel="noreferrer">الصفحة الرسمية <Icon name="extlink" size={13} /></a>
+        <a className="azu-rh-visit" href={s.url} target="_blank" rel="noreferrer">Official page <Icon name="extlink" size={13} /></a>
         {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="auto">{s.extraUrl.label}</a>}
     </article>;
 }
@@ -61,7 +61,7 @@ function pass(s: Scholarship, cty: string, lvl: string) {
 }
 
 function Note() {
-    return <p className="azu-sch-note" dir="auto">كل بيان في هذه الصفحة مأخوذ من الصفحة الرسمية للمنحة بتاريخ {CHECKED_AR}. المواعيد والشروط بتتغير، فراجع الرابط الرسمي قبل التقديم. أي تفصيلة مش مذكورة في المصدر الرسمي تركناها بدل ما نخمّن.</p>;
+    return <p className="azu-sch-note" dir="auto">Every statement on this page is taken from the scholarship's official page as of {CHECKED_AR}. Dates and conditions change, so check the official link before applying. Anything not stated in the official source is left out rather than guessed.</p>;
 }
 
 export function ScholarshipsHub() {
@@ -75,7 +75,7 @@ export function ScholarshipsHub() {
         <div className="azu-rh-head">
             <div className="azu-kicker">SCHOLARSHIPS ABROAD</div>
             <h1 className="azu-title">Scholarships abroad</h1>
-            <p className="azu-lead" dir="auto">منح ماجستير ودكتوراه خارج مصر لخريجي كلية العلوم: ممولة بالكامل أو جزئيا. اختار تخصصك وهتلاقي المنح الخاصة بيه، ومعاها المنح المفتوحة لكل التخصصات.</p>
+            <p className="azu-lead" dir="auto">Master's and PhD scholarships abroad for graduates of the Faculty of Science: fully or partly funded. Pick your field to see the scholarships for it, together with the ones open to every field.</p>
         </div>
         <Note />
         <Reveal stagger className="azu-rh-discgrid">
@@ -84,7 +84,7 @@ export function ScholarshipsHub() {
                 <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
                 <span className="azu-rh-disc-text" dir="auto">{d.blurb}</span>
-                <span className="azu-rh-disc-count">{forSection(d.id).length + openToAll().length} منحة</span>
+                <span className="azu-rh-disc-count">{forSection(d.id).length + openToAll().length} scholarships</span>
             </Link>)}
         </Reveal>
         <div className="azu-block">
@@ -131,7 +131,7 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
             <div className="azu-rh-resgrid">{others.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-backrow">
-            <Link to="/scholarships" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> كل التخصصات</Link>
+            <Link to="/scholarships" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> All fields</Link>
         </div>
     </section>;
 }
