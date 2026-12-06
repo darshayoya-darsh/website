@@ -25,24 +25,24 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
     // for (const p of PROGRAMS) push('البرامج المتميزة', p.ar, p.en, `/academic/boys-cairo/special/${p.id}`, 'برنامج');
     for (const s of SOFTWARE) push('البرامج العلمية', s.name, SOFTWARE_DISCIPLINES.find(d => d.id === s.disc)?.ar, `/tools/software/${s.id}`, 'برنامج علمي software');
 
-    push('الصفحات', 'الجدول الدوري التفاعلي', 'العناصر الـ118 وخصائصها وتلوين حسب الفئة والحالة والسالبية', '/tools/periodic', 'جدول دوري عناصر periodic table elements chemistry');
-    push('الصفحات', 'المجسمات ثلاثية الأبعاد', 'جزيئات البروتين والـDNA ومجسمات مراصد ومركبات ناسا', '/tools/models', 'مجسمات 3d ثلاثي الأبعاد جزيئات بروتين dna نموذج ناسا هابل molecule model');
+    push('الصفحات', 'Interactive periodic table', 'العناصر الـ118 وخصائصها وتلوين حسب الفئة والحالة والسالبية', '/tools/periodic', 'جدول دوري عناصر periodic table elements chemistry');
+    push('الصفحات', '3D models', 'جزيئات البروتين والـDNA ومجسمات مراصد ومركبات ناسا', '/tools/models', 'مجسمات 3d ثلاثي الأبعاد جزيئات بروتين dna نموذج ناسا هابل molecule model');
     push('الصفحات', 'المنظم الدراسي', 'عد تنازلي للامتحانات وخطة مذاكرة ومؤقت بومودورو', '/tools/planner', 'منظم دراسي امتحانات مذاكرة بومودورو planner pomodoro countdown exam study');
-    push('الصفحات', 'القاموس العلمي', 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف', '/tools/dictionary', 'قاموس مصطلحات dictionary glossary terms');
+    push('الصفحات', 'Science dictionary', 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف', '/tools/dictionary', 'قاموس مصطلحات dictionary glossary terms');
     push('الصفحات', 'المعمل', 'محاكاة فيزياء وكيمياء تفاعلية ومعامل افتراضية للنبات والحيوان والتشريح', '/tools/lab', 'معمل محاكاة PhET virtual lab simulation تجارب');
     push('الصفحات', 'جدولي', 'جدول المحاضرات حسب القسم والفرقة والشعبة، حفظ وتنزيل لتقويم جوجل', '/tools/schedule', 'جدول محاضرات schedule timetable تقويم');
-    push('الصفحات', 'الحاسبة الأكاديمية', 'حساب المعدل الفصلي والتراكمي وحاسبة الهدف', '/tools/calculator', 'GPA معدل حسابة');
+    push('الصفحات', 'Academic calculator', 'حساب المعدل الفصلي والتراكمي وحاسبة الهدف', '/tools/calculator', 'GPA معدل حسابة');
     push('الصفحات', 'تجارب وخبرات', 'تجارب طلاب وخريجين في التدريب والمهارات', '/experiences', 'experiences تجارب خبرات تدريب');
-    push('الصفحات', 'مكتبة البرامج العلمية', 'دليل البرامج لكل تخصص', '/tools/software', 'software hub');
+    push('الصفحات', 'Science software library', 'دليل البرامج لكل تخصص', '/tools/software', 'software hub');
     push('الصفحات', 'أدوات الطالب', undefined, '/tools', 'tools');
     push('الصفحات', 'الدليل الأكاديمي', 'الكليات والأقسام والمواد', '/academic', 'academic');
     push('الصفحات', 'البحث العلمي', 'Research Hub — المصادر والمنصات وأدوات الباحث', '/research', 'research بحث علمي');
 
     push('البحث العلمي', 'Research Hub', 'بوابة البحث العلمي — أكاديمية ومكتبة وأدوات ودوريات', '/research', 'research hub بحث');
-    push('البحث العلمي', 'أكاديمية البحث العلمي', 'سبع مراحل من الأساسيات للنشر', '/research/academy', 'academy كورس تعلم بحث');
-    push('البحث العلمي', 'المكتبة العلمية', 'قواعد بيانات ومستودعات ومصادر لكل التخصصات', '/research/resources', 'resources مكتبة مصادر');
-    push('البحث العلمي', 'أدوات الباحث العلمي', 'اكتشاف الأبحاث، إدارة المراجع، الكتابة، التحليل', '/research/tools', 'tools أدوات باحث');
-    push('البحث العلمي', 'الدوريات والمجلات العلمية', 'الفرق بين المحكمة والمفترسة وقبل النشر', '/research/journals', 'journals نشر مجلة تحكيم');
+    push('البحث العلمي', 'Research Academy', 'سبع مراحل من الأساسيات للنشر', '/research/academy', 'academy كورس تعلم بحث');
+    push('البحث العلمي', 'Science library', 'قواعد بيانات ومستودعات ومصادر لكل التخصصات', '/research/resources', 'resources مكتبة مصادر');
+    push('البحث العلمي', 'Researcher tools', 'اكتشاف الأبحاث، إدارة المراجع، الكتابة، التحليل', '/research/tools', 'tools أدوات باحث');
+    push('البحث العلمي', 'Journals and magazines', 'الفرق بين المحكمة والمفترسة وقبل النشر', '/research/journals', 'journals نشر مجلة تحكيم');
     for (const d of RESEARCH_DISCIPLINES) push('البحث العلمي', `بحث ${d.ar}`, d.en, `/research/discipline/${d.id}`, `research ${d.en} تخصص مصادر`);
     for (const r of RESOURCES) {
         const to = r.disc.length ? `/research/discipline/${r.disc[0]}` : '/research/resources';
@@ -54,8 +54,8 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
     push('الصفحات', 'عن المنصة', 'من نحن', '/about', 'about');
     push('الصفحات', 'الأسئلة الشائعة', undefined, '/faq', 'faq اسئلة');
     push('الصفحات', 'تواصل معنا', undefined, '/contact', 'contact');
-    push('الصفحات', 'الإبلاغ عن مشكلة', undefined, '/report', 'report مشكلة بلاغ');
-    push('الصفحات', 'تسجيل الدخول', undefined, '/signin', 'sign in login دخول');
+    push('الصفحات', 'Report a problem page', undefined, '/report', 'report مشكلة بلاغ');
+    push('الصفحات', 'Sign in', undefined, '/signin', 'sign in login دخول');
 
     return items;
 })();

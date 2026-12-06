@@ -12,7 +12,7 @@ async function call(path: string, init: RequestInit = {}, authed = false): Promi
     const r = await fetch(`${SUPA_URL}/rest/v1${path}`, { ...init, headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(d.message || 'حدث خطأ. أعد المحاولة.');
+        throw new Error(d.message || 'Something went wrong. Try again.');
     }
     return r;
 }
@@ -32,23 +32,23 @@ export function AboutHeart() {
 
     const toggle = async () => {
         setMsg('');
-        if (!session) { setMsg('سجّل دخولك الأول عشان تتفاعل.'); return; }
+        if (!session) { setMsg('Sign in first to react.'); return; }
         if (busy) return;
         setBusy(true);
         try {
             const res: { n: number; mine: boolean }[] = await (await call('/rpc/about_heart_toggle', { method: 'POST' }, true)).json();
             if (res[0]) setSt({ n: res[0].n, mine: res[0].mine });
-        } catch (e) { load(); setMsg(e instanceof Error ? e.message : 'حدث خطأ.'); }
+        } catch (e) { load(); setMsg(e instanceof Error ? e.message : 'Something went wrong.'); }
         setBusy(false);
     };
 
     return <div className="azu-about-heart">
         <button type="button" className={`azu-heart${st?.mine ? ' is-on' : ''}`} disabled={busy || st === null}
             onClick={toggle} aria-pressed={!!st?.mine}
-            aria-label={st?.mine ? 'إلغاء الإعجاب بصفحة المؤسس' : 'الإعجاب بصفحة المؤسس'}>
+            aria-label={st?.mine ? 'Remove your like from the founder page' : 'Like the founder page'}>
             <Icon name="heart" size={17} />
             <span className="azu-heart-n">{st === null ? '–' : st.n}</span>
         </button>
-        {msg && <p className="azu-admin-note" role="status" dir="auto">{msg} {!session && <Link to="/signin">تسجيل الدخول</Link>}</p>}
+        {msg && <p className="azu-admin-note" role="status" dir="auto">{msg} {!session && <Link to="/signin">Sign in</Link>}</p>}
     </div>;
 }

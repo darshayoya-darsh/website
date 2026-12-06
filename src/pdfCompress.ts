@@ -27,7 +27,7 @@ export async function compressPdf(file: File, onProgress?: (p: number) => void):
         const bytes = new Uint8Array(await file.arrayBuffer());
         let doc;
         try { doc = await PDFDocument.load(bytes, { ignoreEncryption: false, updateMetadata: false }); }
-        catch { return same('الملف محمي أو غير قياسي فاتحمّل كما هو.'); }
+        catch { return same('The file is protected or non-standard, so it was downloaded as it is.'); }
 
         const ctx = doc.context;
         const targets: { ref: any; stream: any }[] = [];

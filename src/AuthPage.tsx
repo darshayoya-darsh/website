@@ -212,7 +212,7 @@ const FORGOT_ENABLED = true;
 
 export function AuthPage() {
     const session = useAuth();
-    // The page opens on "دخول" for everyone; "حساب جديد" is one tap away.
+    // The page opens on "Sign in" for everyone; "New account" is one tap away.
     const [mode, setMode] = React.useState<'in' | 'up'>('in');
     const [name, setName] = React.useState('');
     const [email, setEmail] = React.useState('');

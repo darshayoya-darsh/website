@@ -153,7 +153,7 @@ export const SECTIONS: Section[] = [
         subs: [
             { id: 'mech', ar: 'الميكانيكا وخواص المادة', courses: 'ميكانيكا، خواص المادة، ميكانيكا تحليلية',
               rows: [...pick('physics', ['البندول البسيط وتعيين g', 'الزنبرك وقانون هوك', 'المستوى المائل والاحتكاك', 'حركة بتسارع ثابت', 'حركة المقذوفات', 'قانون نيوتن الثاني وجهاز أتوود', 'القوى المتزنة وتحليل القوى', 'العزم والروافع والبكرات', 'التصادمات المرنة وغير المرنة', 'الحركة الدائرية والقوة المركزية', 'عزم القصور والطاقة الدورانية']),
-                R('الطاقة وحفظها', P('energy-skate-park', 'Energy Skate Park'), P('energy-skate-park-basics', 'Energy Skate Park: Basics')), R('جمع المتجهات', P('vector-addition', 'Vector Addition'), P('vector-addition-equations', 'Vector Addition: Equations')), R('قوة الجاذبية بين كتلتين', P('gravity-force-lab', 'Gravity Force Lab'), P('gravity-force-lab-basics', 'Gravity Force Lab: Basics')), R('الكثافة', P('density', 'Density')), R('ملاءمة المنحنيات وتحليل البيانات', P('curve-fitting', 'Curve Fitting'))],
+                R('الطاقة وحفظها', P('energy-skate-park', 'Energy Skate Park'), P('energy-skate-park-basics', 'Energy Skate Park: Basics')), R('جمع المتجهات', P('vector-addition', 'Vector Addition'), P('vector-addition-equations', 'Vector Addition: Equations')), R('قوة الجاذبية بين كتلتين', P('gravity-force-lab', 'Gravity Force Lab'), P('gravity-force-lab-basics', 'Gravity Force Lab: Basics')), R('Density', P('density', 'Density')), R('ملاءمة المنحنيات وتحليل البيانات', P('curve-fitting', 'Curve Fitting'))],
               missing: 'أدوات القياس (فيرنييه وميكرومتر)، اللزوجة (ستوكس)، التوتر السطحي، معامل يونج.' },
             { id: 'heat', ar: 'الحرارة والموائع والديناميكا الحرارية', courses: 'حرارة، ديناميكا حرارية، ميكانيكا إحصائية، ميكانيكا الموائع',
               rows: [...pick('physics', ['ضغط السوائل والطفو', 'برنولي والجريان', 'الغازات (بويل وتشارلز والعمليات)', 'الطاقة الحرارية ودورة كارنو']), R('حالات المادة بالجزيئات', P('states-of-matter-basics', 'States of Matter: Basics')), R('إشعاع الجسم الأسود', P('blackbody-spectrum', 'Blackbody Spectrum'))],
@@ -279,7 +279,7 @@ export const SECTIONS: Section[] = [
         subs: [
             { id: 'minrock', ar: 'المعادن والصخور', courses: 'معادن، بلورات، صخور نارية ورسوبية ومتحولة',
               rows: [R('معمل المعادن والصخور', L('SciSim: Rocks and Minerals', 'https://scisim.org/sims/earth-space/rocks_and_minerals', U), L('Mineral Lab', 'https://sammartano.science/simulations/mineral-lab', U)),
-                R('دورة الصخور', L('EarthScienceLab: Rock Cycle', 'https://earthsciencelab.org/tools/rock-cycle', U)),
+                R('The rock cycle', L('EarthScienceLab: Rock Cycle', 'https://earthsciencelab.org/tools/rock-cycle', U)),
                 R('عينات صخرية افتراضية', L('Open Mineral/Georock (OMG)', 'https://omg.georockme.com/', U)),
                 R('الشرائح الرقيقة بالمجهر', L('Virtual Microscope', 'https://www.virtualmicroscope.org/', U))],
               missing: 'تعيين المعادن بخواصها الفيزيائية بالعينات، النماذج البلورية التفاعلية.' },

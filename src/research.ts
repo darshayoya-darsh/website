@@ -13,9 +13,9 @@ export const ACCESS_LABEL: Record<ResAccess, { ar: string; en: string; cls: stri
 };
 
 export const LEVEL_LABEL: Record<ResLevel, { ar: string; en: string; cls: string }> = {
-    beginner: { ar: 'مبتدئ', en: 'Beginner', cls: 'is-l1' },
-    intermediate: { ar: 'متوسط', en: 'Intermediate', cls: 'is-l2' },
-    advanced: { ar: 'متقدم', en: 'Advanced', cls: 'is-l3' },
+    beginner: { ar: 'Beginner', en: 'Beginner', cls: 'is-l1' },
+    intermediate: { ar: 'Intermediate', en: 'Intermediate', cls: 'is-l2' },
+    advanced: { ar: 'Advanced', en: 'Advanced', cls: 'is-l3' },
 };
 
 export const KIND_LABEL: Record<ResKind, { ar: string; en: string; cls: string; icon: string }> = {
@@ -510,7 +510,7 @@ export const COURSE_TOPIC: Record<CourseTopic, string> = {
     stats: 'الإحصاء وتحليل البيانات',
     data: 'برمجة وأدوات البيانات',
 };
-export const COURSE_LANG: Record<CourseLang, string> = { ar: 'عربي', en: 'English', both: 'AR / EN' };
+export const COURSE_LANG: Record<CourseLang, string> = { ar: 'Arabic', en: 'English', both: 'AR / EN' };
 
 export type Course = {
     id: string; title: string; provider: string; providerAr: string; url: string;
@@ -709,7 +709,7 @@ export const JOURNAL_TYPES: { ar: string; en: string; text: string }[] = [
 
 export const JOURNEY: { n: number; title: string; text: string; to: string; cta: string }[] = [
     { n: 1, title: 'ابدأ بالأساسيات', text: 'اقرا المرحلتين الأولى والتانية من أكاديمية البحث: يعني إيه بحث علمي، وإزاي تختار موضوع وسؤال بحثي.', to: '/research/academy', cta: 'أكاديمية البحث' },
-    { n: 2, title: 'اختار تخصصك', text: 'ادخل على تخصصك وشوف قواعد البيانات والمستودعات اللي بتخدم مجالك.', to: '/research/resources', cta: 'المكتبة العلمية' },
+    { n: 2, title: 'اختار تخصصك', text: 'ادخل على تخصصك وشوف قواعد البيانات والمستودعات اللي بتخدم مجالك.', to: '/research/resources', cta: 'Science library' },
     { n: 3, title: 'اقرا وقيّم', text: 'اتعلم تقرا ورقة علمية وتحدد الفجوة البحثية، واستخدم أدوات اكتشاف الأبحاث.', to: '/research/tools', cta: 'أدوات الباحث' },
     { n: 4, title: 'اكتب ووثّق', text: 'اكتب بأقسام البحث العلمي، ونظّم مراجعك بـ Zotero واكتب بـ Overleaf.', to: '/research/tools', cta: 'أدوات الكتابة' },
     { n: 5, title: 'انشر بأمان', text: 'قبل ما تبعت لأي مجلة، اتأكد إنها موثوقة مش مفترسة، واعرف الفرق بين المحكم والمسودة.', to: '/research/journals', cta: 'دليل النشر' },
@@ -732,7 +732,7 @@ export const RESEARCH_INDEX: ResearchHit[] = (() => {
         hits.push({
             id: `res-${r.id}`,
             title: r.name,
-            sub: [r.ar, KIND_LABEL[r.kind].ar, r.disc.length ? r.disc.map(discAr).join(' · ') : 'كل التخصصات'].join(' — '),
+            sub: [r.ar, KIND_LABEL[r.kind].ar, r.disc.length ? r.disc.map(discAr).join(' · ') : 'All fields'].join(' — '),
             to: r.disc.length ? `/research/discipline/${r.disc[0]}` : '/research/resources',
             kind: 'مصدر علمي',
         });

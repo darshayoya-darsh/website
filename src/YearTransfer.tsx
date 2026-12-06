@@ -18,7 +18,7 @@ async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : 'حدث خطأ. أعد المحاولة.');
+        throw new Error(typeof d.message === 'string' ? d.message : 'Something went wrong. Try again.');
     }
     return r.json();
 }
@@ -49,7 +49,7 @@ export function YearStatusPage() {
                 setData(d);
                 if (d.reply) { setChoice(d.reply.choice); setTrack(d.reply.new_track || ''); }
             })
-            .catch((e) => setErr(e instanceof Error ? e.message : 'تعذر التحميل.'));
+            .catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
     }, []);
     React.useEffect(() => { if (session) load(); }, [session, load]);
 
@@ -67,7 +67,7 @@ export function YearStatusPage() {
             await rpc('yt_reply', { p_choice: choice, p_track: t });
             setMsg('اتسجّل ردّك. تقدر تعدّله لحد ما الإدارة تنفّذ.');
             load();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
+        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
         setBusy(false);
     };
 
@@ -79,17 +79,17 @@ export function YearStatusPage() {
     if (!session) {
         return <section className="azu-section azu-flow">{head}
             <p dir="auto">الصفحة دي للطلبة المسجلين. سجّل الدخول الأول.</p>
-            <p><Link to="/signin" className="azu-btn azu-btn-primary">تسجيل الدخول</Link></p>
+            <p><Link to="/signin" className="azu-btn azu-btn-primary">Sign in</Link></p>
         </section>;
     }
 
     return <section className="azu-section azu-flow">{head}
         {err && <p className="azu-admin-err" dir="auto" role="alert">{err}</p>}
-        {!data && !err && <p dir="auto">لحظات…</p>}
+        {!data && !err && <p dir="auto">One moment…</p>}
         {data && !data.cycle && <p dir="auto">مفيش إعلان مفتوح دلوقتي. لما تبدأ الإدارة العام الدراسي الجديد هتلاقي إشعار وصفحة التسجيل هنا.</p>}
         {data && data.cycle && <>
             <p className="azu-admin-note" dir="auto">العام الدراسي: <b>{data.cycle.label}</b></p>
-            {data.cycle.status === 'executed' && <p dir="auto">اتنفّذت ردود الطلبة اللي ردوا. لو ردّك اتنفّذ، سنتك ومسارك اتحدّثوا بالفعل. تقدر تراجع صفحة <Link to="/academic">الأكاديمي</Link>.</p>}
+            {data.cycle.status === 'executed' && <p dir="auto">اتنفّذت ردود الطلبة اللي ردوا. لو ردّك اتنفّذ، سنتك ومسارك اتحدّثوا بالفعل. تقدر تراجع صفحة <Link to="/academic">Academic</Link>.</p>}
             {data.cycle.status === 'undone' && <p dir="auto">الإدارة رجّعت التغييرات. بياناتك زي ما كانت، والتسجيل مقفول في الدورة دي.</p>}
             {open && <>
                 <fieldset className="azu-fieldset" dir="auto">
@@ -101,7 +101,7 @@ export function YearStatusPage() {
                 </fieldset>
                 {needTrack && <label className="azu-field" dir="auto">مسارك الجديد
                     <select className="azu-input" value={track} onChange={(e) => setTrack(e.target.value)}>
-                        <option value="">اختر…</option>
+                        <option value="">Choose…</option>
                         {tracks.map((t) => <option key={t.track} value={t.track}>{t.track}</option>)}
                     </select>
                 </label>}
@@ -136,14 +136,14 @@ export function YearTransfer() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<AdminState>('yt_state').then(setSt).catch((e) => setErr(e instanceof Error ? e.message : 'تعذر التحميل.'));
+        rpc<AdminState>('yt_state').then(setSt).catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<unknown>, ok: string) => {
         setErr(''); setMsg(''); setBusy(true);
         try { await fn(); setMsg(ok); setWord(''); setConfirmUndo(false); load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
         setBusy(false);
     };
 
@@ -191,13 +191,13 @@ export function YearTransfer() {
                     : <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy}
                         onClick={() => act(() => rpc('yt_undo'), 'اترجّعت بيانات كل الحسابات اللي اتغيّرت.')}>
                         {busy ? 'بنرجّع…' : 'أيوة، رجّع كل حاجة زي ما كانت'}</button>
-                        {' '}<button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(false)}>إلغاء</button></p>}
+                        {' '}<button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(false)}>Cancel</button></p>}
             </>}
 
             {c.status === 'undone' && <p className="azu-admin-note">الدورة دي اتلغت بتراجع. تقدر تعمل إعلان جديد من فوق بعد ما تخلص.</p>}
 
             {(st.log || []).length > 0 && <div className="azu-admin-note">
-                <b>سجل النشاط</b>
+                <b>Activity log</b>
                 <ul>{st.log.map((r, i) => <li key={i}>{when(r.ts)} — {ACTION_AR[r.action] || r.action} — {r.actor_email || '—'}</li>)}</ul>
             </div>}
         </>}
@@ -213,6 +213,6 @@ export function TrackNotice() {
     if (!u || u.role !== 'student') return null;
     if (u.track) return null;
     return <div className="azu-track-notice" dir="auto" role="status">
-        <span>لسه مختارتش مسارك. تقدر تكمل عادي، ولما تحب اختار مسارك من صفحة <Link to="/academic">الأكاديمي</Link>.</span>
+        <span>لسه مختارتش مسارك. تقدر تكمل عادي، ولما تحب اختار مسارك من صفحة <Link to="/academic">Academic</Link>.</span>
     </div>;
 }

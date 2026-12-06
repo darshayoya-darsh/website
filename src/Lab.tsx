@@ -100,9 +100,9 @@ export function LabPage() {
         {active && src && <div className="azu-admin-card" dir="auto" ref={viewerRef}>
             <div className="azu-lab-bar">
                 <strong>{active.title}</strong>
-                {active.kind === 'phet' && active.ar && <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'عربي'}</button>}
+                {active.kind === 'phet' && active.ar && <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'Arabic'}</button>}
                 <a className="azu-btn azu-btn-outline azu-lab-lang" href={src} target="_blank" rel="noopener noreferrer">فتح بملء الشاشة</a>
-                <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setActive(null)}>إغلاق</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setActive(null)}>Close</button>
             </div>
             <div className="azu-lab-frame">
                 <iframe key={src} title={active.title} loading="lazy" allowFullScreen src={src} />

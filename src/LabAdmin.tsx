@@ -8,10 +8,10 @@ import { SECTIONS } from './labData';
    hides it or deletes it. Built-in rows stay as they are; these rows are extra. */
 
 const KINDS: [LabSimRow['kind'], string, string][] = [
-    ['phet', 'PhET (تشغيل داخل الصفحة)', 'معرّف المحاكاة من PhET، مثل pendulum-lab'],
-    ['fendt', 'Walter Fendt (تشغيل داخل الصفحة)', 'اسم الملف، مثل pendulum_en.htm'],
-    ['ray', 'Ray Optics (تشغيل داخل الصفحة)', 'مش محتاج معرّف ولا رابط'],
-    ['link', 'رابط خارجي', 'رابط https يفتح عند صاحبه'],
+    ['phet', 'PhET (تشغيل داخل الصفحة)', 'The simulation ID from PhET, like pendulum-lab'],
+    ['fendt', 'Walter Fendt (تشغيل داخل الصفحة)', 'The file name, like pendulum_en.htm'],
+    ['ray', 'Ray Optics (تشغيل داخل الصفحة)', 'No ID or link needed'],
+    ['link', 'External link', 'An https link that opens on its own site'],
 ];
 
 type Draft = { section_id: string; sub_id: string; topic: string; kind: LabSimRow['kind']; sim_id: string; label: string; url: string; source: string };
@@ -19,11 +19,11 @@ type Draft = { section_id: string; sub_id: string; topic: string; kind: LabSimRo
 const blank = (): Draft => ({ section_id: SECTIONS[0].id, sub_id: SECTIONS[0].subs[0]?.id || '', topic: '', kind: 'phet', sim_id: '', label: '', url: '', source: '' });
 
 function check(d: Draft): string {
-    if (d.topic.trim().length < 3) return 'اكتب اسم الموضوع (٣ حروف على الأقل).';
-    if (d.label.trim().length < 2) return 'اكتب اسم المحاكاة اللي هيظهر للطالب.';
+    if (d.topic.trim().length < 3) return 'Type the topic name (3 characters at least).';
+    if (d.label.trim().length < 2) return 'Type the simulation name the student will see.';
     if (d.kind === 'phet' && !/^[a-z0-9-]{2,60}$/i.test(d.sim_id.trim())) return 'معرّف PhET لازم يكون حروف إنجليزية صغيرة وأرقام وشرطات، مثل pendulum-lab.';
-    if (d.kind === 'fendt' && !/^[A-Za-z0-9._-]{3,80}$/.test(d.sim_id.trim())) return 'اسم ملف Walter Fendt لازم يكون زي pendulum_en.htm.';
-    if (d.kind === 'link' && !/^https:\/\/[^\s]{4,300}$/.test(d.url.trim())) return 'الرابط لازم يبدأ بـ https://';
+    if (d.kind === 'fendt' && !/^[A-Za-z0-9._-]{3,80}$/.test(d.sim_id.trim())) return 'The Walter Fendt file name must look like pendulum_en.htm.';
+    if (d.kind === 'link' && !/^https:\/\/[^\s]{4,300}$/.test(d.url.trim())) return 'The link must start with https://';
     return '';
 }
 
@@ -36,14 +36,14 @@ export function LabAdmin() {
     const [confirm, setConfirm] = React.useState<number | null>(null);
 
     const load = React.useCallback(() => {
-        labList().then(setRows).catch(() => setErr('تعذر تحميل جدول المعمل. أعد المحاولة.'));
+        labList().then(setRows).catch(() => setErr('Could not load the lab table. Try again.'));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); resetSite(); await loadSite(); load(); setOk(msg); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'تعذر الحفظ. أعد المحاولة.'); load(); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'Could not save. Try again.'); load(); }
         finally { setBusy(false); }
     };
 
@@ -64,7 +64,7 @@ export function LabAdmin() {
             label: d.label.trim(),
             url: d.kind === 'link' ? d.url.trim() : null,
             source: d.kind === 'link' ? (d.source.trim() || null) : null,
-        }), 'تمت إضافة المحاكاة. هتظهر في صفحة المعمل.');
+        }), 'The simulation was added. It will appear on the lab page.');
         setD({ ...blank(), section_id: d.section_id, sub_id: d.sub_id });
     };
 
@@ -75,13 +75,13 @@ export function LabAdmin() {
         <p className="azu-admin-note">المحاكاة اللي بتتضاف هنا بتظهر في صفحة المعمل تحت الموضوع اللي تختاره. المحاكاة الأصلية المدمجة في الكود مش بتتغير، وإنت بتضيف فوقها. الغلق بيخفيها من الطلبة من غير ما تتمسح.</p>
 
         <div className="azu-admin-track">
-            <p className="azu-admin-term-head">إضافة محاكاة</p>
+            <p className="azu-admin-term-head">Add a simulation</p>
             <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap' }}>
-                <select className="azu-input" value={d.section_id} aria-label="التخصص"
+                <select className="azu-input" value={d.section_id} aria-label="Specialty"
                     onChange={(e) => { const s = SECTIONS.find((x) => x.id === e.target.value)!; setD({ ...d, section_id: s.id, sub_id: s.subs[0]?.id || '' }); }}>
                     {SECTIONS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}
                 </select>
-                {sec.subs.length > 1 && <select className="azu-input" value={d.sub_id} aria-label="الفرع"
+                {sec.subs.length > 1 && <select className="azu-input" value={d.sub_id} aria-label="Branch"
                     onChange={(e) => setD({ ...d, sub_id: e.target.value })}>
                     {sec.subs.map((x) => <option key={x.id} value={x.id}>{x.ar}</option>)}
                 </select>}
@@ -89,40 +89,40 @@ export function LabAdmin() {
             <input className="azu-input" dir="auto" list="azu-lab-topics" maxLength={200} placeholder="الموضوع (زي ما هو مكتوب في الصفحة، مثال: البندول البسيط وتعيين g)" value={d.topic} onChange={(e) => setD({ ...d, topic: e.target.value })} />
             <datalist id="azu-lab-topics">{topics.map((t) => <option key={t} value={t} />)}</datalist>
             <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap' }}>
-                <select className="azu-input" value={d.kind} aria-label="نوع المحاكاة" onChange={(e) => setD({ ...d, kind: e.target.value as LabSimRow['kind'] })}>
+                <select className="azu-input" value={d.kind} aria-label="Simulation type" onChange={(e) => setD({ ...d, kind: e.target.value as LabSimRow['kind'] })}>
                     {KINDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
                 </select>
             </div>
             {(d.kind === 'phet' || d.kind === 'fendt') && <input className="azu-input" dir="ltr" maxLength={80} placeholder={KINDS.find((k) => k[0] === d.kind)![2]} value={d.sim_id} onChange={(e) => setD({ ...d, sim_id: e.target.value })} />}
             {d.kind === 'link' && <>
                 <input className="azu-input" dir="ltr" maxLength={300} placeholder="https://…" value={d.url} onChange={(e) => setD({ ...d, url: e.target.value })} />
-                <input className="azu-input" dir="auto" maxLength={120} placeholder="اسم الموقع صاحب الرابط (اختياري)" value={d.source} onChange={(e) => setD({ ...d, source: e.target.value })} />
+                <input className="azu-input" dir="auto" maxLength={120} placeholder="Name of the site that owns the link (optional)" value={d.source} onChange={(e) => setD({ ...d, source: e.target.value })} />
             </>}
-            <input className="azu-input" dir="ltr" maxLength={120} placeholder="الاسم الظاهر للطالب، مثال: Pendulum Lab" value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} />
+            <input className="azu-input" dir="ltr" maxLength={120} placeholder="The name the student sees, for example: Pendulum Lab" value={d.label} onChange={(e) => setD({ ...d, label: e.target.value })} />
             {bad && d.topic !== '' && <p className="azu-admin-err" role="alert">{bad}</p>}
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={add}>إضافة المحاكاة</button>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={add}>Add the simulation</button>
             </div>
         </div>
 
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
-        {rows && rows.length === 0 && <p className="azu-admin-note">مفيش محاكاة مضافة من اللوحة. الصفحة شغالة بالمحاكاة الأصلية.</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">No simulations added from the panel. The page runs on the original ones.</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title" dir="auto">{r.topic}</span>
-                <span className="azu-admin-row-meta" dir="auto">{secName(r.section_id)} · {subName(r.sub_id, r.section_id)} · {r.label} · {r.kind === 'link' ? (r.url || '') : (r.sim_id || '')} · {r.status === 'live' ? 'ظاهرة' : 'مخفية'}</span>
+                <span className="azu-admin-row-meta" dir="auto">{secName(r.section_id)} · {subName(r.sub_id, r.section_id)} · {r.label} · {r.kind === 'link' ? (r.url || '') : (r.sim_id || '')} · {r.status === 'live' ? 'Visible' : 'Hidden'}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                    onClick={() => void run(() => labUpdate(r.id, { status: r.status === 'live' ? 'hidden' : 'live' }), r.status === 'live' ? 'تم إخفاء المحاكاة.' : 'تم إظهار المحاكاة.')}>
-                    {r.status === 'live' ? 'إخفاء' : 'إظهار'}
+                    onClick={() => void run(() => labUpdate(r.id, { status: r.status === 'live' ? 'hidden' : 'live' }), r.status === 'live' ? 'The simulation was hidden.' : 'The simulation is visible again.')}>
+                    {r.status === 'live' ? 'Hide' : 'Show'}
                 </button>
                 {confirm === r.id
                     ? <>
-                        <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => { setConfirm(null); void run(() => labDelete(r.id), 'تم حذف المحاكاة.'); }}>تأكيد الحذف</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>إلغاء</button>
+                        <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => { setConfirm(null); void run(() => labDelete(r.id), 'The simulation was deleted.'); }}>Confirm deletion</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
                     </>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>حذف</button>}
             </div>

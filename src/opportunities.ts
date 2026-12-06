@@ -7,10 +7,10 @@ import { SUPA_URL, SUPA_KEY } from './auth';
 
 export type OppSection = 'scholarships_training' | 'jobs' | 'conferences_competitions' | 'career';
 export const OPP_SECTIONS: { id: OppSection; ar: string; en: string }[] = [
-    { id: 'scholarships_training', ar: 'المنح والتدريب', en: 'Scholarships & Training' },
-    { id: 'jobs', ar: 'الوظائف', en: 'Jobs' },
-    { id: 'conferences_competitions', ar: 'المؤتمرات والمسابقات', en: 'Conferences & Competitions' },
-    { id: 'career', ar: 'التطوير المهني', en: 'Career Development' },
+    { id: 'scholarships_training', ar: 'Scholarships and internships', en: 'Scholarships & Training' },
+    { id: 'jobs', ar: 'Jobs', en: 'Jobs' },
+    { id: 'conferences_competitions', ar: 'Conferences and competitions', en: 'Conferences & Competitions' },
+    { id: 'career', ar: 'Career development', en: 'Career Development' },
 ];
 
 export interface OppRow {
@@ -75,62 +75,62 @@ export function useOpps(): { rows: OppRow[]; loading: boolean; error: boolean } 
 export interface CareerGuide { id: string; title: string; summary: string; points: string[]; sources: { label: string; href: string }[]; }
 export const CAREER_GUIDES: CareerGuide[] = [
     {
-        id: 'cv', title: 'كتابة السيرة الذاتية (CV)',
+        id: 'cv', title: 'Writing a CV',
         summary: 'السيرة الذاتية ملخص مختصر لمهاراتك وتعليمك وخبرتك. لوحدها لا تضمن الوظيفة، لكنها عامل مهم في الوصول للمقابلة.',
         points: [
             'عدّلها حسب الوظيفة أو التدريب الذي تتقدم له، واختر الخبرات التي تعكس المهارات التي يهتم بها صاحب العمل.',
             'اكتب بلغة محددة وفعلية وقائمة على الحقائق، وأرفق الأرقام كلما أمكن (مثلًا عدد العينات أو المشاركين أو النتيجة).',
-            'اجعلها منظمة وسهلة التصفح بسرعة، بتنسيق ثابت ومسافات متوازنة.',
+            'Keep it organised and easy to scan quickly, with consistent formatting and even spacing.',
             'أكثر الأخطاء شيوعًا: أخطاء الإملاء والقواعد، غياب البريد ورقم الهاتف، الأفعال السلبية بدل أفعال الإنجاز، وعدم إظهار النتائج.',
-            'راجعها مع شخص آخر قبل الإرسال.',
+            'Have someone else read it before you send it.',
         ],
         sources: [{ label: 'Harvard College: Guide to Creating a Strong Resume', href: 'https://careerservices.fas.harvard.edu/resources/create-a-strong-resume/' }],
     },
     {
-        id: 'interview', title: 'الاستعداد للمقابلات',
-        summary: 'أول سؤال في أغلب المقابلات هو "حدثني عن نفسك"، وبعده أسئلة سلوكية تبدأ غالبًا بـ "احكِ عن موقف".',
+        id: 'interview', title: 'Preparing for interviews',
+        summary: 'أول سؤال في أغلب المقابلات هو "tell me about yourself"، وبعده أسئلة سلوكية تبدأ غالبًا بـ "tell me about a time".',
         points: [
-            'جهّز إجابة قصيرة عن نفسك تربط خلفيتك بما تتقدم له.',
+            'Prepare a short answer about yourself that links your background to what you are applying for.',
             'للأسئلة السلوكية استخدم طريقة STAR: الموقف (Situation)، المهمة (Task)، الإجراء (Action)، النتيجة (Result).',
-            'ركّز معظم الإجابة على الإجراء الذي قمت به أنت، وأنهِ بنتيجة واضحة.',
-            'تدرّب بصوت عالٍ قبل المقابلة على أمثلة حقيقية من دراستك أو مشاريعك.',
+            'Spend most of the answer on what you did, and finish with a clear result.',
+            'Practise out loud before the interview with real examples from your studies or projects.',
         ],
         sources: [{ label: 'MIT CAPD: Career toolkit, Interviewing', href: 'https://capd.mit.edu/resources/career-toolkit-interviewing/' }],
     },
     {
-        id: 'portfolio', title: 'ملف الأعمال (Portfolio)',
+        id: 'portfolio', title: 'Portfolio',
         summary: 'ملف الأعمال يعرض مهاراتك وإنجازاتك ومشاريعك، ويفيدك عند التقديم لوظيفة أو دراسات عليا أو منحة.',
         points: [
             'اجعله مناسبًا لهدفك: وظيفة، أو دراسات عليا، أو منحة. شكله يختلف حسب التخصص، فاسأل من هم في مجالك عن الشكل المعتاد.',
-            'يمكن أن يكون ملف PDF ثابتًا أو موقعًا، ويضم صورًا أو أكوادًا أو نتائج حسب مجالك.',
+            'It can be a static PDF or a website, and include images, code or results depending on your field.',
             'ضع فيه أعمالًا فعلية: مشروع تخرج، تقرير معملي، ورقة بحثية، أو كود تحليل بيانات، مع وصف قصير لدورك فيها.',
         ],
         sources: [{ label: 'MIT CAPD: Portfolios', href: 'https://capd.mit.edu/channels/portfolios/' }],
     },
     {
-        id: 'linkedin', title: 'ملف LinkedIn',
-        summary: 'ملفك على LinkedIn صفحة مهنية تعرّف الناس بك وتساعد أصحاب العمل على إيجادك.',
+        id: 'linkedin', title: 'LinkedIn profile',
+        summary: 'Your LinkedIn profile is a professional page that introduces you and helps employers find you.',
         points: [
-            'أضف صورة مهنية وعنوانًا (Headline) واضحًا، ويمكنك تعديله ليعبّر عن مجالك.',
-            'اكتب قسم "نبذة" يوضح هدفك ودوافعك ومهاراتك.',
-            'أضف كل تعليمك وخبراتك ذات الصلة، وقائمة المهارات المناسبة.',
-            'اطلب توصيات من أساتذتك أو زملائك، وراقب مؤشر قوة الملف.',
-            'تحكم فيما يظهر لغيرك من إعدادات الخصوصية.',
+            'Add a professional photo and a clear headline, and edit it to reflect your field.',
+            'اكتب قسم "summary" يوضح هدفك ودوافعك ومهاراتك.',
+            'Add all your relevant education and experience, and a list of the right skills.',
+            'Ask your professors or colleagues for recommendations, and watch the profile strength meter.',
+            'Control what others see from the privacy settings.',
         ],
         sources: [{ label: 'LinkedIn Help: Create a good LinkedIn profile', href: 'https://www.linkedin.com/help/linkedin/answer/a554351' }],
     },
     {
-        id: 'skills', title: 'المهارات المطلوبة لسوق العمل',
-        summary: 'جمعية NACE تعرّف ثماني كفاءات للجاهزية الوظيفية يحتاجها الخريج في أي تخصص.',
+        id: 'skills', title: 'Skills the job market asks for',
+        summary: 'NACE defines eight career-readiness competencies that a graduate needs in any field.',
         points: [
-            'التطوير المهني والذاتي (Career & Self-Development).',
+            'Career and Self-Development.',
             'التواصل (Communication).',
             'التفكير النقدي (Critical Thinking).',
             'المساواة والشمول (Equity & Inclusion).',
-            'القيادة (Leadership).',
-            'الاحترافية (Professionalism).',
-            'العمل الجماعي (Teamwork).',
-            'التقنية (Technology).',
+            'Leadership.',
+            'Professionalism.',
+            'Teamwork.',
+            'Technology.',
             'اختر كفاءة أو اثنتين وابدأ بتدريب نفسك عليهما بمشروع أو نشاط طلابي، ثم اذكرهما في سيرتك بنتيجة.',
         ],
         sources: [{ label: 'NACE: What is Career Readiness', href: 'https://www.naceweb.org/career-readiness/competencies/career-readiness-defined/' }],

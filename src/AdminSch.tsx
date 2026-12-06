@@ -43,7 +43,7 @@ export function SchAdmin() {
         if (v.name.trim().length < 2 || v.ar.trim().length < 2) { setErr('اكتب اسم المنحة بالإنجليزية وبالعربية.'); return; }
         if (!v.country.trim()) { setErr('اكتب الدولة.'); return; }
         if (!v.levels.length) { setErr('اختار درجة واحدة على الأقل.'); return; }
-        if (!v.fields.length) { setErr('اختار التخصصات أو "كل التخصصات".'); return; }
+        if (!v.fields.length) { setErr('اختار التخصصات أو "All fields".'); return; }
         if (!isHttps(v.url.trim())) { setErr('رابط الصفحة الرسمية مطلوب ولازم يبدأ بـ https://'); return; }
         const el = v.extra_label.trim(), eu = v.extra_url.trim();
         if ((el && !eu) || (!el && eu)) { setErr('الرابط الإضافي: اكتب الاسم والرابط معًا أو سيبهم فاضيين.'); return; }
@@ -57,7 +57,7 @@ export function SchAdmin() {
             extra_label: el || null, extra_url: eu || null, pub: v.pub,
         };
         setBusy(true);
-        try { await saveSch(isNew, payload); setOk(isNew ? 'تمت إضافة المنحة.' : 'تم حفظ التعديل.'); reset(); await load(); }
+        try { await saveSch(isNew, payload); setOk(isNew ? 'تمت إضافة المنحة.' : 'The edit was saved.'); reset(); await load(); }
         catch { setErr('تعذر الحفظ. تأكد من البيانات (ممكن المعرّف مكرر) وأعد المحاولة.'); } finally { setBusy(false); }
     };
     const remove = async (r: SchRow) => {
@@ -69,7 +69,7 @@ export function SchAdmin() {
     const shown = (rows || []).filter((r) => !needle || r.name.toLowerCase().includes(needle) || r.ar.includes(needle) || r.country.includes(needle) || r.id.includes(needle));
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">المنح الدراسية{rows ? ` (${rows.length})` : ''}</h3>
-        <p className="azu-admin-note">لا تضيف أو تعدّل منحة إلا من صفحتها الرسمية. الموعد النهائي يُكتب فقط لو الصفحة الرسمية ذكرته. أي منحة "مخفية" لا تظهر للطلاب.</p>
+        <p className="azu-admin-note">لا تضيف أو تعدّل منحة إلا من صفحتها الرسمية. الموعد النهائي يُكتب فقط لو الصفحة الرسمية ذكرته. أي منحة "Hidden" لا تظهر للطلاب.</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setOpen(true); setIsNew(true); setOk(''); setErr(''); setV(empty(nextSort())); }}>منحة جديدة</button>}
@@ -78,7 +78,7 @@ export function SchAdmin() {
             <div className="azu-admin-row2">
                 <label className="azu-field">المعرّف (إنجليزي، لا يتغير بعد الإضافة)<input className="azu-input" dir="ltr" value={v.id} disabled={!isNew} maxLength={60} onChange={(e) => setV({ ...v, id: e.target.value })} /></label>
                 <label className="azu-field">النشر
-                    <select className="azu-input" value={v.pub} onChange={(e) => setV({ ...v, pub: e.target.value as Form['pub'] })}><option value="published">منشورة</option><option value="hidden">مخفية</option></select>
+                    <select className="azu-input" value={v.pub} onChange={(e) => setV({ ...v, pub: e.target.value as Form['pub'] })}><option value="published">منشورة</option><option value="hidden">Hidden</option></select>
                 </label>
             </div>
             <label className="azu-field">الاسم بالإنجليزية<input className="azu-input" dir="ltr" value={v.name} maxLength={200} onChange={(e) => setV({ ...v, name: e.target.value })} /></label>
@@ -105,25 +105,25 @@ export function SchAdmin() {
                 <label className="azu-field">الرابط الإضافي (https)<input className="azu-input" dir="ltr" inputMode="url" value={v.extra_url} onChange={(e) => setV({ ...v, extra_url: e.target.value })} /></label>
             </div>
             <div className="azu-admin-bar">
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'لحظات…' : isNew ? 'إضافة' : 'حفظ التعديل'}</button>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>إلغاء</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'One moment…' : isNew ? 'Add' : 'حفظ التعديل'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>Cancel</button>
             </div>
         </div>}
         <h4 className="azu-admin-h">المنح الحالية</h4>
         <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالاسم أو الدولة…" value={q} onChange={(e) => setQ(e.target.value)} />
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
         {rows && shown.length === 0 && <p className="azu-admin-note">لا توجد منح مطابقة.</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.ar}</span>
                 <span className="azu-admin-row-meta" dir="ltr">{r.name}</span>
-                <span className="azu-admin-row-meta">{r.country} · {r.levels.map((l) => (LEVEL_AR as Record<string, string>)[l]).join('، ')} · {r.pub === 'published' ? 'منشورة' : 'مخفية'}</span>
+                <span className="azu-admin-row-meta">{r.country} · {r.levels.map((l) => (LEVEL_AR as Record<string, string>)[l]).join('، ')} · {r.pub === 'published' ? 'منشورة' : 'Hidden'}</span>
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => { setOpen(true); setIsNew(false); setOk(''); setErr(''); setV(toForm(r)); window.scrollTo({ top: 0 }); }}>تعديل</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => { setOpen(true); setIsNew(false); setOk(''); setErr(''); setV(toForm(r)); window.scrollTo({ top: 0 }); }}>Edit</button>
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>تأكيد الحذف</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>إلغاء</button></>
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>Confirm deletion</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>حذف</button>}
             </div>
         </div>)}

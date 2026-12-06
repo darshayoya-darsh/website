@@ -169,7 +169,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         try {
             let toSend = file; let note = '';
             if (compress && /\.pdf$/i.test(file.name)) {
-                setProg('جارٍ ضغط الـPDF…');
+                setProg('Compressing the PDF…');
                 const { compressPdf } = await import('./pdfCompress');
                 const r = await compressPdf(file, (p) => setProg(`جارٍ ضغط الـPDF… ${Math.round(p * 100)}٪`));
                 if (r.changed) { toSend = r.file; note = ` (اتضغط من ${fmtSize(r.before)} إلى ${fmtSize(r.after)})`; }
@@ -193,15 +193,15 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">رفع ملف مقرر</h3>
         <div className="azu-admin-grid">
-            <Select value={faculty} label="الكلية" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 <option value="">اختار الكلية…</option>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
             </Select>
-            <Select value={category} label="النوع" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
-                <option value="basic">قسم أساسي</option>
-                <option value="special">برنامج متميز</option>
+            <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+                <option value="basic">Core department</option>
+                <option value="special">Special programme</option>
             </Select>
-            <Select value={department} label={category === 'special' ? 'البرنامج' : 'القسم'} onChange={(v) => { setDepartment(v); setCourse(''); }}>
+            <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={(v) => { setDepartment(v); setCourse(''); }}>
                 <option value="">{category === 'special' ? 'اختار البرنامج…' : 'اختار القسم…'}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>
@@ -359,17 +359,17 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {mine.length > 0 && <>
             <input className="azu-input" type="search" dir="auto" placeholder="ابحث باسم الملف أو كود المادة…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في الملفات" />
             <div className="azu-admin-filters">
-                {facs.length > 1 && <Select label="الكلية" value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
-                    <option value="">الكل</option>{facs.map((x) => <option key={x} value={x}>{facultyName(x)}</option>)}
+                {facs.length > 1 && <Select label="Faculty" value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
+                    <option value="">All</option>{facs.map((x) => <option key={x} value={x}>{facultyName(x)}</option>)}
                 </Select>}
-                <Select label="القسم" value={dep} onChange={setDep}>
-                    <option value="">الكل</option>{deps.map((x) => <option key={x} value={x}>{deptName(x)}</option>)}
+                <Select label="Department" value={dep} onChange={setDep}>
+                    <option value="">All</option>{deps.map((x) => <option key={x} value={x}>{deptName(x)}</option>)}
                 </Select>
                 <Select label="الفرقة" value={yr} onChange={setYr}>
-                    <option value="">الكل</option>{years.map((x) => <option key={x} value={String(x)}>{YEAR_NAMES[x]}</option>)}
+                    <option value="">All</option>{years.map((x) => <option key={x} value={String(x)}>{YEAR_NAMES[x]}</option>)}
                 </Select>
-                <Select label="النوع" value={kind} onChange={setKind}>
-                    <option value="">الكل</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.ar}</option>)}
+                <Select label="Type" value={kind} onChange={setKind}>
+                    <option value="">All</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.ar}</option>)}
                 </Select>
                 <Select label="الترتيب" value={sort} onChange={(v) => setSort(v as 'new' | 'old' | 'title')}>
                     <option value="new">الأحدث أولًا</option><option value="old">الأقدم أولًا</option><option value="title">بالاسم</option>
@@ -393,7 +393,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                     ? <span className="azu-admin-edit">
                         <input className="azu-input" dir="auto" value={editVal} maxLength={200} onChange={(e) => setEditVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void saveName(f.id); if (e.key === 'Escape') setEditId(0); }} aria-label="الاسم الجديد" autoFocus />
                         <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busyId === f.id} onClick={() => void saveName(f.id)}>حفظ</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEditId(0)}>إلغاء</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEditId(0)}>Cancel</button>
                     </span>
                     : <span className="azu-admin-row-title">{f.title}</span>}
                 <span className="azu-admin-row-meta">
@@ -412,7 +412,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {list.length <= visible.length && hasMore && onMore && <button type="button" className="azu-btn azu-btn-outline" onClick={() => void onMore()}>تحميل ملفات أقدم</button>}
         {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>عرض المزيد ({list.length - visible.length} متبقي)</button>}
         {confirmId !== 0 && <ConfirmDialog title="حذف الملف" text={`سيُحذف «${files.find((x) => x.id === confirmId)?.title || ''}» نهائيًا ولن يظهر للطلاب. لا يمكن التراجع.`}
-            confirmLabel="تأكيد الحذف" busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
+            confirmLabel="Confirm deletion" busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
         {bulkAsk && <ConfirmDialog title="حذف عدة ملفات" text={`سيُحذف ${selList.length} ملف نهائيًا ولن يظهر للطلاب. لا يمكن التراجع.`}
             confirmLabel={`تأكيد حذف ${selList.length}`} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
     </div>;
@@ -466,14 +466,14 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         </label>
         <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />
         <div className="azu-admin-grid">
-            <Select value={faculty} label="الكلية" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
             </Select>
-            {scope !== 'faculty' && <Select value={category} label="النوع" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
-                <option value="basic">قسم أساسي</option>
-                <option value="special">برنامج متميز</option>
+            {scope !== 'faculty' && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+                <option value="basic">Core department</option>
+                <option value="special">Special programme</option>
             </Select>}
-            {scope !== 'faculty' && <Select value={department} label={category === 'special' ? 'البرنامج' : 'القسم'} onChange={setDepartment}>
+            {scope !== 'faculty' && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
                 <option value="">{category === 'special' ? 'اختار البرنامج…' : 'اختار القسم…'}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>}
@@ -495,12 +495,12 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                     <span className="azu-admin-row-meta">{scopeLabel(g)} · {permLabel(g.perms)}</span>
                 </div>
                 <div className="azu-admin-row-actions">
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>إزالة</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>Remove</button>
                 </div>
             </div>)}
             {grants.length === 0 && <p className="azu-admin-note">لا يوجد مشرفون معيّنون بعد.</p>}
         </div>
-        {rmId !== 0 && <ConfirmDialog title="إزالة مشرف" text={`ستُسحب كل صلاحيات ${grants.find((x) => x.id === rmId)?.email || ''} فورًا.`}
+        {rmId !== 0 && <ConfirmDialog title="Remove an admin" text={`ستُسحب كل صلاحيات ${grants.find((x) => x.id === rmId)?.email || ''} فورًا.`}
             confirmLabel="تأكيد الإزالة" onConfirm={() => remove(rmId)} onCancel={() => setRmId(0)} />}
     </div>;
 }
@@ -555,14 +555,14 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         </label>
         {!dept && <LevelPicker scopes={['track', 'cohort']} value={scope} onChange={setScope} />}
         <div className="azu-admin-grid">
-            {!dept && facultyIds.length > 1 && <Select value={faculty} label="الكلية" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            {!dept && facultyIds.length > 1 && <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 {facultyIds.map((f) => <option key={f} value={f}>{facultyName(f)}</option>)}
             </Select>}
-            {!dept && <Select value={category} label="النوع" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
-                <option value="basic">قسم أساسي</option>
-                <option value="special">برنامج متميز</option>
+            {!dept && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+                <option value="basic">Core department</option>
+                <option value="special">Special programme</option>
             </Select>}
-            {!dept && <Select value={department} label={category === 'special' ? 'البرنامج' : 'القسم'} onChange={setDepartment}>
+            {!dept && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
                 <option value="">اختار…</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>}
@@ -585,8 +585,8 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
                 </div>
                 <div className="azu-admin-row-actions">
                     {pendingRemove.has(g.email + g.track + g.year)
-                        ? <span className="azu-tag">بانتظار الموافقة</span>
-                        : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>طلب إزالة</button>}
+                        ? <span className="azu-tag">Waiting for approval</span>
+                        : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>Request removal</button>}
                 </div>
             </div>)}
             {mine.length === 0 && <p className="azu-admin-note">لا يوجد مشرفون آخرون في كليتك.</p>}
@@ -601,13 +601,13 @@ type Tier = 'super' | 'faculty' | 'dept' | 'cohort';
 const TIER_AR: Record<Tier, string> = { super: 'السوبر أدمن', faculty: 'مشرفو الكليات', dept: 'مشرفو الأقسام', cohort: 'مشرفو الدفعات' };
 const AUDIT_AR: Record<string, string> = {
     'files.insert': 'رفع ملف', 'files.update': 'تعديل ملف', 'files.delete': 'حذف ملف',
-    'admin_grants.insert': 'إضافة مشرف', 'admin_grants.update': 'تعديل صلاحية مشرف', 'admin_grants.delete': 'إزالة مشرف',
+    'admin_grants.insert': 'Add an admin', 'admin_grants.update': 'تعديل صلاحية مشرف', 'admin_grants.delete': 'Remove an admin',
     'admin_requests.insert': 'إرسال طلب', 'admin_requests.update': 'قرار على طلب', 'profiles.role_change': 'تغيير سوبر أدمن',
-    'schedules.insert': 'إضافة في الجدول', 'schedules.update': 'تعديل الجدول', 'schedules.delete': 'حذف من الجدول',
+    'schedules.insert': 'Add to the timetable', 'schedules.update': 'تعديل الجدول', 'schedules.delete': 'حذف من الجدول',
     'news.insert': 'نشر خبر', 'news.update': 'تعديل خبر', 'news.delete': 'حذف خبر',
     'experiences.update': 'قرار على تجربة', 'experiences.delete': 'حذف تجربة',
     'scholarships.insert': 'إضافة منحة', 'scholarships.update': 'تعديل منحة', 'scholarships.delete': 'حذف منحة',
-    'opportunities.insert': 'إضافة فرصة', 'opportunities.update': 'تعديل فرصة', 'opportunities.delete': 'حذف فرصة',
+    'opportunities.insert': 'Add an opportunity', 'opportunities.update': 'تعديل فرصة', 'opportunities.delete': 'حذف فرصة',
 };
 const auditAr = (a: string) => AUDIT_AR[a] || a;
 const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
@@ -656,15 +656,15 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
         try {
             const g = ask.g;
             if (ask.kind === 'remove') {
-                if (tier === 'super') { await setSuper(ask.email || '', false); setAccounts(await listAccounts()); setOk('أُزيلت صلاحية السوبر أدمن.'); }
-                else if (g && direct) { await removeGrant(g.id); setOk('أُزيل المشرف.'); }
-                else if (g) { await requestRemove(g.id); setOk('أُرسل طلب الإزالة للسوبر أدمن، ولا يُنفَّذ إلا بموافقته.'); }
+                if (tier === 'super') { await setSuper(ask.email || '', false); setAccounts(await listAccounts()); setOk('The super admin permission was withdrawn.'); }
+                else if (g && direct) { await removeGrant(g.id); setOk('The admin was removed.'); }
+                else if (g) { await requestRemove(g.id); setOk('The removal request went to the super admin and applies only after their approval.'); }
             } else if (g) {
-                if (tier === 'faculty') { await setSuper(g.email, true); setOk('تمت الترقية إلى سوبر أدمن.'); }
+                if (tier === 'faculty') { await setSuper(g.email, true); setOk('Promoted to super admin.'); }
                 else {
                     const up = { email: g.email, scope: (tier === 'cohort' ? 'track' : 'faculty') as Scope, faculty: g.faculty, category: g.category, track: tier === 'cohort' ? g.track : null, year: null, perms: 'full' as const };
-                    if (direct) { await promoteGrant(g.id); setOk('تمت الترقية.'); }
-                    else { await requestAdd(up); await requestRemove(g.id); setOk('أُرسل طلبان للسوبر أدمن: إضافة المستوى الأعلى وإزالة القديم. يُنفَّذان بعد موافقته.'); }
+                    if (direct) { await promoteGrant(g.id); setOk('Promoted.'); }
+                    else { await requestAdd(up); await requestRemove(g.id); setOk('Two requests went to the super admin: adding the higher level and removing the old one. Both apply after their approval.'); }
                 }
             }
             await reloadAll();
@@ -674,7 +674,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
 
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{TIER_AR[tier]}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
-        {tier !== 'super' && !direct && <p className="azu-admin-note">أي إزالة أو ترقية تُرسل للسوبر أدمن وتُطبَّق بعد موافقته.</p>}
+        {tier !== 'super' && !direct && <p className="azu-admin-note">Every removal or promotion goes to the super admin and applies after their approval.</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <div className="azu-admin-grants">
@@ -685,10 +685,10 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                     {last !== undefined && <span className="azu-admin-row-meta">{lastText(last, a.email)}</span>}
                 </div>
                 {root && a.email !== me && <div className="azu-admin-row-actions">
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', email: a.email })}>إزالة</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', email: a.email })}>Remove</button>
                 </div>}
             </div>)}
-            {tier === 'super' && accounts && supers.length === 0 && <p className="azu-admin-note">لا يوجد.</p>}
+            {tier === 'super' && accounts && supers.length === 0 && <p className="azu-admin-note">None.</p>}
             {rows.map((g) => <div key={g.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
@@ -696,27 +696,27 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                     {last !== undefined && <span className="azu-admin-row-meta">{lastText(last, g.email)}</span>}
                 </div>
                 <div className="azu-admin-row-actions">
-                    {pending.has(g.email + g.scope + g.track + g.year) ? <span className="azu-tag">بانتظار الموافقة</span> : canAct && <>
-                        {canPromote && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'promote', g })}>ترقية إلى {nextTier === 'super' ? 'سوبر أدمن' : nextTier === 'faculty' ? 'مشرف كلية' : 'مشرف قسم'}</button>}
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', g })}>{direct ? 'إزالة' : 'طلب إزالة'}</button>
+                    {pending.has(g.email + g.scope + g.track + g.year) ? <span className="azu-tag">Waiting for approval</span> : canAct && <>
+                        {canPromote && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'promote', g })}>ترقية إلى {nextTier === 'super' ? 'super admin' : nextTier === 'faculty' ? 'a faculty admin' : 'a department admin'}</button>}
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', g })}>{direct ? 'Remove' : 'Request removal'}</button>
                     </>}
                 </div>
             </div>)}
-            {tier !== 'super' && rows.length === 0 && <p className="azu-admin-note">لا يوجد مشرفون في هذه القائمة.</p>}
+            {tier !== 'super' && rows.length === 0 && <p className="azu-admin-note">No admins in this list.</p>}
         </div>
         {ask && <ConfirmDialog busy={busy}
-            title={ask.kind === 'remove' ? 'إزالة مشرف' : 'ترقية مشرف'}
-            text={`${ask.kind === 'remove' ? 'إزالة' : 'ترقية'} ${ask.g?.email || ask.email || ''}${tier !== 'super' && !direct ? '. سيُرسل الطلب للسوبر أدمن ولا يُنفَّذ إلا بموافقته.' : '؟'}`}
-            confirmLabel="تأكيد" onConfirm={run} onCancel={() => setAsk(null)} />}
+            title={ask.kind === 'remove' ? 'Remove an admin' : 'Promote an admin'}
+            text={`${ask.kind === 'remove' ? 'Remove' : 'Promotion'} ${ask.g?.email || ask.email || ''}${tier !== 'super' && !direct ? '. سيُرسل الطلب للسوبر أدمن ولا يُنفَّذ إلا بموافقته.' : '؟'}`}
+            confirmLabel="Confirm" onConfirm={run} onCancel={() => setAsk(null)} />}
     </div>;
 }
 
-const reqText = (r: AdminRequest) => `${r.action === 'add' ? 'إضافة' : 'إزالة'} ${r.target_email} — ${scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · ${permLabel(r.perms)}`;
-const STATUS_AR = { pending: 'بانتظار الموافقة', approved: 'تمت الموافقة', rejected: 'مرفوض' };
+const reqText = (r: AdminRequest) => `${r.action === 'add' ? 'Add' : 'Remove'} ${r.target_email} — ${scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · ${permLabel(r.perms)}`;
+const STATUS_AR = { pending: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected' };
 
 type ReqKind = 'add-faculty' | 'add-track' | 'add-cohort' | 'remove';
 const reqKind = (r: AdminRequest): ReqKind => r.action === 'remove' ? 'remove' : r.scope === 'faculty' ? 'add-faculty' : r.scope === 'track' ? 'add-track' : 'add-cohort';
-const KIND_AR: Record<ReqKind, string> = { 'add-faculty': 'إضافة مشرف كلية', 'add-track': 'إضافة مشرف قسم', 'add-cohort': 'إضافة مشرف دفعة', remove: 'إزالة مشرف' };
+const KIND_AR: Record<ReqKind, string> = { 'add-faculty': 'Add a faculty admin', 'add-track': 'Add a department admin', 'add-cohort': 'Add a cohort admin', remove: 'Remove an admin' };
 
 /* الموافقات: السوبر أدمن يوافق أو يرفض بعد تأكيد، مقسومة حسب نوع الطلب. مشرف الكلية يرى حالة طلباته.
    نفس الدوال (approve_request / reject_request)؛ التقسيم عرض فقط. */
@@ -738,7 +738,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         if (!dlg) return;
         setBusy(true); setErr('');
         try { await (dlg.act === 'approve' ? approveRequest(dlg.id) : rejectRequest(dlg.id)); await reloadAll(); setDlg(null); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'تعذر تنفيذ القرار.'); setDlg(null); }
+        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not run the decision.'); setDlg(null); }
         finally { setBusy(false); }
     };
     const target = dlg ? requests.find((r) => r.id === dlg.id) : undefined;
@@ -754,54 +754,54 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         }
         await reloadAll();
         setSel(new Set()); setBulk(null); setBusy(false);
-        if (done) setMsg(bulk === 'approve' ? `تمت الموافقة على ${done} طلب.` : `تم رفض ${done} طلب.`);
+        if (done) setMsg(bulk === 'approve' ? `${done} requests approved.` : `${done} requests rejected.`);
         if (fail) setErr(`تعذر تنفيذ ${fail} طلب${last ? `: ${last}` : '.'}`);
     };
     const kinds = (Object.keys(KIND_AR) as ReqKind[]).filter((k) => requests.some((r) => reqKind(r) === k) || k !== 'add-faculty');
     const inView = requests.filter((r) => (hist ? r.status !== 'pending' : r.status === 'pending') && (kind === 'all' || reqKind(r) === kind));
     const countOpen = (k: ReqKind | 'all') => open.filter((r) => k === 'all' || reqKind(r) === k).length;
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">{isSuper ? 'الموافقات' : 'حالة طلباتك'}</h3>
-        <div className="azu-admin-chips" role="tablist" aria-label="حالة الطلبات">
-            <button type="button" className={`azu-admin-chip${!hist ? ' is-on' : ''}`} onClick={() => setHist(false)}>بانتظار القرار ({open.length})</button>
-            <button type="button" className={`azu-admin-chip${hist ? ' is-on' : ''}`} onClick={() => setHist(true)}>السجل ({requests.length - open.length})</button>
+        <h3 className="azu-admin-h">{isSuper ? 'Approvals' : 'Your requests'}</h3>
+        <div className="azu-admin-chips" role="tablist" aria-label="Request status">
+            <button type="button" className={`azu-admin-chip${!hist ? ' is-on' : ''}`} onClick={() => setHist(false)}>Waiting for a decision ({open.length})</button>
+            <button type="button" className={`azu-admin-chip${hist ? ' is-on' : ''}`} onClick={() => setHist(true)}>History ({requests.length - open.length})</button>
         </div>
-        <div className="azu-admin-chips" role="tablist" aria-label="نوع الطلب">
-            <button type="button" className={`azu-admin-chip${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>الكل{!hist ? ` (${countOpen('all')})` : ''}</button>
+        <div className="azu-admin-chips" role="tablist" aria-label="Request type">
+            <button type="button" className={`azu-admin-chip${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>All{!hist ? ` (${countOpen('all')})` : ''}</button>
             {kinds.map((k) => <button key={k} type="button" className={`azu-admin-chip${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{KIND_AR[k]}{!hist ? ` (${countOpen(k)})` : ''}</button>)}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {msg && <p className="azu-admin-ok" role="status">{msg}</p>}
         {isSuper && !hist && inView.length > 1 && <div className="azu-admin-bar">
             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setSel((c) => inView.every((r) => c.has(r.id)) ? new Set() : new Set(inView.map((r) => r.id)))}>
-                {inView.every((r) => sel.has(r.id)) ? 'إلغاء التحديد' : 'تحديد الكل'}
+                {inView.every((r) => sel.has(r.id)) ? 'Clear the selection' : 'Select all'}
             </button>
             {sel.size > 0 && <>
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulk('approve')}>موافقة على المحدد ({sel.size})</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setBulk('reject')}>رفض المحدد ({sel.size})</button>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulk('approve')}>Approve the selected ({sel.size})</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setBulk('reject')}>Reject the selected ({sel.size})</button>
             </>}
         </div>}
-        {inView.length === 0 && <p className="azu-admin-note">{hist ? 'لا يوجد سجل في هذا النوع.' : 'لا توجد طلبات بانتظار القرار في هذا النوع.'}</p>}
+        {inView.length === 0 && <p className="azu-admin-note">{hist ? 'No history in this type.' : 'No requests waiting for a decision in this type.'}</p>}
         {inView.map((r) => <div key={r.id} className="azu-admin-row">
-            {isSuper && r.status === 'pending' && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(r.id)} onChange={() => setSel((c) => { const n = new Set(c); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} aria-label={`تحديد ${r.target_email}`} />}
+            {isSuper && r.status === 'pending' && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(r.id)} onChange={() => setSel((c) => { const n = new Set(c); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} aria-label={`select ${r.target_email}`} />}
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title"><span className="azu-tag">{KIND_AR[reqKind(r)]}</span> <bdi dir="ltr">{r.target_email}</bdi></span>
                 <span className="azu-admin-row-meta">{scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · {permLabel(r.perms)}</span>
                 <span className="azu-admin-row-meta">{isSuper && who.get(r.requested_by) ? `الطالب: ${who.get(r.requested_by)} · ` : ''}{fmtWhen(r.created_at)} · {STATUS_AR[r.status]}</span>
             </div>
             {isSuper && r.status === 'pending' && <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'approve' })}>موافقة</button>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'approve' })}>Approve</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'reject' })}>رفض</button>
             </div>}
         </div>)}
         {dlg && target && <ConfirmDialog
-            title={dlg.act === 'approve' ? 'الموافقة على الطلب' : 'رفض الطلب'}
-            text={dlg.act === 'approve' ? `سيُطبَّق فورًا: ${reqText(target)}` : `لن يتغير شيء. الطلب: ${reqText(target)}`}
-            confirmLabel={dlg.act === 'approve' ? 'تأكيد الموافقة' : 'تأكيد الرفض'} busy={busy} onConfirm={decide} onCancel={() => setDlg(null)} />}
+            title={dlg.act === 'approve' ? 'Approve the request' : 'Reject the request'}
+            text={dlg.act === 'approve' ? `This applies at once: ${reqText(target)}` : `Nothing will change. The request: ${reqText(target)}`}
+            confirmLabel={dlg.act === 'approve' ? 'Confirm approval' : 'Confirm rejection'} busy={busy} onConfirm={decide} onCancel={() => setDlg(null)} />}
         {bulk && <ConfirmDialog
-            title={bulk === 'approve' ? 'الموافقة على عدة طلبات' : 'رفض عدة طلبات'}
-            text={bulk === 'approve' ? `سيُطبَّق فورًا ${sel.size} طلب. راجع كل طلب قبل التأكيد.` : `سيُرفض ${sel.size} طلب ولن يتغير شيء.`}
-            confirmLabel={bulk === 'approve' ? `تأكيد الموافقة (${sel.size})` : `تأكيد الرفض (${sel.size})`} busy={busy} onConfirm={decideMany} onCancel={() => setBulk(null)} />}
+            title={bulk === 'approve' ? 'Approve several requests' : 'Reject several requests'}
+            text={bulk === 'approve' ? `${sel.size} requests will apply at once. Review each one before confirming.` : `${sel.size} requests will be rejected and nothing will change.`}
+            confirmLabel={bulk === 'approve' ? `Confirm approval (${sel.size})` : `Confirm rejection (${sel.size})`} busy={busy} onConfirm={decideMany} onCancel={() => setBulk(null)} />}
     </div>;
 }
 
@@ -823,11 +823,11 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
     const count = (t: Tier) => t === 'super' ? null : grants.filter((g) => g.scope === TIER_SCOPE[t]).length;
     return <div className="azu-flow">
         <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">الفريق</h3>
+            <h3 className="azu-admin-h">Team</h3>
             <div className="azu-admin-chips" role="tablist" aria-label="Admin level">
                 {tiers.map((t) => <button key={t} type="button" className={`azu-admin-chip${tier === t ? ' is-on' : ''}`} onClick={() => setTier(t)}>{TIER_AR[t]}{count(t) !== null ? ` (${count(t)})` : ''}</button>)}
             </div>
-            <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالبريد الإلكتروني…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="azu-input" type="search" dir="auto" placeholder="Search by email…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <TierList key={tier} tier={tier} grants={grants} requests={requests} isSuper={isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reloadAll} q={q} last={isSuper ? last : undefined} />
     </div>;
@@ -849,7 +849,7 @@ function AuditPanel() {
     const [busy, setBusy] = React.useState(false);
     React.useEffect(() => {
         let live = true; setBusy(true);
-        listAudit(lim).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('تعذر تحميل السجل.'); }).finally(() => { if (live) setBusy(false); });
+        listAudit(lim).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('Could not load the log.'); }).finally(() => { if (live) setBusy(false); });
         return () => { live = false; };
     }, [lim]);
     const grp = (a: string) => a.startsWith('files') ? 'files' : a.startsWith('schedules') ? 'sched' : 'team';
@@ -866,8 +866,8 @@ function AuditPanel() {
     const shown = (rows || []).filter((r) => (f === 'all' || grp(r.action) === f) &&
         (!needle || `${auditAr(r.action)} ${det(r)} ${r.actor_email || ''}`.toLowerCase().includes(needle)));
     const exportCsv = () => {
-        const head = ['الوقت', 'المشرف', 'العملية', 'التفاصيل'];
-        const body = shown.map((r) => [r.ts, r.actor_email || 'النظام', auditAr(r.action), det(r)].map(csvCell).join(','));
+        const head = ['Time', 'Admin', 'Operation', 'Details'];
+        const body = shown.map((r) => [r.ts, r.actor_email || 'The system', auditAr(r.action), det(r)].map(csvCell).join(','));
         const blob = new Blob(['\ufeff' + [head.map(csvCell).join(','), ...body].join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = `activity-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -875,11 +875,11 @@ function AuditPanel() {
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">سجل النشاط</h3>
+        <h3 className="azu-admin-h">Activity log</h3>
         <p className="azu-admin-note">آخر {lim} عملية للمشرفين (رفع، تعديل، حذف، إضافة وإزالة مشرفين، قرارات الطلبات). التسجيل بدأ من تاريخ تفعيل الميزة ولا يشمل ما قبله.</p>
-        <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالبريد أو اسم الملف أو العملية…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="بحث في السجل" />
+        <input className="azu-input" type="search" dir="auto" placeholder="Search by email, file name or operation…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the log" />
         <div className="azu-admin-chips">
-            {([['all', 'الكل'], ['files', 'الملفات'], ['team', 'الفريق والطلبات'], ['sched', 'الجداول']] as const).map(([k, ar]) =>
+            {([['all', 'All'], ['files', 'Files'], ['team', 'Team and requests'], ['sched', 'Timetables']] as const).map(([k, ar]) =>
                 <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{ar}</button>)}
         </div>
         <div className="azu-admin-bar">
@@ -887,16 +887,16 @@ function AuditPanel() {
             {shown.length > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={exportCsv}>تصدير CSV</button>}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
         {rows && shown.length === 0 && <p className="azu-admin-note">{needle || f !== 'all' ? 'لا توجد عمليات تطابق البحث.' : 'لا يوجد نشاط مسجل بعد.'}</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{auditAr(r.action)}</span>
                 <span className="azu-admin-row-meta">{det(r)}</span>
-                <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'النظام'}</bdi> · {fmtWhen(r.ts)}</span>
+                <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'The system'}</bdi> · {fmtWhen(r.ts)}</span>
             </div>
         </div>)}
-        {rows && rows.length >= lim && lim < 1000 && <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setLim(1000)}>{busy ? 'لحظات…' : 'تحميل أقدم (حتى 1000)'}</button>}
+        {rows && rows.length >= lim && lim < 1000 && <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setLim(1000)}>{busy ? 'One moment…' : 'تحميل أقدم (حتى 1000)'}</button>}
     </div>;
 }
 
@@ -956,7 +956,7 @@ function NewsAdmin() {
             const payload: NewsInput = { ...v, title, body, points, image_key: key, image_alt: key ? (v.image_alt || '').trim() || title : null, source_label: sl || null, source_href: sh || null };
             await saveNews(editId, payload);
             if (oldKey && oldKey !== key) await deleteNewsImage(oldKey);
-            setOk(editId === null ? 'تم نشر الخبر.' : 'تم حفظ التعديل.');
+            setOk(editId === null ? 'تم نشر الخبر.' : 'The edit was saved.');
             reset(); await load();
         } catch (e) {
             if (newKey) await deleteNewsImage(newKey);
@@ -1015,26 +1015,26 @@ function NewsAdmin() {
                 {curImg && <img className="azu-admin-newsimg" src={curImg} alt="معاينة الصورة" />}
                 <input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickImg(e.target.files && e.target.files[0] || null)} aria-label="اختيار صورة الخبر" />
                 {(v.image_key || img) && !removeImg && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setImg(null); setRemoveImg(true); }}>إزالة الصورة</button>}
-                {curImg && <input className="azu-input" value={v.image_alt || ''} maxLength={200} placeholder="وصف الصورة (للقارئ الصوتي)" onChange={(e) => setV({ ...v, image_alt: e.target.value })} aria-label="وصف الصورة" />}
+                {curImg && <input className="azu-input" value={v.image_alt || ''} maxLength={200} placeholder="وصف الصورة (للقارئ الصوتي)" onChange={(e) => setV({ ...v, image_alt: e.target.value })} aria-label="Image description" />}
             </div>
             <div className="azu-admin-bar">
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'لحظات…' : editId === null ? 'نشر' : 'حفظ التعديل'}</button>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>إلغاء</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'One moment…' : editId === null ? 'نشر' : 'حفظ التعديل'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>Cancel</button>
             </div>
         </div>}
         <h4 className="azu-admin-h">الأخبار الحالية</h4>
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
         {rows && rows.length === 0 && <p className="azu-admin-note">لا توجد أخبار منشورة من اللوحة بعد.</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{r.chip} · {fmtNewsDate(r.news_date)} · {r.status === 'live' ? 'منشور' : 'مخفي'}{r.image_key ? ' · بصورة' : ''}</span>
+                <span className="azu-admin-row-meta">{r.chip} · {fmtNewsDate(r.news_date)} · {r.status === 'live' ? 'منشور' : 'Hidden'}{r.image_key ? ' · بصورة' : ''}</span>
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>تعديل</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>Edit</button>
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>تأكيد الحذف</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>إلغاء</button></>
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>Confirm deletion</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>حذف</button>}
             </div>
         </div>)}
@@ -1072,7 +1072,7 @@ function OppAdmin() {
         const specialties = specText.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
         const payload: OppInput = { ...v, title, org, description, specialties, kind: clean(v.kind), audience: clean(v.audience), conditions: clean(v.conditions), opens_at: v.opens_at || null, closes_at: v.closes_at || null, apply_url: apply, source_url: source };
         setBusy(true);
-        try { await saveOpp(editId, payload); setOk(editId === null ? 'تمت إضافة الفرصة.' : 'تم حفظ التعديل.'); reset(); await load(); }
+        try { await saveOpp(editId, payload); setOk(editId === null ? 'تمت إضافة الفرصة.' : 'The edit was saved.'); reset(); await load(); }
         catch { setErr('تعذر حفظ الفرصة. تأكد من البيانات وأعد المحاولة.'); } finally { setBusy(false); }
     };
     const remove = async (r: OppRow) => {
@@ -1094,7 +1094,7 @@ function OppAdmin() {
                     <select className="azu-input" value={v.section} onChange={(e) => setV({ ...v, section: e.target.value as OppRow['section'] })}>{OPP_SECTIONS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}</select>
                 </label>
                 <label className="azu-field">النشر
-                    <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as OppRow['status'] })}><option value="published">منشورة</option><option value="hidden">مخفية (مسودة)</option></select>
+                    <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as OppRow['status'] })}><option value="published">منشورة</option><option value="hidden">Hidden (draft)</option></select>
                 </label>
             </div>
             <label className="azu-field">العنوان<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} /></label>
@@ -1117,23 +1117,23 @@ function OppAdmin() {
             <label className="azu-field">رابط المصدر الرسمي (https، مطلوب)<input className="azu-input" dir="ltr" inputMode="url" value={v.source_url} onChange={(e) => setV({ ...v, source_url: e.target.value })} placeholder="https://" /></label>
             <p className="azu-admin-note" role="status">الحالة المحسوبة الآن: <b>{OPP_STATE_AR[preview]}</b></p>
             <div className="azu-admin-bar">
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'لحظات…' : editId === null ? 'إضافة' : 'حفظ التعديل'}</button>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>إلغاء</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'One moment…' : editId === null ? 'Add' : 'حفظ التعديل'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>Cancel</button>
             </div>
         </div>}
         <h4 className="azu-admin-h">الفرص الحالية</h4>
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
         {rows && rows.length === 0 && <p className="azu-admin-note">لا توجد فرص بعد.</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{OPP_SECTIONS.find((s) => s.id === r.section)?.ar} · {r.org} · {OPP_STATE_AR[oppState(r)]} · {r.status === 'published' ? 'منشورة' : 'مخفية'}</span>
+                <span className="azu-admin-row-meta">{OPP_SECTIONS.find((s) => s.id === r.section)?.ar} · {r.org} · {OPP_STATE_AR[oppState(r)]} · {r.status === 'published' ? 'منشورة' : 'Hidden'}</span>
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>تعديل</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>Edit</button>
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>تأكيد الحذف</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>إلغاء</button></>
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>Confirm deletion</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>حذف</button>}
             </div>
         </div>)}
@@ -1188,9 +1188,9 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
             <div className="azu-minihead">اختصارات</div>
             <div className="azu-admin-chips">
                 <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>رفع ملف</button>
-                <button type="button" className="azu-admin-chip" onClick={() => go('files')}>الملفات</button>
+                <button type="button" className="azu-admin-chip" onClick={() => go('files')}>Files</button>
                 <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>رفع الجدول</button>
-                {isSuper && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>سجل النشاط</button>}
+                {isSuper && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>Activity log</button>}
             </div>
             {!isSuper && <><div className="azu-minihead">نطاق صلاحيتك</div>
                 <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
@@ -1219,7 +1219,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
             {audit.map((r) => <div key={r.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title">{auditAr(r.action)}</span>
-                    <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'النظام'}</bdi> · {fmtWhen(r.ts)}</span>
+                    <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'The system'}</bdi> · {fmtWhen(r.ts)}</span>
                 </div>
             </div>)}
         </div>}
@@ -1270,7 +1270,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     /* UI grouping only: the group comes from the existing grants and role; nothing here changes either. */
     type Grp = 'super' | 'faculty' | 'track' | 'cohort' | 'student';
     const GROUPS: { id: Grp; ar: string; icon: string; desc: string }[] = [
-        { id: 'super', ar: 'سوبر أدمن', icon: 'shield', desc: 'كل الصلاحيات على المنصة' },
+        { id: 'super', ar: 'super admin', icon: 'shield', desc: 'كل الصلاحيات على المنصة' },
         { id: 'faculty', ar: 'أدمن كلية', icon: 'target', desc: 'مشرفو الكلية كلها' },
         { id: 'track', ar: 'أدمن قسم', icon: 'briefcase', desc: 'مشرفو قسم واحد' },
         { id: 'cohort', ar: 'أدمن دفعة', icon: 'users', desc: 'مشرفو دفعة واحدة' },
@@ -1325,7 +1325,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
             {GROUPS.map((g) => <button key={g.id} type="button" role="tab" aria-selected={grp === g.id} className={`azu-btn azu-btn-sm ${grp === g.id ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp(g.id)}>{g.ar} ({buckets[g.id].length})</button>)}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!accounts && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!accounts && !err && <p className="azu-admin-note">One moment…</p>}
         {accounts && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={g.ar}>
             <header className="azu-acc-head">
                 <span className="azu-acc-ico" aria-hidden="true"><Icon name={g.icon} size={18} /></span>
@@ -1351,13 +1351,13 @@ function FeedbackPanel() {
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">تقييمات المساعد</h3>
         <p className="azu-admin-note">التقييمات مجهولة (بدون اسم أو حساب). نص السؤال والرد بيتحفظ مع التقييم عشان نحسّن الإجابات.</p>
-        {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>مفيدة</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>غير مفيدة أو بلاغ</span></div></div>}
+        {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>Helpful</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>Not helpful or a report</span></div></div>}
         <div className="azu-admin-row-actions">
             <button type="button" className={`azu-btn ${flt === 'down' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('down')}>غير مفيدة</button>
             <button type="button" className={`azu-btn ${flt === 'up' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('up')}>مفيدة</button>
         </div>
         {err && <p className="azu-admin-note" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
         {rows && rows.length === 0 && <p className="azu-admin-note">لا توجد تقييمات هنا بعد.</p>}
         {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #dddecd', padding: '10px 0' }}>
             <div className="azu-admin-note">{new Date(r.created_at).toLocaleString('en-GB')}{r.comment ? ` · ${r.comment}` : ''}</div>
@@ -1390,7 +1390,7 @@ function TwoFactorCard() {
         {st === 'on' && <p className="azu-admin-ok">مفعّل على حسابك. شكرًا.</p>}
         {st === 'off' && !enr && <>
             <p className="azu-admin-note">اختياري الآن: فعّل تطبيق مصادقة (Google Authenticator أو Microsoft Authenticator) لحماية حسابك كمشرف. لن يتغير شيء في دخولك أو صلاحياتك.</p>
-            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={start}>{busy ? 'لحظات…' : 'تفعيل التحقق بخطوتين'}</button>
+            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={start}>{busy ? 'One moment…' : 'تفعيل التحقق بخطوتين'}</button>
         </>}
         {enr && <form onSubmit={verify} className="azu-flow">
             <p className="azu-admin-note">امسح الرمز من تطبيق المصادقة، أو اكتب المفتاح يدويًا، ثم اكتب الكود الظاهر في التطبيق.</p>
@@ -1446,10 +1446,10 @@ export function AdminPage() {
     if (!session) {
         return <section className="azu-section azu-flow">{head}
             <p dir="auto">هذه الصفحة للمشرفين فقط. سجّل دخولك أولًا.</p>
-            <p><Link to="/signin" className="azu-btn azu-btn-primary">تسجيل الدخول</Link></p>
+            <p><Link to="/signin" className="azu-btn azu-btn-primary">Sign in</Link></p>
         </section>;
     }
-    if (grants === null && !loadErr) return <section className="azu-section azu-flow">{head}<p dir="auto">لحظات…</p></section>;
+    if (grants === null && !loadErr) return <section className="azu-section azu-flow">{head}<p dir="auto">One moment…</p></section>;
     if (!isSuper && (grants || []).length === 0) {
         return <section className="azu-section azu-flow">{head}
             <p dir="auto">ليست لديك صلاحية مشرف. إن كنت تعتقد أن هذا خطأ، تواصل مع إدارة المنصة.</p>
@@ -1461,7 +1461,7 @@ export function AdminPage() {
     const isFacultyAdmin = !isSuper && facultyIds.length > 0;
     const deptGrant = !isSuper && !isFacultyAdmin ? g.find((x) => x.scope === 'track' && x.perms !== 'upload_only') : undefined;
     const isDeptAdmin = !!deptGrant;
-    const role = isSuper ? 'سوبر أدمن' : isDeptAdmin ? 'مشرف قسم' : isFacultyAdmin ? 'مشرف كلية' : g.some((x) => x.scope === 'cohort') ? 'مشرف دفعة' : g.some((x) => x.scope === 'track') ? 'مشرف قسم' : 'مشرف';
+    const role = isSuper ? 'super admin' : isDeptAdmin ? 'a department admin' : isFacultyAdmin ? 'a faculty admin' : g.some((x) => x.scope === 'cohort') ? 'مشرف دفعة' : g.some((x) => x.scope === 'track') ? 'a department admin' : 'مشرف';
     const pending = requests.filter((r) => r.status === 'pending').length;
     const mineFiles = files.filter((f) => canManage(g, !!isSuper, f.faculty, f.department, f.year));
     const mgr = isSuper || isFacultyAdmin || isDeptAdmin;
@@ -1473,19 +1473,19 @@ export function AdminPage() {
     type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
     const groups: { ar: string; tabs: TabDef[] }[] = [
         { ar: '', tabs: [{ id: 'overview', ar: 'نظرة عامة', icon: 'target' }] },
-        { ar: 'المحتوى', tabs: [
+        { ar: 'Content', tabs: [
             { id: 'upload', ar: 'رفع ملف', icon: 'upload' },
-            { id: 'files', ar: 'الملفات', icon: 'books' },
+            { id: 'files', ar: 'Files', icon: 'books' },
             { id: 'schedule', ar: 'رفع الجدول', icon: 'clock' },
             { id: 'batch', ar: 'روابط مجتمع الدفعة', icon: 'users' },
         ] },
-        ...(mgr ? [{ ar: 'الفريق', tabs: [
-            { id: 'admins' as Tab, ar: 'إضافة مشرف', icon: 'user' },
+        ...(mgr ? [{ ar: 'Team', tabs: [
+            { id: 'admins' as Tab, ar: 'Add an admin', icon: 'user' },
             { id: 'team' as Tab, ar: 'المشرفون الحاليون', icon: 'users' },
         ] }, { ar: 'الطلبات', tabs: [
-            { id: 'approvals' as Tab, ar: isSuper ? 'الموافقات' : 'طلباتي', icon: 'shield', badge: isSuper ? pending : 0 },
+            { id: 'approvals' as Tab, ar: isSuper ? 'Approvals' : 'طلباتي', icon: 'shield', badge: isSuper ? pending : 0 },
         ] }] : []),
-        ...(isSuper ? [{ ar: 'النظام', tabs: [
+        ...(isSuper ? [{ ar: 'The system', tabs: [
             { id: 'content' as Tab, ar: 'محتوى الموقع', icon: 'journal' },
             { id: 'news' as Tab, ar: 'الأخبار', icon: 'spark' },
             { id: 'opps' as Tab, ar: 'الفرص', icon: 'briefcase' },
@@ -1498,7 +1498,7 @@ export function AdminPage() {
             { id: 'com' as Tab, ar: 'المجتمع', icon: 'users' },
             { id: 'accounts' as Tab, ar: 'الحسابات', icon: 'users' },
             { id: 'feedback' as Tab, ar: 'تقييمات المساعد', icon: 'users' },
-            { id: 'audit' as Tab, ar: 'سجل النشاط', icon: 'shield' },
+            { id: 'audit' as Tab, ar: 'Activity log', icon: 'shield' },
         ] }] : []),
     ];
 

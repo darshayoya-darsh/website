@@ -80,13 +80,13 @@ export function NotifAdmin() {
                     <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="/academic أو https://…" />
                 </label>
                 <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
-                    <label className="azu-field"><span>الكلية</span>
+                    <label className="azu-field"><span>Faculty</span>
                         <select value={faculty} onChange={(e) => { setFaculty(e.target.value); setDepartment(''); setYear(''); }}>
                             <option value="">كل الكليات</option>
                             {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
                         </select>
                     </label>
-                    <label className="azu-field"><span>القسم</span>
+                    <label className="azu-field"><span>Department</span>
                         <select value={department} onChange={(e) => setDepartment(e.target.value)}>
                             <option value="">كل الأقسام</option>
                             {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}

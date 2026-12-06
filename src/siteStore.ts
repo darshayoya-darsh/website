@@ -56,7 +56,7 @@ export const SITE_SWITCHES: SwitchDef[] = [
     { key: 'community', label: 'المجتمع', def: true, where: 'صفحة /community ولينك المجتمع في القائمة' },
     { key: 'opportunities', label: 'الفرص', def: true, where: 'صفحة /opportunities ولينك الفرص' },
     { key: 'experiences', label: 'التجارب', def: true, where: 'صفحة /experiences ولينك التجارب' },
-    { key: 'lab', label: 'المعمل الافتراضي', def: true, where: 'صفحة /tools/lab' },
+    { key: 'lab', label: 'Virtual lab', def: true, where: 'صفحة /tools/lab' },
 ];
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };

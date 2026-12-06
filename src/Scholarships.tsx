@@ -25,12 +25,12 @@ function SchCard({ s }: { s: Scholarship }) {
             {s.levels.map(l => <span key={l} className="azu-rh-badge azu-rh-level">{LEVEL_AR[l]}</span>)}
         </div>
         {s.status && <p className="azu-sch-status" dir="auto">{s.status}</p>}
-        <List title="ماذا تغطي" items={s.coverage} />
-        <List title="شروط التقديم" items={s.eligibility} />
-        <List title="ملاحظات" items={s.conditions} />
+        <List title="What it covers" items={s.coverage} />
+        <List title="Application conditions" items={s.eligibility} />
+        <List title="Notes" items={s.conditions} />
         <div className="azu-sch-blk">
-            <div className="azu-sch-lbl" dir="auto">الموعد</div>
-            <p className="azu-sch-deadline" dir="auto">{s.deadline || 'غير موثق هنا. راجع الصفحة الرسمية.'}</p>
+            <div className="azu-sch-lbl" dir="auto">Deadline</div>
+            <p className="azu-sch-deadline" dir="auto">{s.deadline || 'Not documented here. Check the official page.'}</p>
         </div>
         <a className="azu-rh-visit" href={s.url} target="_blank" rel="noreferrer">الصفحة الرسمية <Icon name="extlink" size={13} /></a>
         {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="auto">{s.extraUrl.label}</a>}
@@ -43,14 +43,14 @@ function Filters({ list, cty, lvl, setCty, setLvl }: { list: Scholarship[]; cty:
     const cs = countriesOf(list);
     const ls = LEVEL_ORDER.map(l => ({ l, n: list.filter(s => s.levels.includes(l)).length })).filter(x => x.n > 0);
     return <div className="azu-sch-filters" dir="auto">
-        <div className="azu-sch-filter" role="group" aria-label="تصفية حسب الدرجة">
-            <span className="azu-sch-filter-lbl">الدرجة</span>
-            <button type="button" className={`azu-filter${lvl === '' ? ' is-on' : ''}`} onClick={() => setLvl('')}>الكل</button>
+        <div className="azu-sch-filter" role="group" aria-label="Filter by degree">
+            <span className="azu-sch-filter-lbl">Degree</span>
+            <button type="button" className={`azu-filter${lvl === '' ? ' is-on' : ''}`} onClick={() => setLvl('')}>All</button>
             {ls.map(x => <button key={x.l} type="button" className={`azu-filter${lvl === x.l ? ' is-on' : ''}`} onClick={() => setLvl(x.l)}>{LEVEL_AR[x.l]} ({x.n})</button>)}
         </div>
-        <div className="azu-sch-filter" role="group" aria-label="تصفية حسب الدولة">
-            <span className="azu-sch-filter-lbl">الدولة</span>
-            <button type="button" className={`azu-filter${cty === '' ? ' is-on' : ''}`} onClick={() => setCty('')}>الكل ({list.length})</button>
+        <div className="azu-sch-filter" role="group" aria-label="Filter by country">
+            <span className="azu-sch-filter-lbl">Country</span>
+            <button type="button" className={`azu-filter${cty === '' ? ' is-on' : ''}`} onClick={() => setCty('')}>All ({list.length})</button>
             {cs.map(c => <button key={c.name} type="button" className={`azu-filter${cty === c.name ? ' is-on' : ''}`} onClick={() => setCty(c.name)}>{c.name} ({c.n})</button>)}
         </div>
     </div>;
@@ -74,7 +74,7 @@ export function ScholarshipsHub() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Scholarships' }]} />
         <div className="azu-rh-head">
             <div className="azu-kicker">SCHOLARSHIPS ABROAD</div>
-            <h1 className="azu-title">المنح الدراسية بالخارج</h1>
+            <h1 className="azu-title">Scholarships abroad</h1>
             <p className="azu-lead" dir="auto">منح ماجستير ودكتوراه خارج مصر لخريجي كلية العلوم: ممولة بالكامل أو جزئيا. اختار تخصصك وهتلاقي المنح الخاصة بيه، ومعاها المنح المفتوحة لكل التخصصات.</p>
         </div>
         <Note />
@@ -88,13 +88,13 @@ export function ScholarshipsHub() {
             </Link>)}
         </Reveal>
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">منح مفتوحة لكل التخصصات ({shown.length})</div>
+            <div className="azu-minihead" dir="auto">Open to all fields ({shown.length})</div>
             <Filters list={all} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
             <div className="azu-rh-resgrid">{shown.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">دول بحثنا فيها ولم نجد منحة متاحة للمصريين</div>
-            <div className="azu-sch-notes">{COUNTRY_NOTES.map(n => <p key={n.country} className="azu-sch-note" dir="auto"><b>{n.country}:</b> {n.text} <a className="azu-sch-extra" href={n.url} target="_blank" rel="noreferrer">المصدر الرسمي</a></p>)}</div>
+            <div className="azu-minihead" dir="auto">Countries checked with no scholarship open to Egyptians</div>
+            <div className="azu-sch-notes">{COUNTRY_NOTES.map(n => <p key={n.country} className="azu-sch-note" dir="auto"><b>{n.country}:</b> {n.text} <a className="azu-sch-extra" href={n.url} target="_blank" rel="noreferrer">Official source</a></p>)}</div>
         </div>
     </section>;
 }
@@ -121,13 +121,13 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
         <Note />
         <Filters list={pool} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">منح خاصة بتخصص {sec.ar} ({mine.length})</div>
+            <div className="azu-minihead" dir="auto">Scholarships for {sec.ar} ({mine.length})</div>
             {mine.length
                 ? <div className="azu-rh-resgrid">{mine.map(s => <SchCard key={s.id} s={s} />)}</div>
-                : (cty || lvl) ? <p className="azu-sch-note" dir="auto">لا توجد منحة خاصة بهذا التخصص بهذه الاختيارات.</p> : <p className="azu-sch-note" dir="auto">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
+                : (cty || lvl) ? <p className="azu-sch-note" dir="auto">No scholarship specific to this field matches these choices.</p> : <p className="azu-sch-note" dir="auto">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">منح مفتوحة لكل التخصصات ({others.length})</div>
+            <div className="azu-minihead" dir="auto">Open to all fields ({others.length})</div>
             <div className="azu-rh-resgrid">{others.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-backrow">

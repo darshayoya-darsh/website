@@ -29,11 +29,11 @@ export function ExpAdmin() {
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
-            {([['all', 'الكل'], ['pending', `بانتظار المراجعة (${count('pending')})`], ['published', `منشورة (${count('published')})`], ['rejected', `مرفوضة (${count('rejected')})`]] as const).map(([k, l]) =>
+            {([['all', 'All'], ['pending', `بانتظار المراجعة (${count('pending')})`], ['published', `منشورة (${count('published')})`], ['rejected', `مرفوضة (${count('rejected')})`]] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k)}>{l}</button>)}
         </div>
         <input className="azu-input" type="search" dir="auto" placeholder="ابحث في العنوان أو النص…" value={q} onChange={(e) => setQ(e.target.value)} />
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
         {rows && shown.length === 0 && <p className="azu-admin-note">لا توجد تجارب مطابقة.</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
@@ -47,8 +47,8 @@ export function ExpAdmin() {
                 {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'تم الرفض.')}>رفض</button>}
                 {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'تم إيقاف النشر.')}>إيقاف النشر</button>}
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => deleteExp(r.id), 'تم حذف التجربة.')}>تأكيد الحذف</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>إلغاء</button></>
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => deleteExp(r.id), 'تم حذف التجربة.')}>Confirm deletion</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>حذف</button>}
             </div>
         </div>)}

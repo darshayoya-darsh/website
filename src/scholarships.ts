@@ -67,7 +67,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         eligibility: ['مواطن من أي دولة خارج المملكة المتحدة', 'الدراسة في جامعة كامبريدج: دكتوراه أو MLitt أو ماجستير سنة واحدة'],
         conditions: ['لا تغطي رسوم المعامل والأجهزة (يتحملها القسم)'],
         deadline: '', url: 'https://www.gatescambridge.org/programme/the-scholarship/',
-        extraUrl: { label: 'شروط التقديم', url: 'https://www.gatescambridge.org/apply/eligibility/' },
+        extraUrl: { label: 'Application conditions', url: 'https://www.gatescambridge.org/apply/eligibility/' },
     },
     {
         id: 'chevening', cc: ['المملكة المتحدة'], name: 'Chevening Scholarships', ar: 'منحة شيفنينج', country: 'المملكة المتحدة',

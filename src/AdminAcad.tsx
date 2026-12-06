@@ -31,7 +31,7 @@ export function AcadAdmin() {
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); await loadAcad(true); setOk(msg); setConfirm(null); setEdit(null); setAdd(null); setRen(null); load(); }
-        catch { setErr('تعذر الحفظ. أعد المحاولة.'); load(); } finally { setBusy(false); }
+        catch { setErr('Could not save. Try again.'); load(); } finally { setBusy(false); }
     };
     const tracks: { name: string; pos: number; terms: Record<number, AcadAdminRow[]> }[] = [];
     for (const r of rows || []) {
@@ -92,21 +92,21 @@ export function AcadAdmin() {
             <input className="azu-input" dir="auto" maxLength={30} placeholder="الكود (اختياري)" value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
             <input className="azu-input" dir="auto" maxLength={200} placeholder="اسم المادة" list="acad-course-names" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>إضافة</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>إلغاء</button></div>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>Add</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>Cancel</button></div>
         </div>}
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
         {rows && tracks.length === 0 && <p className="azu-admin-note">لا توجد شعب أو مواد لهذه السنة.</p>}
         {tracks.map((t, i) => <div key={t.name} className="azu-admin-track">
             <div className="azu-admin-track-head">
                 <span className="azu-admin-track-title">{t.name}</span>
                 <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === 0} onClick={() => moveTrack(i, -1)} aria-label="رفع الشعبة">رفع</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === tracks.length - 1} onClick={() => moveTrack(i, 1)} aria-label="تنزيل الشعبة">تنزيل</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === tracks.length - 1} onClick={() => moveTrack(i, 1)} aria-label="تنزيل الشعبة">Download</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setRen({ from: t.name, to: t.name })}>إعادة تسمية</button>
                 {confirm === 'T' + t.name
                     ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDeleteTrack(fac, dept, year, t.name), 'تم حذف الشعبة.')}>تأكيد حذف الشعبة بمواده</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>إلغاء</button></>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('T' + t.name)}>حذف الشعبة</button>}
                 </div>
             </div>
@@ -114,7 +114,7 @@ export function AcadAdmin() {
                 <input className="azu-input" dir="auto" maxLength={120} list="acad-track-names" value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label="اسم الشعبة الجديد" />
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !ren.to.trim() || (ren.to.trim() !== t.name && tracks.some((x) => x.name === ren.to.trim()))}
                     onClick={() => run(() => acadRenameTrack(fac, dept, year, ren.from, ren.to.trim()), 'تمت إعادة التسمية.')}>حفظ</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>إلغاء</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>Cancel</button>
             </div>}
             {[1, 2].map((term) => <div key={term} className="azu-admin-term">
                 <p className="azu-admin-term-head">الفصل {term === 1 ? 'الأول' : 'الثاني'} ({t.terms[term].length})</p>
@@ -129,15 +129,15 @@ export function AcadAdmin() {
                                 if (isDup(c.track, c.term, edit.name, edit.code.trim(), c.id)) { setErr('المادة موجودة بالفعل في هذه الشعبة وهذا الفصل.'); return; }
                                 void run(() => acadEdit(c.id, { code: edit.code.trim(), name: edit.name.trim() }), 'تم الحفظ.');
                             }}>حفظ</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>إلغاء</button></div></div>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button></div></div>
                         : <><div className="azu-admin-row-main"><span className="azu-admin-row-title">{c.name}</span><span className="azu-admin-row-meta">{c.code || 'بدون كود'}</span></div>
                             <div className="azu-admin-row-actions">
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === 0} onClick={() => moveCourse(list, ci, -1)} aria-label="رفع المادة">رفع</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === list.length - 1} onClick={() => moveCourse(list, ci, 1)} aria-label="تنزيل المادة">تنزيل</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: c.id, code: c.code, name: c.name })}>تعديل</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === list.length - 1} onClick={() => moveCourse(list, ci, 1)} aria-label="تنزيل المادة">Download</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: c.id, code: c.code, name: c.name })}>Edit</button>
                                 {confirm === 'C' + c.id
-                                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDelete(c.id), 'تم حذف المادة.')}>تأكيد الحذف</button>
-                                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>إلغاء</button></>
+                                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDelete(c.id), 'تم حذف المادة.')}>Confirm deletion</button>
+                                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button></>
                                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('C' + c.id)}>حذف</button>}
                             </div></>}
                 </div>)}

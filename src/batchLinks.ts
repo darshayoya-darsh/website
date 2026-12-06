@@ -15,7 +15,7 @@ async function call(path: string, init: RequestInit = {}, authed = false): Promi
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(r.status === 403 || d.code === '42501' ? 'ليس لديك صلاحية على هذه الدفعة.' : d.code === '23514' ? 'الرابط غير صالح. استخدم رابط واتساب (chat.whatsapp.com) أو تيليجرام (t.me).' : 'حدث خطأ. أعد المحاولة.');
+        throw new Error(r.status === 403 || d.code === '42501' ? 'ليس لديك صلاحية على هذه الدفعة.' : d.code === '23514' ? 'الرابط غير صالح. استخدم رابط واتساب (chat.whatsapp.com) أو تيليجرام (t.me).' : 'Something went wrong. Try again.');
     }
     return r;
 }

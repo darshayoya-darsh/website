@@ -292,7 +292,7 @@ export async function listAudit(limit = 300): Promise<AuditRow[]> {
 
 /* ---------- News (super admin only; enforced by RLS and the worker) ---------- */
 import type { NewsRow } from './news';
-export const NEWS_CHIPS = ['خبر', 'فرصة تمويل بحثي', 'منحة', 'إعلان', 'فعالية', 'تنبيه أكاديمي'];
+export const NEWS_CHIPS = ['خبر', 'فرصة تمويل بحثي', 'scholarship', 'إعلان', 'فعالية', 'تنبيه أكاديمي'];
 export type NewsInput = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>;
 const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status';
 

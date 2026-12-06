@@ -8,16 +8,16 @@ import type { El } from './elementsData';
    (derived from the dataset's melting and boiling points), and electronegativity. */
 
 const CAT: Record<string, { ar: string; en: string; c: string }> = {
-    'Alkali metal': { ar: 'فلزات قلوية', en: 'Alkali metal', c: 'ak' },
-    'Alkaline earth metal': { ar: 'فلزات قلوية ترابية', en: 'Alkaline earth metal', c: 'ae' },
-    'Transition metal': { ar: 'فلزات انتقالية', en: 'Transition metal', c: 'tm' },
-    'Post-transition metal': { ar: 'فلزات ما بعد الانتقالية', en: 'Post-transition metal', c: 'pt' },
-    'Metalloid': { ar: 'أشباه فلزات', en: 'Metalloid', c: 'ml' },
-    'Nonmetal': { ar: 'لافلزات', en: 'Nonmetal', c: 'nm' },
-    'Halogen': { ar: 'هالوجينات', en: 'Halogen', c: 'hl' },
-    'Noble gas': { ar: 'غازات نبيلة', en: 'Noble gas', c: 'ng' },
-    'Lanthanide': { ar: 'لانثانيدات', en: 'Lanthanide', c: 'la' },
-    'Actinide': { ar: 'أكتينيدات', en: 'Actinide', c: 'ac' },
+    'Alkali metal': { ar: 'Alkali metals', en: 'Alkali metal', c: 'ak' },
+    'Alkaline earth metal': { ar: 'Alkaline earth metals', en: 'Alkaline earth metal', c: 'ae' },
+    'Transition metal': { ar: 'Transition metals', en: 'Transition metal', c: 'tm' },
+    'Post-transition metal': { ar: 'Post-transition metals', en: 'Post-transition metal', c: 'pt' },
+    'Metalloid': { ar: 'Metalloids', en: 'Metalloid', c: 'ml' },
+    'Nonmetal': { ar: 'Nonmetals', en: 'Nonmetal', c: 'nm' },
+    'Halogen': { ar: 'Halogens', en: 'Halogen', c: 'hl' },
+    'Noble gas': { ar: 'Noble gases', en: 'Noble gas', c: 'ng' },
+    'Lanthanide': { ar: 'Lanthanides', en: 'Lanthanide', c: 'la' },
+    'Actinide': { ar: 'Actinides', en: 'Actinide', c: 'ac' },
 };
 
 type Mode = 'cat' | 'state' | 'en';
@@ -29,10 +29,10 @@ function stateAt(e: El, T: number): 'solid' | 'liquid' | 'gas' | 'unk' {
     return 'gas';
 }
 
-const STATE_AR = { solid: 'صلب', liquid: 'سائل', gas: 'غاز', unk: 'غير معروف' };
+const STATE_AR = { solid: 'صلب', liquid: 'Liquid', gas: 'غاز', unk: 'Unknown' };
 
 function fmt(v: number | null, unit = '') {
-    return v == null ? 'غير متاح' : `${v}${unit ? ' ' + unit : ''}`;
+    return v == null ? 'Not available' : `${v}${unit ? ' ' + unit : ''}`;
 }
 
 export function PeriodicTablePage() {
@@ -52,7 +52,7 @@ export function PeriodicTablePage() {
             const ov = ovRef.current;
             return Object.keys(ov).length ? list.map((e) => (ov[e.z] ? { ...e, ar: ov[e.z] } : e)) : list;
         };
-        import('./elementsData').then((m) => { const l = withNames(m.ELEMENTS); setEls(l); setSel(l[0]); }).catch(() => setErr('تعذر تحميل البيانات. أعد المحاولة.'));
+        import('./elementsData').then((m) => { const l = withNames(m.ELEMENTS); setEls(l); setSel(l[0]); }).catch(() => setErr('Could not load the data. Try again.'));
     }, []);
     React.useEffect(() => {
         if (!els || !Object.keys(site.eln).length) return;
@@ -86,7 +86,7 @@ export function PeriodicTablePage() {
     };
 
     if (err) return <section className="azu-section azu-flow"><p className="azu-lead" role="alert">{err}</p></section>;
-    if (!els) return <section className="azu-section azu-flow"><p className="azu-lead">جارٍ التحميل...</p></section>;
+    if (!els) return <section className="azu-section azu-flow"><p className="azu-lead">Loading...</p></section>;
 
     const cell = (e: El) => <button type="button" key={e.z} className={cls(e)} style={{ gridRow: e.r, gridColumn: e.c, ...tint(e) }}
         onClick={() => setSel(e)} aria-label={`${e.en} ${e.ar} ${e.z}`} aria-pressed={sel?.z === e.z}>
@@ -98,13 +98,13 @@ export function PeriodicTablePage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Periodic Table' }]} />
         <div className="azu-kicker">PERIODIC TABLE</div>
-        <h1 className="azu-title">الجدول الدوري التفاعلي</h1>
+        <h1 className="azu-title">Interactive periodic table</h1>
         <p className="azu-lead">اضغط على أي عنصر لتشوف خصائصه. غيّر التلوين لتشوف الفئات، أو الحالة الفيزيائية عند أي درجة حرارة، أو السالبية الكهربية.</p>
 
         <div className="azu-pt-controls" dir="auto">
-            <input className="azu-pt-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الرمز أو العدد الذري" aria-label="بحث عن عنصر" />
-            <div className="azu-pt-modes" role="group" aria-label="التلوين">
-                {([['cat', 'الفئات'], ['state', 'الحالة الفيزيائية'], ['en', 'السالبية الكهربية']] as [Mode, string][]).map(([k, l]) =>
+            <input className="azu-pt-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, symbol or atomic number" aria-label="Search for an element" />
+            <div className="azu-pt-modes" role="group" aria-label="Colouring">
+                {([['cat', 'Categories'], ['state', 'Physical state'], ['en', 'Electronegativity']] as [Mode, string][]).map(([k, l]) =>
                     <button key={k} type="button" className={'azu-pt-mode' + (mode === k ? ' is-on' : '')} onClick={() => setMode(k)} aria-pressed={mode === k}>{l}</button>)}
             </div>
         </div>
@@ -124,7 +124,7 @@ export function PeriodicTablePage() {
 
         {mode === 'en' && <p className="azu-pt-note" dir="auto">اللون الأزرق للسالبية الأقل، والأحمر للأعلى (مقياس باولنج). الرمادي: لا توجد بيانات.</p>}
 
-        <p className="azu-pt-hint azu-pt-note" dir="auto">اسحب الجدول يمينًا ويسارًا لعرض كل العناصر.</p>
+        <p className="azu-pt-hint azu-pt-note" dir="auto">Swipe the table left and right to see every element.</p>
         <div className="azu-pt-scroll" dir="ltr">
             <div className="azu-pt-grid">
                 {els.map(cell)}
@@ -138,26 +138,26 @@ export function PeriodicTablePage() {
                 <span className={'azu-pt-bigsym' + (mode === 'cat' ? ' pt-' + CAT[sel.cat].c : '')}>{sel.s}</span>
                 <div>
                     <h3>{sel.ar} <span dir="ltr">({sel.en})</span></h3>
-                    <p>العدد الذري {sel.z} · {CAT[sel.cat].ar}</p>
+                    <p>Atomic number {sel.z} · {CAT[sel.cat].en}</p>
                 </div>
             </header>
             <dl>
-                <div><dt>الكتلة الذرية</dt><dd>{fmt(sel.m, 'u')}</dd></div>
-                <div><dt>التوزيع الإلكتروني</dt><dd dir="ltr">{sel.cfg || 'غير متاح'}</dd></div>
-                <div><dt>السالبية الكهربية (باولنج)</dt><dd>{fmt(sel.x)}</dd></div>
-                <div><dt>نصف القطر الذري</dt><dd>{fmt(sel.rad, 'pm')}</dd></div>
-                <div><dt>طاقة التأين الأولى</dt><dd>{fmt(sel.ie, 'eV')}</dd></div>
-                <div><dt>الألفة الإلكترونية</dt><dd>{fmt(sel.ea, 'eV')}</dd></div>
-                <div><dt>أعداد التأكسد</dt><dd dir="ltr">{sel.ox || 'غير متاح'}</dd></div>
-                <div><dt>الحالة القياسية</dt><dd>{sel.st === 'Solid' ? 'صلب' : sel.st === 'Liquid' ? 'سائل' : sel.st === 'Gas' ? 'غاز' : 'متوقعة (لم تُقَس)'}</dd></div>
-                <div><dt>درجة الانصهار</dt><dd>{fmt(sel.mp, 'K')}</dd></div>
-                <div><dt>درجة الغليان</dt><dd>{fmt(sel.bp, 'K')}</dd></div>
-                <div><dt>الكثافة</dt><dd>{fmt(sel.d, 'g/cm³')}</dd></div>
-                <div><dt>سنة الاكتشاف</dt><dd>{sel.yr === 'Ancient' ? 'قديم (معروف منذ القدم)' : sel.yr || 'غير متاح'}</dd></div>
-                {mode === 'state' && <div><dt>الحالة عند {T} K</dt><dd>{STATE_AR[stateAt(sel, T)]}</dd></div>}
+                <div><dt>Atomic mass</dt><dd>{fmt(sel.m, 'u')}</dd></div>
+                <div><dt>Electron configuration</dt><dd dir="ltr">{sel.cfg || 'Not available'}</dd></div>
+                <div><dt>Electronegativity (Pauling)</dt><dd>{fmt(sel.x)}</dd></div>
+                <div><dt>Atomic radius</dt><dd>{fmt(sel.rad, 'pm')}</dd></div>
+                <div><dt>First ionisation energy</dt><dd>{fmt(sel.ie, 'eV')}</dd></div>
+                <div><dt>Electron affinity</dt><dd>{fmt(sel.ea, 'eV')}</dd></div>
+                <div><dt>Oxidation states</dt><dd dir="ltr">{sel.ox || 'Not available'}</dd></div>
+                <div><dt>Standard state</dt><dd>{sel.st === 'Solid' ? 'صلب' : sel.st === 'Liquid' ? 'Liquid' : sel.st === 'Gas' ? 'غاز' : 'Predicted (not measured)'}</dd></div>
+                <div><dt>Melting point</dt><dd>{fmt(sel.mp, 'K')}</dd></div>
+                <div><dt>Boiling point</dt><dd>{fmt(sel.bp, 'K')}</dd></div>
+                <div><dt>Density</dt><dd>{fmt(sel.d, 'g/cm³')}</dd></div>
+                <div><dt>Year discovered</dt><dd>{sel.yr === 'Ancient' ? 'Ancient (known since antiquity)' : sel.yr || 'Not available'}</dd></div>
+                {mode === 'state' && <div><dt>State at {T} K</dt><dd>{STATE_AR[stateAt(sel, T)]}</dd></div>}
             </dl>
         </article>}
 
-        <p className="azu-pt-note" dir="auto">المصدر: مجموعة بيانات الجدول الدوري في PubChem (المكتبة الوطنية الأمريكية للطب NIH). "غير متاح" تعني أن المصدر لا يحتوي القيمة. الأسماء العربية هي الصيغ الشائعة ولم تُراجع بواسطة متخصص. الحالة عند درجة حرارة معينة محسوبة من درجتي الانصهار والغليان وتفترض الضغط الجوي القياسي.</p>
+        <p className="azu-pt-note" dir="auto">المصدر: مجموعة بيانات الجدول الدوري في PubChem (المكتبة الوطنية الأمريكية للطب NIH). "Not available" تعني أن المصدر لا يحتوي القيمة. الأسماء العربية هي الصيغ الشائعة ولم تُراجع بواسطة متخصص. الحالة عند درجة حرارة معينة محسوبة من درجتي الانصهار والغليان وتفترض الضغط الجوي القياسي.</p>
     </section>;
 }

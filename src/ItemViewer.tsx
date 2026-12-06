@@ -53,7 +53,7 @@ function PdfPage({ doc, n, width, zoom, ratio, onVisible }: { doc: PdfDoc; n: nu
         return () => { dead = true; if (task) { try { task.cancel(); } catch { /* ignore */ } } };
     }, [seen, doc, n, w]);
     return <div ref={box} className="azu-pdf-page" style={{ width: w, minHeight: Math.round(w * ratio) }}>
-        {seen ? <canvas ref={canvas} aria-label={`صفحة ${n}`} /> : <span className="azu-pdf-wait">{n}</span>}
+        {seen ? <canvas ref={canvas} aria-label={`page ${n}`} /> : <span className="azu-pdf-wait">{n}</span>}
     </div>;
 }
 
@@ -106,14 +106,14 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                     setImg(obj); setState('ready');
                 }
             } catch (e) {
-                if (!dead) { setErr('تعذر فتح الملف داخل الموقع. جرّب زر التنزيل.'); setState('error'); }
+                if (!dead) { setErr('Could not open the file inside the site. Try the download button.'); setState('error'); }
             }
         })();
         return () => { dead = true; if (pdf) { try { pdf.destroy(); } catch { /* ignore */ } } if (obj) URL.revokeObjectURL(obj); };
     }, [item.id, isPdf]);
 
     const download = async () => {
-        try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(e instanceof Error ? e.message : 'تعذر التنزيل.'); }
+        try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(e instanceof Error ? e.message : 'Could not download.'); }
     };
     const onVisible = React.useCallback((n: number) => setCur(n), []);
     const total = doc ? doc.numPages : 0;
@@ -121,19 +121,19 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
 
     return createPortal(<div className="azu-viewer" role="dialog" aria-modal="true" aria-label={item.title} dir="auto">
         <div className="azu-viewer-bar">
-            <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>إغلاق</button>
+            <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>Close</button>
             <span className="azu-viewer-title">{item.title}</span>
             <div className="azu-viewer-tools">
                 {isPdf && state === 'ready' && total > 0 && <span className="azu-viewer-pg" dir="ltr">{cur} / {total}</span>}
                 {state === 'ready' && <>
-                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label="تصغير" onClick={() => zoomBy(-0.2)}>-</button>
-                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label="تكبير" onClick={() => zoomBy(0.2)}>+</button>
+                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label="Zoom out" onClick={() => zoomBy(-0.2)}>-</button>
+                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label="Zoom in" onClick={() => zoomBy(0.2)}>+</button>
                 </>}
-                <button type="button" className="azu-btn azu-btn-outline" onClick={download}>تنزيل</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={download}>Download</button>
             </div>
         </div>
         <div className="azu-viewer-body" ref={body}>
-            {state === 'loading' && <p className="azu-admin-note" role="status">جارٍ فتح الملف…</p>}
+            {state === 'loading' && <p className="azu-admin-note" role="status">Opening the file…</p>}
             {state === 'error' && <p className="azu-admin-err" role="alert">{err}</p>}
             {state === 'ready' && isPdf && doc && <div className="azu-pdf-col">
                 {Array.from({ length: total }, (_, i) => <div key={i} data-pg={i + 1}><PdfPage doc={doc} n={i + 1} width={width} zoom={zoom} ratio={ratio} onVisible={onVisible} /></div>)}

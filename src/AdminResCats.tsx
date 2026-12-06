@@ -7,7 +7,7 @@ import { loadResCats } from './resStore';
 const ICON_OPTIONS: [string, string][] = [
     ['books', 'كتب'], ['cap', 'تخرج'], ['target', 'هدف'], ['landmark', 'مبنى'], ['journal', 'مذكرة'],
     ['flask', 'معمل'], ['atom', 'ذرة'], ['microscope', 'ميكروسكوب'], ['brain', 'عقل'], ['globe', 'كرة أرضية'],
-    ['download', 'تنزيل'], ['briefcase', 'حقيبة'], ['clock', 'ساعة'], ['calc', 'آلة حاسبة'], ['database', 'قاعدة بيانات'],
+    ['download', 'Download'], ['briefcase', 'حقيبة'], ['clock', 'ساعة'], ['calc', 'آلة حاسبة'], ['database', 'قاعدة بيانات'],
     ['leaf', 'ورقة'], ['rock', 'صخرة'], ['planet', 'كوكب'], ['dna', 'DNA'], ['paw', 'حيوان'], ['sigma', 'رياضيات'], ['code', 'كود'], ['chip', 'شريحة'], ['cloud', 'سحابة'],
 ];
 
@@ -30,7 +30,7 @@ export function ResCatsAdmin() {
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); await loadResCats(true); setOk(msg); setEdit(null); setAdd(null); setConfirm(null); load(); }
-        catch { setErr('تعذر الحفظ. أعد المحاولة.'); load(); }
+        catch { setErr('Could not save. Try again.'); load(); }
         finally { setBusy(false); }
     };
 
@@ -63,7 +63,7 @@ export function ResCatsAdmin() {
         <p className="azu-admin-note">الفئات اللي بتظهر جوه صفحة كل مادة (كتاب الكلية، السلايدات، المحاضرات، الامتحانات…). الإضافة وإعادة التسمية بتظهر على الموقع كله فورًا. الفئة اللي عليها ملفات مش بتتحذف.</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">لحظات…</p>}
+        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             {edit && edit.id === r.id
                 ? <div className="azu-admin-row-main">
@@ -71,7 +71,7 @@ export function ResCatsAdmin() {
                     {iconSel(edit.icon, (x) => setEdit({ ...edit, icon: x }))}
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), 'تم الحفظ.')}>حفظ</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>إلغاء</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
                     </div>
                 </div>
                 : <>
@@ -83,8 +83,8 @@ export function ResCatsAdmin() {
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, ar: r.ar, icon: r.icon })}>إعادة تسمية</button>
                         {confirm === r.id
                             ? <>
-                                <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => resCatDelete(r.id), 'تم حذف الفئة.')}>تأكيد الحذف</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>إلغاء</button>
+                                <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => resCatDelete(r.id), 'تم حذف الفئة.')}>Confirm deletion</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
                             </>
                             : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => void tryDelete(r.id)}>حذف</button>}
                     </div>
@@ -98,8 +98,8 @@ export function ResCatsAdmin() {
             <input className="azu-input" dir="auto" maxLength={60} placeholder="اسم الفئة (مثال: ملخصات)" value={add.ar} onChange={(e) => setAdd({ ...add, ar: e.target.value })} />
             {iconSel(add.icon, (x) => setAdd({ ...add, icon: x }))}
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>إضافة</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>إلغاء</button>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>Add</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>Cancel</button>
             </div>
         </div>}
     </div>;

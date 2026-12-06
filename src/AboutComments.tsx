@@ -14,7 +14,7 @@ async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : 'حدث خطأ. أعد المحاولة.');
+        throw new Error(typeof d.message === 'string' ? d.message : 'Something went wrong. Try again.');
     }
     return r.json();
 }
@@ -47,14 +47,14 @@ export function AboutComments() {
             setBody('');
             setMsg('اتنشر تعليقك.');
             load();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ. أعد المحاولة.'); }
+        } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
         setBusy(false);
     };
 
     const report = async (id: number) => {
         setErr('');
         try { await rpc('about_comment_report', { p_id: id }); load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ. أعد المحاولة.'); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
     };
 
     return <section className="azu-cmts" dir="auto">
@@ -78,7 +78,7 @@ export function AboutComments() {
                     </div>
                     {msg && <p className="azu-admin-note" role="status">{msg}</p>}
                 </div>
-                : <p className="azu-cmts-signin">عشان تعلّق لازم تكون مسجل: <Link to="/signin">تسجيل الدخول</Link>.</p>}
+                : <p className="azu-cmts-signin">عشان تعلّق لازم تكون مسجل: <Link to="/signin">Sign in</Link>.</p>}
 
             {data.items.length === 0
                 ? <p className="azu-cmts-empty">لسه مفيش تعليقات. كن أول واحد يكتب رأيه.</p>
@@ -97,7 +97,7 @@ export function AboutComments() {
                     </li>)}
                 </ul>}
         </>}
-        {!data && !err && <p className="azu-cmts-empty">لحظات…</p>}
+        {!data && !err && <p className="azu-cmts-empty">One moment…</p>}
     </section>;
 }
 
@@ -112,14 +112,14 @@ export function AboutCommentsAdmin() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<AdminState>('about_comments_admin').then(setSt).catch((e) => setErr(e instanceof Error ? e.message : 'تعذر التحميل.'));
+        rpc<AdminState>('about_comments_admin').then(setSt).catch((e) => setErr(e instanceof Error ? e.message : 'Could not load.'));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<unknown>, ok: string) => {
         setErr(''); setMsg(''); setBusy(true);
         try { await fn(); setMsg(ok); load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong.'); }
         setBusy(false);
     };
 
@@ -146,7 +146,7 @@ export function AboutCommentsAdmin() {
                     <div className="azu-cmt-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                             onClick={() => act(() => rpc('about_comment_hide', { p_id: c.id, p_hide: c.status !== 'hidden' }), c.status === 'hidden' ? 'التعليق رجع ظاهر.' : 'التعليق اتخفي.')}>
-                            {c.status === 'hidden' ? 'إظهار' : 'إخفاء'}</button>
+                            {c.status === 'hidden' ? 'Show' : 'Hide'}</button>
                         {' '}<button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                             onClick={() => act(() => rpc('about_comment_delete', { p_id: c.id }), 'التعليق اتمسح.')}>مسح</button>
                     </div>
