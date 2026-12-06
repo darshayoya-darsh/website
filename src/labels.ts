@@ -29,3 +29,20 @@ export function pickLang(en: string, ar?: string | null): string {
 export function pickList(en: string[], ar?: string[] | null): string[] {
     return lang === 'ar' && ar && ar.length === en.length ? ar : en;
 }
+
+/* Programme facts come from the data as English strings ("138 credit hours",
+   "English"). In Arabic they print as Arabic, with the number kept Latin so it
+   reads as a number. */
+export function hoursLabel(v?: string): string {
+    if (!v) return '';
+    if (lang !== 'ar') return v;
+    const n = v.replace(/[^\d]/g, '');
+    return n ? `${n} ساعة معتمدة` : v;
+}
+export function langLabel(v?: string): string {
+    if (!v) return '';
+    if (lang !== 'ar') return v;
+    if (/english/i.test(v)) return 'الإنجليزية';
+    if (/arabic/i.test(v)) return 'العربية';
+    return v;
+}

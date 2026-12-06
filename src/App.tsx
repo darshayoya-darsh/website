@@ -37,7 +37,8 @@ import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
 import { t, useLang } from './i18n';
 import { LangSwitch } from './LangSwitch';
-import { cityLabel, pickLang, pickList } from './labels';
+import { cityLabel, pickLang, pickList, hoursLabel, langLabel } from './labels';
+import { PROGRAM_AR } from './programAr';
 import { msgSend } from './msg';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
@@ -538,16 +539,16 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
     useLang();
     const site = useSite();
     if (PREMIUM_SOON.includes(faculty.id)) return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: 'Distinguished programs' }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.special_depts') }]} />
         <div className="azu-kicker">{t('acad.special_kicker')}</div>
         <h1 className="azu-title">{t('acad.special_depts')}</h1>
         <div className="azu-empty"><Icon name="spark" size={30} /><p>{t('acad.coming_soon')}</p></div>
     </section>;
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: 'Distinguished programs' }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.special_depts') }]} />
         <div className="azu-kicker">{t('acad.special_kicker')}</div>
         <h1 className="azu-title">{t('acad.special_depts')}</h1>
-        <p className="azu-lead">Credit-hour programs taught in English. Program details are coming soon.</p>
+        <p className="azu-lead">{t('acad.special_lead')}</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-prog-grid">
             {programsFor(faculty.id).map(p => {
@@ -561,8 +562,8 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
                         <span className="azu-prog-ar" dir="auto">{p.ar}</span>
                         <span className="azu-prog-en">{p.en}</span>
                     </span>
-                    <span className="azu-prog-facts">{[hours, lang ? `Study language: ${lang}` : ''].filter(Boolean).join(' · ')}</span>
-                    <span className="azu-tag">{isOpen ? 'Available' : 'Soon'}</span>
+                    <span className="azu-prog-facts">{[hoursLabel(hours), lang ? t('acad.study_lang', { v: langLabel(lang) }) : ''].filter(Boolean).join(' · ')}</span>
+                    <span className="azu-tag">{isOpen ? t('acad.available') : t('acad.soon_tag')}</span>
                 </>;
                 return isOpen
                     ? <Link key={p.id} to={`/academic/${faculty.id}/special/${p.id}`} className="azu-prog">{inner}</Link>
@@ -571,7 +572,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
         </Reveal>
 
         {COMPARE_OPEN && faculty.id !== 'girls-cairo' && <div className="azu-compare">
-            <div className="azu-kicker">COMPARE</div>
+            <div className="azu-kicker">{t('acad.compare_kicker')}</div>
             <h3 className="azu-subtitle" dir="auto">Not sure what to choose? Compare the programming and software specializations</h3>
             <Reveal stagger className="azu-compare-grid">
                 {COMPARE_PROGRAMS.map(c => <div key={c.name} className="azu-compare-card">
@@ -591,7 +592,8 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
     const hours = cfg?.hours || program.hours;
     const lang = cfg?.lang || program.lang;
     const duration = cfg?.duration || program.duration;
-    const about = cfg?.about || program.about;
+    const arProg = PROGRAM_AR[program.id] || {};
+    const about = pickLang(cfg?.about || program.about || '', arProg.about);
     const hl = cfg?.hTitle || cfg?.hText
         ? { title: cfg?.hTitle || program.highlight?.title || '', text: cfg?.hText || program.highlight?.text || '' }
         : program.highlight;
@@ -599,12 +601,12 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
     const gains = cfg?.gains && cfg.gains.length ? cfg.gains : program.gains;
     const stats: { label: string; value: string; icon: string }[] = [
         program.degree && { label: t('acad.degree'), value: program.degree, icon: 'cap' },
-        hours && { label: t('acad.credit_hours'), value: hours, icon: 'books' },
-        lang && { label: t('acad.study_language'), value: lang, icon: 'globe' },
+        hours && { label: t('acad.credit_hours'), value: hoursLabel(hours), icon: 'books' },
+        lang && { label: t('acad.study_language'), value: langLabel(lang), icon: 'globe' },
         duration && { label: t('acad.duration'), value: duration, icon: 'clock' },
     ].filter(Boolean) as { label: string; value: string; icon: string }[];
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: 'Distinguished programs', to: `/academic/${faculty.id}/special` }, { label: program.ar }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.special_depts'), to: `/academic/${faculty.id}/special` }, { label: program.ar }]} />
         <div className="azu-kicker">{t('acad.special_program')}</div>
         <h1 className="azu-title">{t('acad.program_label')}<bdi dir="rtl">{program.ar}</bdi></h1>
         <p className="azu-prog-hero-en">{program.en}</p>
@@ -622,11 +624,11 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
         </div>}
         {why && <div className="azu-block">
             <div className="azu-minihead">{t('acad.why')}</div>
-            <ul className="azu-ticks" dir="auto">{why.map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="azu-ticks" dir="auto">{pickList(why, arProg.why).map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
         {gains && <div className="azu-block">
             <div className="azu-minihead">{t('acad.gains')}</div>
-            <ul className="azu-ticks" dir="auto">{gains.map(x => <li key={x}>{x}</li>)}</ul>
+            <ul className="azu-ticks" dir="auto">{pickList(gains, arProg.gains).map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
         {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>{t('acad.soon_details')}</p></div>}
         <LiveFiles faculty={faculty.id} track={program.id} ar={`Program ${program.ar}`} />

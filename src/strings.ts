@@ -230,3 +230,7 @@ Object.assign(STRINGS, {
     'city.cairo': { en: 'Cairo', ar: 'القاهرة' },
     'city.assiut': { en: 'Assiut', ar: 'أسيوط' },
 });
+Object.assign(STRINGS, {
+    'acad.special_lead': { en: 'Credit-hour programs taught in English. Program details are coming soon.', ar: 'برامج بالساعات المعتمدة تُدرَّس بالإنجليزية. تفاصيل البرامج قريبًا.' },
+    'acad.study_lang': { en: 'Study language: {v}', ar: 'لغة الدراسة: {v}' },
+});
