@@ -26,13 +26,13 @@ export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) 
     const list = v.category === 'special' ? programsFor(v.faculty) : depts;
     const tr = acadTracks(v);
     return <>
-        <label className="azu-field">الكلية
+        <label className="azu-field">Faculty
             <select className="azu-input" value={v.faculty} onChange={(e) => set({ ...v, faculty: e.target.value, dept: '', track: '' })}>
                 <option value="">Choose…</option>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {f.city}</option>)}
             </select>
         </label>
-        <label className="azu-field">النوع
+        <label className="azu-field">Type
             <select className="azu-input" value={v.category} onChange={(e) => set({ ...v, category: e.target.value as 'basic' | 'special', dept: '', track: '' })}>
                 <option value="basic">Core department</option>
                 <option value="special">Special programme</option>
@@ -44,13 +44,13 @@ export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) 
                 {list.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </select>
         </label>
-        <label className="azu-field">السنة الدراسية
+        <label className="azu-field">Academic year
             <select className="azu-input" value={v.year} onChange={(e) => set({ ...v, year: e.target.value, track: '' })}>
                 <option value="">Choose…</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </select>
         </label>
-        {tr.length > 0 && <label className="azu-field">الشعبة
+        {tr.length > 0 && <label className="azu-field">Track
             <select className="azu-input" value={v.track} onChange={(e) => set({ ...v, track: e.target.value })}>
                 <option value="">Choose…</option>
                 {tr.map((t) => <option key={t.track} value={t.track}>{t.track}</option>)}
