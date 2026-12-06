@@ -65,100 +65,100 @@ export const RESOURCES: Resource[] = [
     {
         id: 'arxiv-physics', name: 'arXiv Physics', ar: 'arXiv Physics', url: 'https://arxiv.org/archive/physics',
         kind: 'repository', access: 'free', level: 'advanced', disc: ['physics'],
-        about: 'مستودع مفتوح لمسودات الأبحاث (Preprints) في فروع الفيزياء. الأوراق اللي فيه لسه ما خدتش تحكيم علمي كامل، فخدها كمصدر أولي مش كحقيقة نهائية.',
-        uses: ['الوصول لأحدث الأبحاث قبل نشرها في الدوريات', 'متابعة التطورات في فروع الفيزياء المختلفة', 'قراءة مسودة بحث ومناقشتها مع المشرف'],
+        about: 'An open repository of research preprints across the branches of physics. Papers there have not been through full peer review, so treat them as a primary source, not a final truth.',
+        uses: ['Reach the newest research before it appears in journals', 'Follow developments across the different branches of physics', 'Read a preprint and discuss it with your supervisor'],
     },
     {
         id: 'inspire-hep', name: 'INSPIRE-HEP', ar: 'INSPIRE-HEP', url: 'https://inspirehep.net/',
         kind: 'database', access: 'free', level: 'advanced', disc: ['physics'],
-        about: 'قاعدة بيانات متخصصة في فيزياء الجسيمات والطاقة العالية: أبحاث، باحثون، اقتباسات، ومؤتمرات.',
-        uses: ['البحث في أبحاث فيزياء الجسيمات', 'معرفة الأبحاث الأكثر اقتباسًا في موضوع معين', 'متابعة باحث أو مجموعة بحثية'],
+        about: 'A database dedicated to particle and high-energy physics: papers, researchers, citations and conferences.',
+        uses: ['Search particle physics literature', 'Find the most cited papers on a topic', 'Follow a researcher or a research group'],
     },
     {
         id: 'nist-pml', name: 'NIST Physical Measurement Laboratory', ar: 'NIST Physical Measurement Laboratory', url: 'https://www.nist.gov/pml',
         kind: 'data', access: 'free', level: 'intermediate', disc: ['physics'],
-        about: 'بيانات مرجعية للقياسات والمعايير الفيزيائية والثوابت من المعهد الوطني الأمريكي للمعايير والتقنية.',
-        uses: ['الحصول على قيم مرجعية للثوابت الفيزيائية', 'بيانات الخواص والقياسات الدقيقة', 'مرجع للمعايرة في التجارب العملية'],
+        about: 'Reference data for physical measurements, standards and constants from the US National Institute of Standards and Technology.',
+        uses: ['Get reference values for physical constants', 'Look up precise properties and measurement data', 'Use as a calibration reference in lab work'],
     },
 
     /* ---------- Mathematics ---------- */
     {
         id: 'zbmath', name: 'zbMATH Open', ar: 'zbMATH Open', url: 'https://zbmath.org/',
         kind: 'database', access: 'free', level: 'advanced', disc: ['math'],
-        about: 'فهرس رياضي يضم مراجعات وملخصات لأبحاث الرياضيات، مع بحث بالموضوع والمؤلف والتصنيف.',
-        uses: ['البحث عن الدراسات السابقة في موضوع رياضي', 'قراءة مراجعات مختصرة قبل قراءة البحث كامل', 'متابعة موضوعات رياضية متخصصة'],
+        about: 'A mathematics index with reviews and abstracts of mathematics research, searchable by subject, author and classification.',
+        uses: ['Find prior studies on a mathematical topic', 'Read a short review before reading the full paper', 'Follow specialised mathematical subjects'],
     },
     {
         id: 'arxiv-math', name: 'arXiv Mathematics', ar: 'arXiv Mathematics', url: 'https://arxiv.org/archive/math',
         kind: 'repository', access: 'free', level: 'advanced', disc: ['math'],
-        about: 'مسودات أبحاث الرياضيات على arXiv، مفتوحة للقراءة والتحميل.',
-        uses: ['متابعة الأبحاث الرياضية الحديثة', 'الوصول لمسودات قبل النشر الرسمي', 'البحث في فروع الرياضيات المختلفة'],
+        about: 'Mathematics research preprints on arXiv, open to read and download.',
+        uses: ['Follow recent mathematics research', 'Reach preprints before formal publication', 'Search across the different branches of mathematics'],
     },
     {
         id: 'mathscinet', name: 'MathSciNet', ar: 'MathSciNet', url: 'https://mathscinet.ams.org/',
         kind: 'database', access: 'subscription', level: 'advanced', disc: ['math'],
-        about: 'قاعدة المراجعات الرياضية من الجمعية الأمريكية للرياضيات. الوصول إليها عادةً بيكون من خلال اشتراك الجامعة.',
-        uses: ['مراجعات تفصيلية لأبحاث الرياضيات', 'تتبع الاقتباسات في الرياضيات', 'البحث المتقدم بالمؤلف والتصنيف'],
+        about: 'The mathematics review database of the American Mathematical Society. Access is usually through a university subscription.',
+        uses: ['Detailed reviews of mathematics research', 'Track citations in mathematics', 'Advanced search by author and classification'],
     },
 
     /* ---------- Chemistry ---------- */
     {
         id: 'pubchem', name: 'PubChem', ar: 'PubChem', url: 'https://pubchem.ncbi.nlm.nih.gov/',
         kind: 'database', access: 'free', level: 'beginner', disc: ['chemistry'],
-        about: 'قاعدة بيانات للمركبات الكيميائية: البنية، الخواص، بيانات السلامة، والروابط الحيوية.',
-        uses: ['البحث عن مركب كيميائي وخصائصه', 'معرفة التركيب والبنية الجزيئية', 'الاطلاع على بيانات السلامة والتعامل الآمن'],
+        about: 'A database of chemical compounds: structure, properties, safety data and biological links.',
+        uses: ['Look up a chemical compound and its properties', 'See the molecular composition and structure', 'Check safety data and safe handling notes'],
     },
     {
         id: 'chemspider', name: 'ChemSpider', ar: 'ChemSpider', url: 'https://www.chemspider.com/',
         kind: 'database', access: 'free', level: 'intermediate', disc: ['chemistry'],
-        about: 'قاعدة بيانات كيميائية من الجمعية الملكية للكيمياء (RSC) بتجمع معلومات المركبات من مصادر متعددة.',
-        uses: ['ربط المركبات بمصادر بيانات مختلفة', 'البحث بالبنية الكيميائية', 'مقارنة معلومات نفس المركب من أكتر من مصدر'],
+        about: 'A chemistry database from the Royal Society of Chemistry (RSC) that gathers compound information from many sources.',
+        uses: ['Link compounds to different data sources', 'Search by chemical structure', 'Compare information on the same compound across sources'],
     },
     {
         id: 'rsc-pubs', name: 'RSC Publishing', ar: 'RSC Publishing', url: 'https://pubs.rsc.org/',
         kind: 'publisher', access: 'subscription', level: 'advanced', disc: ['chemistry'],
-        about: 'دوريات الجمعية الملكية للكيمياء. جزء من المقالات مفتوح الوصول، وجزء بيتطلب اشتراك.',
-        uses: ['الوصول لأبحاث الكيمياء المنشورة', 'قراءة ملخصات الأبحاث مجانًا', 'متابعة إرشادات النشر في دوريات الكيمياء'],
+        about: 'Journals of the Royal Society of Chemistry. Some articles are open access, others require a subscription.',
+        uses: ['Reach published chemistry research', 'Read paper abstracts for free', 'Follow publishing guidelines for chemistry journals'],
     },
 
     /* ---------- Biology ---------- */
     {
         id: 'pubmed', name: 'PubMed', ar: 'PubMed', url: 'https://pubmed.ncbi.nlm.nih.gov/',
         kind: 'database', access: 'free', level: 'beginner', disc: ['biology'],
-        about: 'أكبر فهرس للأبحاث الطبية والحيوية، بملخصات وروابط للنص الكامل لما يكون متاح.',
-        uses: ['البحث في الأبحاث الحيوية والطبية', 'قراءة ملخصات الدراسات السابقة', 'الوصول للنص الكامل من المصدر الأصلي'],
+        about: 'The largest index of medical and life-science research, with abstracts and links to full text where available.',
+        uses: ['Search biological and medical literature', 'Read abstracts of earlier studies', 'Reach full text from the original source'],
     },
     {
         id: 'ncbi', name: 'NCBI', ar: 'NCBI', url: 'https://www.ncbi.nlm.nih.gov/',
         kind: 'database', access: 'free', level: 'intermediate', disc: ['biology', 'zoology'],
-        about: 'مجموعة قواعد بيانات حيوية: الجينوم، التسلسلات، البروتينات، والمقالات العلمية.',
-        uses: ['البحث في قواعد البيانات الجينية', 'تنزيل تسلسلات وبيانات حيوية', 'دراسة الخلايا والجزيئات والأنظمة الحيوية'],
+        about: 'A family of biological databases: genomes, sequences, proteins and scientific articles.',
+        uses: ['Search genetic databases', 'Download sequences and biological data', 'Study cells, molecules and living systems'],
     },
     {
         id: 'europepmc', name: 'Europe PMC', ar: 'Europe PMC', url: 'https://europepmc.org/',
         kind: 'database', access: 'free', level: 'intermediate', disc: ['biology'],
-        about: 'فهرس أوروبي للأبحاث الحيوية والطبية، بيدّي نصوص كاملة مفتوحة لملايين المقالات.',
-        uses: ['الوصول لنصوص كاملة مفتوحة', 'البحث في الأدبيات الحيوية والطبية', 'الوصول لدراسات سابقة بسرعة'],
+        about: 'A European index of life-science and medical research, giving open full text for millions of articles.',
+        uses: ['Reach open full texts', 'Search biological and medical literature', 'Get to earlier studies quickly'],
     },
 
     /* ---------- Botany ---------- */
     {
         id: 'powo', name: 'Plants of the World Online', ar: 'Plants of the World Online', url: 'https://powo.science.kew.org/',
         kind: 'database', access: 'free', level: 'beginner', disc: ['botany'],
-        about: 'قاعدة الحدائق النباتية الملكية في كيو (Kew) لأسماء النباتات وتوزيعها وحالتها التصنيفية.',
-        uses: ['التعرف على الأنواع النباتية وتصنيفها', 'معرفة الاسم العلمي المقبول للنبات', 'بيانات الانتشار الجغرافي'],
+        about: 'The Royal Botanic Gardens, Kew database of plant names, distribution and taxonomic status.',
+        uses: ['Identify plant species and their classification', 'Find the accepted scientific name of a plant', 'Look at geographic distribution data'],
     },
     {
         id: 'gbif', name: 'GBIF', ar: 'GBIF', url: 'https://www.gbif.org/',
         kind: 'data', access: 'free', level: 'intermediate', disc: ['botany', 'zoology'],
-        about: 'شبكة عالمية لبيانات التنوع الحيوي: سجلات تواجد الأنواع حول العالم، مفتوحة للبحث والتحميل.',
-        uses: ['بيانات انتشار الأنواع جغرافيًا', 'تحليل التنوع الحيوي في منطقة معينة', 'تحميل سجلات تواجد لمشروع بحثي'],
+        about: 'A global network of biodiversity data: species occurrence records worldwide, open to search and download.',
+        uses: ['See how species are distributed geographically', 'Analyse biodiversity in a given area', 'Download occurrence records for a research project'],
     },
     {
         id: 'ipni', name: 'IPNI', ar: 'IPNI', url: 'https://www.ipni.org/',
         kind: 'database', access: 'free', level: 'advanced', disc: ['botany'],
-        about: 'الفهرس الدولي لأسماء النباتات: المرجع لأسماء النباتات المنشورة ومصدر كل اسم.',
-        uses: ['التحقق من صحة اسم علمي', 'معرفة مصدر نشر اسم نبات', 'حل الالتباس بين الأسماء المرادفة'],
+        about: 'The International Plant Names Index: the reference for published plant names and the source of each name.',
+        uses: ['Check whether a scientific name is valid', 'Find where a plant name was published', 'Resolve confusion between synonymous names'],
     },
 
     /* ---------- Zoology ---------- */
