@@ -10,6 +10,8 @@ import { getAuth } from './auth';
    The whole feature is test-lane only for now: nothing is registered on live. */
 
 export const STUDY_LANE = import.meta.env.BASE_URL.includes('/test/');
+/* Live now: the live Worker has the model key and the same per-account caps. */
+export const STUDY_ENABLED = true;
 const STUDY_ENDPOINT = STUDY_LANE
     ? 'https://azu-science-agent-test.darshayoya.workers.dev/study'
     : 'https://azu-science-agent.darshayoya.workers.dev/study';

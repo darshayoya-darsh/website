@@ -2,6 +2,8 @@
    The chat UI talks only to the AgentProvider interface, so the backend and
    the model provider can be swapped later without touching the UI. */
 
+import { getAuth } from './auth';
+
 export type AgentSource = { title: string; url?: string };
 export type AgentMessage = { id: string; role: 'user' | 'assistant'; text: string; sources?: AgentSource[] };
 export type AgentReply = { text: string; sources?: AgentSource[] };
@@ -39,9 +41,15 @@ class HttpProvider implements AgentProvider {
         let lastError: unknown;
         for (let attempt = 0; attempt < 2; attempt++) {
             try {
+                // The Worker answers signed-in students only, so the session
+                // token rides along; without it every call is refused.
+                const token = getAuth()?.access_token;
                 const res = await fetch(this.endpoint, {
                     method: 'POST',
-                    headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+                    headers: {
+                        'Content-Type': 'text/plain;charset=UTF-8',
+                        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    },
                     body,
                     signal,
                 });
