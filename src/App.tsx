@@ -113,8 +113,9 @@ const STATIC_NEWS: NewsItem[] = [{
     iso: '2026-11-29',
     chip: 'Research funding opportunity',
     date: 'November 29, 2026',
-    title: 'فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية (STDF)',
-    text: 'English summary: the Science, Technology and Innovation Funding Authority (STDF) opened applications for the fifth call of its Basic Science Research Support program in chemistry, physics, geology and mathematics, with funding of up to EGP 3 million per project. The deadline is January 4, 2027 at 2:00 PM Cairo time.',
+    title: 'Applications open for the fifth call of the STDF Basic Science Research Support programme',
+    subtitle: 'فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية (STDF)',
+    text: 'The Science, Technology and Innovation Funding Authority (STDF) opened applications for the fifth call of its Basic Science Research Support program in chemistry, physics, geology and mathematics, with funding of up to EGP 3 million per project. The deadline is January 4, 2027 at 2:00 PM Cairo time.',
     image: newsStdf,
     imageAlt: 'Official STDF announcement (in Arabic): applications open for the Basic Science Research Support program, funding up to EGP 3 million, deadline January 4, 2027',
     points: [
@@ -363,6 +364,7 @@ function Home() {
                     <div className="azu-news-body">
                         <div className="azu-news-meta"><span className="azu-chip">{chipLabel(n.chip)}</span><span className="azu-news-date" dir="auto">{n.date}</span></div>
                         <div className="azu-news-title" dir="auto">{n.title}</div>
+                        {n.subtitle && <div className="azu-news-sub" lang="ar" dir="rtl">{n.subtitle}</div>}
                         <p className="azu-news-text" dir="auto">{n.text}</p>
                         <Link to="/news" className="azu-news-more">Read More <Icon name="arrow" size={14} /></Link>
                     </div>
@@ -1354,6 +1356,7 @@ function MemberApp() {
                             <div className="azu-news-body">
                                 <div className="azu-news-meta"><span className="azu-chip">{chipLabel(n.chip)}</span><span className="azu-news-date" dir="auto">{n.date}</span></div>
                                 <div className="azu-news-title" dir="auto">{n.title}</div>
+                        {n.subtitle && <div className="azu-news-sub" lang="ar" dir="rtl">{n.subtitle}</div>}
                                 <p className="azu-news-text" dir="auto">{n.text}</p>
                                 {n.points && <ul className="azu-ticks azu-news-points" dir="auto">{n.points.map(x => <li key={x}>{x}</li>)}</ul>}
                                 {n.source && <a className="azu-news-more" href={n.source.href} target="_blank" rel="noopener noreferrer" dir="auto">{n.source.label} <Icon name="arrow" size={14} /></a>}
