@@ -49,9 +49,9 @@ function Card({ t, all, onRel, tag, signedIn }: { t: Term; all: Term[]; onRel: (
             <bdi dir="ltr" className="azu-dict-en">{t.en}</bdi>
             <span className="azu-dict-ar">{t.ar}</span>
         </div>
-        {t.lat && <div className="azu-dict-lat"><span>الاسم العلمي: </span><bdi dir="ltr"><i>{t.lat}</i></bdi></div>}
+        {t.lat && <div className="azu-dict-lat"><span>Scientific name: </span><bdi dir="ltr"><i>{t.lat}</i></bdi></div>}
         <p className="azu-dict-def">{t.def}</p>
-        {t.ex && <p className="azu-dict-ex"><strong>مثال: </strong>{t.ex}</p>}
+        {t.ex && <p className="azu-dict-ex"><strong>Example: </strong>{t.ex}</p>}
         <div className="azu-dict-meta">
             <span className="azu-tag">{SUBJECTS.find((s) => s.id === t.subject)?.ar}</span>
             <span className="azu-tag">{t.area}</span>
@@ -64,8 +64,8 @@ function Card({ t, all, onRel, tag, signedIn }: { t: Term; all: Term[]; onRel: (
                 : <bdi key={r} dir="ltr" className="azu-dict-relplain">{r}</bdi>)}
         </div>}
         <div className="azu-dict-src">
-            <span>المصدر: {tag === 'From the panel' ? 'Added from the admin panel' : tag ? 'Suggested by a student, reviewed by an admin' : 'Written for the site, not yet reviewed by a specialist'}.</span>
-            {v && <span> للتحقق: <a href={v.url} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{v.name}</bdi></a></span>}
+            <span>Source: {tag === 'From the panel' ? 'Added from the admin panel' : tag ? 'Suggested by a student, reviewed by an admin' : 'Written for the site, not yet reviewed by a specialist'}.</span>
+            {v && <span> Verify with: <a href={v.url} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{v.name}</bdi></a></span>}
         </div>
         <div className="azu-dict-actions">
             {signedIn
@@ -104,18 +104,18 @@ function Suggest({ onDone }: { onDone: () => void }) {
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Suggest a term</h3>
         <div className="azu-admin-grid">
-            <label className="azu-field">التخصص
+            <label className="azu-field">Specialty
                 <select className="azu-input" value={subject} onChange={(e) => { const s = e.target.value as Subject; setSubject(s); setArea(AREAS[s][0]); }}>
                     {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}
                 </select>
             </label>
-            <label className="azu-field">المجال
+            <label className="azu-field">Field
                 <select className="azu-input" value={area} onChange={(e) => setArea(e.target.value)}>{AREAS[subject].map((a) => <option key={a} value={a}>{a}</option>)}</select>
             </label>
             <label className="azu-field">The term in English<input className="azu-input" dir="ltr" maxLength={80} value={en} onChange={(e) => setEn(e.target.value)} /></label>
             <label className="azu-field">The term in Arabic<input className="azu-input" maxLength={80} value={ar} onChange={(e) => setAr(e.target.value)} /></label>
         </div>
-        <label className="azu-field">التعريف بالعربي (بكلماتك أنت، مش منسوخ من كتاب أو موقع)
+        <label className="azu-field">Definition in Arabic (in your own words, not copied from a book or a site)
             <textarea className="azu-input" rows={3} maxLength={600} value={def} onChange={(e) => setDef(e.target.value)} />
         </label>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
@@ -153,7 +153,7 @@ function Review({ onChange }: { onChange: () => void }) {
             </div>
             <label className="azu-field">Definition<textarea className="azu-input" rows={3} value={r.def} onChange={(e) => edit(r.id, 'def', e.target.value)} /></label>
             <p className="azu-admin-note">{SUBJECTS.find((s) => s.id === r.subject)?.ar} · {r.area}</p>
-            <p><button type="button" className="azu-btn azu-btn-primary" onClick={() => act(r, true)}>Approve and publish</button> <button type="button" className="azu-btn azu-btn-outline" onClick={() => act(r, false)}>رفض</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" onClick={() => act(r, true)}>Approve and publish</button> <button type="button" className="azu-btn azu-btn-outline" onClick={() => act(r, false)}>Reject</button></p>
         </div>)}
     </div>;
 }
@@ -169,8 +169,8 @@ function Inbox() {
         } catch (e) { setMsg(e instanceof Error ? e.message : 'Could not load.'); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
-    const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'خطأ'); } };
-    const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'خطأ'); } };
+    const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'Something went wrong'); } };
+    const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'Something went wrong'); } };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Error reports ({reports.length})</h3>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
@@ -183,7 +183,7 @@ function Inbox() {
         <h3 className="azu-admin-h">Searches for terms that do not exist</h3>
         {misses.length === 0 && <p className="azu-sched-empty">No failed searches yet.</p>}
         <ul className="azu-ticks">
-            {misses.map((m) => <li key={m.q}><bdi>{m.q}</bdi> · {m.n} مرة <button type="button" className="azu-dict-relbtn" onClick={() => drop(m.q)}>حذف</button></li>)}
+            {misses.map((m) => <li key={m.q}><bdi>{m.q}</bdi> · {m.n} times <button type="button" className="azu-dict-relbtn" onClick={() => drop(m.q)}>Delete</button></li>)}
         </ul>
     </div>;
 }
@@ -270,11 +270,11 @@ export function DictionaryPage() {
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Dictionary' }]} />
         <div className="azu-kicker">SCIENTIFIC DICTIONARY</div>
         <h1 className="azu-title">Science dictionary</h1>
-        <p className="azu-lead" dir="auto">مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر. التعريفات مكتوبة خصيصا للموقع وبتتراجع، ومش بديل عن الكتاب الجامعي والمحاضرة. بتغطي الفيزياء والكيمياء والفلك والأرصاد والنبات والميكروبيولوجي والرياضيات وعلوم الحاسب والجيولوجيا والحيوان.</p>
+        <p className="azu-lead" dir="auto">Physics and chemistry terms in English and Arabic with a short definition. The definitions are written for this site and are reviewed; they are not a substitute for the textbook and the lecture. It covers physics, chemistry, astronomy, meteorology, botany, microbiology, mathematics, computer science, geology and zoology.</p>
 
         <div dir="auto">
-            <label className="azu-field">ابحث بالعربي أو الإنجليزي
-                <input className="azu-input" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="مثال: entropy أو إنتروبي أو مكثف" />
+            <label className="azu-field">Search in Arabic or English
+                <input className="azu-input" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="Example: entropy or capacitor" />
             </label>
             <div className="azu-lab-tabs" role="tablist">
                 {chip(mineOn, 'My courses', () => { setMine(!mine); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-mine')}
@@ -290,7 +290,7 @@ export function DictionaryPage() {
                 <button type="button" className={`azu-dict-letter${letter === 'all' ? ' is-on' : ''}`} onClick={() => { setLetter('all'); setLimit(PAGE); }}>All</button>
                 {letters.map((l) => <button key={l} type="button" className={`azu-dict-letter${letter === l ? ' is-on' : ''}`} onClick={() => { setLetter(l); setLimit(PAGE); }}>{l}</button>)}
             </div>
-            <p className="azu-admin-note" role="status">{loading ? 'Loading the terms...' : loadErr ? 'Could not load the terms. Press try again.' : `${list.length} مصطلح من ${all.length}.`} لو بحثت عن مصطلح مش موجود، بيتسجل نص البحث بس (بدون أي بيانات عنك) عشان نعرف نضيف إيه.</p>
+            <p className="azu-admin-note" role="status">{loading ? 'Loading the terms...' : loadErr ? 'Could not load the terms. Press try again.' : `${list.length} of ${all.length} terms.`} If you search for a term that is not here, only the search text is recorded (with no data about you) so we know what to add.</p>
             {!loading && (loadErr || partial) && <div className="azu-pl-ctl"><p className="azu-admin-note">{partial ? 'Some sections did not load.' : ''}</p><button type="button" className="azu-pl-btn" onClick={() => setAttempt((n) => n + 1)}>Try again</button></div>}
         </div>
 
@@ -311,7 +311,7 @@ export function DictionaryPage() {
         {reviewer && <Inbox />}
         <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">About the content</h3>
-            <p className="azu-admin-note">التعريفات اتكتبت من الصفر للموقع (مفيش قاموس منسوخ). المصطلحات العربية حسب الشائع في الكتب الجامعية، وممكن تختلف التسمية من كتاب لكتاب. لو لقيت خطأ علمي ابعتلنا من صفحة "Report a problem page".</p>
+            <p className="azu-admin-note">The definitions were written from scratch for this site (no dictionary was copied). The Arabic terms follow what is common in university textbooks, and naming can differ from one book to another. If you find a scientific error, send it to us from the Report a problem page.</p>
         </div>
     </section>;
 }

@@ -97,11 +97,11 @@ export function ResearchHub() {
                 <h1 className="azu-rh-title">Research Hub</h1>
                 <div className="azu-rh-sub">From Learning to Discovery</div>
                 <p className="azu-rh-text" dir="auto">
-                    بوابتك للمعرفة العلمية وأدوات البحث والاكتشاف. اتعلم مهارات البحث، استكشف المصادر العلمية، وخد أول خطوة في طريق البحث العلمي.
+                    Your gateway to scientific knowledge and the tools of research and discovery. Learn research skills, explore scientific sources, and take your first step on the research path.
                 </p>
                 <HubSearch />
                 <div className="azu-rh-quick">
-                    <Link to="/research/academy" className="azu-btn azu-btn-primary">ابدأ من الأكاديمية <Icon name="arrow" size={15} /></Link>
+                    <Link to="/research/academy" className="azu-btn azu-btn-primary">Start with the Academy <Icon name="arrow" size={15} /></Link>
                     <Link to="/research/resources" className="azu-btn azu-btn-ghost">Explore the library</Link>
                 </div>
             </div>
@@ -128,7 +128,7 @@ export function ResearchHub() {
                 <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
                 <span className="azu-rh-disc-text" dir="auto">{d.blurb}</span>
-                <span className="azu-rh-disc-count">{RESOURCES.filter(r => inDisc(r, d.id)).length} مصدرًا</span>
+                <span className="azu-rh-disc-count">{RESOURCES.filter(r => inDisc(r, d.id)).length} sources</span>
             </Link>)}
         </Reveal>
 
@@ -157,7 +157,7 @@ export function ResearchHub() {
 
         <div className="azu-notice">
             <span className="azu-tag">Learn · Explore · Research</span>
-            <p dir="auto">فلسفة القسم: اتعلم أساسيات البحث، استكشف المصادر المتخصصة، بعدين استخدم الأدوات في تنفيذ بحثك.</p>
+            <p dir="auto">Section philosophy: learn the basics of research, explore the specialised sources, then use the tools while carrying out your own research.</p>
         </div>
     </section>;
 }
@@ -174,8 +174,8 @@ function CoursesSection() {
         <div className="azu-kicker">COURSES</div>
         <h3 className="azu-title azu-rh-subtitle">Courses</h3>
         <p className="azu-intro" dir="auto">
-            كورسات مختارة في مهارات البحث العلمي، كل واحد فتحت صفحته الرسمية وتأكدت من شروط الوصول المجاني بنفسي.
-            لو في شهادة مدفوعة أو مدة وصول محدودة، مكتوب ده على الكارت.
+            Selected courses in scientific research skills. I opened each course's official page and checked the free-access terms myself.
+            If a certificate is paid or access is time-limited, that is written on the card.
         </p>
         <div className="azu-rh-filterrow" dir="auto">
             {langs.map(x => <button key={x.id} type="button" className={`azu-rh-fchip${lang === x.id ? ' is-on' : ''}`} onClick={() => setLang(x.id)}>{x.t}</button>)}
@@ -215,10 +215,10 @@ export function ResearchAcademy() {
         <div className="azu-kicker">RESEARCH ACADEMY</div>
         <h1 className="azu-title">Research Academy</h1>
         <p className="azu-intro" dir="auto">
-            مسار تعليمي متدرج من 7 مراحل: من الطالب اللي ملوش خبرة في البحث، للطالب اللي عنده أساسيات وعايز يطوّرها.
-            كل مرحلة ليها هدف واضح ونتيجة المفروض تطلع بيها قبل ما تنتقل للي بعدها.
+            A staged learning path of 7 levels: from a student with no research experience to one who has the basics and wants to build on them.
+            Each level has a clear goal and an outcome you should reach before moving to the next.
         </p>
-        <p dir="auto"><a className="azu-rh-visit" href="#courses" onClick={e => { e.preventDefault(); document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }); }}>الكورسات <Icon name="down" size={13} /></a></p>
+        <p dir="auto"><a className="azu-rh-visit" href="#courses" onClick={e => { e.preventDefault(); document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }); }}>Courses <Icon name="down" size={13} /></a></p>
         <div className="azu-rh-levels">
             {(Object.keys(LEVEL_LABEL) as ('beginner' | 'intermediate' | 'advanced')[]).map(l => <span key={l} className="azu-rh-levelkey">
                 <LevelBadge l={l} /> <span dir="auto">{l === 'beginner' ? 'Start here' : l === 'intermediate' ? 'After the basics' : 'For advanced students'}</span>
@@ -286,17 +286,17 @@ export function ResearchLibrary() {
         <div className="azu-kicker">SCIENTIFIC RESOURCES</div>
         <h1 className="azu-title">Science library</h1>
         <p className="azu-intro" dir="auto">
-            كل مصدر هنا متسجل بنوعه (قاعدة بيانات، مستودع، دوريات، بيانات، أداة) وطبيعة الوصول ليه ومستوى المستخدم المناسب،
-            عشان تعرف بالظبط إيه اللي بيديهولك وإيه اللي محتاج اشتراك أو حساب.
+            Every source here is listed with its type (database, repository, journals, data, tool), the kind of access it offers, and the level it suits,
+            so you know exactly what it gives you and what needs a subscription or an account.
         </p>
 
         <div className="azu-rh-filterbar">
             <div className="azu-rh-searchbar azu-rh-searchbar-inline">
                 <Icon name="search" size={17} />
-                <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)} placeholder="ابحث بالاسم أو الموضوع…" aria-label="Search the library" />
-                {q !== '' && <button type="button" className="azu-rh-searchclear" aria-label="مسح" onClick={() => setQ('')}><Icon name="close" size={14} /></button>}
+                <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or topic…" aria-label="Search the library" />
+                {q !== '' && <button type="button" className="azu-rh-searchclear" aria-label="Clear" onClick={() => setQ('')}><Icon name="close" size={14} /></button>}
             </div>
-            <div className="azu-rh-count">{list.length} مصدر</div>
+            <div className="azu-rh-count">{list.length} sources</div>
         </div>
 
         <div className="azu-rh-filtergroup">
@@ -335,8 +335,8 @@ export function ResearchLibrary() {
         <div className="azu-notice">
             <span className="azu-tag">Adding criteria</span>
             <p dir="auto">
-                كل مصدر لازم يكون تابع لجهة علمية موثوقة، والرابط يودي على الموقع الرسمي، ويوضّح طبيعة الوصول (مجاني/مفتوح/اشتراك/حساب)،
-                ومن غير ما نقدّم منصة على إنها مجانية بالكامل لو جزء من خدماتها مدفوع. الروابط بتتراجع دوريًا.
+                Every source must belong to a trusted scientific body, the link must go to the official site, and the entry must state the kind of access (free/open/subscription/account),
+                and we never present a platform as fully free if part of its services is paid. Links are reviewed periodically.
             </p>
         </div>
     </section>;
@@ -350,7 +350,7 @@ export function ResearchTools() {
         <div className="azu-kicker">RESEARCH TOOLS</div>
         <h1 className="azu-title">Researcher tools</h1>
         <p className="azu-intro" dir="auto">
-            الأدوات مرتبة حسب وظيفتها في رحلة البحث: من اكتشاف الأبحاث لحد كتابة البحث وتنظيم مراجعه.
+            The tools are ordered by their role in the research journey: from discovering papers to writing the paper and organising its references.
         </p>
         {TOOL_FUNCTIONS.map(f => {
             const items = f.ids.map(id => resourceById(id)).filter((r): r is Resource => !!r);
@@ -366,11 +366,11 @@ export function ResearchTools() {
         })}
         <div className="azu-notice">
             <span className="azu-tag">Software for the field</span>
-            <p dir="auto">دور على برنامج تحليل أو محاكاة لتخصصك (R، Python، SPSS وغيرها)؟ شوفها في <Link to="/tools/software">Science software library</Link>.</p>
+            <p dir="auto">Looking for analysis or simulation software for your field (R, Python, SPSS and others)? See the <Link to="/tools/software">Science software library</Link>.</p>
         </div>
         <div className="azu-notice">
             <span className="azu-tag">Tip</span>
-            <p dir="auto">ابدأ بـ Google Scholar للاكتشاف وZotero لتجميع المراجع. الاتنين مجانيين وتأثيرهم على ترتيب بحثك كبير.</p>
+            <p dir="auto">Start with Google Scholar for discovery and Zotero for collecting references. Both are free and make a big difference to how your research ranks.</p>
         </div>
     </section>;
 }
@@ -385,7 +385,7 @@ export function ResearchJournals() {
         <div className="azu-kicker">SCIENTIFIC JOURNALS</div>
         <h1 className="azu-title">Journals and magazines</h1>
         <p className="azu-intro" dir="auto">
-            مش كل ورقة على الإنترنت بحث محكم. الفرق بين المجلة المحكمة والمستودع البحثي هو أول حاجة لازم تعرفها قبل ما تعتمد على أي مصدر أو تفكر تنشر.
+            Not every paper on the internet is peer reviewed. The difference between a peer-reviewed journal and a research repository is the first thing to know before relying on any source or thinking about publishing.
         </p>
 
         <Reveal stagger className="azu-rh-typegrid">
@@ -398,7 +398,7 @@ export function ResearchJournals() {
 
         <div className="azu-rh-head">
             <div className="azu-kicker">BEFORE YOU SUBMIT</div>
-            <h2 className="azu-title">قبل ما تبعت بحثك لمجلة</h2>
+            <h2 className="azu-title">Before you send your paper to a journal</h2>
             <p className="azu-lead" dir="auto">Seven questions that separate a peer-reviewed journal from a predatory one.</p>
         </div>
         <div className="azu-rh-checks">
@@ -421,7 +421,7 @@ export function ResearchJournals() {
         <div className="azu-rh-head">
             <div className="azu-kicker">PUBLISHERS</div>
             <h2 className="azu-title">Journals and publishers</h2>
-            <p className="azu-lead" dir="auto">منصات الناشرين العلميين. الملخصات غالبًا متاحة والنص الكامل بيتطلب اشتراك أو وصول من الجامعة.</p>
+            <p className="azu-lead" dir="auto">Scientific publisher platforms. Abstracts are usually available; the full text needs a subscription or university access.</p>
         </div>
         <Reveal stagger className="azu-rh-resgrid">{publishers.map(r => <ResCard key={r.id} r={r} />)}</Reveal>
     </section>;
@@ -461,7 +461,7 @@ export function ResearchDiscipline({ disc }: { disc: Discipline }) {
         </div>
 
         <div className="azu-backrow">
-            <Link to="/research/resources" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> كل المصادر</Link>
+            <Link to="/research/resources" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> All sources</Link>
             <Link to="/research" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> Research Hub</Link>
         </div>
     </section>;
