@@ -1250,30 +1250,30 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') submit(); };
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: isReport ? 'Report an Issue' : 'Contact Us' }]} />
-        <div className="azu-kicker">{isReport ? 'REPORT AN ISSUE' : 'CONTACT US'}</div>
-        <h1 className="azu-title" dir="auto">{isReport ? 'Report a problem' : 'Contact us'}</h1>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: isReport ? t('nav.report') : t('nav.contact') }]} />
+        <div className="azu-kicker">{isReport ? t('msg.k_report') : t('msg.k_contact')}</div>
+        <h1 className="azu-title" dir="auto">{isReport ? t('msg.t_report') : t('msg.t_contact')}</h1>
         {ready && <div className="azu-contact-lines" dir="auto">
-            <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>Email:</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
-            {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>WhatsApp:</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
-            {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>Facebook:</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
+            <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>{t('msg.email')}</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
+            {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>{t('msg.wa')}</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
+            {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>{t('msg.fb')}</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
         </div>}
         {note !== '' && <p className="azu-note" dir="auto">{note}</p>}
         <div className="azu-form" dir="auto">
-            <label className="azu-field">Name
+            <label className="azu-field">{t('msg.name')}
                 <input className="azu-input" value={name} onChange={e => setName(e.target.value)} onKeyDown={enter} disabled={!ready} />
             </label>
-            <label className="azu-field">Your email (optional)
+            <label className="azu-field">{t('msg.from')}
                 <input className="azu-input" type="email" dir="ltr" value={from} onChange={e => setFrom(e.target.value)} onKeyDown={enter} disabled={!ready} />
             </label>
-            <label className="azu-field">{isReport ? 'Describe the problem' : 'Your message'}
+            <label className="azu-field">{isReport ? t('msg.problem') : t('msg.body')}
                 <textarea className="azu-input azu-textarea" rows={5} value={msg} onChange={e => setMsg(e.target.value)} disabled={!ready} />
             </label>
-            {state === 'sent' && <p className="azu-note" role="status">Your message was sent. Thank you.</p>}
-            {state === 'error' && <p className="azu-note" role="alert">We could not send your message just now. Your text is still here, so you can try again in a moment.</p>}
+            {state === 'sent' && <p className="azu-note" role="status">{t('msg.sent')}</p>}
+            {state === 'error' && <p className="azu-note" role="alert">{t('msg.failed')}</p>}
             {ready
-                ? <button type="button" className="azu-btn azu-btn-primary" onClick={submit} disabled={state === 'sending' || state === 'sent' || !name.trim() || !msg.trim()}><Icon name="mail" size={15} /> {state === 'sending' ? 'Sending...' : 'Send'}</button>
-                : <p className="azu-note" dir="auto">Sign in to send a message from this page.{mail !== '' ? ' You can also use the contact details above.' : ''}</p>}
+                ? <button type="button" className="azu-btn azu-btn-primary" onClick={submit} disabled={state === 'sending' || state === 'sent' || !name.trim() || !msg.trim()}><Icon name="mail" size={15} /> {state === 'sending' ? t('msg.sending') : t('msg.send_short')}</button>
+                : <p className="azu-note" dir="auto">{t('msg.signin')}{mail !== '' ? t('msg.alt') : ''}</p>}
         </div>
     </section>;
 }

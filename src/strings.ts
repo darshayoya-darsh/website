@@ -275,3 +275,25 @@ Object.assign(STRINGS, {
     'cmt.post': { en: 'Post comment', ar: 'انشر التعليق' },
     'cmt.posting': { en: 'Posting...', ar: 'جاري النشر...' },
 });
+
+Object.assign(STRINGS, {
+    'msg.email': { en: 'Email:', ar: 'البريد:' },
+    'msg.wa': { en: 'WhatsApp:', ar: 'واتساب:' },
+    'msg.fb': { en: 'Facebook:', ar: 'فيسبوك:' },
+    'msg.name': { en: 'Name', ar: 'الاسم' },
+    'msg.from': { en: 'Your email (optional)', ar: 'بريدك (اختياري)' },
+    'msg.problem': { en: 'Describe the problem', ar: 'اوصف المشكلة' },
+    'msg.body': { en: 'Your message', ar: 'رسالتك' },
+    'msg.sent': { en: 'Your message was sent. Thank you.', ar: 'رسالتك اتبعتت. شكرا لك.' },
+    'msg.failed': { en: 'We could not send your message just now. Your text is still here, so you can try again in a moment.', ar: 'مقدرناش نبعت رسالتك دلوقتي. نصك لسه موجود، جرب تاني بعد لحظة.' },
+    'msg.signin': { en: 'Sign in to send a message from this page.', ar: 'سجل الدخول عشان تبعت رسالة من الصفحة دي.' },
+    'msg.alt': { en: ' You can also use the contact details above.', ar: ' وتقدر كمان تستخدم بيانات التواصل اللي فوق.' },
+});
+
+Object.assign(STRINGS, {
+    'msg.k_contact': { en: 'CONTACT US', ar: 'تواصل معنا' },
+    'msg.k_report': { en: 'REPORT AN ISSUE', ar: 'أبلغ عن مشكلة' },
+    'msg.t_contact': { en: 'Contact us', ar: 'تواصل معنا' },
+    'msg.t_report': { en: 'Report a problem', ar: 'أبلغ عن مشكلة' },
+    'msg.send_short': { en: 'Send', ar: 'ابعت' },
+});
