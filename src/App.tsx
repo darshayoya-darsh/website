@@ -1374,7 +1374,7 @@ function MemberApp() {
                             <AboutHeart />
                         </figcaption>
                     </figure>
-                    <p className="azu-intro azu-about-blurb">The idea for this platform came from within the Faculties of Science at Al-Azhar University, from a student who believed his classmates deserve content that is closer to them and easier to reach. He took it on himself to build it and gather what a student needs in one place, so it remains a purely student initiative: from students, and for them.</p>
+                    <p className="azu-intro azu-about-blurb" dir="rtl" lang="ar">فكرة المنصة بدأت من داخل كليات العلوم بجامعة الأزهر، من طالب كان شايف إن زملاءه يستحقوا محتوى أقرب لهم وأسهل في الوصول إليه. أخد على عاتقه إنه يبنيها ويجمع فيها اللي الطالب محتاجه في مكان واحد، عشان تفضل مبادرة طلابية خالصة: من الطلاب، وللطلاب.</p>
                     <AboutComments />
                 </section>} />
                 <Route path="/signin" element={<AuthPage />} />
