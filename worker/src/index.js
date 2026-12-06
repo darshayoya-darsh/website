@@ -909,7 +909,20 @@ async function aiCachePut(env, key, fin) {
     try { await env.AZU_CACHE.put(key, JSON.stringify(fin), { expirationTtl: 21600 }); } catch { /* ignore */ }
 }
 
-async function handleAgent(request, env) {
+/* Per-model call log (metadata only: provider, model, HTTP status, milliseconds,
+   whether it produced the answer). Never the question or the answer. */
+function aiLog(env, provider, model, status, ms, answered) {
+    try {
+        return fetch(`${env.SUPA_URL}/rest/v1/rpc/error_log_add`, {
+            method: 'POST',
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_route: '/ai-model', p_status: status, p_msg: `${provider} model=${model} ms=${ms} answered=${answered ? 1 : 0}`, p_user: null, p_ua: '' }),
+            signal: AbortSignal.timeout(2500),
+        }).catch(() => {});
+    } catch { return Promise.resolve(); }
+}
+
+async function handleAgent(request, env, ctx) {
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     if (await rateLimited(env, ip)) {
         return json({ text: 'عدد الطلبات كبير الآن. جرّب مرة أخرى بعد قليل.', sources: [] }, 200);
@@ -973,28 +986,32 @@ async function handleAgent(request, env) {
             const gh = { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY };
             for (const gm of (env.GEMINI_MODELS || 'gemini-3-flash-preview,gemini-3.1-flash-lite,gemini-3.5-flash').split(',')) {
                 const base = `https://generativelanguage.googleapis.com/v1beta/models/${gm.trim()}:`;
+                const t0 = Date.now();
                 try {
                 if (wantsStream) {
                     // abort only while waiting for the first response; the stream itself may run longer
                     const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 9000);
                     const res = await fetch(base + 'streamGenerateContent?alt=sse', { method: 'POST', headers: gh, body: gbody, signal: ac.signal });
                     clearTimeout(tm);
-                    if (res.ok && res.body) return streamReply(res.body, docs, (fin) => aiCachePut(env, cacheKey, fin));
+                    if (res.ok && res.body) { { const lp = aiLog(env, 'gemini', gm.trim(), res.status, Date.now() - t0, true); if (ctx && ctx.waitUntil) ctx.waitUntil(lp); } return streamReply(res.body, docs, (fin) => aiCachePut(env, cacheKey, fin)); }
+                    await aiLog(env, 'gemini', gm.trim(), res.status, Date.now() - t0, false);
                 } else {
                     const res = await fetch(base + 'generateContent', { method: 'POST', headers: gh, body: gbody, signal: AbortSignal.timeout(15000) });
                     if (res.ok) {
                         const data = await res.json();
                         const text = (data.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
-                        if (text) { const fin = splitSources(text, docs); await aiCachePut(env, cacheKey, fin); return json(fin); }
+                        if (text) { { const lp = aiLog(env, 'gemini', gm.trim(), res.status, Date.now() - t0, true); if (ctx && ctx.waitUntil) ctx.waitUntil(lp); } const fin = splitSources(text, docs); await aiCachePut(env, cacheKey, fin); return json(fin); }
                     }
+                    await aiLog(env, 'gemini', gm.trim(), res.status, Date.now() - t0, false);
                 }
-                } catch { /* timeout or network error: try the next model */ }
+                } catch { await aiLog(env, 'gemini', gm.trim(), 0, Date.now() - t0, false); /* timeout or network error: try the next model */ }
             }
         } catch { /* fall through to Groq */ }
     }
 
     const models = (env.MODELS || 'openai/gpt-oss-120b,qwen/qwen3.8-27b').split(',');
     for (const model of models) {
+        const t0 = Date.now();
         try {
             const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
                 method: 'POST',
@@ -1010,12 +1027,12 @@ async function handleAgent(request, env) {
                 }),
                 signal: AbortSignal.timeout(15000),
             });
-            if (!res.ok) continue;
+            if (!res.ok) { await aiLog(env, 'groq', model.trim(), res.status, Date.now() - t0, false); continue; }
             const data = await res.json();
             const text = (data.choices?.[0]?.message?.content || '').trim();
             if (!text) continue;
-            { const fin = splitSources(text, docs); await aiCachePut(env, cacheKey, fin); return json(fin); }
-        } catch { /* try next model */ }
+            { { const lp = aiLog(env, 'groq', model.trim(), res.status, Date.now() - t0, true); if (ctx && ctx.waitUntil) ctx.waitUntil(lp); } const fin = splitSources(text, docs); await aiCachePut(env, cacheKey, fin); return json(fin); }
+        } catch { await aiLog(env, 'groq', model.trim(), 0, Date.now() - t0, false); }
     }
     return json({
         text: 'المساعد غير متاح الآن بسبب الضغط على الخدمة. جرّب مرة أخرى بعد قليل.',
@@ -1030,7 +1047,7 @@ export default {
         ctx.waitUntil(healthTick(env).catch(() => {}));
         ctx.waitUntil(pushTick(env));
     },
-    async fetch(request, env) {
+    async fetch(request, env, ctx) {
         if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors() });
         if (request.method !== 'POST' && request.method !== 'GET') return json({ error: 'method not allowed' }, 405);
 
@@ -1054,7 +1071,7 @@ export default {
             }
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/message') return await handleMessage(request, env);
-            if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env);
+            if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env, ctx);
         } catch (e) {
             await logError(env, request, e, 500);
             return json({ error: 'حصل خطأ، حاول تاني.' }, 500);

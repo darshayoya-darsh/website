@@ -3,6 +3,6 @@
     --ds-font-text: 'Inter', 'Almarai', system-ui, -apple-system, 'Segoe UI', sans-serif;
     --ds-font-display: 'Marcellus', 'Almarai', Georgia, serif;
 }
-html, body { margin: 0; padding: 0; background: #f5f0e6; }
+html, body { margin: 0; padding: 0; background: var(--azu-bg); }
 .azu-page { margin: 0 !important; }
 @media (min-width: 768px) { .azu-page { margin: 0 !important; } }
