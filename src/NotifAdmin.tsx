@@ -28,7 +28,7 @@ export function NotifAdmin() {
     const send = async (e: React.FormEvent) => {
         e.preventDefault();
         setErr(''); setOk('');
-        if (!title.trim()) { setErr('العنوان مطلوب.'); return; }
+        if (!title.trim()) { setErr('A title is required.'); return; }
         setBusy(true);
         try {
             const id = await notifSend({
@@ -39,10 +39,10 @@ export function NotifAdmin() {
                 department: department || null,
                 year: year ? Number(year) : null,
             });
-            setOk(`تم الإرسال فورًا (رقم الإشعار ${id}).`);
+            setOk(`Sent immediately (notification ID ${id}).`);
             setTitle(''); setBody(''); setLink('');
         } catch (ex) {
-            setErr(ex instanceof Error ? ex.message : 'تعذر الإرسال.');
+            setErr(ex instanceof Error ? ex.message : 'Could not send.');
         } finally {
             setBusy(false);
         }
@@ -51,73 +51,73 @@ export function NotifAdmin() {
     const saveSet = async () => {
         setSetMsg(''); setErr('');
         const n = Number(cap);
-        if (!Number.isFinite(n) || n < 1 || n > 50) { setErr('الحد اليومي رقم من 1 إلى 50.'); return; }
+        if (!Number.isFinite(n) || n < 1 || n > 50) { setErr('The daily limit must be a number from 1 to 50.'); return; }
         setSavingSet(true);
         try {
             await notifSettingsSave({ daily_cap: Math.round(n), digest_enabled: digest });
-            setSetMsg('تم حفظ الإعداد.');
+            setSetMsg('The setting was saved.');
         } catch (ex) {
-            setErr(ex instanceof Error ? ex.message : 'تعذر الحفظ.');
+            setErr(ex instanceof Error ? ex.message : 'Could not save.');
         } finally {
             setSavingSet(false);
         }
     };
 
-    const scope = [faculty ? FACULTIES.find((f) => f.id === faculty)?.ar : 'كل الكليات', department ? DEPARTMENTS.find((d) => d.id === department)?.ar : 'كل الأقسام', year ? YEAR_NAMES[Number(year)] : 'كل السنوات'].join(' — ');
+    const scope = [faculty ? FACULTIES.find((f) => f.id === faculty)?.ar : 'All faculties', department ? DEPARTMENTS.find((d) => d.id === department)?.ar : 'All departments', year ? YEAR_NAMES[Number(year)] : 'All years'].join(' — ');
 
     return <div className="azu-admin-grid">
         <div className="azu-admin-card">
-            <div className="azu-admin-h"><Icon name="bell" size={18} /> إشعار يدوي</div>
-            <p className="azu-admin-note" dir="auto">يوصل فورًا للطلاب المستهدفين، ويظهر في جرس الإشعارات وفي صفحة الإشعارات.</p>
+            <div className="azu-admin-h"><Icon name="bell" size={18} /> Manual notification</div>
+            <p className="azu-admin-note" dir="auto">Delivered immediately to the target students, and shown in the notification bell and on the notifications page.</p>
             <form onSubmit={send} className="azu-admin-newsform" dir="auto">
                 <label className="azu-field"><span>Title</span>
-                    <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="مثال: فتح باب تسجيل المقررات" />
+                    <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Example: course registration is open" />
                 </label>
-                <label className="azu-field"><span>النص (اختياري)</span>
-                    <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} placeholder="تفاصيل مختصرة" />
+                <label className="azu-field"><span>Text (optional)</span>
+                    <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} placeholder="Short details" />
                 </label>
-                <label className="azu-field"><span>الرابط (اختياري)</span>
-                    <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="/academic أو https://…" />
+                <label className="azu-field"><span>Link (optional)</span>
+                    <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="/academic or https://…" />
                 </label>
                 <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
                     <label className="azu-field"><span>Faculty</span>
                         <select value={faculty} onChange={(e) => { setFaculty(e.target.value); setDepartment(''); setYear(''); }}>
-                            <option value="">كل الكليات</option>
+                            <option value="">All faculties</option>
                             {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
                         </select>
                     </label>
                     <label className="azu-field"><span>Department</span>
                         <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-                            <option value="">كل الأقسام</option>
+                            <option value="">All departments</option>
                             {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
                         </select>
                     </label>
                     <label className="azu-field"><span>Year</span>
                         <select value={year} onChange={(e) => setYear(e.target.value)}>
-                            <option value="">كل السنوات</option>
+                            <option value="">All years</option>
                             {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
                         </select>
                     </label>
                 </div>
-                <div className="azu-admin-note" dir="auto">المستهدفون: {scope}</div>
+                <div className="azu-admin-note" dir="auto">Recipients: {scope}</div>
                 {err && <div className="azu-admin-err" dir="auto">{err}</div>}
                 {ok && <div className="azu-admin-ok" dir="auto">{ok}</div>}
-                <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'إرسال الآن'}</button>
+                <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send now'}</button>
             </form>
         </div>
 
         <div className="azu-admin-card">
-            <div className="azu-admin-h"><Icon name="clock" size={18} /> إعدادات الإشعارات</div>
+            <div className="azu-admin-h"><Icon name="clock" size={18} /> Notification settings</div>
             <div className="azu-admin-newsform" dir="auto">
-                <label className="azu-field"><span>الحد اليومي لكل طالب (إشعارات تلقائية)</span>
+                <label className="azu-field"><span>Daily limit per student (automatic notifications)</span>
                     <input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" />
                 </label>
                 <label className="azu-admin-check">
-                    <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} /> <span>الملخص الأسبوعي (صباح الأحد)</span>
+                    <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} /> <span>Weekly digest (Sunday morning)</span>
                 </label>
-                <p className="azu-admin-note" dir="auto">الحد يمنع تكرار الإزعاج: بعد الوصول للرقم، الإشعارات التلقائية الزائدة تُجمع في الملخص الأسبوعي. الإشعارات اليدوية لا تُحسب عليه.</p>
+                <p className="azu-admin-note" dir="auto">The limit prevents repeat noise: once the number is reached, extra automatic notifications are collected into the weekly digest.</p>
                 {setMsg && <div className="azu-admin-ok" dir="auto">{setMsg}</div>}
-                <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? 'جارٍ الحفظ…' : 'حفظ الإعداد'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? 'Saving…' : 'Save setting'}</button>
             </div>
         </div>
     </div>;

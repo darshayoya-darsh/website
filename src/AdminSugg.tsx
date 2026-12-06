@@ -1,7 +1,7 @@
 import React from 'react';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
 
-/* لوحة صندوق المقترحات — سوبر أدمن فقط (RLS يفرض ذلك أيضًا). */
+/* لوحة Suggestion box — سوبر أدمن فقط (RLS يفرض ذلك أيضًا). */
 
 const STATUS_FLOW: SuggStatus[] = ['received', 'reviewing', 'working', 'done', 'closed'];
 
@@ -24,14 +24,14 @@ export function SuggAdmin() {
     const [imgUrl, setImgUrl] = React.useState('');
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
 
-    const load = React.useCallback(() => suggListAdmin().then(setRows).catch(() => setErr('تعذر تحميل المقترحات. أعد المحاولة.')), []);
+    const load = React.useCallback(() => suggListAdmin().then(setRows).catch(() => setErr('Could not load the suggestions. Try again.')), []);
     React.useEffect(() => { load(); }, [load]);
     React.useEffect(() => () => { if (imgUrl) URL.revokeObjectURL(imgUrl); }, [imgUrl]);
 
     const act = async (fn: () => Promise<void>, done: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); setOk(done); setConfirmDel(null); await load(); }
-        catch (e) { setErr(e instanceof Error ? e.message : 'تعذر تنفيذ الإجراء. أعد المحاولة.'); }
+        catch (e) { setErr(e instanceof Error ? e.message : 'Could not carry out the action. Try again.'); }
         finally { setBusy(false); }
     };
 
@@ -52,27 +52,27 @@ export function SuggAdmin() {
     const total = (rows || []).filter((r) => !r.archived).length;
 
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">صندوق المقترحات{rows ? ` (${total})` : ''}</h3>
-        <p className="azu-admin-note">للسوبر أدمن فقط. الرد على أصحاب المقترحات يدوي بالبريد الظاهر في التفاصيل.</p>
-        {rows && <p className="azu-admin-note">الإحصائيات: استلام {count('received')} · مراجعة {count('reviewing')} · عمل {count('working')} · منفذ {count('done')} · مغلق {count('closed')} · مؤرشف {(rows || []).filter((r) => r.archived).length}</p>}
+        <h3 className="azu-admin-h">Suggestion box{rows ? ` (${total})` : ''}</h3>
+        <p className="azu-admin-note">For the super admin only. Replies to suggesters are sent manually to the email shown in the details.</p>
+        {rows && <p className="azu-admin-note">Statistics: received {count('received')} · review {count('reviewing')} · in progress {count('working')} · done {count('done')} · Closed {count('closed')} · archived {(rows || []).filter((r) => r.archived).length}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
-            {([['all', `الكل (${total})`], ...STATUS_FLOW.map((s) => [s, `${SUGG_STATUS_AR[s]} (${count(s)})`] as const)] as const).map(([k, l]) =>
+            {([['all', `All (${total})`], ...STATUS_FLOW.map((s) => [s, `${SUGG_STATUS_AR[s]} (${count(s)})`] as const)] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k as 'all' | SuggStatus)}>{l}</button>)}
         </div>
         <div className="azu-admin-grid">
-            <input className="azu-input" type="search" dir="auto" placeholder="ابحث بالرقم المرجعي أو العنوان…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="azu-input" type="search" dir="auto" placeholder="Search by reference number or title…" value={q} onChange={(e) => setQ(e.target.value)} />
             <select className="azu-input" value={cat} onChange={(e) => setCat(e.target.value as 'all' | SuggCategory)}>
                 <option value="all">All types</option>
                 {(Object.keys(SUGG_CAT_AR) as SuggCategory[]).map((c) => <option key={c} value={c}>{SUGG_CAT_AR[c]}</option>)}
             </select>
         </div>
         <label className="azu-admin-note" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> عرض المؤرشف
+            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived
         </label>
         {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && shown.length === 0 && <p className="azu-admin-note">لا توجد مقترحات مطابقة.</p>}
+        {rows && shown.length === 0 && <p className="azu-admin-note">No matching suggestions.</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
@@ -82,24 +82,24 @@ export function SuggAdmin() {
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.description}</span>
                     <span className="azu-admin-row-meta">Name: {r.contact_name} · Email: <span dir="ltr">{r.contact_email}</span></span>
                     {r.attachment_key && (imgUrl
-                        ? <a href={imgUrl} target="_blank" rel="noopener noreferrer"><img src={imgUrl} alt="مرفق المقترح" style={{ maxWidth: '100%', borderRadius: 8 }} /></a>
-                        : <span className="azu-admin-row-meta">جارٍ فتح المرفق…</span>)}
-                    <label className="azu-field">ملاحظات إدارية داخلية<textarea className="azu-input" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+                        ? <a href={imgUrl} target="_blank" rel="noopener noreferrer"><img src={imgUrl} alt="Suggestion attachment" style={{ maxWidth: '100%', borderRadius: 8 }} /></a>
+                        : <span className="azu-admin-row-meta">Opening the attachment…</span>)}
+                    <label className="azu-field">Internal admin notes<textarea className="azu-input" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSaveNotes(r.id, notes.trim()), 'تم حفظ الملاحظات.')}>حفظ الملاحظات</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSaveNotes(r.id, notes.trim()), 'The notes were saved.')}>Save notes</button>
                     </div>
                 </div>}
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? 'Hide' : 'Details'}</button>
-                {r.status === 'received' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'reviewing'), 'أصبح قيد المراجعة.')}>بدء المراجعة</button>}
-                {r.status === 'reviewing' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'working'), 'أصبح جارٍ العمل عليه.')}>بدء التنفيذ</button>}
-                {r.status === 'working' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'done'), 'تم التنفيذ.')}>تم التنفيذ</button>}
-                {(r.status === 'received' || r.status === 'reviewing') && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'closed'), 'تم إغلاق الطلب.')}>Close</button>}
-                {!r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, true), 'تمت الأرشفة.')}>أرشفة</button>}
-                {r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, false), 'تم إلغاء الأرشفة.')}>إلغاء الأرشفة</button>}
+                {r.status === 'received' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'reviewing'), 'is now under review.')}>Start review</button>}
+                {r.status === 'reviewing' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'working'), 'is now in progress.')}>Start work</button>}
+                {r.status === 'working' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'done'), 'Done.')}>Mark done</button>}
+                {(r.status === 'received' || r.status === 'reviewing') && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'closed'), 'The request was closed.')}>Close</button>}
+                {!r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, true), 'Archived.')}>Archive</button>}
+                {r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, false), 'Unarchived.')}>Unarchive</button>}
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => suggDelete(r.id), 'تم حذف المقترح نهائيًا.')}>Confirm deletion</button>
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => suggDelete(r.id), 'The suggestion was permanently deleted.')}>Confirm deletion</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>Delete</button>}
             </div>

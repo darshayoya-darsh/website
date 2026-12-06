@@ -8,9 +8,9 @@ import { SECTIONS } from './labData';
    hides it or deletes it. Built-in rows stay as they are; these rows are extra. */
 
 const KINDS: [LabSimRow['kind'], string, string][] = [
-    ['phet', 'PhET (تشغيل داخل الصفحة)', 'The simulation ID from PhET, like pendulum-lab'],
-    ['fendt', 'Walter Fendt (تشغيل داخل الصفحة)', 'The file name, like pendulum_en.htm'],
-    ['ray', 'Ray Optics (تشغيل داخل الصفحة)', 'No ID or link needed'],
+    ['phet', 'PhET (runs inside the page)', 'The simulation ID from PhET, like pendulum-lab'],
+    ['fendt', 'Walter Fendt (runs inside the page)', 'The file name, like pendulum_en.htm'],
+    ['ray', 'Ray Optics (runs inside the page)', 'No ID or link needed'],
     ['link', 'External link', 'An https link that opens on its own site'],
 ];
 
@@ -21,7 +21,7 @@ const blank = (): Draft => ({ section_id: SECTIONS[0].id, sub_id: SECTIONS[0].su
 function check(d: Draft): string {
     if (d.topic.trim().length < 3) return 'Type the topic name (3 characters at least).';
     if (d.label.trim().length < 2) return 'Type the simulation name the student will see.';
-    if (d.kind === 'phet' && !/^[a-z0-9-]{2,60}$/i.test(d.sim_id.trim())) return 'معرّف PhET لازم يكون حروف إنجليزية صغيرة وأرقام وشرطات، مثل pendulum-lab.';
+    if (d.kind === 'phet' && !/^[a-z0-9-]{2,60}$/i.test(d.sim_id.trim())) return 'The PhET ID must be lowercase English letters and digits and hyphens, like pendulum-lab.';
     if (d.kind === 'fendt' && !/^[A-Za-z0-9._-]{3,80}$/.test(d.sim_id.trim())) return 'The Walter Fendt file name must look like pendulum_en.htm.';
     if (d.kind === 'link' && !/^https:\/\/[^\s]{4,300}$/.test(d.url.trim())) return 'The link must start with https://';
     return '';
@@ -72,7 +72,7 @@ export function LabAdmin() {
     const subName = (id: string, secId: string) => SECTIONS.find((s) => s.id === secId)?.subs.find((x) => x.id === id)?.ar || (id || '—');
 
     return <div>
-        <p className="azu-admin-note">المحاكاة اللي بتتضاف هنا بتظهر في صفحة المعمل تحت الموضوع اللي تختاره. المحاكاة الأصلية المدمجة في الكود مش بتتغير، وإنت بتضيف فوقها. الغلق بيخفيها من الطلبة من غير ما تتمسح.</p>
+        <p className="azu-admin-note">A simulation added here appears on the lab page under the topic you choose. The original simulation built into the code does not change; you add on top of it. Closing hides it from students without deleting it.</p>
 
         <div className="azu-admin-track">
             <p className="azu-admin-term-head">Add a simulation</p>
@@ -86,7 +86,7 @@ export function LabAdmin() {
                     {sec.subs.map((x) => <option key={x.id} value={x.id}>{x.ar}</option>)}
                 </select>}
             </div>
-            <input className="azu-input" dir="auto" list="azu-lab-topics" maxLength={200} placeholder="الموضوع (زي ما هو مكتوب في الصفحة، مثال: البندول البسيط وتعيين g)" value={d.topic} onChange={(e) => setD({ ...d, topic: e.target.value })} />
+            <input className="azu-input" dir="auto" list="azu-lab-topics" maxLength={200} placeholder="Topic (exactly as written in thepage, example: simple pendulum and assignment g)" value={d.topic} onChange={(e) => setD({ ...d, topic: e.target.value })} />
             <datalist id="azu-lab-topics">{topics.map((t) => <option key={t} value={t} />)}</datalist>
             <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap' }}>
                 <select className="azu-input" value={d.kind} aria-label="Simulation type" onChange={(e) => setD({ ...d, kind: e.target.value as LabSimRow['kind'] })}>
@@ -127,6 +127,6 @@ export function LabAdmin() {
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>Delete</button>}
             </div>
         </div>)}
-        <p className="azu-admin-row-meta" dir="auto"><Icon name="flask" size={13} /> المحاكاة المضافة بتظهر جوه الموضوع اللي بنفس الاسم. لو الاسم مش موجود، بتظهر كسطر جديد لوحده في نفس الفرع.</p>
+        <p className="azu-admin-row-meta" dir="auto"><Icon name="flask" size={13} /> The added simulation appears inside the topic you chose, and the built-in simulations stay as they are.</p>
     </div>;
 }

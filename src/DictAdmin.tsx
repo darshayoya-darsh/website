@@ -14,7 +14,7 @@ export function DictAdmin() {
     const [busy, setBusy] = React.useState(false);
     const [ok, setOk] = React.useState('');
     const [err, setErr] = React.useState('');
-    const [form, setForm] = React.useState({ en: '', ar: '', def: '', subject: 'physics', area: 'عام' });
+    const [form, setForm] = React.useState({ en: '', ar: '', def: '', subject: 'physics', area: 'General' });
     const [edit, setEdit] = React.useState<DictRowA | null>(null);
 
     const run = async (f: () => Promise<void>, msg: string) => {
@@ -32,7 +32,7 @@ export function DictAdmin() {
 
     return <div>
         <h4 className="azu-admin-h">Terms dictionary</h4>
-        <p className="azu-admin-note">أي مصطلح تضيفه هنا بيظهر في القاموس العلمي جنب المصطلحات الأصلية. «إخفاء» بيشيله من الموقع من غير ما يتمسح، والمسح نهائي.</p>
+        <p className="azu-admin-note">Any term you add here appears in the science dictionary alongside the original terms. "Hide" removes it from the site without deleting it; delete is permanent.</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
 
@@ -47,8 +47,8 @@ export function DictAdmin() {
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || bad(form)}
                     onClick={() => void run(async () => {
-                        await dictAdd({ pos: 0, en: form.en.trim(), ar: form.ar.trim(), def: form.def.trim(), subject: form.subject, area: form.area.trim() || 'عام' });
-                        setForm({ en: '', ar: '', def: '', subject: form.subject, area: 'عام' });
+                        await dictAdd({ pos: 0, en: form.en.trim(), ar: form.ar.trim(), def: form.def.trim(), subject: form.subject, area: form.area.trim() || 'General' });
+                        setForm({ en: '', ar: '', def: '', subject: form.subject, area: 'General' });
                     }, 'The term was added.')}>Add a term</button>
             </div>
         </div>
@@ -68,7 +68,7 @@ export function DictAdmin() {
                         <div className="azu-admin-row-actions">
                             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || bad(edit)}
                                 onClick={() => void run(async () => {
-                                    await dictUpdate(r.id, { en: edit.en.trim(), ar: edit.ar.trim(), def: edit.def.trim(), subject: edit.subject, area: edit.area.trim() || 'عام' });
+                                    await dictUpdate(r.id, { en: edit.en.trim(), ar: edit.ar.trim(), def: edit.def.trim(), subject: edit.subject, area: edit.area.trim() || 'General' });
                                     setEdit(null);
                                 }, 'The edit was saved.')}>Save</button>
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
@@ -85,7 +85,7 @@ export function DictAdmin() {
                                 onClick={() => void run(() => dictUpdate(r.id, { status: r.status === 'live' ? 'hidden' : 'live' }), r.status === 'live' ? 'The term was hidden.' : 'The term is visible again.')}>
                                 {r.status === 'live' ? 'Hide' : 'Show'}</button>
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                                onClick={() => void run(() => dictDelete(r.id), 'The term was deleted.')}>مسح</button>
+                                onClick={() => void run(() => dictDelete(r.id), 'The term was deleted.')}>Clear</button>
                         </div>
                     </>}
             </div>)}
@@ -109,7 +109,7 @@ function ElSection() {
     const zOk = /^\d{1,3}$/.test(z.trim()) && +z >= 1 && +z <= 118;
     return <div style={{ marginTop: 24 }}>
         <h4 className="azu-admin-h">Element names in Arabic</h4>
-        <p className="azu-admin-note">لو اسم عنصر في الجدول الدوري مش مظبوط، اكتب رقمه الذري والاسم الصح. الاسم ده بيغلب الاسم الأصلي في الجدول بس.</p>
+        <p className="azu-admin-note">If an element name in the periodic table is wrong, enter its atomic number and the correct name. This name overrides the original name in the table only.</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-main" style={{ gap: 8 }}>
