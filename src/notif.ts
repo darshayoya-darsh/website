@@ -34,6 +34,7 @@ export const NOTIF_EVENT_LABEL: Record<string, string> = {
     program_open: 'Programme open',
     manual: 'Message from admin',
     digest: 'Weekly digest',
+    'weekly.fixed': 'Weekly reminder',
     suggestion: 'Update on your suggestion',
 };
 
@@ -89,6 +90,16 @@ export async function notifSettingsSave(p: Partial<NotifSettings>): Promise<void
     await rest('/notify_settings?id=eq.true', { method: 'PATCH', body: JSON.stringify(p), headers: { Prefer: 'return=minimal' } });
 }
 
+export interface WeeklyNotice { enabled: boolean; weekday: number; at_time: string; title: string; body: string; first_at: string }
+export async function weeklyGet(): Promise<WeeklyNotice> {
+    const r = await rest('/weekly_notice?id=eq.true&select=enabled,weekday,at_time,title,body,first_at');
+    const rows = await r.json();
+    if (!rows[0]) throw new Error('Not set up.');
+    return rows[0];
+}
+export async function weeklySave(p: Partial<WeeklyNotice>): Promise<void> {
+    await rest('/weekly_notice?id=eq.true', { method: 'PATCH', body: JSON.stringify(p), headers: { Prefer: 'return=minimal' } });
+}
 
 /* ---------- إشعارات الموبايل (Web Push) ---------- */
 export const VAPID_PUBLIC = 'BE9iHffFKw1mMrfdcua6-9w8optKVpw0W9mN5PP01pi4FOkzHYxhgfQvAVzE-E0j5iWeqmZpeRwkN61fz32WklE';

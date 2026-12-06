@@ -1,10 +1,66 @@
 import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
-import { notifSend, notifSettingsGet, notifSettingsSave } from './notif';
+import { notifSend, notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave } from './notif';
 
 /* تبويب الإشعارات في لوحة المشرفين: إرسال يدوي فوري + إعداد الحد اليومي.
    الإرسال مسموح للسوبر أدمن فقط، وقاعدة البيانات تفرض ذلك أيضًا. */
+
+function WeeklyNoticeCard() {
+    const [on, setOn] = React.useState(false);
+    const [day, setDay] = React.useState('4');
+    const [time, setTime] = React.useState('19:00');
+    const [title, setTitle] = React.useState('');
+    const [body, setBody] = React.useState('');
+    const [first, setFirst] = React.useState('');
+    const [ready, setReady] = React.useState(false);
+    const [busy, setBusy] = React.useState(false);
+    const [msg, setMsg] = React.useState('');
+    const [err, setErr] = React.useState('');
+    React.useEffect(() => {
+        weeklyGet().then((w) => { setOn(w.enabled); setDay(String(w.weekday)); setTime(w.at_time.slice(0, 5)); setTitle(w.title); setBody(w.body); setFirst(w.first_at); setReady(true); })
+            .catch(() => setErr('Could not load the weekly notification.'));
+    }, []);
+    const save = async () => {
+        setErr(''); setMsg('');
+        if (title.trim().length < 2) { setErr('The first line is required.'); return; }
+        if (!/^\d{2}:\d{2}$/.test(time)) { setErr('Enter the time as HH:MM.'); return; }
+        setBusy(true);
+        try {
+            await weeklySave({ enabled: on, weekday: Number(day), at_time: time, title, body });
+            setMsg(on ? 'Saved. The weekly notification is ON.' : 'Saved. The weekly notification is OFF.');
+        } catch { setErr('Could not save. Try again.'); }
+        finally { setBusy(false); }
+    };
+    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    return <div className="azu-admin-card">
+        <div className="azu-admin-h"><Icon name="bell" size={18} /> Weekly notification</div>
+        <p className="azu-admin-note" dir="auto">One fixed message for every student, once a week, in the notification bell. It never repeats on login or on a second device. Times are Cairo time. Edits apply from the next send. Turn it off to stop it. A notification already sent can be removed from the notifications list.</p>
+        {!ready && !err && <p className="azu-admin-note">One moment…</p>}
+        {ready && <div className="azu-admin-newsform" dir="auto">
+            <label className="azu-admin-check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> <span>Send it every week</span></label>
+            <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <label className="azu-field"><span>Day</span>
+                    <select value={day} onChange={(e) => setDay(e.target.value)}>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>
+                </label>
+                <label className="azu-field"><span>Time (Cairo)</span>
+                    <input type="time" value={time} onChange={(e) => setTime(e.target.value)} dir="ltr" />
+                </label>
+            </div>
+            <label className="azu-field"><span>First line</span>
+                <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} dir="auto" />
+            </label>
+            <label className="azu-field"><span>Second paragraph</span>
+                <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
+            </label>
+            <p className="azu-admin-note" dir="ltr">First possible send: {new Date(first).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
+            {err && <div className="azu-admin-err" dir="auto">{err}</div>}
+            {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
+            <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+        </div>}
+        {ready && err && <div className="azu-admin-err" dir="auto">{err}</div>}
+    </div>;
+}
 
 export function NotifAdmin() {
     const [title, setTitle] = React.useState('');
@@ -105,6 +161,8 @@ export function NotifAdmin() {
                 <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send now'}</button>
             </form>
         </div>
+
+        <WeeklyNoticeCard />
 
         <div className="azu-admin-card">
             <div className="azu-admin-h"><Icon name="clock" size={18} /> Notification settings</div>
