@@ -723,6 +723,7 @@ select.azu-input { cursor: pointer; }
     margin: 10px auto 4px;
     max-width: 520px;
     width: 100%;
+    box-sizing: border-box;
     padding: 12px;
     background: var(--azu-soft);
     border: 1px solid rgba(147,172,163,.6);
@@ -1785,7 +1786,7 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-cmts-off, .azu-cmts-empty { color: #467676; font-size: 14px; background: var(--azu-soft); border: 1px dashed #d0d5c6; border-radius: 10px; padding: 12px 14px; }
 .azu-cmts-form { margin-bottom: 18px; }
 .azu-cmts-text { width: 100%; resize: vertical; font-family: inherit; font-size: 14px; line-height: 1.9; }
-.azu-cmts-formrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.azu-cmts-formrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .azu-cmts-count { font-size: 12px; color: #5a8482; }
 .azu-cmts-signin { font-size: 14px; color: #386b6e; }
 .azu-cmts-signin a { color: var(--azu-ink); font-weight: 700; }

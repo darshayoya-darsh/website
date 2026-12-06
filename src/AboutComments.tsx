@@ -85,10 +85,10 @@ export function AboutComments() {
                 : <ul className="azu-cmts-list">
                     {data.items.map((c) => <li key={c.id} className="azu-cmt">
                         <div className="azu-cmt-head">
-                            <span className="azu-cmt-name">{c.name}</span>
+                            <span className="azu-cmt-name" dir="auto">{c.name}</span>
                             <span className="azu-cmt-when">{when(c.created_at)}</span>
                         </div>
-                        <p className="azu-cmt-body">{c.body}</p>
+                        <p className="azu-cmt-body" dir="auto">{c.body}</p>
                         {session && !c.mine && <div className="azu-cmt-actions">
                             {c.reported
                                 ? <span className="azu-cmt-done">تم الإبلاغ</span>
@@ -139,10 +139,10 @@ export function AboutCommentsAdmin() {
             {n > 0 && <ul className="azu-cmts-list">
                 {st.items.map((c) => <li key={c.id} className="azu-cmt">
                     <div className="azu-cmt-head">
-                        <span className="azu-cmt-name">{c.name}</span>
+                        <span className="azu-cmt-name" dir="auto">{c.name}</span>
                         <span className="azu-cmt-when">{when(c.created_at)}{c.status === 'hidden' ? ' — مخفي' : ''}{c.reports ? ` — إبلاغات: ${c.reports}` : ''}</span>
                     </div>
-                    <p className="azu-cmt-body">{c.body}</p>
+                    <p className="azu-cmt-body" dir="auto">{c.body}</p>
                     <div className="azu-cmt-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                             onClick={() => act(() => rpc('about_comment_hide', { p_id: c.id, p_hide: c.status !== 'hidden' }), c.status === 'hidden' ? 'التعليق رجع ظاهر.' : 'التعليق اتخفي.')}>
