@@ -880,7 +880,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                     ? <div key={r.id} className="azu-res">
                         <Icon name={r.icon} size={24} />
                         <span className="azu-res-name">{r.ar}</span>
-                        <span className="azu-tag">Soon</span>
+                        <span className="azu-tag">{t('acad.soon_tag')}</span>
                     </div>
                     : <button key={r.id} type="button" className="azu-res azu-res-open" onClick={() => setCatId(r.id)}>
                         <Icon name={r.icon} size={24} />
@@ -919,39 +919,39 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
 function ToolsHub() {
     useLang();
     const ready = [
-        ...(STUDY_ENABLED ? [{ to: '/tools/study', icon: 'spark', title: 'Study Helper', en: '', text: 'Upload a lecture PDF and get a summary, exam-style questions and flashcards built from its own text.' }] : []),
-        { to: '/tools/calculator', icon: 'calc', title: 'Academic Calculator', en: '', text: 'Calculate your semester and cumulative GPA and expected grade, and see the marks you need to reach your target grade.' },
-        { to: '/tools/schedule', icon: 'clock', title: 'My Schedule', en: '', text: 'See your batch timetable by department, year and track, save it to your account, or add it to Google Calendar on your phone.' },
-        { to: '/tools/lab', icon: 'atom', title: 'Virtual Lab', en: '', text: 'Simulated experiments in physics, chemistry, biology, anatomy and botany from several free sources, running inside the site or linking to their owners.' },
-        { to: '/tools/dictionary', icon: 'books', title: 'Scientific Dictionary', en: '', text: 'Science terms in English and Arabic with short definitions, quick search and a field filter. You can also suggest a new term.' },
-        { to: '/tools/periodic', icon: 'atom', title: 'Interactive Periodic Table', en: '', text: 'All 118 elements with their properties, colored by category, physical state at any temperature, or electronegativity.' },
-        { to: '/tools/models', icon: 'atom', title: '3D Models', en: '', text: 'Real biomolecules from the Protein Data Bank, plus NASA observatory and spacecraft models. Rotate and zoom them yourself.' },
-        { to: '/tools/planner', icon: 'clock', title: 'Study Planner', en: '', text: 'Exam countdowns, a suggested study plan and a Pomodoro timer. Your data stays in your browser only.' },
-        { to: '/tools/software', icon: 'code', title: 'Scientific Software Hub', en: '', text: 'A guide to the software used in each field: what it is, what it is used for, its requirements, official links and learning resources.' },
-        { to: '/tools/journey', icon: 'target', title: 'My Path', en: '', text: 'Your year map, recommendations, scientific profile and CV on one page, all built from your account data.' },
-        { to: '/tools/roadmap', icon: 'books', title: 'Study Roadmap', en: '', text: 'The courses of your year and track from the official bylaws, split across the two semesters.' },
-        { to: '/tools/portfolio', icon: 'spark', title: 'Scientific Portfolio', en: '', text: 'Record your courses, certificates, projects and research, and download a PDF CV from your data. The file is private to you.' },
-        { to: '/tools/recommendations', icon: 'target', title: 'Recommendations', en: '', text: 'Programs, research areas and lab experiments based on your department, year and interests, using fixed rules over the platform content.' },
+        ...(STUDY_ENABLED ? [{ to: '/tools/study', icon: 'spark', title: 'Study Helper', en: '', titleAr: 'مساعد المذاكرة', textAr: 'ارفع محاضرة PDF وتاخد ملخص وأسئلة على شكل امتحان وكروت مراجعة مبنية من نصها هي.', text: 'Upload a lecture PDF and get a summary, exam-style questions and flashcards built from its own text.' }] : []),
+        { to: '/tools/calculator', icon: 'calc', title: 'Academic Calculator', en: '', titleAr: 'الحاسبة الأكاديمية', textAr: 'احسب GPA للترم والتراكمي والدرجة المتوقعة، وشوف الدرجات اللي محتاجها للدرجة اللي بتستهدفها.', text: 'Calculate your semester and cumulative GPA and expected grade, and see the marks you need to reach your target grade.' },
+        { to: '/tools/schedule', icon: 'clock', title: 'My Schedule', en: '', titleAr: 'جدولي', textAr: 'شوف جدول دفعتك بالقسم والسنة والشعبة، احفظه على حسابك، أو ضيفه لجوجل كالندر على موبايلك.', text: 'See your batch timetable by department, year and track, save it to your account, or add it to Google Calendar on your phone.' },
+        { to: '/tools/lab', icon: 'atom', title: 'Virtual Lab', en: '', titleAr: 'المعمل الافتراضي', textAr: 'تجارب محاكاة في الفيزياء والكيمياء والأحياء والتشريح والنبات من مصادر مجانية متعددة، شغالة جوه الموقع أو بروابط لأصحابها.', text: 'Simulated experiments in physics, chemistry, biology, anatomy and botany from several free sources, running inside the site or linking to their owners.' },
+        { to: '/tools/dictionary', icon: 'books', title: 'Scientific Dictionary', en: '', titleAr: 'المعجم العلمي', textAr: 'مصطلحات علمية بالإنجليزي والعربي مع تعريف مختصر، وبحث سريع وفلتر للمجال، وتقدر تقترح مصطلح جديد.', text: 'Science terms in English and Arabic with short definitions, quick search and a field filter. You can also suggest a new term.' },
+        { to: '/tools/periodic', icon: 'atom', title: 'Interactive Periodic Table', en: '', titleAr: 'الجدول الدوري التفاعلي', textAr: 'الـ118 عنصر بخصائصهم، ملوّنين حسب الفئة أو الحالة الفيزيائية عند أي درجة حرارة أو الكهروسلبية.', text: 'All 118 elements with their properties, colored by category, physical state at any temperature, or electronegativity.' },
+        { to: '/tools/models', icon: 'atom', title: '3D Models', en: '', titleAr: 'مجسمات ثلاثية الأبعاد', textAr: 'جزيئات حيوية حقيقية من بنك بيانات البروتين، ومجسمات مراصد ومركبات ناسا. لفّ وقرّب بنفسك.', text: 'Real biomolecules from the Protein Data Bank, plus NASA observatory and spacecraft models. Rotate and zoom them yourself.' },
+        { to: '/tools/planner', icon: 'clock', title: 'Study Planner', en: '', titleAr: 'مخطط المذاكرة', textAr: 'عدّاد تنازلي للامتحانات، وخطة مذاكرة مقترحة، ومؤقت بومودورو. بياناتك بتفضل في متصفحك بس.', text: 'Exam countdowns, a suggested study plan and a Pomodoro timer. Your data stays in your browser only.' },
+        { to: '/tools/software', icon: 'code', title: 'Scientific Software Hub', en: '', titleAr: 'مركز البرامج العلمية', textAr: 'دليل البرامج المستخدمة في كل مجال: إيه هو، وبيتستخدم في إيه، ومتطلباته، وروابط رسمية ومصادر تعلّم.', text: 'A guide to the software used in each field: what it is, what it is used for, its requirements, official links and learning resources.' },
+        { to: '/tools/journey', icon: 'target', title: 'My Path', en: '', titleAr: 'مساري', textAr: 'خريطة سنتك، والتوصيات، وملفك العلمي، وسيرتك الذاتية في صفحة واحدة، كلها من بيانات حسابك.', text: 'Your year map, recommendations, scientific profile and CV on one page, all built from your account data.' },
+        { to: '/tools/roadmap', icon: 'books', title: 'Study Roadmap', en: '', titleAr: 'خريطة الدراسة', textAr: 'مقررات سنتك وشعبتك من اللوائح الرسمية، مقسّمة على الترمين.', text: 'The courses of your year and track from the official bylaws, split across the two semesters.' },
+        { to: '/tools/portfolio', icon: 'spark', title: 'Scientific Portfolio', en: '', titleAr: 'الملف العلمي', textAr: 'سجّل مقرراتك وشهاداتك ومشاريعك وأبحاثك، ونزّل سيرة ذاتية PDF من بياناتك. الملف خاص بيك.', text: 'Record your courses, certificates, projects and research, and download a PDF CV from your data. The file is private to you.' },
+        { to: '/tools/recommendations', icon: 'target', title: 'Recommendations', en: '', titleAr: 'التوصيات', textAr: 'برامج ومجالات بحثية وتجارب معملية على حسب قسمك وسنتك واهتماماتك، بقواعد ثابتة على محتوى المنصة.', text: 'Programs, research areas and lab experiments based on your department, year and interests, using fixed rules over the platform content.' },
     ];
-    const soon = ['Unified university calendar', 'Science problem bank'];
+    const soon = [t('tools.soon1'), t('tools.soon2')];
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools') }]} />
-        <div className="azu-kicker">STUDENT TOOLS</div>
-        <h1 className="azu-title">Student tools</h1>
-        <p className="azu-lead">Smart services that support your studies.</p>
+        <div className="azu-kicker">{t('tools.kicker')}</div>
+        <h1 className="azu-title">{t('tools.title')}</h1>
+        <p className="azu-lead">{t('tools.lead')}</p>
         <Reveal stagger className="azu-prog-grid">
-            {ready.map(t => <Link key={t.to} to={t.to} className="azu-prog">
-                <span className="azu-prog-icon"><Icon name={t.icon} size={22} /></span>
+            {ready.map(tl => <Link key={tl.to} to={tl.to} className="azu-prog">
+                <span className="azu-prog-icon"><Icon name={tl.icon} size={22} /></span>
                 <span className="azu-prog-names">
-                    <span className="azu-prog-ar">{t.title}</span>
-                    {t.en ? <span className="azu-prog-en">{t.en}</span> : null}
+                    <span className="azu-prog-ar">{pickLang(tl.title, tl.titleAr)}</span>
+                    {tl.en ? <span className="azu-prog-en">{tl.en}</span> : null}
                 </span>
-                <span className="azu-prog-facts">{t.text}</span>
+                <span className="azu-prog-facts">{pickLang(tl.text, tl.textAr)}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
         <div className="azu-notice">
-            <span className="azu-tag">Soon</span>
+            <span className="azu-tag">{t('acad.soon_tag')}</span>
             <p>{soon.join(' · ')}</p>
         </div>
     </section>;

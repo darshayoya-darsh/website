@@ -248,3 +248,10 @@ Object.assign(STRINGS, { 'acad.choose_track': { en: 'Choose your track.', ar: '�
 Object.assign(STRINGS, {
     "acad.cairo_note": { en: "Tracks and departments here follow this faculty's bylaws. The courses inside each track currently come from the Faculty of Science (Boys, Cairo).", ar: 'الشعب والأقسام هنا تتبع لائحة هذه الكلية. المقررات داخل كل شعبة مأخوذة حاليًا من كلية العلوم بنين القاهرة.' },
 });
+Object.assign(STRINGS, {
+    'tools.kicker': { en: 'STUDENT TOOLS', ar: 'أدوات الطالب' },
+    'tools.title': { en: 'Student tools', ar: 'أدوات الطالب' },
+    'tools.lead': { en: 'Smart services that support your studies.', ar: 'خدمات ذكية بتدعم دراستك.' },
+    'tools.soon1': { en: 'Unified university calendar', ar: 'التقويم الجامعي الموحد' },
+    'tools.soon2': { en: 'Science problem bank', ar: 'بنك مسائل العلوم' },
+});
