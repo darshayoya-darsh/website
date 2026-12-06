@@ -4440,3 +4440,16 @@ html.pal-mid .azu-kicker-light { color: #d6e4de; }
 .azu-news-sub { font-family: var(--azu-font-body); font-size: 15px; line-height: 1.7; color: var(--azu-muted); margin: 0 0 10px; font-weight: 500; }
 html.pal-mid .azu-eyebrow, html.pal-mid .azu-scroll, html.pal-mid .azu-words, html.pal-mid .azu-stat-label { color: #d3e1da; }
 html.pal-mid .azu-hero-title span, html.pal-mid .azu-hero-title .azu-words { color: #cfe3dc; }
+
+/* ===== Assistant launcher clearance =====
+   The floating launcher is 50-56px plus its margin. Below 900px the content
+   keeps a right gutter and a bottom pad so the launcher never sits on text
+   or on the footer, at any scroll position. */
+@media (max-width: 900px) {
+    .azu-section, .azu-footer, .azu-about, .azu-stats { padding-inline-end: max(28px, 84px); }
+    .azu-footer { padding-bottom: 92px; }
+    .azu-page { padding-bottom: 8px; }
+}
+@media (min-width: 901px) {
+    .azu-footer { padding-bottom: 96px; }
+}
