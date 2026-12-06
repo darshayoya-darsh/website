@@ -69,7 +69,7 @@ const BASE: Base[] = [
             { t: 'Bernoulli and flow', chips: [L('oPhysics (Fluids)', 'https://ophysics.com/', 'oPhysics')] },
             { t: 'Astronomy', chips: [L('Stellarium Web', 'https://stellarium-web.org/', 'Stellarium'), L('NASA Eyes', 'https://eyes.nasa.gov/', 'NASA')] },
         ],
-        missing: 'Measuring instruments (vernier and micrometer), Young's modulus, viscosity (Stokes), surface tension, calorimeter and specific heat, thermal conductivity, polarisation, Newton's rings, diffraction grating and spectrometer, lasers, e/m, Millikan, Franck-Hertz, the Hall effect, the Geiger counter, X-rays, NMR, superconductivity, thermionic emission.',
+        missing: 'Measuring instruments (vernier and micrometer), Young\'s modulus, viscosity (Stokes), surface tension, calorimeter and specific heat, thermal conductivity, polarisation, Newton\'s rings, diffraction grating and spectrometer, lasers, e/m, Millikan, Franck-Hertz, the Hall effect, the Geiger counter, X-rays, NMR, superconductivity, thermionic emission.',
     },
     {
         id: 'chemistry', ar: 'Chemistry',
