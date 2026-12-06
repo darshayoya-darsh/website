@@ -213,6 +213,6 @@ export function TrackNotice() {
     if (!u || u.role !== 'student') return null;
     if (u.track) return null;
     return <div className="azu-track-notice" dir="auto" role="status">
-        <span>لسه مختارتش مسارك. تقدر تكمل عادي، ولما تحب اختار مسارك من صفحة <Link to="/academic">Academic</Link>.</span>
+        <span>You have not chosen your track yet. You can carry on as normal, and pick your track from the <Link to="/academic">Academic</Link> page whenever you like.</span>
     </div>;
 }

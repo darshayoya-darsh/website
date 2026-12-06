@@ -86,8 +86,8 @@ export function LabPage() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Lab' }]} />
         <div className="azu-kicker">VIRTUAL LAB</div>
-        <h1 className="azu-title">المعمل</h1>
-        <p className="azu-lead" dir="auto">تجارب محاكاة مجانية من مصادر مختلفة مجمعة في مكان واحد، مقسمة حسب التخصص. اختار التجربة وشغّل المحاكاة هنا في الصفحة، أو افتح الرابط عند صاحبه. معظم المحتوى بالإنجليزية، وPhET بالعربي لمعظم محاكاته. المحاكاة بتساعدك على الفهم وما بتغنيش عن المعمل الحقيقي.</p>
+        <h1 className="azu-title">The Lab</h1>
+        <p className="azu-lead" dir="auto">Free simulation experiments from different sources, collected in one place and grouped by specialty. Pick an experiment and run the simulation here in the page, or open the link on its own site. Most of the content is in English, and most PhET simulations also run in Arabic. A simulation helps you understand; it does not replace the real lab.</p>
         <div className="azu-lab-tabs" role="tablist" dir="auto">
             {SECTIONS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => { setTab(t.id); setSubId(''); setQ(''); }}>{t.ar}</button>)}
         </div>
@@ -101,7 +101,7 @@ export function LabPage() {
             <div className="azu-lab-bar">
                 <strong>{active.title}</strong>
                 {active.kind === 'phet' && active.ar && <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'Arabic'}</button>}
-                <a className="azu-btn azu-btn-outline azu-lab-lang" href={src} target="_blank" rel="noopener noreferrer">فتح بملء الشاشة</a>
+                <a className="azu-btn azu-btn-outline azu-lab-lang" href={src} target="_blank" rel="noopener noreferrer">Open full screen</a>
                 <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setActive(null)}>Close</button>
             </div>
             <div className="azu-lab-frame">
@@ -111,34 +111,34 @@ export function LabPage() {
         </div>}
 
         <div dir="auto">
-            <label className="azu-field">ابحث عن تجربة
-                <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="مثال: بندول، معايرة، دوبلر" />
+            <label className="azu-field">Search for an experiment
+                <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Example: pendulum, titration, Doppler" />
             </label>
-            <p className="azu-admin-note">{rows.length} تجربة في {nq ? sec.ar : sub.ar}. {!nq && sec.subs.length > 1 && <>المواد في اللائحة: {sub.courses}. </>} زر "تشغيل" يشغّل المحاكاة هنا، وزر "فتح" يفتح الموقع الأصلي في تاب جديد.</p>
+            <p className="azu-admin-note">{rows.length} experiments in {nq ? sec.ar : sub.ar}. {!nq && sec.subs.length > 1 && <>Courses in the bylaw: {sub.courses}. </>} Run starts the simulation here; Open opens the original site in a new tab.</p>
         </div>
         <div className="azu-lab-list" dir="auto">
-            {rows.length === 0 && <p className="azu-sched-empty">مفيش تجربة بالاسم ده.</p>}
+            {rows.length === 0 && <p className="azu-sched-empty">No experiment with that name.</p>}
             {rows.map((r) => <div key={r.t} className="azu-lab-row">
                 <div className="azu-lab-rowt">{r.t}</div>
                 <div className="azu-lab-chips">
                     {r.chips.map((c, i) => c.k === 'link'
-                        ? <a key={chipKey(c, i)} className="azu-lab-chip is-link" href={c.u} target="_blank" rel="noopener noreferrer" title={`${c.s}`}>فتح: <bdi dir="ltr">{c.l}</bdi></a>
-                        : <button key={chipKey(c, i)} type="button" className={`azu-lab-chip${active?.title === (c.k === 'ray' ? 'Ray Optics Simulation' : c.l) ? ' is-on' : ''}`} onClick={() => play(c)}>تشغيل: <bdi dir="ltr">{c.l}</bdi></button>)}
+                        ? <a key={chipKey(c, i)} className="azu-lab-chip is-link" href={c.u} target="_blank" rel="noopener noreferrer" title={`${c.s}`}>Open: <bdi dir="ltr">{c.l}</bdi></a>
+                        : <button key={chipKey(c, i)} type="button" className={`azu-lab-chip${active?.title === (c.k === 'ray' ? 'Ray Optics Simulation' : c.l) ? ' is-on' : ''}`} onClick={() => play(c)}>Run: <bdi dir="ltr">{c.l}</bdi></button>)}
                 </div>
             </div>)}
         </div>
 
         <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">تجارب مالهاش محاكاة مجانية</h3>
+            <h3 className="azu-admin-h">Experiments with no free simulation</h3>
             <p>{nq ? sec.missing : (sub.missing ? sub.missing : sec.missing)}</p>
             {!nq && sub.missing && <p className="azu-admin-note">{sec.missing}</p>}
         </div>
         <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">المصادر والتراخيص</h3>
+            <h3 className="azu-admin-h">Sources and licences</h3>
             <ul className="azu-ticks">
                 {SOURCES.map((s) => <li key={s.key}>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name} · {s.license} · {s.mode}</li>)}
             </ul>
-            <p className="azu-admin-note">الاستخدام هنا تعليمي مجاني بدون إعلانات. بعض المواقع بتحجب الفحص الآلي، فلو رابط ما اتفتحش جرب من المتصفح أو بعدين.</p>
+            <p className="azu-admin-note">Use here is free and educational, with no ads. Some sites block automated checks, so if a link does not open, try it from your browser or later.</p>
         </div>
     </section>;
 }
