@@ -972,7 +972,7 @@ function Calculator() {
                         <input className="azu-input" placeholder={`Course ${i + 1}`} value={r.name} onChange={e => setRow(i, { name: e.target.value })} />
                         <input className="azu-input azu-input-num" type="number" min="1" max="12" step="1" value={r.hours} title="Hours" onChange={e => setRow(i, { hours: e.target.value })} />
                         <select className="azu-input" value={r.letter} title="Grade" onChange={e => setRow(i, { letter: e.target.value })}>
-                            {GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {gr.ar}</option>)}
+                            {GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {gr.en}</option>)}
                         </select>
                         <button type="button" className="azu-calc-del" aria-label="Delete" onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>×</button>
                     </div>)}
@@ -1034,7 +1034,7 @@ function Calculator() {
                             <td><strong>{gr.letter}</strong></td>
                             <td>{gr.pts.toFixed(1)}</td>
                             <td>{gr.letter === 'F' ? 'Below 50%' : gr.min === 90 ? '90 – 100%' : `${gr.min}% to below ${GRADES[GRADES.indexOf(gr) - 1].min}%`}</td>
-                            <td>{gr.ar}</td>
+                            <td>{gr.en}</td>
                         </tr>)}
                     </tbody>
                 </table>
