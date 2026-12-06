@@ -23,10 +23,10 @@
 
 /* Scroll reveal: pieces slide in from the sides and assemble in place.
    Calm single easing, no scale, no bounce; the intro blur stays hero-only. */
-.azu-reveal { opacity: 0; transform: translateX(-48px); transition: opacity .7s ease, transform .9s cubic-bezier(.16,.84,.3,1); will-change: opacity, transform; }
+.azu-reveal { opacity: 0; transform: translateY(26px); transition: opacity .7s ease, transform .9s cubic-bezier(.16,.84,.3,1); will-change: opacity, transform; }
 .azu-reveal.is-in { opacity: 1; transform: none; }
-.azu-stagger > * { opacity: 0; transform: translateX(40px) translateY(4px); transition: opacity .6s ease, transform .8s cubic-bezier(.16,.84,.3,1); }
-.azu-stagger > *:nth-child(even) { transform: translateX(-40px) translateY(4px); }
+.azu-stagger > * { opacity: 0; transform: translateY(16px); transition: opacity .6s ease, transform .8s cubic-bezier(.16,.84,.3,1); }
+.azu-stagger > *:nth-child(even) { transform: translateY(22px); }
 .azu-stagger.is-in > * { opacity: 1; transform: none; }
 .azu-stagger.is-in > *:nth-child(2) { transition-delay: .1s; }
 .azu-stagger.is-in > *:nth-child(3) { transition-delay: .2s; }

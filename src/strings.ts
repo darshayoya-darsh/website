@@ -245,3 +245,6 @@ Object.assign(STRINGS, {
     'nav.batch': { en: 'Batch community', ar: 'جروب الدفعة' },
 });
 Object.assign(STRINGS, { 'acad.choose_track': { en: 'Choose your track.', ar: 'اختر شعبتك.' } });
+Object.assign(STRINGS, {
+    "acad.cairo_note": { en: "Tracks and departments here follow this faculty's bylaws. The courses inside each track currently come from the Faculty of Science (Boys, Cairo).", ar: 'الشعب والأقسام هنا تتبع لائحة هذه الكلية. المقررات داخل كل شعبة مأخوذة حاليًا من كلية العلوم بنين القاهرة.' },
+});

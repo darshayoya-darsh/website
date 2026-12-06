@@ -471,7 +471,7 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
 function BasicDepartments({ faculty }: { faculty: Faculty }) {
     useLang();
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: 'Core departments' }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.core_depts') }]} />
         <div className="azu-kicker">{t('acad.basic_kicker')}</div>
         <h1 className="azu-title">{t('acad.core_depts')}</h1>
         <p className="azu-lead">{t('acad.choose_dept')}</p>
@@ -700,7 +700,7 @@ function acadCrumb(faculty: Faculty, dept: Dept, year?: number, track?: { ti: nu
         { label: dept.ar, to: `/academic/${faculty.id}/basic/${dept.id}` },
     ];
     if (year) items.push({ label: YEAR_NAMES[year], to: track || term || courseName ? yearBase(faculty, dept, year) : undefined } as any);
-    if (year && track) items.push({ label: `Track: ${track.name}`, to: term || courseName ? `${yearBase(faculty, dept, year)}/track/${track.ti}` : undefined } as any);
+    if (year && track) items.push({ label: `${t('acad.track_label')}${track.name}`, to: term || courseName ? `${yearBase(faculty, dept, year)}/track/${track.ti}` : undefined } as any);
     if (year && term) items.push({ label: TERM_NAMES[term] } as any);
     if (courseName) items.push({ label: courseName } as any);
     return items;
@@ -992,8 +992,10 @@ function Calculator() {
     const d = parseFloat(tDone) || 0;
     const g = parseFloat(tCgpa) || 0;
     const p = parseFloat(tPlanned) || 0;
-    const t = parseFloat(tTarget) || 0;
-    const needed = d >= 0 && g >= 0 && p > 0 ? (t * (d + p) - g * d) / p : NaN;
+    /* named tgt, not t: a local `t` shadows the translation function and the
+       page threw "not a function" the moment it was rendered. */
+    const tgt = parseFloat(tTarget) || 0;
+    const needed = d >= 0 && g >= 0 && p > 0 ? (tgt * (d + p) - g * d) / p : NaN;
 
     const tabBtn = (id: 'gpa' | 'target', label: string, icon: string) =>
         <button type="button" className={`azu-tab${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>
