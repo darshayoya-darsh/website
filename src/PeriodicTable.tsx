@@ -89,7 +89,7 @@ export function PeriodicTablePage() {
     if (!els) return <section className="azu-section azu-flow"><p className="azu-lead">Loading...</p></section>;
 
     const cell = (e: El) => <button type="button" key={e.z} className={cls(e)} style={{ gridRow: e.r, gridColumn: e.c, ...tint(e) }}
-        onClick={() => setSel(e)} aria-label={`${e.en} ${e.ar} ${e.z}`} aria-pressed={sel?.z === e.z}>
+        onClick={() => setSel(e)} aria-label={`${e.en} ${e.z}`} aria-pressed={sel?.z === e.z}>
         <span className="azu-pt-z">{e.z}</span>
         <span className="azu-pt-s">{e.s}</span>
         <span className="azu-pt-n">{e.en}</span>
@@ -137,7 +137,7 @@ export function PeriodicTablePage() {
             <header>
                 <span className={'azu-pt-bigsym' + (mode === 'cat' ? ' pt-' + CAT[sel.cat].c : '')}>{sel.s}</span>
                 <div>
-                    <h3>{sel.ar} <span dir="ltr">({sel.en})</span></h3>
+                    <h3>{sel.en} <span dir="ltr">({sel.s})</span></h3>
                     <p>Atomic number {sel.z} · {CAT[sel.cat].en}</p>
                 </div>
             </header>

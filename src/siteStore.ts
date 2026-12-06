@@ -42,21 +42,21 @@ export type TextDef = { key: string; label: string; def: string; max: number; mu
 /* Editable site text. Keep these keys in sync with the panel and the DB regex
    ^[a-z0-9_]{2,40}(\.[a-z0-9_]{1,40}){0,3}$ */
 export const SITE_TEXT: TextDef[] = [
-    { key: 'contact.email', label: 'بريد التواصل', def: CONTACT_EMAIL, max: 120, hint: 'الإيميل اللي بيوصل عليه رسائل صفحة تواصل معنا.' },
-    { key: 'contact.whatsapp', label: 'رقم واتساب', def: '201225728551', max: 20, hint: 'أرقام فقط بالصيغة الدولية، مثال 201225728551. سيب الخانة فاضية لو عايز تخفي السطر.' },
-    { key: 'contact.whatsapp_label', label: 'شكل ظهور رقم واتساب', def: '+20 122 572 8551', max: 40 },
-    { key: 'contact.facebook', label: 'رابط صفحة فيسبوك', def: 'https://www.facebook.com/share/199wGysPX5/', max: 300, url: true },
-    { key: 'contact.facebook_label', label: 'شكل ظهور رابط فيسبوك', def: 'facebook.com/share/199wGysPX5', max: 80 },
-    { key: 'contact.note', label: 'ملاحظة أسفل صفحة التواصل', def: '', max: 500, multi: true, hint: 'اختياري. بتظهر تحت بيانات التواصل، مثلًا مواعيد الرد.' },
-    { key: 'footer.rights', label: 'سطر الحقوق في التذييل', def: '© 2026 AZU Science Team', max: 120 },
+    { key: 'contact.email', label: 'Contact email', def: CONTACT_EMAIL, max: 120, hint: 'The address that messages from the Contact us page are sent to.' },
+    { key: 'contact.whatsapp', label: 'WhatsApp number', def: '201225728551', max: 20, hint: 'Digits only in international format, for example 201225728551. Leave it empty to hide the line.' },
+    { key: 'contact.whatsapp_label', label: 'WhatsApp number as displayed', def: '+20 122 572 8551', max: 40 },
+    { key: 'contact.facebook', label: 'Facebook page link', def: 'https://www.facebook.com/share/199wGysPX5/', max: 300, url: true },
+    { key: 'contact.facebook_label', label: 'Facebook link as displayed', def: 'facebook.com/share/199wGysPX5', max: 80 },
+    { key: 'contact.note', label: 'Note at the bottom of the Contact page', def: '', max: 500, multi: true, hint: 'Optional. It appears under the contact details, for example reply times.' },
+    { key: 'footer.rights', label: 'Copyright line in the footer', def: '© 2026 AZU Science Team', max: 120 },
 ];
 
 export type SwitchDef = { key: string; label: string; def: boolean; where: string };
 export const SITE_SWITCHES: SwitchDef[] = [
-    { key: 'community', label: 'المجتمع', def: true, where: 'صفحة /community ولينك المجتمع في القائمة' },
-    { key: 'opportunities', label: 'الفرص', def: true, where: 'صفحة /opportunities ولينك الفرص' },
-    { key: 'experiences', label: 'التجارب', def: true, where: 'صفحة /experiences ولينك التجارب' },
-    { key: 'lab', label: 'Virtual lab', def: true, where: 'صفحة /tools/lab' },
+    { key: 'community', label: 'Community', def: true, where: 'the /community page and the Community link in the menu' },
+    { key: 'opportunities', label: 'Opportunities', def: true, where: 'the /opportunities page and the Opportunities link' },
+    { key: 'experiences', label: 'Experiences', def: true, where: 'the /experiences page and the Experiences link' },
+    { key: 'lab', label: 'Virtual lab', def: true, where: 'the /tools/lab page' },
 ];
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };
@@ -111,7 +111,7 @@ function parse(rows: {
         RESEARCH_INDEX.push({
             id: `res-${r.id}`, title: r.name,
             sub: [r.ar, KIND_LABEL[r.kind]?.ar || '', r.disc.map(discAr).join(' · ')].filter(Boolean).join(' — '),
-            to: `/research/discipline/${r.disc[0]}`, kind: 'مصدر علمي',
+            to: `/research/discipline/${r.disc[0]}`, kind: 'Scientific resource',
         });
     }
     const dict = (Array.isArray(rows.dict) ? rows.dict : []).filter((x) => x && typeof x.en === 'string' && typeof x.def === 'string');

@@ -18,6 +18,10 @@ const subs = new Set<() => void>();
 
 export function getResCats(): ResCat[] { return cats; }
 
+/* The four built-in categories have English names; a category added from the admin panel keeps its own name. */
+export const CAT_EN: Record<string, string> = { exam: 'Past exams', lecture: 'Lectures', slides: "Doctor's slides", book: 'Faculty book' };
+export const catLabel = (c: ResCat) => CAT_EN[c.id] || c.ar;
+
 export function loadResCats(force = false): Promise<void> {
     if (force) { loaded = false; inflight = null; }
     if (!inflight) {

@@ -53,7 +53,7 @@ import { PlannerPage } from './Planner';
 import { StudyHelperPage, STUDY_LANE } from './StudyHelper';
 import { fileUrl, FILE_KINDS, fmtSize, courseLabel } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
-import { useResCats } from './resStore';
+import { useResCats, catLabel } from './resStore';
 import type { FileRow } from './admin';
 import type { Dept, Program, SpecDetail, Track, Term, ListSection, Software, Faculty } from './data';
 
@@ -850,7 +850,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         {cat && <div dir="auto">
             <div className="azu-items-head">
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => setCatId(null)}>Back to categories</button>
-                <h2 className="azu-items-title">{cat.ar}</h2>
+                <h2 className="azu-items-title">{catLabel(cat)}</h2>
             </div>
             <div className="azu-items-grid">
                 {catStatic.map(f => <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="azu-item">

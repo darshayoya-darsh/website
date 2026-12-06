@@ -25,7 +25,7 @@ import { AcadAdmin } from './AdminAcad';
 import { ResCatsAdmin } from './AdminResCats';
 import { SiteContentAdmin } from './SiteContentAdmin';
 import { NotifAdmin } from './NotifAdmin';
-import { useResCats, getResCats, loadResCats } from './resStore';
+import { useResCats, getResCats, loadResCats, catLabel } from './resStore';
 
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
@@ -222,7 +222,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             </label>}
         <div className="azu-field">Which button inside the course does it go under?
             <div className="azu-filters">
-                {cats.map((b) => <button key={b.id} type="button" className={`azu-filter${kind === b.id ? ' is-on' : ''}`} onClick={() => setKind(b.id)}>{b.ar}</button>)}
+                {cats.map((b) => <button key={b.id} type="button" className={`azu-filter${kind === b.id ? ' is-on' : ''}`} onClick={() => setKind(b.id)}>{catLabel(b)}</button>)}
             </div>
         </div>
         <label className="azu-field">File title (optional; the file name is used automatically)
