@@ -1475,40 +1475,31 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 .azu-pt-mode.is-on, .azu-pt-leg.is-on { background: var(--azu-ink); color: var(--azu-soft); border-color: var(--azu-ink); }
 .azu-pt-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 12px; font-size: 13px; }
 .azu-pt-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.azu-pt-legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid rgba(var(--azu-hero-rgb),.15); }
+.azu-pt-legend i { width: 14px; height: 14px; border-radius: 4px; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
 .azu-pt-temp { margin: 8px 0; }
 .azu-pt-temp input[type=range] { width: 100%; display: block; margin: 8px 0; }
 .azu-pt-scroll { overflow-x: auto; padding-bottom: 8px; margin: 10px 0 16px; -webkit-overflow-scrolling: touch; }
 .azu-pt-grid { display: grid; grid-template-columns: repeat(18, minmax(46px, 1fr)); grid-template-rows: repeat(7, auto) 14px repeat(2, auto); gap: 3px; min-width: 860px; }
-.azu-pt-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 1px; min-height: 52px; border: 1px solid rgba(var(--azu-hero-rgb),.12); border-radius: 6px; cursor: pointer; font: inherit; color: var(--azu-ink); background: #f5eedb; transition: transform .12s ease, opacity .15s ease; }
+.azu-pt-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3px 1px; min-height: 52px; border: 1px solid rgba(0,0,0,.12); border-radius: 6px; cursor: pointer; font: inherit; color: #14262a; background: #eceff1; transition: transform .12s ease, opacity .15s ease; }
 .azu-pt-cell:hover { transform: scale(1.12); z-index: 2; }
-.azu-pt-cell:focus-visible { outline: 3px solid var(--azu-ink); outline-offset: 1px; z-index: 3; }
-.azu-pt-cell.is-sel { outline: 3px solid var(--azu-ink); z-index: 3; }
+.azu-pt-cell:focus-visible { outline: 3px solid #0c3a34; outline-offset: 1px; z-index: 3; }
+.azu-pt-cell.is-sel { outline: 3px solid #0c3a34; z-index: 3; }
 .azu-pt-cell.is-dim { opacity: .18; }
 .azu-pt-z { font-size: 9px; line-height: 1; opacity: .8; }
 .azu-pt-s { font-size: 17px; font-weight: 700; line-height: 1.15; }
 .azu-pt-n { font-size: 8px; line-height: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.azu-pt-ph { display: flex; align-items: center; justify-content: center; font-size: 10px; border: 1px dashed #9bb2a8; border-radius: 6px; color: #286064; }
-/* Periodic table: logo palette only. Groups are told apart by tone (cream, sage, mid teal, deep teal) and by solid versus striped fill, so no two groups share the same look. */
-.pt-ak { background: var(--azu-ink); color: var(--azu-soft); }
-.pt-ae { background: var(--azu-accent); color: var(--azu-soft); }
-.pt-tm { background: #97afa6; }
-.pt-pt { background: #dfe3d3; }
-.pt-ml { background: repeating-linear-gradient(135deg, var(--azu-soft) 0 5px, var(--azu-onhero) 5px 7px); }
-.pt-nm { background: repeating-linear-gradient(135deg, #97afa6 0 5px, #78948f 5px 7px); }
-.pt-hl { background: repeating-linear-gradient(135deg, var(--azu-accent) 0 5px, #4b7c7b 5px 7px); color: var(--azu-soft); }
-.pt-ng { background: repeating-linear-gradient(135deg, var(--azu-ink) 0 5px, #2c6870 5px 7px); color: var(--azu-soft); }
-.pt-la { background: repeating-linear-gradient(135deg, #dfe3d3 0 5px, #b9c6b9 5px 7px); }
-.pt-ac { background: repeating-linear-gradient(45deg, #97afa6 0 5px, #f4edda 5px 7px); }
-.pts-solid { background: var(--azu-accent); color: var(--azu-soft); }
-.pts-liquid { background: #97afa6; }
-.pts-gas { background: repeating-linear-gradient(135deg, var(--azu-soft) 0 5px, var(--azu-onhero) 5px 7px); }
-.pts-unk { background: var(--azu-soft); }
+.azu-pt-ph { display: flex; align-items: center; justify-content: center; font-size: 10px; border: 1px dashed #b9ad8c; border-radius: 6px; color: #5a5a4a; }
+/* Periodic table: its own fixed scientific palette. These colours belong to the data,
+   not to the page, so they are plain hex and never read a theme variable: the table
+   looks exactly the same in the old, mid and new colour modes. */
+.pt-ak { background: #ffd2c4; } .pt-ae { background: #ffe4b5; } .pt-tm { background: #f9efa4; } .pt-pt { background: #cfe9c2; } .pt-ml { background: #b9e6d6; }
+.pt-nm { background: #bfe3f4; } .pt-hl { background: #c9d4f7; } .pt-ng { background: #e1c9f1; } .pt-la { background: #f4c6e2; } .pt-ac { background: #f0b7c4; }
+.pts-solid { background: #cdd5dc; } .pts-liquid { background: #8fc3ee; } .pts-gas { background: #f6c177; } .pts-unk { background: #f1f1f1; }
 .azu-pt-detail { background: var(--azu-soft); border: 1px solid var(--azu-card); border-radius: 14px; padding: 18px 20px; margin: 8px 0 14px; box-shadow: 0 4px 14px rgba(var(--azu-hero-rgb),.06); }
 .azu-pt-detail header { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
 .azu-pt-detail h3 { margin: 0; font-size: 20px; }
 .azu-pt-detail p { margin: 2px 0 0; color: #286064; font-size: 14px; }
-.azu-pt-bigsym { width: 64px; height: 64px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; background: #f5eedb; border: 1px solid rgba(var(--azu-hero-rgb),.12); color: var(--azu-ink); }
+.azu-pt-bigsym { width: 64px; height: 64px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 800; background: #eceff1; border: 1px solid rgba(0,0,0,.12); color: #14262a; }
 .azu-pt-detail dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 18px; margin: 0; }
 .azu-pt-detail dl div { border-bottom: 1px solid #ede9d6; padding-bottom: 6px; }
 .azu-pt-detail dt { font-size: 12px; color: #3a6d6f; }
