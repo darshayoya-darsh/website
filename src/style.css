@@ -4442,13 +4442,14 @@ html.pal-mid .azu-eyebrow, html.pal-mid .azu-scroll, html.pal-mid .azu-words, ht
 html.pal-mid .azu-hero-title span, html.pal-mid .azu-hero-title .azu-words { color: #cfe3dc; }
 
 /* ===== Assistant launcher clearance =====
-   The floating launcher is 50-56px plus its margin. Below 900px the content
-   keeps a right gutter and a bottom pad so the launcher never sits on text
-   or on the footer, at any scroll position. */
+   Below 900px the launcher is a 40px button tucked into the corner (8px from
+   the edge). Content keeps a 52px right gutter, the smallest value that
+   clears it at rest, and a bottom pad so the footer is never covered. */
 @media (max-width: 900px) {
-    .azu-section, .azu-footer, .azu-about, .azu-stats { padding-inline-end: max(28px, 84px); }
-    .azu-footer { padding-bottom: 92px; }
-    .azu-page { padding-bottom: 8px; }
+    .azu-agent-fab { width: 40px; height: 40px; inset-inline-end: 8px; bottom: 12px; }
+    .azu-agent-fab svg { width: 18px; height: 18px; }
+    .azu-section, .azu-footer, .azu-about, .azu-stats { padding-inline-end: max(28px, 52px); }
+    .azu-footer { padding-bottom: 68px; }
 }
 @media (min-width: 901px) {
     .azu-footer { padding-bottom: 96px; }
