@@ -7,6 +7,9 @@ import { join } from 'node:path';
 
 const SUPABASE = 'https://nhufspxzwbtvmamukpoa.supabase.co';
 const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+/* The test lane talks to its own Worker; the live lane never allows it. */
+const WORKER_TEST = 'https://azu-science-agent-test.darshayoya.workers.dev';
+const TEST_LANE = (process.env.AZU_BASE || '').includes('/test/');
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.html') ? [p] : []; });
 
 let n = 0;
@@ -21,7 +24,7 @@ for (const f of walk('dist')) {
         `font-src 'self' data: https://fonts.gstatic.com`,
         `img-src 'self' data: blob: https:`,
         `media-src 'self' blob: https:`,
-        `connect-src 'self' ${SUPABASE} ${WORKER} https://files.rcsb.org`,
+        `connect-src 'self' ${SUPABASE} ${WORKER}${TEST_LANE ? ' ' + WORKER_TEST : ''} https://files.rcsb.org`,
         `frame-src https:`,
         `object-src 'none'`,
         `base-uri 'self'`,

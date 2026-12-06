@@ -50,6 +50,7 @@ const WORKER_URL = 'https://azu-science-agent.darshayoya.workers.dev';
 import { PeriodicTablePage } from './PeriodicTable';
 import { Models3DPage } from './Models3D';
 import { PlannerPage } from './Planner';
+import { StudyHelperPage, STUDY_LANE } from './StudyHelper';
 import { fileUrl, FILE_KINDS, fmtSize, courseLabel } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { useResCats } from './resStore';
@@ -875,6 +876,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
 
 function ToolsHub() {
     const ready = [
+        ...(STUDY_LANE ? [{ to: '/tools/study', icon: 'spark', title: 'Study Helper', en: '', text: 'Upload a lecture PDF and get a summary, exam-style questions and flashcards built from its own text.' }] : []),
         { to: '/tools/calculator', icon: 'calc', title: 'Academic Calculator', en: '', text: 'Calculate your semester and cumulative GPA and expected grade, and see the marks you need to reach your target grade.' },
         { to: '/tools/schedule', icon: 'clock', title: 'My Schedule', en: '', text: 'See your batch timetable by department, year and track, save it to your account, or add it to Google Calendar on your phone.' },
         { to: '/tools/lab', icon: 'atom', title: 'Virtual Lab', en: '', text: 'Simulated experiments in physics, chemistry, biology, anatomy and botany from several free sources, running inside the site or linking to their owners.' },
@@ -1324,6 +1326,7 @@ function MemberApp() {
                 <Route path="/tools/periodic" element={<PeriodicTablePage />} />
                 <Route path="/tools/models" element={<Models3DPage />} />
                 <Route path="/tools/planner" element={<PlannerPage />} />
+                {STUDY_LANE && <Route path="/tools/study" element={<StudyHelperPage />} />}
                 <Route path="/tools/software" element={<SoftwareHub />} />
                 <Route path="/tools/roadmap" element={<RoadmapPage />} />
                 <Route path="/tools/portfolio" element={<PortfolioPage />} />
