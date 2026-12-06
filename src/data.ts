@@ -20,24 +20,24 @@ export type Dept = {
 
 const PM_ASTRO: SpecDetail = {
     desc: 'Astronomy and Meteorology is a separate department from the second year.',
-    study: ['Astronomy and astrophysics — celestial mechanics', 'Meteorology and climate — remote sensing — satellites', 'Weather data analysis and numerical modelling — programming and its applications',
-    careers: ['Meteorological authorities and centres — observatories and research centres', 'Remote sensing and satellite image analysis — air and sea navigation', 'Environmental bodies and climate change — universities and research', 'Data analysis and scientific modelling companies — postgraduate study',
+    study: ['Astronomy and astrophysics — celestial mechanics', 'Meteorology and climate — remote sensing — satellites', 'Weather data analysis and numerical modelling — programming and its applications'],
+    careers: ['Meteorological authorities and centres — observatories and research centres', 'Remote sensing and satellite image analysis — air and sea navigation', 'Environmental bodies and climate change — universities and research', 'Data analysis and scientific modelling companies — postgraduate study'],
 };
 const PM_PHYS: SpecDetail = {
-    study: ['Quantum mechanics — nuclear and atomic physics', 'Electromagnetism — lasers and optics', 'Materials physics and electronics',
-    careers: ['Laboratories and research centres', 'Electronics and semiconductor companies', 'Power stations and renewable energy', 'Medical and scientific equipment companies', 'Teaching and universities — quality and measurements',
+    study: ['Quantum mechanics — nuclear and atomic physics', 'Electromagnetism — lasers and optics', 'Materials physics and electronics'],
+    careers: ['Laboratories and research centres', 'Electronics and semiconductor companies', 'Power stations and renewable energy', 'Medical and scientific equipment companies', 'Teaching and universities — quality and measurements'],
 };
 const PM_BIOPHYS: SpecDetail = {
-    study: ['Medical imaging and medical radiation', 'Medical physics — molecular biology', 'Biological modelling and simulation',
-    careers: ['Hospitals and radiology and radiotherapy centres', 'Medical equipment companies (MRI — CT — Ultrasound)', 'Research, pharmaceutical and biotechnology centres', 'Artificial intelligence in medical applications', 'Bioinformatics — Nanotechnology — Biotechnology',
+    study: ['Medical imaging and medical radiation', 'Medical physics — molecular biology', 'Biological modelling and simulation'],
+    careers: ['Hospitals and radiology and radiotherapy centres', 'Medical equipment companies (MRI — CT — Ultrasound)', 'Research, pharmaceutical and biotechnology centres', 'Artificial intelligence in medical applications', 'Bioinformatics — Nanotechnology — Biotechnology'],
 };
 const PM_MATH: SpecDetail = {
-    study: ['Algebra — mathematical analysis — differential equations', 'Statistics — operations research', 'Mathematical modelling',
-    careers: ['Banks and the financial sector — insurance companies', 'Statistics and data analysis centres', 'Teaching and research', 'Government bodies — artificial intelligence fields',
+    study: ['Algebra — mathematical analysis — differential equations', 'Statistics — operations research', 'Mathematical modelling'],
+    careers: ['Banks and the financial sector — insurance companies', 'Statistics and data analysis centres', 'Teaching and research', 'Government bodies — artificial intelligence fields'],
 };
 const PM_MATHCS: SpecDetail = {
-    study: ['Programming — data structures and algorithms', 'Databases — artificial intelligence', 'Data analysis — applied mathematics',
-    careers: ['Software development — data analysis', 'Artificial intelligence and machine learning — cybersecurity', 'Web and mobile app development', 'Technology, banking and telecom companies', 'Teaching and research',
+    study: ['Programming — data structures and algorithms', 'Databases — artificial intelligence', 'Data analysis — applied mathematics'],
+    careers: ['Software development — data analysis', 'Artificial intelligence and machine learning — cybersecurity', 'Web and mobile app development', 'Technology, banking and telecom companies', 'Teaching and research'],
 };
 
 const PHYS_MATH_34 = ['الفيزياء الخاصة', 'الفيزياء الحيوية', 'الرياضيات الخاصة', 'الرياضيات البحتة وعلوم الحاسب', 'الفلك الخاص', 'الأرصاد الجوية الخاصة'];
@@ -62,7 +62,7 @@ export const DEPARTMENTS: Dept[] = [
             'الرياضيات البحتة وعلوم الحاسب': PM_MATHCS,
         },
         lists: [
-            { title: 'Why the Physics and Mathematics department?', items: ['Fewer graduates than the other departments', 'Science and technology is constantly developing' },
+            { title: 'Why the Physics and Mathematics department?', items: ['Fewer graduates than the other departments', 'Science and technology is constantly developing'] },
         ],
     },
     {
@@ -94,10 +94,10 @@ export const DEPARTMENTS: Dept[] = [
             ],
         },
         careers: [
-            { title: 'Pharmaceutical companies', items: ['A chemist specialising across the company\'s departments: QA, QC and R&D, in the same place as the pharmacist' },
-            { title: 'Food companies', items: ['A food chemist specialising across the company\'s departments alongside the vet and agronomists' },
-            { title: 'Oil, gas, iron and steel companies', items: ['A chemist specialising across the company\'s departments in the same place as the engineer' },
-            { title: 'Hospitals', items: ['A chemist specialising in medical analysis, medical quality and infection control alongside doctors and nursing staff' },
+            { title: 'Pharmaceutical companies', items: ['A chemist specialising across the company\'s departments: QA, QC and R&D, in the same place as the pharmacist'] },
+            { title: 'Food companies', items: ['A food chemist specialising across the company\'s departments alongside the vet and agronomists'] },
+            { title: 'Oil, gas, iron and steel companies', items: ['A chemist specialising across the company\'s departments in the same place as the engineer'] },
+            { title: 'Hospitals', items: ['A chemist specialising in medical analysis, medical quality and infection control alongside doctors and nursing staff'] },
         ],
     },
     {
@@ -113,14 +113,14 @@ export const DEPARTMENTS: Dept[] = [
         },
         compare: {
             aTitle: 'الجيوكيمياء', bTitle: 'الجيولوجيا / الكيمياء',
-            aPoints: ['A section within the Geology department', 'Studies the chemistry of the Earth, soil and geological processes', 'Not a double course and not part of the Chemistry department',
-            bPoints: ['Studies geology courses and chemistry courses together', 'Allows a biochemistry diploma and opening an analysis lab',
+            aPoints: ['A section within the Geology department', 'Studies the chemistry of the Earth, soil and geological processes', 'Not a double course and not part of the Chemistry department'],
+            bPoints: ['Studies geology courses and chemistry courses together', 'Allows a biochemistry diploma and opening an analysis lab'],
         },
         diplomas: ['دبلومة جيولوجيا البترول', 'دبلومة جيولوجيا التعدين', 'دبلومة جيولوجيا الآثار', 'دبلومة الجيولوجيا التطبيقية', 'دبلومة الجيولوجيا البيئية', 'دبلومة جيولوجيا الشواطئ وحمايتها', 'دبلوم الجيوفيزياء التطبيقية', 'دبلومة نظم المعلومات الجغرافية', 'دبلومة استكشاف وتقييم الخامات', 'دبلوم الزلازل', 'دبلومة الجيوفيزياء', 'دبلومة الاستشعار عن بعد', 'دبلومة جيولوجيا المياه', 'دبلومة جيولوجيا اقتصادية'],
         careers: [
-            { title: 'Career opportunities in the Geology department', items: ['Oil, drilling and refining companies', 'Mining and minerals companies', 'Groundwater and hydrology', 'Environment and nature protection', 'Geological mapping', 'Remote sensing and information systems', 'Teaching and research', 'Earthquakes and geophysics', 'Surveying and geological engineering', 'Contracting and construction companies', 'Many other fields in the public and private sectors' },
-            { title: 'What a geologist does', items: ['Discovering natural resources such as oil, minerals and groundwater', 'Carrying out geophysical surveys (magnetic — gravity — seismic)', 'Taking part in engineering projects (tunnels — roads — bridges)', 'Preparing environmental studies and rehabilitating contaminated areas', 'Preparing reports and geological maps and analysing data with software', 'Studying rocks, minerals, fossils and rock layers', 'Studying erosion, deposition, earthquakes, volcanoes and groundwater', 'Analysing geochemical, soil and sedimentary samples', 'Using advanced instruments and lab analyses to examine samples', 'Building geological models to predict what will happen' },
-            { title: 'The engineering geologist', items: ['Combines geological and engineering knowledge to solve engineering and environmental problems', 'Works in civil engineering, site investigation and consultancy', 'Tunnels, roads and bridges — site and soil investigation — dams and water reservoirs — construction projects — engineering consultancy' },
+            { title: 'Career opportunities in the Geology department', items: ['Oil, drilling and refining companies', 'Mining and minerals companies', 'Groundwater and hydrology', 'Environment and nature protection', 'Geological mapping', 'Remote sensing and information systems', 'Teaching and research', 'Earthquakes and geophysics', 'Surveying and geological engineering', 'Contracting and construction companies', 'Many other fields in the public and private sectors'] },
+            { title: 'What a geologist does', items: ['Discovering natural resources such as oil, minerals and groundwater', 'Carrying out geophysical surveys (magnetic — gravity — seismic)', 'Taking part in engineering projects (tunnels — roads — bridges)', 'Preparing environmental studies and rehabilitating contaminated areas', 'Preparing reports and geological maps and analysing data with software', 'Studying rocks, minerals, fossils and rock layers', 'Studying erosion, deposition, earthquakes, volcanoes and groundwater', 'Analysing geochemical, soil and sedimentary samples', 'Using advanced instruments and lab analyses to examine samples', 'Building geological models to predict what will happen'] },
+            { title: 'The engineering geologist', items: ['Combines geological and engineering knowledge to solve engineering and environmental problems', 'Works in civil engineering, site investigation and consultancy', 'Tunnels, roads and bridges — site and soil investigation — dams and water reservoirs — construction projects — engineering consultancy'] },
         ],
     },
     {
