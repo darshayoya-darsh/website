@@ -3542,3 +3542,39 @@ a.azu-termbtn,a.azu-termbtn:visited,a.azu-termbtn:hover {
 .azu-st-card-tag { font-size: 10px; letter-spacing: .18em; font-weight: 700; color: var(--azu-accent); }
 .azu-st-card-text { font-size: 14.5px; line-height: 1.7; color: var(--azu-ink); flex: 1 1 auto; }
 .azu-st-card-hint { font-size: 11.5px; color: var(--azu-muted); opacity: .8; }
+
+/* ===== Light / Mid surface fixes (2026-12-06) =====
+   Light and Mid are cream paper, but the stats band and the two "choice"
+   cards were still painted with --azu-ink, so they read as heavy dark slabs
+   with washed-out text. Here they become light cards that keep the teal
+   palette: soft surface, ink text, accent icons. Dark mode keeps its slabs. */
+html.pal-old .azu-stats, html.pal-mid .azu-stats {
+    background: linear-gradient(120deg, var(--azu-soft) 0%, var(--azu-card) 100%);
+    color: var(--azu-ink);
+    box-shadow: inset 0 1px 0 #fff, 0 12px 30px rgba(var(--azu-hero-rgb),.08);
+}
+html.pal-old .azu-stat, html.pal-mid .azu-stat { border-inline-start-color: rgba(var(--azu-hero-rgb),.12); }
+html.pal-old .azu-stat svg, html.pal-mid .azu-stat svg { color: var(--azu-accent); }
+html.pal-old .azu-stat-value, html.pal-mid .azu-stat-value { color: var(--azu-ink); text-shadow: none; }
+html.pal-old .azu-stat-label, html.pal-mid .azu-stat-label { color: var(--azu-muted); }
+
+html.pal-old .azu-choice, html.pal-mid .azu-choice {
+    background: linear-gradient(150deg, var(--azu-soft) 0%, var(--azu-card) 100%);
+    color: var(--azu-ink);
+    border: 1px solid var(--azu-line);
+    box-shadow: 0 10px 28px rgba(var(--azu-hero-rgb),.10);
+}
+html.pal-old .azu-choice:hover, html.pal-mid .azu-choice:hover { box-shadow: 0 20px 44px rgba(var(--azu-hero-rgb),.18); }
+html.pal-old .azu-choice::before, html.pal-mid .azu-choice::before { background: radial-gradient(circle, rgba(var(--azu-hero-rgb),.05), transparent 70%); }
+html.pal-old .azu-choice-icon, html.pal-mid .azu-choice-icon { background: var(--azu-soft); color: var(--azu-accent); border: 1px solid var(--azu-line); }
+html.pal-old .azu-choice-text, html.pal-mid .azu-choice-text { color: var(--azu-muted); }
+
+/* The active theme button must stay visible on a light header. */
+html.pal-old .azu-theme-btn.is-on, html.pal-mid .azu-theme-btn.is-on {
+    background: linear-gradient(135deg, var(--azu-fill), var(--azu-fill2));
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(var(--azu-hero-rgb),.30);
+}
+
+/* Hero quote must sit on the photo, not melt into it. */
+.azu-hero-quote { text-shadow: 0 1px 2px rgba(6,26,24,.85), 0 6px 26px rgba(6,26,24,.75); }

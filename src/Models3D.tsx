@@ -47,21 +47,21 @@ const CRAFT: Craft[] = [
    is fetched from a third party when a model is opened. */
 type Organ = { slug: string; ar: string; en: string; sex: string; note: string; mb: number; pid: string; attr: string; doi: string };
 const ORGANS: Organ[] = [
-    { slug: 'heart', ar: 'Heart', en: 'Heart, Male', sex: 'رجل', note: 'A muscle that pushes blood around the whole body, with four chambers.', mb: 3.79, pid: '3DPX-021000', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Heart, Male v1.2.', doi: '10.48539/HBM373.VSTV.568' },
-    { slug: 'brain', ar: 'Brain', en: 'Brain, Female', sex: 'أنثى', note: 'The control centre of the body; the model shows the two halves of the brain and the folds on its surface.', mb: 12.15, pid: '3DPX-020959', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Brain, Female v1.3.', doi: '10.48539/HBM425.NDKM.969' },
-    { slug: 'kidney', ar: 'الكلية (اليسرى)', en: 'Kidney, Male, Left', sex: 'رجل', note: 'A bean-shaped organ that filters the blood and makes urine.', mb: 1.54, pid: '3DPX-021001', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Kidney, Male, Left v1.2.', doi: '10.48539/HBM562.JGPS.244' },
-    { slug: 'liver', ar: 'Liver', en: 'Liver, Male', sex: 'رجل', note: 'The largest internal organ; it processes food coming from the intestine and cleans the blood.', mb: 1.13, pid: '3DPX-021007', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Liver, Male v1.1.', doi: '10.48539/HBM677.HVRF.764' },
-    { slug: 'large-intestine', ar: 'Large intestine', en: 'Large Intestine, Male', sex: 'رجل', note: 'The last part of the digestive tract; it absorbs water and forms waste.', mb: 0.65, pid: '3DPX-021005', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Large intestine, Male v1.2.', doi: '10.48539/HBM334.LVTH.937' },
-    { slug: 'small-intestine', ar: 'Small intestine', en: 'Small Intestine, Female', sex: 'أنثى', note: 'The longest part of the digestive tract, where most food is absorbed.', mb: 0.82, pid: '3DPX-020987', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Small Intestine, Female v1.1.', doi: '10.48539/HBM887.PSNL.257' },
-    { slug: 'pancreas', ar: 'Pancreas', en: 'Pancreas, Male', sex: 'رجل', note: 'A gland that releases digestive enzymes and the hormone insulin.', mb: 2.13, pid: '3DPX-021013', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Pancreas, Male v1.2.', doi: '10.48539/HBM368.XMJZ.722' },
-    { slug: 'spleen', ar: 'Spleen', en: 'Spleen, Female', sex: 'أنثى', note: 'An organ of the lymphatic system that filters blood and removes old red blood cells.', mb: 0.2, pid: '3DPX-020989', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Spleen, Female v1.2.', doi: '10.48539/HBM459.JHVH.373' },
-    { slug: 'bronchus', ar: 'الشعبة الهوائية الرئيسية', en: 'Main Bronchus, Male', sex: 'رجل', note: 'The tube that carries air from the windpipe into the lung.', mb: 0.39, pid: '3DPX-021010', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Main Bronchus, Male v1.0.', doi: '10.48539/HBM795.LVRX.842' },
+    { slug: 'heart', ar: 'Heart', en: 'Heart, Male', sex: 'male', note: 'A muscle that pushes blood around the whole body, with four chambers.', mb: 3.79, pid: '3DPX-021000', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Heart, Male v1.2.', doi: '10.48539/HBM373.VSTV.568' },
+    { slug: 'brain', ar: 'Brain', en: 'Brain, Female', sex: 'female', note: 'The control centre of the body; the model shows the two halves of the brain and the folds on its surface.', mb: 12.15, pid: '3DPX-020959', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Brain, Female v1.3.', doi: '10.48539/HBM425.NDKM.969' },
+    { slug: 'kidney', ar: 'الكلية (اليسرى)', en: 'Kidney, Male, Left', sex: 'male', note: 'A bean-shaped organ that filters the blood and makes urine.', mb: 1.54, pid: '3DPX-021001', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Kidney, Male, Left v1.2.', doi: '10.48539/HBM562.JGPS.244' },
+    { slug: 'liver', ar: 'Liver', en: 'Liver, Male', sex: 'male', note: 'The largest internal organ; it processes food coming from the intestine and cleans the blood.', mb: 1.13, pid: '3DPX-021007', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Liver, Male v1.1.', doi: '10.48539/HBM677.HVRF.764' },
+    { slug: 'large-intestine', ar: 'Large intestine', en: 'Large Intestine, Male', sex: 'male', note: 'The last part of the digestive tract; it absorbs water and forms waste.', mb: 0.65, pid: '3DPX-021005', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Large intestine, Male v1.2.', doi: '10.48539/HBM334.LVTH.937' },
+    { slug: 'small-intestine', ar: 'Small intestine', en: 'Small Intestine, Female', sex: 'female', note: 'The longest part of the digestive tract, where most food is absorbed.', mb: 0.82, pid: '3DPX-020987', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Small Intestine, Female v1.1.', doi: '10.48539/HBM887.PSNL.257' },
+    { slug: 'pancreas', ar: 'Pancreas', en: 'Pancreas, Male', sex: 'male', note: 'A gland that releases digestive enzymes and the hormone insulin.', mb: 2.13, pid: '3DPX-021013', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Pancreas, Male v1.2.', doi: '10.48539/HBM368.XMJZ.722' },
+    { slug: 'spleen', ar: 'Spleen', en: 'Spleen, Female', sex: 'female', note: 'An organ of the lymphatic system that filters blood and removes old red blood cells.', mb: 0.2, pid: '3DPX-020989', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Spleen, Female v1.2.', doi: '10.48539/HBM459.JHVH.373' },
+    { slug: 'bronchus', ar: 'الشعبة الهوائية الرئيسية', en: 'Main Bronchus, Male', sex: 'male', note: 'The tube that carries air from the windpipe into the lung.', mb: 0.39, pid: '3DPX-021010', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Main Bronchus, Male v1.0.', doi: '10.48539/HBM795.LVRX.842' },
 ];
 const ORGAN_SRC = (slug: string) => `${import.meta.env.BASE_URL}models/organs/${slug}.glb`;
 
 const KIND = ['cartoon', 'stick', 'sphere'] as const;
 type Kind = typeof KIND[number];
-const KIND_AR: Record<Kind, string> = { cartoon: 'شريطي', stick: 'عصي', sphere: 'كرات' };
+const KIND_AR: Record<Kind, string> = { cartoon: 'Ribbon', stick: 'Sticks', sphere: 'Spheres' };
 
 function MolViewer({ mol }: { mol: Mol }) {
     const box = React.useRef<HTMLDivElement>(null);
@@ -177,21 +177,21 @@ export function Models3DPage() {
         </div>
         {tab === 'mol' ? <>
             <MolViewer mol={m} />
-            <div className="azu-3d-pick" dir="auto">{MOLS.map((x, i) => <button key={x.id} type="button" className={'azu-3d-chip' + (i === mi ? ' is-on' : '')} onClick={() => setMi(i)}>{x.ar}</button>)}</div>
-            <div className="azu-3d-info" dir="auto"><h3>{m.ar} <span dir="ltr">· {m.en}</span></h3><p>{m.note}</p>
-                <p className="azu-pt-note">رقم الإدخال في قاعدة بيانات البروتين: <b dir="ltr">{m.id}</b> · الدقة: <span dir="ltr">{m.res} Å</span> · <a href={`https://www.rcsb.org/structure/${m.id}`} target="_blank" rel="noopener noreferrer">Source at RCSB</a></p></div>
+            <div className="azu-3d-pick" dir="auto">{MOLS.map((x, i) => <button key={x.id} type="button" className={'azu-3d-chip' + (i === mi ? ' is-on' : '')} onClick={() => setMi(i)}>{x.en}</button>)}</div>
+            <div className="azu-3d-info" dir="auto"><h3>{m.en}</h3><p>{m.note}</p>
+                <p className="azu-pt-note">Protein Data Bank entry: <b dir="ltr">{m.id}</b> · resolution: <span dir="ltr">{m.res} Å</span> · <a href={`https://www.rcsb.org/structure/${m.id}`} target="_blank" rel="noopener noreferrer">Source at RCSB</a></p></div>
         </> : tab === 'space' ? <>
             <CraftViewer c={c} />
-            <div className="azu-3d-pick" dir="auto">{CRAFT.map((x, i) => <button key={x.f} type="button" className={'azu-3d-chip' + (i === ci ? ' is-on' : '')} onClick={() => setCi(i)}>{x.ar}</button>)}</div>
-            <div className="azu-3d-info" dir="auto"><h3>{c.ar} <span dir="ltr">· {c.en}</span></h3><p>{c.note}</p>
+            <div className="azu-3d-pick" dir="auto">{CRAFT.map((x, i) => <button key={x.f} type="button" className={'azu-3d-chip' + (i === ci ? ' is-on' : '')} onClick={() => setCi(i)}>{x.en}</button>)}</div>
+            <div className="azu-3d-info" dir="auto"><h3>{c.en}</h3><p>{c.note}</p>
                 <p className="azu-pt-note">The file is about {c.mb} MB and only downloads when you open the model.</p></div>
         </> : <>
             <OrganViewer o={o} />
-            <div className="azu-3d-pick" dir="auto">{ORGANS.map((x, i) => <button key={x.slug} type="button" className={'azu-3d-chip' + (i === oi ? ' is-on' : '')} onClick={() => setOi(i)}>{x.ar}</button>)}</div>
-            <div className="azu-3d-info" dir="auto"><h3>{o.ar} <span dir="ltr">· {o.en}</span></h3><p>{o.note}</p>
+            <div className="azu-3d-pick" dir="auto">{ORGANS.map((x, i) => <button key={x.slug} type="button" className={'azu-3d-chip' + (i === oi ? ' is-on' : '')} onClick={() => setOi(i)}>{x.en}</button>)}</div>
+            <div className="azu-3d-info" dir="auto"><h3>{o.en}</h3><p>{o.note}</p>
                 <p className="azu-pt-note">A reference model from the Human Reference Atlas published on NIH 3D · {o.sex} model · the file is about {o.mb} MB and only downloads when you open the model.</p>
                 <p className="azu-pt-note" dir="ltr" style={{ textAlign: 'start' }}>{o.attr} <a href={`https://doi.org/${o.doi}`} target="_blank" rel="noopener noreferrer">doi:{o.doi}</a> · CC-BY · <a href={`https://3d.nih.gov/entries/${o.pid}`} target="_blank" rel="noopener noreferrer">NIH 3D {o.pid}</a></p></div>
         </>}
-        <p className="azu-pt-note" dir="auto">المصادر: بيانات الجزيئات من <a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">RCSB Protein Data Bank</a> (بيانات مفتوحة CC0). مجسمات الفضاء من <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener noreferrer">NASA 3D Resources</a> (ناسا تنشرها مجانًا وبدون حقوق نشر)، ومنزلّة على موقعنا عشان تفتح من غير ما تعتمد على موقع تاني. مجسمات الأعضاء من <a href="https://3d.nih.gov" target="_blank" rel="noopener noreferrer">NIH 3D</a> لأطلس المرجع البشري، برخصة CC-BY مع ذكر المؤلف لكل مجسم. الأسماء العربية والملاحظات القصيرة كتبناها ولم يراجعها متخصص بعد، والمجسمات نماذج مرجعية عامة وليست صورًا لأشخاص حقيقيين.</p>
+        <p className="azu-pt-note" dir="auto">Sources: molecule data from <a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">RCSB Protein Data Bank</a> (open data, CC0). Space models from <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener noreferrer">NASA 3D Resources</a> (NASA publishes them free of copyright restrictions), copied to our site so they open without depending on another site. Organ models from <a href="https://3d.nih.gov" target="_blank" rel="noopener noreferrer">NIH 3D</a> for the Human Reference Atlas, under CC-BY with the author credited for each model. The short notes are ours and have not been reviewed by a specialist, and these are general reference models, not images of real people.</p>
     </section>;
 }

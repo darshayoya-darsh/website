@@ -197,7 +197,7 @@ export function AgentChat() {
             if (started) setMessages((m: AgentMessage[]) => m.map(x => x.id === aid ? { ...x, text: reply.text, sources: reply.sources } : x));
             else setMessages((m: AgentMessage[]) => [...m, { id: aid, role: 'assistant', text: reply.text, sources: reply.sources }]);
         } catch {
-            setMessages((m: AgentMessage[]) => [...m, { id: nextId('a'), role: 'assistant', text: 'Could not reach the assistant right now. Check your internet connection, then try again.' }]);
+            setMessages((m: AgentMessage[]) => [...m, { id: nextId('a'), role: 'assistant', text: 'The assistant is not available right now. Please try again later.' }]);
         } finally {
             setBusy(false);
         }
