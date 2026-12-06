@@ -19,25 +19,25 @@ export type Dept = {
 };
 
 const PM_ASTRO: SpecDetail = {
-    desc: 'قسم الفلك والأرصاد قسم منفصل من السنة التانية.',
-    study: ['علم الفلك والفيزياء الفلكية — الميكانيكا السماوية', 'الأرصاد الجوية والمناخ — الاستشعار عن بعد — الأقمار الصناعية', 'تحليل بيانات الطقس والنمذجة العددية — البرمجة وتطبيقاتها'],
-    careers: ['هيئات ومراكز الأرصاد الجوية — المراصد الفلكية والمراكز البحثية', 'الاستشعار عن بعد وتحليل صور الأقمار الصناعية — الملاحة الجوية والبحرية', 'الجهات البيئية والتغيرات المناخية — الجامعات والبحث العلمي', 'شركات تحليل البيانات والنمذجة العلمية — استكمال الدراسات العليا'],
+    desc: 'Astronomy and Meteorology is a separate department from the second year.',
+    study: ['Astronomy and astrophysics — celestial mechanics', 'Meteorology and climate — remote sensing — satellites', 'Weather data analysis and numerical modelling — programming and its applications',
+    careers: ['Meteorological authorities and centres — observatories and research centres', 'Remote sensing and satellite image analysis — air and sea navigation', 'Environmental bodies and climate change — universities and research', 'Data analysis and scientific modelling companies — postgraduate study',
 };
 const PM_PHYS: SpecDetail = {
-    study: ['ميكانيكا الكم — الفيزياء النووية والذرية', 'الكهرومغناطيسية — الليزر والبصريات', 'فيزياء المواد والإلكترونيات'],
-    careers: ['المعامل والمراكز البحثية', 'شركات الإلكترونيات وأشباه الموصلات', 'محطات الطاقة والطاقة المتجددة', 'شركات الأجهزة الطبية والعلمية', 'التدريس والجامعات — الجودة والقياسات'],
+    study: ['Quantum mechanics — nuclear and atomic physics', 'Electromagnetism — lasers and optics', 'Materials physics and electronics',
+    careers: ['Laboratories and research centres', 'Electronics and semiconductor companies', 'Power stations and renewable energy', 'Medical and scientific equipment companies', 'Teaching and universities — quality and measurements',
 };
 const PM_BIOPHYS: SpecDetail = {
-    study: ['التصوير الطبي والإشعاع الطبي', 'الفيزياء الطبية — البيولوجيا الجزيئية', 'النمذجة والمحاكاة الحيوية'],
-    careers: ['المستشفيات ومراكز الأشعة والعلاج الإشعاعي', 'شركات الأجهزة الطبية (MRI — CT — Ultrasound)', 'مراكز الأبحاث والأدوية والتكنولوجيا الحيوية', 'الذكاء الاصطناعي في التطبيقات الطبية', 'Bioinformatics — Nanotechnology — Biotechnology'],
+    study: ['Medical imaging and medical radiation', 'Medical physics — molecular biology', 'Biological modelling and simulation',
+    careers: ['Hospitals and radiology and radiotherapy centres', 'Medical equipment companies (MRI — CT — Ultrasound)', 'Research, pharmaceutical and biotechnology centres', 'Artificial intelligence in medical applications', 'Bioinformatics — Nanotechnology — Biotechnology',
 };
 const PM_MATH: SpecDetail = {
-    study: ['الجبر — التحليل الرياضي — المعادلات التفاضلية', 'الإحصاء — بحوث العمليات', 'النمذجة الرياضية'],
-    careers: ['البنوك والقطاع المالي — شركات التأمين', 'مراكز الإحصاء وتحليل البيانات', 'التدريس والبحث العلمي', 'الجهات الحكومية — مجالات الذكاء الاصطناعي'],
+    study: ['Algebra — mathematical analysis — differential equations', 'Statistics — operations research', 'Mathematical modelling',
+    careers: ['Banks and the financial sector — insurance companies', 'Statistics and data analysis centres', 'Teaching and research', 'Government bodies — artificial intelligence fields',
 };
 const PM_MATHCS: SpecDetail = {
-    study: ['البرمجة — هياكل البيانات والخوارزميات', 'قواعد البيانات — الذكاء الاصطناعي', 'تحليل البيانات — الرياضيات التطبيقية'],
-    careers: ['تطوير البرمجيات — تحليل البيانات', 'الذكاء الاصطناعي وتعلم الآلة — الأمن السيبراني', 'تطوير الويب وتطبيقات الهاتف', 'شركات التكنولوجيا والبنوك والاتصالات', 'التدريس والبحث العلمي'],
+    study: ['Programming — data structures and algorithms', 'Databases — artificial intelligence', 'Data analysis — applied mathematics',
+    careers: ['Software development — data analysis', 'Artificial intelligence and machine learning — cybersecurity', 'Web and mobile app development', 'Technology, banking and telecom companies', 'Teaching and research',
 };
 
 const PHYS_MATH_34 = ['الفيزياء الخاصة', 'الفيزياء الحيوية', 'الرياضيات الخاصة', 'الرياضيات البحتة وعلوم الحاسب', 'الفلك الخاص', 'الأرصاد الجوية الخاصة'];
@@ -50,7 +50,7 @@ export const DEPARTMENTS: Dept[] = [
     {
         id: 'physics-math', ar: 'فيزياء ورياضيات', en: 'Physics & Mathematics', icon: 'sigma',
         years: { 1: ['الفيزياء والرياضيات'], 2: ['الفيزياء والرياضيات', 'الفلك والأرصاد الجوية'], 3: PHYS_MATH_34, 4: PHYS_MATH_34 },
-        intro: 'قسم الفيزياء ورياضيات بجامعة الأزهر بالقاهرة بيضم أربع تخصصات رئيسية، وبيجمع بين الدراسة النظرية والتطبيق العملي عشان يفتح آفاق واسعة في مجالات البحث والصناعة والخدمة المجتمعية.',
+        intro: 'The Physics and Mathematics department at Al-Azhar University in Cairo covers four main specialisations and combines theoretical study with practical work, opening wide prospects in research, industry and community service.',
         specDetails: {
             'الفلك والأرصاد الجوية': PM_ASTRO,
             'الفلك الخاص': PM_ASTRO,
@@ -62,17 +62,17 @@ export const DEPARTMENTS: Dept[] = [
             'الرياضيات البحتة وعلوم الحاسب': PM_MATHCS,
         },
         lists: [
-            { title: 'ليه قسم الفيزياء ورياضيات؟', items: ['عدد الخريجين أقل من الأقسام الأخرى', 'مجال العلوم والتكنولوجيا في تطور مستمر'] },
+            { title: 'Why the Physics and Mathematics department?', items: ['Fewer graduates than the other departments', 'Science and technology is constantly developing' },
         ],
     },
     {
         id: 'chemistry', ar: 'كيمياء', en: 'Chemistry', icon: 'flask',
         years: { 1: ['الكيمياء'], 2: ['الكيمياء الخاصة والتطبيقية', 'الكيمياء الحيوية'], 3: CHEM_34, 4: CHEM_34 },
-        intro: 'قسم الكيمياء هو أعلى قسم في المجموع بسبب الإقبال الكبير عليه.',
+        intro: 'Chemistry is the highest department by entry grade because of the very high demand for it.',
         terms: [
             { title: 'الترم الأول', courses: [
                 { name: 'كيميا عضوية' },
-                { name: 'كيميا عامة وفيزيائية', note: 'مادة ممتدة طول العام' },
+                { name: 'كيميا عامة وفيزيائية', note: 'A course that runs all year' },
                 { name: 'فيزياء عامة' },
                 { name: 'نبات وميكروبايولوجي' },
                 { name: 'تفاضل وتكامل' },
@@ -89,44 +89,44 @@ export const DEPARTMENTS: Dept[] = [
         ],
         tracks: {
             2: [
-                { name: 'قسم كيميا حيوي', req: 'بياخد أعلى 20 واحد في التقدير مقدمين على القسم', desc: 'ده بيعتبر المجال الطبي أكتر', careers: ['معامل المستشفيات', 'شركات الأدوية', 'المعامل الطبية'] },
-                { name: 'قسم كيميا خاصة وتطبيقية', req: 'الباقي بيخش القسم ده', desc: 'ده بيعتبر المجال الصناعي أكتر', careers: ['شركات الأدوية', 'كل أنواع المصانع', 'الشركات الصناعية'] },
+                { name: 'قسم كيميا حيوي', req: 'Takes the top 20 by grade among applicants to the department', desc: 'This is considered the more medical field', careers: ['Hospital laboratories', 'Pharmaceutical companies', 'Medical laboratories'] },
+                { name: 'قسم كيميا خاصة وتطبيقية', req: 'Everyone else joins this department', desc: 'This is considered the more industrial field', careers: ['Pharmaceutical companies', 'All kinds of factories', 'Industrial companies'] },
             ],
         },
         careers: [
-            { title: 'شركات الدواء', items: ['كيميائي متخصص في كل أقسام الشركة: QA وQC وR&D — في نفس المكان مع الصيدلي'] },
-            { title: 'شركات الأغذية', items: ['كيميائي أغذية متخصص في كل أقسام الشركة مع الطبيب البيطري والزراعيين'] },
-            { title: 'شركات البترول والغاز والحديد والصلب', items: ['كيميائي متخصص بكل أقسام الشركة في نفس المكان مع المهندس'] },
-            { title: 'المستشفيات', items: ['كيميائي متخصص بالتحاليل الطبية والجودة الطبية ومكافحة العدوى مع الأطباء وطاقم التمريض'] },
+            { title: 'Pharmaceutical companies', items: ['A chemist specialising across the company\'s departments: QA, QC and R&D, in the same place as the pharmacist' },
+            { title: 'Food companies', items: ['A food chemist specialising across the company\'s departments alongside the vet and agronomists' },
+            { title: 'Oil, gas, iron and steel companies', items: ['A chemist specialising across the company\'s departments in the same place as the engineer' },
+            { title: 'Hospitals', items: ['A chemist specialising in medical analysis, medical quality and infection control alongside doctors and nursing staff' },
         ],
     },
     {
         id: 'geology', ar: 'جيولوجيا', en: 'Geology', icon: 'rock',
         onlyFaculties: ['boys-cairo', 'boys-assiut'],
         years: { 1: ['الجيولوجيا'], 2: ['الجيولوجي', 'الجيولوجي / كيمياء'], 3: GEO_SPEC, 4: GEO_SPEC },
-        intro: 'قسم الجيولوجيا هو تخصص علوم الأرض: بيدرس كل ما يتعلق بالأرض والجبال والبحار والمحيطات وتاريخها، وبيهتم بالتحري عن أهم الموارد الطبيعية مثل النفط والمعادن والمياه والصخور والحفريات.',
+        intro: 'Geology is the Earth sciences specialisation: it studies everything about the Earth, its mountains, seas and oceans and their history, and looks for the most important natural resources such as oil, minerals, water, rocks and fossils.',
         specDetails: {
-            'الجيوفيزياء': { desc: 'يهتم بالبحث والتنقيب عن البترول والمياه الجوفية والخامات المعدنية والآثار المدفونة، ودراسة التربة للأغراض الهندسية والبيئية.' },
-            'الجيوكيمياء': { desc: 'يدرس تكوين وهيكلية الأرض وتوزيع العناصر الكيميائية في الصخور والمعادن والتربة والمياه، ويحلل البيانات الكيميائية لفهم العمليات الجيولوجية والتوصية في البحث والصناعة والبيئة.' },
-            'الجيولوجيا الخاصة': { desc: 'يركز على دراسة علم الجيولوجيا بشكل متعمق مع دراسات مساندة في الفيزياء والكيمياء والإحصاء، ويدعم الطالب لمجالات البحث والتحليل الجيولوجي المتقدم.' },
-            'الجيولوجيا / الكيمياء': { desc: 'يدرس تخصصين معاً: الجيولوجيا والكيمياء، مما يتيح العمل في مجالات البترول والتكرير والحفر، شركات الأدوية، مصانع الحديد والصلب، التحاليل والمعامل، ودبلومات متخصصة مثل الكيمياء الحيوية.' },
+            'الجيوفيزياء': { desc: 'It covers exploration for oil, groundwater, mineral ores and buried antiquities, and soil studies for engineering and environmental purposes.' },
+            'الجيوكيمياء': { desc: 'It studies the formation and structure of the Earth and the distribution of chemical elements in rocks, minerals, soil and water, and analyses chemical data to understand geological processes and to advise research, industry and the environment.' },
+            'الجيولوجيا الخاصة': { desc: 'It focuses on studying geology in depth with supporting studies in physics, chemistry and statistics, preparing the student for advanced geological research and analysis.' },
+            'الجيولوجيا / الكيمياء': { desc: 'It studies two specialisations together, geology and chemistry, which opens work in oil, refining and drilling, pharmaceutical companies, iron and steel plants, analysis and laboratories, and specialised diplomas such as biochemistry.' },
         },
         compare: {
             aTitle: 'الجيوكيمياء', bTitle: 'الجيولوجيا / الكيمياء',
-            aPoints: ['شعبة تابعة لقسم الجيولوجيا', 'تدرس كيمياء الأرض والتربة والعمليات الجيولوجية', 'لا تُعد دبل كورس وليست تابعة لقسم الكيمياء'],
-            bPoints: ['يدرس مواد الجيولوجيا ومواد الكيمياء معاً', 'إمكانية دبلومة كيمياء حيوية وفتح معمل تحاليل'],
+            aPoints: ['A section within the Geology department', 'Studies the chemistry of the Earth, soil and geological processes', 'Not a double course and not part of the Chemistry department',
+            bPoints: ['Studies geology courses and chemistry courses together', 'Allows a biochemistry diploma and opening an analysis lab',
         },
         diplomas: ['دبلومة جيولوجيا البترول', 'دبلومة جيولوجيا التعدين', 'دبلومة جيولوجيا الآثار', 'دبلومة الجيولوجيا التطبيقية', 'دبلومة الجيولوجيا البيئية', 'دبلومة جيولوجيا الشواطئ وحمايتها', 'دبلوم الجيوفيزياء التطبيقية', 'دبلومة نظم المعلومات الجغرافية', 'دبلومة استكشاف وتقييم الخامات', 'دبلوم الزلازل', 'دبلومة الجيوفيزياء', 'دبلومة الاستشعار عن بعد', 'دبلومة جيولوجيا المياه', 'دبلومة جيولوجيا اقتصادية'],
         careers: [
-            { title: 'فرص عمل قسم الجيولوجيا', items: ['شركات البترول والحفر والتكرير', 'شركات التعدين والمعادن', 'المياه الجوفية والهيدرولوجيا', 'البيئة وحماية الطبيعة', 'رسم الخرائط الجيولوجية', 'الاستشعار عن بعد ونظم المعلومات', 'التدريس والبحث العلمي', 'الزلازل والفيزياء الأرضية', 'المساحة والهندسة الجيولوجية', 'شركات المقاولات والإنشاءات', 'مجالات أخرى متعددة في القطاعين الحكومي والخاص'] },
-            { title: 'مهام الجيولوجي', items: ['اكتشاف الموارد الطبيعية كالنفط والمعادن والمياه الجوفية', 'إجراء المسوحات الجيوفيزيائية (مغناطيسية — جاذبية — زلزالية)', 'المشاركة في المشاريع الهندسية (أنفاق — طرق — جسور)', 'إعداد دراسات بيئية وإعادة تأهيل المناطق الملوثة', 'إعداد التقارير والخرائط الجيولوجية وتحليل البيانات بالبرامج', 'دراسة الصخور والمعادن والحفريات وطبقات الأرض', 'دراسة التآكل والترسيب والزلازل والبراكين والمياه الجوفية', 'تحليل العينات الجيوكيميائية والتربة والطبقات الترسبية', 'استخدام أجهزة وتحاليل مخبرية متقدمة لفحص العينات', 'إعداد النماذج الجيولوجية لتوقع ما سيحدث'] },
-            { title: 'المهندس الجيولوجي', items: ['يجمع بين المعرفة الجيولوجية والهندسية لحل المشكلات الهندسية والبيئية', 'يعمل في الهندسة المدنية والتحريات الهندسية والاستشارات', 'الأنفاق والطرق والجسور — تحريات المواقع والتربة — السدود وخزانات المياه — المشاريع الإنشائية — الاستشارات الهندسية'] },
+            { title: 'Career opportunities in the Geology department', items: ['Oil, drilling and refining companies', 'Mining and minerals companies', 'Groundwater and hydrology', 'Environment and nature protection', 'Geological mapping', 'Remote sensing and information systems', 'Teaching and research', 'Earthquakes and geophysics', 'Surveying and geological engineering', 'Contracting and construction companies', 'Many other fields in the public and private sectors' },
+            { title: 'What a geologist does', items: ['Discovering natural resources such as oil, minerals and groundwater', 'Carrying out geophysical surveys (magnetic — gravity — seismic)', 'Taking part in engineering projects (tunnels — roads — bridges)', 'Preparing environmental studies and rehabilitating contaminated areas', 'Preparing reports and geological maps and analysing data with software', 'Studying rocks, minerals, fossils and rock layers', 'Studying erosion, deposition, earthquakes, volcanoes and groundwater', 'Analysing geochemical, soil and sedimentary samples', 'Using advanced instruments and lab analyses to examine samples', 'Building geological models to predict what will happen' },
+            { title: 'The engineering geologist', items: ['Combines geological and engineering knowledge to solve engineering and environmental problems', 'Works in civil engineering, site investigation and consultancy', 'Tunnels, roads and bridges — site and soil investigation — dams and water reservoirs — construction projects — engineering consultancy' },
         ],
     },
     {
         id: 'biology', ar: 'بيولوجي', en: 'Biology', icon: 'leaf',
         years: { 1: ['البيولوجيا'], 2: ['البيولوجي', 'البيولوجي / كيمياء'], 3: [], 4: [] },
-        intro: 'البيولوجي يعني علم الأحياء بكل تفاصيله: خلايا، كائنات حية، إنسان، نبات، كيمياء وغيرها. قسم البيولوجي هو تاني أعلى قسم في الكلية بعد قسم الكيمياء.',
+        intro: 'Biology means the science of life in all its detail: cells, living organisms, humans, plants, chemistry and more. The Biology department is the second highest in the faculty after Chemistry.',
         terms: [
             { title: 'الترم الأول', courses: [
                 { name: 'علم الحيوان', note: 'سيتولوجي — باراسيتولوجي — تصنيف الممالك — هستولوجي' },
