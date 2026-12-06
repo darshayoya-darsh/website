@@ -1407,16 +1407,16 @@ function MemberApp() {
                     
                 </section>} />
                 <Route path="/experiences" element={<SectionGate k="experiences"><ExperiencesPage /></SectionGate>} />
-                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker="COMMUNITY" title="Community" icon="users"><p>{t('acad.coming_soon')}</p></SimplePage></SectionGate>} />
+                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker="COMMUNITY" title={t('community.title')} icon="users"><p>{t('acad.coming_soon')}</p></SimplePage></SectionGate>} />
                 <Route path="/about" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.about') }]} />
-                    <div className="azu-kicker">ABOUT US</div>
-                    <h2 className="azu-title">Built by Students. For Students.</h2>
-                    <p className="azu-intro">AZU Science is a student platform built to make academic life easier in the Faculties of Science at Al-Azhar University.</p>
+                    <div className="azu-kicker">{t('about.kicker')}</div>
+                    <h2 className="azu-title">{t('about.title')}</h2>
+                    <p className="azu-intro">{t('about.intro')}</p>
                     <figure className="azu-about-photo">
-                        <img src={aboutPhoto} alt="Mustafa Mahmoud, founder of AZU Science" loading="lazy" />
+                        <img src={aboutPhoto} alt={t('about.photo_alt')} loading="lazy" />
                         <figcaption dir="auto">
-                            <div className="azu-about-founders">Founder of the platform</div>
+                            <div className="azu-about-founders">{t('about.founder')}</div>
                             <div className="azu-about-names">مصطفى محمود<br /><span dir="rtl">الفيزياء والرياضيات</span></div>
                             <AboutHeart />
                         </figcaption>
@@ -1433,7 +1433,7 @@ function MemberApp() {
                 <Route path="/suggestions" element={<SuggestionsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/year-status" element={<YearStatusPage />} />
-                <Route path="*" element={<SimplePage kicker="404" title="Page Not Found" icon="search"><p>Page not found.</p><p><Link to="/" className="azu-btn azu-btn-outline">Back to home</Link></p></SimplePage>} />
+                <Route path="*" element={<SimplePage kicker="404" title={t('p404.title')} icon="search"><p>{t('p404.text')}</p><p><Link to="/" className="azu-btn azu-btn-outline">{t('p404.back')}</Link></p></SimplePage>} />
             </Routes>
             <Footer />
             <AgentChat />

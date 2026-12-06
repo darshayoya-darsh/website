@@ -1,3 +1,4 @@
+import { t, useLang } from './i18n';
 import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
@@ -26,6 +27,7 @@ type Cmt = { id: number; name: string; body: string; created_at: string; mine: b
 type ListState = { on: boolean; items: Cmt[] };
 
 export function AboutComments() {
+    useLang();
     const session = useAuth();
     const [data, setData] = React.useState<ListState | null>(null);
     const [body, setBody] = React.useState('');
@@ -59,23 +61,23 @@ export function AboutComments() {
     };
 
     return <section className="azu-cmts" dir="auto">
-        <h3 className="azu-cmts-h">Comments and feedback</h3>
-        <p className="azu-cmts-lead">If you have an opinion or a note on the platform, write it here. Comments appear immediately, and only signed-in users can post.</p>
+        <h3 className="azu-cmts-h">{t('cmt.title')}</h3>
+        <p className="azu-cmts-lead">{t('cmt.lead')}</p>
 
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {data && !data.on && <p className="azu-cmts-off">Comments are closed right now.</p>}
+        {data && !data.on && <p className="azu-cmts-off">{t('cmt.closed')}</p>}
 
         {data && data.on && <>
             {session
                 ? <div className="azu-cmts-form">
-                    <label className="azu-field">Your comment
+                    <label className="azu-field">{t('cmt.label')}
                         <textarea className="azu-input azu-cmts-text" rows={3} maxLength={800} value={body}
-                            onChange={(e) => setBody(e.target.value)} placeholder="Write your opinion or note…" />
+                            onChange={(e) => setBody(e.target.value)} placeholder={t('cmt.ph')} />
                     </label>
                     <div className="azu-cmts-formrow">
                         <span className="azu-cmts-count">{body.trim().length}/800</span>
                         <button type="button" className="azu-btn azu-btn-primary" disabled={busy || body.trim().length < 2} onClick={send}>
-                            {busy ? 'Posting…' : 'Post comment'}</button>
+                            {busy ? t('cmt.posting') : t('cmt.post')}</button>
                     </div>
                     {msg && <p className="azu-admin-note" role="status">{msg}</p>}
                 </div>

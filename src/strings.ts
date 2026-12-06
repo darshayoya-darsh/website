@@ -255,3 +255,23 @@ Object.assign(STRINGS, {
     'tools.soon1': { en: 'Unified university calendar', ar: 'التقويم الجامعي الموحد' },
     'tools.soon2': { en: 'Science problem bank', ar: 'بنك مسائل العلوم' },
 });
+Object.assign(STRINGS, {
+    'about.kicker': { en: 'ABOUT US', ar: 'عن المنصة' },
+    'about.title': { en: 'Built by Students. For Students.', ar: 'عمل طلاب… لطلاب.' },
+    'about.intro': { en: 'AZU Science is a student platform built to make academic life easier in the Faculties of Science at Al-Azhar University.', ar: 'AZU Science منصة طلابية هدفها تخلي الحياة الدراسية أسهل في كليات العلوم بجامعة الأزهر.' },
+    'about.founder': { en: 'Founder of the platform', ar: 'مؤسس المنصة' },
+    'about.photo_alt': { en: 'Mustafa Mahmoud, founder of AZU Science', ar: 'مصطفى محمود، مؤسس AZU Science' },
+    'p404.title': { en: 'Page Not Found', ar: 'الصفحة غير موجودة' },
+    'p404.text': { en: 'Page not found.', ar: 'الصفحة غير موجودة.' },
+    'p404.back': { en: 'Back to home', ar: 'رجوع للرئيسية' },
+    'community.title': { en: 'Community', ar: 'المجتمع' },
+});
+Object.assign(STRINGS, {
+    'cmt.title': { en: 'Comments and feedback', ar: 'تعليقات وملاحظات' },
+    'cmt.lead': { en: 'If you have an opinion or a note on the platform, write it here. Comments appear immediately, and only signed-in users can post.', ar: 'لو عندك رأي أو ملاحظة على المنصة، اكتبها هنا. التعليقات بتظهر فورًا، والمستخدمين المسجلين بس هما اللي يقدروا يكتبوا.' },
+    'cmt.closed': { en: 'Comments are closed right now.', ar: 'التعليقات مقفولة حاليًا.' },
+    'cmt.label': { en: 'Your comment', ar: 'تعليقك' },
+    'cmt.ph': { en: 'Write your opinion or note...', ar: 'اكتب رأيك أو ملاحظتك...' },
+    'cmt.post': { en: 'Post comment', ar: 'انشر التعليق' },
+    'cmt.posting': { en: 'Posting...', ar: 'جاري النشر...' },
+});
