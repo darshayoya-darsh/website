@@ -24,4 +24,4 @@ export function applyTheme(mode: ThemeMode): void {
     try { sessionStorage.setItem(KEY, mode); } catch { /* storage blocked */ }
 }
 
-export const THEME_LABELS: Record<ThemeMode, string> = { old: 'Old', mid: 'Mid', new: 'New' };
+export const THEME_LABELS: Record<ThemeMode, string> = { old: 'Light', mid: 'Mid', new: 'Dark' };
