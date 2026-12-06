@@ -244,3 +244,4 @@ Object.assign(STRINGS, {
     'nav.telegram': { en: 'Telegram bot', ar: 'بوت تيليجرام' },
     'nav.batch': { en: 'Batch community', ar: 'جروب الدفعة' },
 });
+Object.assign(STRINGS, { 'acad.choose_track': { en: 'Choose your track.', ar: 'اختر شعبتك.' } });

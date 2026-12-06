@@ -722,7 +722,7 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
-        <p className="azu-lead">Choose your track.</p>
+        <p className="azu-lead">{t('acad.choose_track')}</p>
         <div className="azu-termbtns" dir="auto">
             {tracks.map((tr, ti) => <Link key={tr.track} to={`${base}/track/${ti}`} className="azu-termbtn"><Icon name="cap" size={20} /> {t('acad.track_label')}<bdi dir="rtl">{tr.track}</bdi></Link>)}
         </div>
@@ -781,7 +781,7 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — {t('acad.year_term', { n: year })}</div>
-        <h1 className="azu-title">Track <bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</h1>
+        <h1 className="azu-title">{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</h1>
         <div className="azu-termbtns" dir="auto">
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${tbase}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
@@ -809,7 +809,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: ti ?? 0, name: track.track } : undefined, term)} />
         <div className="azu-kicker">{dept.en.toUpperCase()} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
-        <h1 className="azu-title">{tracks.length > 1 ? <>Track <bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</h1>
+        <h1 className="azu-title">{tracks.length > 1 ? <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</h1>
         {courses.length === 0
             ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
             : <div className="azu-course-grid">
