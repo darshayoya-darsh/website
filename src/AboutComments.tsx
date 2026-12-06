@@ -33,19 +33,19 @@ export function AboutComments() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<ListState>('about_comments_list').then(setData).catch(() => setErr('تعذر تحميل التعليقات دلوقتي. جرّب تحديث الصفحة.'));
+        rpc<ListState>('about_comments_list').then(setData).catch(() => setErr('Could not load comments right now. Try refreshing the page.'));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const send = async () => {
         setErr(''); setMsg('');
         const b = body.trim();
-        if (b.length < 2) { setErr('اكتب تعليق أطول شوية.'); return; }
+        if (b.length < 2) { setErr('Write a slightly longer comment.'); return; }
         setBusy(true);
         try {
             await rpc('about_comment_add', { p_body: b });
             setBody('');
-            setMsg('اتنشر تعليقك.');
+            setMsg('Your comment is posted.');
             load();
         } catch (e) { setErr(e instanceof Error ? e.message : 'Something went wrong. Try again.'); }
         setBusy(false);
@@ -58,30 +58,30 @@ export function AboutComments() {
     };
 
     return <section className="azu-cmts" dir="auto">
-        <h3 className="azu-cmts-h">تعليقات وآراء</h3>
-        <p className="azu-cmts-lead">لو عندك رأي أو ملاحظة على المنصة، اكتبها هنا. التعليقات بتظهر فورًا، والكتابة للمسجلين بس.</p>
+        <h3 className="azu-cmts-h">Comments and feedback</h3>
+        <p className="azu-cmts-lead">If you have an opinion or a note on the platform, write it here. Comments appear immediately, and only signed-in users can post.</p>
 
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {data && !data.on && <p className="azu-cmts-off">التعليقات مقفولة دلوقتي.</p>}
+        {data && !data.on && <p className="azu-cmts-off">Comments are closed right now.</p>}
 
         {data && data.on && <>
             {session
                 ? <div className="azu-cmts-form">
-                    <label className="azu-field">تعليقك
+                    <label className="azu-field">Your comment
                         <textarea className="azu-input azu-cmts-text" rows={3} maxLength={800} value={body}
-                            onChange={(e) => setBody(e.target.value)} placeholder="اكتب رأيك أو ملاحظتك…" />
+                            onChange={(e) => setBody(e.target.value)} placeholder="Write your opinion or note…" />
                     </label>
                     <div className="azu-cmts-formrow">
                         <span className="azu-cmts-count">{body.trim().length}/800</span>
                         <button type="button" className="azu-btn azu-btn-primary" disabled={busy || body.trim().length < 2} onClick={send}>
-                            {busy ? 'بننشر…' : 'انشر التعليق'}</button>
+                            {busy ? 'Posting…' : 'Post comment'}</button>
                     </div>
                     {msg && <p className="azu-admin-note" role="status">{msg}</p>}
                 </div>
-                : <p className="azu-cmts-signin">عشان تعلّق لازم تكون مسجل: <Link to="/signin">Sign in</Link>.</p>}
+                : <p className="azu-cmts-signin">To comment you need to be signed in: <Link to="/signin">Sign in</Link>.</p>}
 
             {data.items.length === 0
-                ? <p className="azu-cmts-empty">لسه مفيش تعليقات. كن أول واحد يكتب رأيه.</p>
+                ? <p className="azu-cmts-empty">No comments yet. Be the first to write one.</p>
                 : <ul className="azu-cmts-list">
                     {data.items.map((c) => <li key={c.id} className="azu-cmt">
                         <div className="azu-cmt-head">
@@ -91,8 +91,8 @@ export function AboutComments() {
                         <p className="azu-cmt-body" dir="auto">{c.body}</p>
                         {session && !c.mine && <div className="azu-cmt-actions">
                             {c.reported
-                                ? <span className="azu-cmt-done">تم الإبلاغ</span>
-                                : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => report(c.id)}>إبلاغ</button>}
+                                ? <span className="azu-cmt-done">Reported</span>
+                                : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => report(c.id)}>Report</button>}
                         </div>}
                     </li>)}
                 </ul>}
