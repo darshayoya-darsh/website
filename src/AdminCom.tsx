@@ -14,7 +14,7 @@ export function ComAdmin() {
     const remove = async (id: string) => {
         setBusy(true); setErr(''); setOk('');
         try { const n = await adminRemoveUser(id); setOk(n > 0 ? 'تم حذف الاسم من اللوحة.' : 'الاسم غير موجود.'); setConfirm(null); load(); }
-        catch { setErr('تعذر الحذف. أعد المحاولة.'); } finally { setBusy(false); }
+        catch { setErr('Could not delete. Try again.'); } finally { setBusy(false); }
     };
     const needle = q.trim().toLowerCase();
     const shown = (rows || []).filter((r) => !needle || r.name.toLowerCase().includes(needle));

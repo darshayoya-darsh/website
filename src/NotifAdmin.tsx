@@ -70,7 +70,7 @@ export function NotifAdmin() {
             <div className="azu-admin-h"><Icon name="bell" size={18} /> إشعار يدوي</div>
             <p className="azu-admin-note" dir="auto">يوصل فورًا للطلاب المستهدفين، ويظهر في جرس الإشعارات وفي صفحة الإشعارات.</p>
             <form onSubmit={send} className="azu-admin-newsform" dir="auto">
-                <label className="azu-field"><span>العنوان</span>
+                <label className="azu-field"><span>Title</span>
                     <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="مثال: فتح باب تسجيل المقررات" />
                 </label>
                 <label className="azu-field"><span>النص (اختياري)</span>
@@ -92,7 +92,7 @@ export function NotifAdmin() {
                             {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
                         </select>
                     </label>
-                    <label className="azu-field"><span>السنة</span>
+                    <label className="azu-field"><span>Year</span>
                         <select value={year} onChange={(e) => setYear(e.target.value)}>
                             <option value="">كل السنوات</option>
                             {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
@@ -102,7 +102,7 @@ export function NotifAdmin() {
                 <div className="azu-admin-note" dir="auto">المستهدفون: {scope}</div>
                 {err && <div className="azu-admin-err" dir="auto">{err}</div>}
                 {ok && <div className="azu-admin-ok" dir="auto">{ok}</div>}
-                <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'جارٍ الإرسال…' : 'إرسال الآن'}</button>
+                <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'إرسال الآن'}</button>
             </form>
         </div>
 

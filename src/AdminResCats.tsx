@@ -70,7 +70,7 @@ export function ResCatsAdmin() {
                     <input className="azu-input" dir="auto" maxLength={60} placeholder="اسم الفئة" value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
                     {iconSel(edit.icon, (x) => setEdit({ ...edit, icon: x }))}
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), 'تم الحفظ.')}>حفظ</button>
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), 'تم الحفظ.')}>Save</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
                     </div>
                 </div>
@@ -86,7 +86,7 @@ export function ResCatsAdmin() {
                                 <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => resCatDelete(r.id), 'تم حذف الفئة.')}>Confirm deletion</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
                             </>
-                            : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => void tryDelete(r.id)}>حذف</button>}
+                            : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => void tryDelete(r.id)}>Delete</button>}
                     </div>
                 </>}
         </div>)}

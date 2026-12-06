@@ -2,7 +2,7 @@ import React from 'react';
 import { listExpAdmin, setExpStatus, deleteExp, type ExpAdminRow } from './admin';
 
 /* Super admin: moderate all experiences (pending, published, rejected). */
-const ST_AR: Record<string, string> = { pending: 'بانتظار المراجعة', published: 'منشورة', rejected: 'مرفوضة' };
+const ST_AR: Record<string, string> = { pending: 'بانتظار المراجعة', published: 'Published', rejected: 'مرفوضة' };
 
 export function ExpAdmin() {
     const [rows, setRows] = React.useState<ExpAdminRow[] | null>(null);
@@ -43,13 +43,13 @@ export function ExpAdmin() {
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setOpenId(openId === r.id ? null : r.id)}>{openId === r.id ? 'إخفاء النص' : 'قراءة'}</button>
-                {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), 'اتنشرت التجربة.')}>نشر</button>}
-                {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'تم الرفض.')}>رفض</button>}
+                {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), 'اتنشرت التجربة.')}>Publish</button>}
+                {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'تم الرفض.')}>Reject</button>}
                 {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'تم إيقاف النشر.')}>إيقاف النشر</button>}
                 {confirmDel === r.id
                     ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => deleteExp(r.id), 'تم حذف التجربة.')}>Confirm deletion</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>حذف</button>}
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>Delete</button>}
             </div>
         </div>)}
     </div>;

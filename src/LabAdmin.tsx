@@ -124,7 +124,7 @@ export function LabAdmin() {
                         <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => { setConfirm(null); void run(() => labDelete(r.id), 'The simulation was deleted.'); }}>Confirm deletion</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
                     </>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>حذف</button>}
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>Delete</button>}
             </div>
         </div>)}
         <p className="azu-admin-row-meta" dir="auto"><Icon name="flask" size={13} /> المحاكاة المضافة بتظهر جوه الموضوع اللي بنفس الاسم. لو الاسم مش موجود، بتظهر كسطر جديد لوحده في نفس الفرع.</p>

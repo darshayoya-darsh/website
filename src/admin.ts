@@ -225,7 +225,7 @@ export async function uploadCourseFile(meta: UploadMeta, file: File): Promise<Fi
         body: form,
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'تعذر رفع الملف. أعد المحاولة.');
+    if (!r.ok) throw new Error(data.error || 'Could not upload the file. Try again.');
     return data.file;
 }
 

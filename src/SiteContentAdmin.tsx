@@ -73,7 +73,7 @@ export function SiteContentAdmin() {
     const draftCount = drafts.length;
 
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">محتوى الموقع</h3>
+        <h3 className="azu-admin-h">Site content</h3>
         <p className="azu-admin-note">تعديل نصوص الموقع وبيانات التواصل والأسئلة الشائعة، وإظهار أو إخفاء أقسام، وفتح أو غلق البرامج وتعديل ساعاتها. التعديلات بتتحفظ كمسودة الأول، وبتظهر للطلبة بعد النشر بس.</p>
 
         <div className="azu-admin-row-actions" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
@@ -151,10 +151,10 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
                     <textarea className="azu-input azu-textarea" dir="auto" rows={4} maxLength={4000} placeholder="الجواب" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
                     <div className="azu-admin-row-actions">
                         <select className="azu-input" value={edit.status} onChange={(e) => setEdit({ ...edit, status: e.target.value as 'live' | 'hidden' })} aria-label="الحالة">
-                            <option value="live">منشور</option>
+                            <option value="live">Published</option>
                             <option value="hidden">Hidden</option>
                         </select>
-                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={save}>حفظ</button>
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={save}>Save</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
                     </div>
                     {bad && <p className="azu-admin-err" role="alert">{bad}</p>}
@@ -162,7 +162,7 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
                 : <>
                     <div className="azu-admin-row-main">
                         <span className="azu-admin-row-title" dir="auto">{r.q}</span>
-                        <span className="azu-admin-row-meta">{r.status === 'live' ? 'منشور' : 'Hidden'} · ترتيب {r.pos}</span>
+                        <span className="azu-admin-row-meta">{r.status === 'live' ? 'Published' : 'Hidden'} · ترتيب {r.pos}</span>
                     </div>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, q: r.q, a: r.a, pos: r.pos, status: r.status })}>Edit</button>
@@ -171,7 +171,7 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
                                 <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => { setConfirm(null); void run(() => faqDelete(r.id), 'تم حذف السؤال.'); }}>Confirm deletion</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
                             </>
-                            : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>حذف</button>}
+                            : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>Delete</button>}
                     </div>
                 </>}
         </div>)}
@@ -262,7 +262,7 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                                         gains: gains.length ? gains : null,
                                     }), 'تم حفظ بيانات البرنامج.');
                                     setEdit(null);
-                                }}>حفظ</button>
+                                }}>Save</button>
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
                         </div>
                     </div>
@@ -273,7 +273,7 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                         </div>
                         <div className="azu-admin-row-actions">
                             {state !== true && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                                onClick={() => void run(() => progSave(p.id, { is_open: true }), 'تم فتح البرنامج.')}>فتح</button>}
+                                onClick={() => void run(() => progSave(p.id, { is_open: true }), 'تم فتح البرنامج.')}>Open</button>}
                             {state !== false && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                                 onClick={() => void run(() => progSave(p.id, { is_open: false }), 'تم غلق البرنامج.')}>غلق</button>}
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
@@ -290,7 +290,7 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
 }
 
 const TBL_AR: Record<string, string> = { site_content: 'نص الموقع', site_faq: 'سؤال شائع', site_switches: 'قسم', program_settings: 'برنامج' };
-const OP_AR: Record<string, string> = { insert: 'Add', update: 'Edit', delete: 'حذف' };
+const OP_AR: Record<string, string> = { insert: 'Add', update: 'Edit', delete: 'Delete' };
 
 function HistSection({ rows, busy, run }: { rows: HistRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
     if (!rows) return <p className="azu-admin-note">One moment…</p>;

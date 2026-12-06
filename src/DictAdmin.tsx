@@ -70,7 +70,7 @@ export function DictAdmin() {
                                 onClick={() => void run(async () => {
                                     await dictUpdate(r.id, { en: edit.en.trim(), ar: edit.ar.trim(), def: edit.def.trim(), subject: edit.subject, area: edit.area.trim() || 'عام' });
                                     setEdit(null);
-                                }, 'The edit was saved.')}>حفظ</button>
+                                }, 'The edit was saved.')}>Save</button>
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
                         </div>
                     </div>
