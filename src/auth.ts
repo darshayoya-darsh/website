@@ -1,4 +1,5 @@
 import React from 'react';
+import { readLang } from './i18n';
 
 /* Supabase auth via plain REST (no SDK): the publishable key is public by
    design; all reads/writes are gated by Row Level Security server-side. */
@@ -278,14 +279,15 @@ export async function removeAvatar(): Promise<void> {
 
 async function saveAvatarPath(path: string | null): Promise<void> {
     if (!session) return;
-    const at = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1/profiles?id=eq.${session.user.id}`, {
-        method: 'PATCH',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ avatar_path: path }),
-    });
-    if (!r.ok) throw new Error('Could not save the photo to the profile.');
-    setSession({ ...session, user: { ...session.user, avatarPath: path } });
+    const row = path ? await profileSave({ p_avatar_path: path }) : await profileSave({}, ['avatar_path']);
+    if (!session) return;
+    setSession({ ...session, user: { ...session.user, avatarPath: row.avatar_path } });
+}
+
+/* The account language is a profile field like any other. */
+export async function saveProfileLang(lang: 'ar' | 'en'): Promise<void> {
+    if (!session) return;
+    await profileSave({ p_lang: lang });
 }
 
 const avatarCache = new Map<string, string>();
@@ -322,32 +324,83 @@ export async function verifyCode(email: string, code: string): Promise<AuthUser>
     return u;
 }
 
-/* Account page: save name and academic data on the student's own profile row. */
-export async function updateProfile(fields: { fullName?: string; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }): Promise<void> {
-    if (!session) throw new Error('Sign in first.');
-    const patch: Record<string, unknown> = {};
-    if (fields.fullName !== undefined) patch.full_name = fields.fullName;
-    if (fields.faculty !== undefined) patch.faculty = fields.faculty;
-    if (fields.department !== undefined) patch.department = fields.department;
-    if (fields.year !== undefined) patch.year = fields.year;
-    if (fields.track !== undefined) patch.track = fields.track;
+/* ---------- Profile writes ----------
+   Every student profile write goes through the database function public.profile_save.
+   Identity comes from the session inside the database, every field is validated there,
+   and the saved row comes back so the screen follows the database instead of guessing.
+   There is no direct PATCH fallback: if the function is missing, saving fails and says so. */
+export interface SavedProfile {
+    id: string; full_name: string | null; faculty: string | null; department: string | null;
+    year: number | null; track: string | null; lang: string | null; avatar_path: string | null;
+}
+
+const PROFILE_MSG: Record<string, [string, string]> = {
+    'سجّل دخولك أولًا': ['Your session expired. Sign in again.', 'جلستك انتهت. سجّل دخولك تاني.'],
+    'الحساب غير متاح': ['This account is not available right now. Contact the platform team.', 'الحساب ده مش متاح دلوقتي. كلّم فريق المنصة.'],
+    'الاسم غير مقبول': ['Enter your full name in 2 to 80 characters, without links or symbols.', 'اكتب اسمك الكامل من حرفين لـ80 حرف، بدون روابط أو رموز.'],
+    'بيانات الكلية غير مقبولة': ['The faculty value is not accepted. Choose it again from the list.', 'بيانات الكلية مش مقبولة. اختارها تاني من القايمة.'],
+    'بيانات القسم غير مقبولة': ['The department value is not accepted. Choose it again from the list.', 'بيانات القسم مش مقبولة. اختارها تاني من القايمة.'],
+    'بيانات الشعبة غير مقبولة': ['The track value is not accepted. Choose it again from the list.', 'بيانات الشعبة مش مقبولة. اختارها تاني من القايمة.'],
+    'اللغة غير مقبولة': ['That language is not supported.', 'اللغة دي مش مدعومة.'],
+    'السنة غير مقبولة': ['Choose the academic year from 1 to 4.', 'اختار السنة الدراسية من 1 لـ4.'],
+    'مسار الصورة غير مقبول': ['Could not save the photo. Try uploading it again.', 'مش قادرين نحفظ الصورة. جرّب ترفعها تاني.'],
+    'طلب غير صالح': ['Could not save. Refresh the page and try again.', 'مش قادرين نحفظ. اعمل تحديث للصفحة وجرّب تاني.'],
+};
+
+function profileErr(raw: string): string {
+    const ar = readLang() === 'ar';
+    const hit = PROFILE_MSG[raw.trim()];
+    if (hit) return ar ? hit[1] : hit[0];
+    return ar ? 'مش قادرين نحفظ بياناتك دلوقتي. جرّب تاني.' : 'Could not save your details right now. Try again.';
+}
+
+async function profileSave(args: Record<string, unknown>, clear: string[] = []): Promise<SavedProfile> {
+    if (!session) throw new Error(profileErr('سجّل دخولك أولًا'));
     const at = await ensureFreshToken();
     let r: Response;
     try {
-        r = await fetch(`${SUPA_URL}/rest/v1/profiles?id=eq.${session.user.id}`, {
-            method: 'PATCH',
-            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify(patch),
+        r = await fetch(`${SUPA_URL}/rest/v1/rpc/profile_save`, {
+            method: 'POST',
+            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...args, p_clear: clear }),
         });
-    } catch { throw new Error('Could not reach the server. Check your internet connection and try again.'); }
-    if (!r.ok) throw new Error('Could not save the data. Try again.');
-    const u = { ...session.user };
-    if (fields.fullName !== undefined) u.fullName = fields.fullName;
-    if (fields.faculty !== undefined) u.faculty = fields.faculty;
-    if (fields.department !== undefined) u.department = fields.department;
-    if (fields.year !== undefined) u.year = fields.year;
-    if (fields.track !== undefined) u.track = fields.track;
-    setSession({ ...session, user: u });
+    } catch {
+        throw new Error(readLang() === 'ar'
+            ? 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.'
+            : 'Could not reach the server. Check your internet connection and try again.');
+    }
+    if (!r.ok) {
+        const body = await r.json().catch(() => ({} as Record<string, unknown>));
+        const msg = String((body as Record<string, unknown>).message || (body as Record<string, unknown>).details || (body as Record<string, unknown>).hint || '');
+        throw new Error(profileErr(msg));
+    }
+    return r.json();
+}
+
+/* Account page: save name and academic data on the student's own profile row. */
+export async function updateProfile(fields: { fullName?: string; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }): Promise<void> {
+    if (!session) throw new Error(profileErr('سجّل دخولك أولًا'));
+    const args: Record<string, unknown> = {};
+    const clear: string[] = [];
+    if (fields.fullName !== undefined) args.p_full_name = fields.fullName;
+    if (fields.faculty !== undefined) { if (fields.faculty === null) clear.push('faculty'); else args.p_faculty = fields.faculty; }
+    if (fields.department !== undefined) { if (fields.department === null) clear.push('department'); else args.p_department = fields.department; }
+    if (fields.year !== undefined) { if (fields.year === null) clear.push('year'); else args.p_year = fields.year; }
+    if (fields.track !== undefined) { if (fields.track === null) clear.push('track'); else args.p_track = fields.track; }
+    const row = await profileSave(args, clear);
+    if (!session) return;
+    setSession({
+        ...session,
+        user: {
+            ...session.user,
+            fullName: row.full_name || '',
+            faculty: row.faculty,
+            department: row.department,
+            year: row.year,
+            track: row.track,
+            avatarPath: row.avatar_path,
+        },
+    });
 }
 
 export async function changePassword(newPassword: string): Promise<void> {
