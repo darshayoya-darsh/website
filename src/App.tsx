@@ -38,6 +38,7 @@ import { profileComplete } from './AcademicFields';
 import { t, useLang } from './i18n';
 import { LangSwitch } from './LangSwitch';
 import { cityLabel, pickLang, pickList, hoursLabel, langLabel } from './labels';
+import { SW_AR } from './softwareAr';
 
 /* English and Arabic names for the software fields, and the Arabic for each grade band. */
 const SW_DISC_EN: Record<string, string> = { physics: 'sw.d_physics', astronomy: 'sw.d_astronomy', 'math-cs': 'sw.d_mathcs', chemistry: 'sw.d_chemistry', geology: 'sw.d_geology', biology: 'sw.d_biology' };
@@ -1123,7 +1124,7 @@ function SoftwareHub() {
                     <span className="azu-prog-ar">{s.name}</span>
                     <span className="azu-prog-en">{(() => { const dd = SOFTWARE_DISCIPLINES.find(d => d.id === s.disc); return dd ? swDisc(dd.id, dd.ar) : ''; })()}</span>
                 </span>
-                <span className="azu-prog-facts">{s.about}</span>
+                <span className="azu-prog-facts">{pickLang(s.about, SW_AR[s.id]?.about)}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
@@ -1141,10 +1142,10 @@ function SoftwarePage({ soft }: { soft: Software }) {
             <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label">{t('sw.field')}</div><div className="azu-progstat-value" dir="auto">{d ? swDisc(d.id, d.ar) : ''}</div></div>
             <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">{t('sw.official')}</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
         </Reveal>
-        <p className="azu-intro" dir="auto">{soft.about}</p>
+        <p className="azu-intro" dir="auto">{pickLang(soft.about, SW_AR[soft.id]?.about)}</p>
         <div className="azu-block">
             <div className="azu-minihead">{t('sw.uses')}</div>
-            <ul className="azu-ticks" dir="auto">{soft.uses.map(u => <li key={u}>{u}</li>)}</ul>
+            <ul className="azu-ticks" dir="auto">{(SW_AR[soft.id]?.uses || soft.uses).map(u => <li key={u}>{u}</li>)}</ul>
         </div>
         <div className="azu-block">
             <div className="azu-minihead">{t('sw.needs')}</div>
@@ -1152,12 +1153,12 @@ function SoftwarePage({ soft }: { soft: Software }) {
         </div>
         <div className="azu-block">
             <div className="azu-minihead">{t('sw.reqs')}</div>
-            <p className="azu-note" dir="auto">{soft.requirements}</p>
+            <p className="azu-note" dir="auto">{pickLang(soft.requirements, SW_AR[soft.id]?.req)}</p>
         </div>
         <div className="azu-block">
             <div className="azu-minihead">{t('sw.learn')}</div>
             <ul className="azu-ticks azu-links-list">{soft.learn.map(l => <li key={l.url}>
-                <a href={l.url} target="_blank" rel="noreferrer">{l.label} <Icon name="extlink" size={13} /></a>
+                <a href={l.url} target="_blank" rel="noreferrer">{pickLang(l.label, SW_AR[soft.id]?.learn)} <Icon name="extlink" size={13} /></a>
             </li>)}</ul>
         </div>
         <div className="azu-backrow">
