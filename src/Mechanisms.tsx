@@ -15,7 +15,6 @@ type Mech = { id: string; ar: string; en: string; stages: Stage[]; src: Src; mor
 const MECHS: Mech[] = [
     {
         id: 'digestion',
-        en: 'Moving food and digestion',
         ar: 'حركة الطعام والهضم',
         en: 'Digestion',
         src: { label: 'NIDDK — Your Digestive System & How it Works', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works' },
@@ -32,9 +31,7 @@ const MECHS: Mech[] = [
     },
     {
         id: 'heart',
-        en: 'Blood flow through the heart',
         ar: 'مرور الدم في القلب',
-        en: 'Blood flow through the heart',
         src: { label: 'NHLBI — Heart anatomy', url: 'https://www.nhlbi.nih.gov/health/heart/anatomy' },
         more: [{ label: 'NHLBI — How blood flows through the heart', url: 'https://www.nhlbi.nih.gov/health/heart/blood-flow' }],
         stages: [
@@ -47,9 +44,7 @@ const MECHS: Mech[] = [
     },
     {
         id: 'breathing',
-        en: 'Breathing and gas exchange',
         ar: 'التنفس وتبادل الغازات',
-        en: 'Breathing and gas exchange',
         src: { label: 'NHLBI — The respiratory system', url: 'https://www.nhlbi.nih.gov/health/lungs/respiratory-system' },
         more: [{ label: 'NHLBI — The lungs', url: 'https://www.nhlbi.nih.gov/health/lungs' }],
         stages: [
@@ -63,7 +58,6 @@ const MECHS: Mech[] = [
     },
     {
         id: 'kidney',
-        en: 'Cleaning the blood in the kidney',
         ar: 'تنقية الدم في الكلية',
         en: 'How the kidneys filter blood',
         src: { label: 'NIDDK — Your kidneys & how they work', url: 'https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work' },
@@ -78,7 +72,6 @@ const MECHS: Mech[] = [
     },
     {
         id: 'fission',
-        en: 'Nuclear fission and generating electricity',
         ar: 'الانشطار النووي وتوليد الكهرباء',
         en: 'Nuclear fission and electricity',
         src: { label: 'U.S. NRC — What is nuclear energy?', url: 'https://www.nrc.gov/reading-rm/basic-ref/students/what-is-nuclear-energy.html' },
@@ -93,7 +86,6 @@ const MECHS: Mech[] = [
     },
     {
         id: 'electrolysis',
-        en: 'Electrolysis of water',
         ar: 'تحليل الماء بالكهرباء',
         en: 'Water electrolysis',
         src: { label: 'U.S. Department of Energy — Hydrogen production: electrolysis', url: 'https://www.energy.gov/eere/fuelcells/hydrogen-production-electrolysis' },
@@ -108,9 +100,7 @@ const MECHS: Mech[] = [
     },
     {
         id: 'induction',
-        en: 'Electromagnetic induction',
         ar: 'الحث الكهرومغناطيسي',
-        en: 'Electromagnetic induction',
         src: { label: 'NASA GSFC — Electro-Magnetic Induction (1)', url: 'https://pwg.gsfc.nasa.gov/Education/wEMinduc1.html' },
         more: [{ label: 'NASA GSFC — Electro-Magnetic Induction (2)', url: 'https://pwg.gsfc.nasa.gov/Education/wEMinduc2.html' }],
         stages: [
@@ -124,9 +114,7 @@ const MECHS: Mech[] = [
     },
     {
         id: 'rockcycle',
-        en: 'The rock cycle',
         ar: 'دورة الصخور',
-        en: 'The rock cycle',
         src: { label: 'USGS — What are igneous rocks?', url: 'https://www.usgs.gov/faqs/what-are-igneous-rocks' },
         more: [
             { label: 'USGS — What are sedimentary rocks?', url: 'https://www.usgs.gov/faqs/what-are-sedimentary-rocks' },
