@@ -83,7 +83,7 @@ const LEVEL_INFO: Record<Scope, { title: string; sub: string; perms: Record<'ful
 };
 
 function LevelPicker({ scopes, value, onChange }: { scopes: Scope[]; value: Scope; onChange: (s: Scope) => void }) {
-    return <div className="azu-admin-levels" role="radiogroup" aria-label="Admin level">
+    return <div className="azu-admin-levels" role="radiogroup" aria-label={tr('adm.t.admin_level')}>
         {scopes.map((sc) => <button key={sc} type="button" role="radio" aria-checked={value === sc}
             className={`azu-admin-level${value === sc ? ' is-on' : ''}`} onClick={() => onChange(sc)}>
             <strong>{LEVEL_INFO[sc].title}</strong><span>{LEVEL_INFO[sc].sub}</span>
@@ -136,8 +136,8 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const courseOpts = React.useMemo(() => {
         if (category !== 'basic' || !department || !year) return [] as { label: string; sub: string }[];
         const seen = new Set<string>(); const out: { label: string; sub: string }[] = [];
-        const tr = bylawTracksFor(faculty, department, Number(year));
-        for (const t of tr) for (const term of [1, 2]) for (const c of (term === 1 ? t.t1 : t.t2)) {
+        const trackList = bylawTracksFor(faculty, department, Number(year));
+        for (const t of trackList) for (const term of [1, 2]) for (const c of (term === 1 ? t.t1 : t.t2)) {
             const label = courseLabel(c);
             if (seen.has(label)) continue;
             seen.add(label);
@@ -181,30 +181,30 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') upload(); };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Upload a course file</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.upload_a_course_file')}</h3>
         <div className="azu-admin-grid">
             <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
-                <option value="">Choose the faculty…</option>
+                <option value="">{tr('adm.t.choose_the_faculty')}</option>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
             </Select>
             <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
-                <option value="basic">Core department</option>
-                <option value="special">Special programme</option>
+                <option value="basic">{tr('adm.t.core_department')}</option>
+                <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>
             <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={(v) => { setDepartment(v); setCourse(''); }}>
                 <option value="">{category === 'special' ? 'Choose the programme…' : 'Choose the department…'}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>
             <Select value={year} label="Year" onChange={(v) => { setYear(v); setCourse(''); }}>
-                <option value="">Choose the year…</option>
+                <option value="">{tr('adm.t.choose_the_year')}</option>
                 {years.map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>
         </div>
         {faculty && department && year && !allowed(faculty, department, Number(year)) &&
-            <p className="azu-admin-err" role="alert">This choice is outside your permissions.</p>}
+            <p className="azu-admin-err" role="alert">{tr('adm.t.this_choice_is_outside_your_permissions')}</p>}
         {pickList
             ? <Select value={course} label="Course" onChange={setCourse}>
-                <option value="">Choose the course…</option>
+                <option value="">{tr('adm.t.choose_the_course')}</option>
                 {courseOpts.map((o) => <option key={o.label} value={o.label}>{o.label} ({o.sub})</option>)}
             </Select>
             : <label className="azu-field">{category === 'special' ? 'Course name (special programme)' : 'Course'}
@@ -216,10 +216,10 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             </div>
         </div>
         <label className="azu-field">File title (optional; the file name is used automatically)
-            <input className="azu-input" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={enter} placeholder="Example: mid-year exam 2025" />
+            <input className="azu-input" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={enter} placeholder={tr('adm.t.example_mid_year_exam_2025')} />
         </label>
         <label className="azu-field">Order within the category (optional; leave empty to place it last)
-            <input className="azu-input" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={enter} placeholder="Example: 1 for the first lecture" />
+            <input className="azu-input" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={enter} placeholder={tr('adm.t.example_1_for_the_first_lecture')} />
         </label>
         <input ref={inputRef} type="file" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
             onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ''; setFile(f); setErr(f ? validateUpload(f) : ''); }} />
@@ -231,7 +231,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         </div>
         <p className="azu-admin-note">PDF, Office files or images. The file is visible to students as soon as it is uploaded.</p>
         {file && /\.pdf$/i.test(file.name) && <label className="azu-field azu-admin-check">
-            <span><input type="checkbox" checked={compress} onChange={(e) => setCompress(e.target.checked)} /> Compress the PDF before upload (recommended)</span>
+            <span><input type="checkbox" checked={compress} onChange={(e) => setCompress(e.target.checked)} />{tr('adm.t.compress_the_pdf_before_upload_recommend')}</span>
             <small>It shrinks large images inside the file only (max 1600 px, JPEG quality 72%), and text and fonts stay as they are. If compression does not save 5% or fails, the original file is uploaded. A compressed file is not kept on the site, so keep your own copy.</small>
         </label>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
@@ -347,43 +347,43 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Files within your scope ({mine.length})</h3>
         {mine.length > 0 && <>
-            <input className="azu-input" type="search" dir="auto" placeholder="Search by file name or course code…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search files" />
+            <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_file_name_or_course_code')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_files')} />
             <div className="azu-admin-filters">
                 {facs.length > 1 && <Select label="Faculty" value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
-                    <option value="">All</option>{facs.map((x) => <option key={x} value={x}>{facultyName(x)}</option>)}
+                    <option value="">{tr('adm.t.all')}</option>{facs.map((x) => <option key={x} value={x}>{facultyName(x)}</option>)}
                 </Select>}
                 <Select label="Department" value={dep} onChange={setDep}>
-                    <option value="">All</option>{deps.map((x) => <option key={x} value={x}>{deptName(x)}</option>)}
+                    <option value="">{tr('adm.t.all')}</option>{deps.map((x) => <option key={x} value={x}>{deptName(x)}</option>)}
                 </Select>
                 <Select label="Year" value={yr} onChange={setYr}>
-                    <option value="">All</option>{years.map((x) => <option key={x} value={String(x)}>{YEAR_NAMES[x]}</option>)}
+                    <option value="">{tr('adm.t.all')}</option>{years.map((x) => <option key={x} value={String(x)}>{YEAR_NAMES[x]}</option>)}
                 </Select>
                 <Select label="Type" value={kind} onChange={setKind}>
-                    <option value="">All</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.ar}</option>)}
+                    <option value="">{tr('adm.t.all')}</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.ar}</option>)}
                 </Select>
                 <Select label="Order" value={sort} onChange={(v) => setSort(v as 'new' | 'old' | 'title')}>
-                    <option value="new">Newest first</option><option value="old">Oldest first</option><option value="title">By name</option>
+                    <option value="new">{tr('adm.t.newest_first')}</option><option value="old">{tr('adm.t.oldest_first')}</option><option value="title">{tr('adm.t.by_name')}</option>
                 </Select>
             </div>
             <div className="azu-admin-bar">
                 <span className="azu-admin-note">{filtered ? `${list.length} of ${mine.length} files` : `${list.length} files`}</span>
-                {filtered && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={reset}>Clear filters</button>}
+                {filtered && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={reset}>{tr('adm.t.clear_filters')}</button>}
                 {visible.some(deletable) && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={toggleAll}>{allVisibleSel ? 'Clear selection' : 'Select shown'}</button>}
                 {selList.length > 0 && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulkAsk(true)}>Delete selected ({selList.length})</button>}
             </div>
         </>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
-        {mine.length === 0 && <p className="azu-admin-note">No files yet.</p>}
-        {mine.length > 0 && list.length === 0 && <p className="azu-admin-note">No files match the search.</p>}
+        {mine.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_files_yet')}</p>}
+        {mine.length > 0 && list.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_files_match_the_search')}</p>}
         {visible.map((f) => <div key={f.id} className="azu-admin-row">
             {deletable(f) && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(f.id)} onChange={() => toggle(f.id)} aria-label={`Select ${f.title}`} />}
             <div className="azu-admin-row-main">
                 {editId === f.id
                     ? <span className="azu-admin-edit">
-                        <input className="azu-input" dir="auto" value={editVal} maxLength={200} onChange={(e) => setEditVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void saveName(f.id); if (e.key === 'Escape') setEditId(0); }} aria-label="New name" autoFocus />
-                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busyId === f.id} onClick={() => void saveName(f.id)}>Save</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEditId(0)}>Cancel</button>
+                        <input className="azu-input" dir="auto" value={editVal} maxLength={200} onChange={(e) => setEditVal(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') void saveName(f.id); if (e.key === 'Escape') setEditId(0); }} aria-label={tr('adm.t.new_name')} autoFocus />
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busyId === f.id} onClick={() => void saveName(f.id)}>{tr('adm.t.save')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEditId(0)}>{tr('adm.t.cancel')}</button>
                     </span>
                     : <span className="azu-admin-row-title">{f.title}</span>}
                 <span className="azu-admin-row-meta">
@@ -391,19 +391,19 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                 </span>
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)} disabled={busyId === f.id}>Open</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setEditId(f.id); setEditVal(f.title); }} disabled={busyId === f.id}>Rename</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)} disabled={busyId === f.id}>{tr('adm.t.open')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setEditId(f.id); setEditVal(f.title); }} disabled={busyId === f.id}>{tr('adm.t.rename')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, -1)} disabled={busyId === f.id} aria-label={`Move ${f.title} up in the order`}>↑</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, 1)} disabled={busyId === f.id} aria-label={`Move ${f.title} down in the order`}>↓</button>
                 {deletable(f) &&
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmId(f.id)}>Delete</button>}
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmId(f.id)}>{tr('adm.t.delete')}</button>}
             </div>
         </div>)}
-        {list.length <= visible.length && hasMore && onMore && <button type="button" className="azu-btn azu-btn-outline" onClick={() => void onMore()}>Load older files</button>}
+        {list.length <= visible.length && hasMore && onMore && <button type="button" className="azu-btn azu-btn-outline" onClick={() => void onMore()}>{tr('adm.t.load_older_files')}</button>}
         {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>Show more ({list.length - visible.length} left)</button>}
-        {confirmId !== 0 && <ConfirmDialog title="Delete the file" text={`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`}
+        {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`}
             confirmLabel="Confirm deletion" busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
-        {bulkAsk && <ConfirmDialog title="Delete several files" text={`${selList.length} file(s) will be permanently deleted and will not be shown to students. This cannot be undone.`}
+        {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={`${selList.length} file(s) will be permanently deleted and will not be shown to students. This cannot be undone.`}
             items={selList.map((f) => f.title)} moreLabel={(n) => `and ${n} more file(s)`}
             confirmLabel={`Confirm deleting ${selList.length}`} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
     </div>;
@@ -450,7 +450,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') add(); };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Manage supervisors</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.manage_supervisors')}</h3>
         <p className="azu-admin-note">Appoint a supervisor by email, even if they have not signed up yet; their permission applies at first sign-in.</p>
         <label className="azu-field">Student email
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} placeholder="student@example.com" />
@@ -461,15 +461,15 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
             </Select>
             {scope !== 'faculty' && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
-                <option value="basic">Core department</option>
-                <option value="special">Special programme</option>
+                <option value="basic">{tr('adm.t.core_department')}</option>
+                <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
             {scope !== 'faculty' && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
                 <option value="">{category === 'special' ? 'Choose the programme…' : 'Choose the department…'}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>}
             {scope === 'cohort' && <Select value={year} label="Year" onChange={setYear}>
-                <option value="">Choose the year…</option>
+                <option value="">{tr('adm.t.choose_the_year')}</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
         </div>
@@ -486,12 +486,12 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                     <span className="azu-admin-row-meta">{scopeLabel(g)} · {permLabel(g.perms)}</span>
                 </div>
                 <div className="azu-admin-row-actions">
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>Remove</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>{tr('adm.t.remove')}</button>
                 </div>
             </div>)}
-            {grants.length === 0 && <p className="azu-admin-note">No supervisors appointed yet.</p>}
+            {grants.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_supervisors_appointed_yet')}</p>}
         </div>
-        {rmId !== 0 && <ConfirmDialog title="Remove an admin" text={`All permissions for ${grants.find((x) => x.id === rmId)?.email || ''} will be withdrawn immediately.`}
+        {rmId !== 0 && <ConfirmDialog title={tr('adm.t.remove_an_admin')} text={`All permissions for ${grants.find((x) => x.id === rmId)?.email || ''} will be withdrawn immediately.`}
             confirmLabel="Confirm removal" onConfirm={() => remove(rmId)} onCancel={() => setRmId(0)} />}
     </div>;
 }
@@ -550,15 +550,15 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
                 {facultyIds.map((f) => <option key={f} value={f}>{facultyName(f)}</option>)}
             </Select>}
             {!dept && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
-                <option value="basic">Core department</option>
-                <option value="special">Special programme</option>
+                <option value="basic">{tr('adm.t.core_department')}</option>
+                <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
             {!dept && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
-                <option value="">Choose…</option>
+                <option value="">{tr('adm.t.choose')}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>}
             {scope === 'cohort' && <Select value={year} label="Year" onChange={setYear}>
-                <option value="">Choose the year…</option>
+                <option value="">{tr('adm.t.choose_the_year')}</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
         </div>
@@ -576,13 +576,13 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
                 </div>
                 <div className="azu-admin-row-actions">
                     {pendingRemove.has(g.email + g.track + g.year)
-                        ? <span className="azu-tag">Waiting for approval</span>
-                        : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>Request removal</button>}
+                        ? <span className="azu-tag">{tr('adm.t.waiting_for_approval')}</span>
+                        : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>{tr('adm.t.request_removal')}</button>}
                 </div>
             </div>)}
-            {mine.length === 0 && <p className="azu-admin-note">No other supervisors in your faculty.</p>}
+            {mine.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_other_supervisors_in_your_faculty')}</p>}
         </div>
-        {rmId !== 0 && <ConfirmDialog title="Supervisor removal request" text={`A removal request for ${grants.find((x) => x.id === rmId)?.email || ''} will be sent to the super admin and is only carried out with their approval.`}
+        {rmId !== 0 && <ConfirmDialog title={tr('adm.t.supervisor_removal_request')} text={`A removal request for ${grants.find((x) => x.id === rmId)?.email || ''} will be sent to the super admin and is only carried out with their approval.`}
             confirmLabel="Send the request" onConfirm={() => askRemove(rmId)} onCancel={() => setRmId(0)} />}
     </div>;
 }
@@ -676,10 +676,10 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                     {last !== undefined && <span className="azu-admin-row-meta">{lastText(last, a.email)}</span>}
                 </div>
                 {root && a.email !== me && <div className="azu-admin-row-actions">
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', email: a.email })}>Remove</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', email: a.email })}>{tr('adm.t.remove')}</button>
                 </div>}
             </div>)}
-            {tier === 'super' && accounts && supers.length === 0 && <p className="azu-admin-note">None.</p>}
+            {tier === 'super' && accounts && supers.length === 0 && <p className="azu-admin-note">{tr('adm.t.none')}</p>}
             {rows.map((g) => <div key={g.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
@@ -687,13 +687,13 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                     {last !== undefined && <span className="azu-admin-row-meta">{lastText(last, g.email)}</span>}
                 </div>
                 <div className="azu-admin-row-actions">
-                    {pending.has(g.email + g.scope + g.track + g.year) ? <span className="azu-tag">Waiting for approval</span> : canAct && <>
+                    {pending.has(g.email + g.scope + g.track + g.year) ? <span className="azu-tag">{tr('adm.t.waiting_for_approval')}</span> : canAct && <>
                         {canPromote && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'promote', g })}>Promote to {nextTier === 'super' ? 'super admin' : nextTier === 'faculty' ? 'a faculty admin' : 'a department admin'}</button>}
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', g })}>{direct ? 'Remove' : 'Request removal'}</button>
                     </>}
                 </div>
             </div>)}
-            {tier !== 'super' && rows.length === 0 && <p className="azu-admin-note">No admins in this list.</p>}
+            {tier !== 'super' && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_admins_in_this_list')}</p>}
         </div>
         {ask && <ConfirmDialog busy={busy}
             title={ask.kind === 'remove' ? 'Remove an admin' : 'Promote an admin'}
@@ -753,11 +753,11 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
     const countOpen = (k: ReqKind | 'all') => open.filter((r) => k === 'all' || reqKind(r) === k).length;
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{isSuper ? 'Approvals' : 'Your requests'}</h3>
-        <div className="azu-admin-chips" role="tablist" aria-label="Request status">
+        <div className="azu-admin-chips" role="tablist" aria-label={tr('adm.t.request_status')}>
             <button type="button" className={`azu-admin-chip${!hist ? ' is-on' : ''}`} onClick={() => setHist(false)}>Waiting for a decision ({open.length})</button>
             <button type="button" className={`azu-admin-chip${hist ? ' is-on' : ''}`} onClick={() => setHist(true)}>History ({requests.length - open.length})</button>
         </div>
-        <div className="azu-admin-chips" role="tablist" aria-label="Request type">
+        <div className="azu-admin-chips" role="tablist" aria-label={tr('adm.t.request_type')}>
             <button type="button" className={`azu-admin-chip${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>All{!hist ? ` (${countOpen('all')})` : ''}</button>
             {kinds.map((k) => <button key={k} type="button" className={`azu-admin-chip${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{KIND_AR[k]}{!hist ? ` (${countOpen(k)})` : ''}</button>)}
         </div>
@@ -781,8 +781,8 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
                 <span className="azu-admin-row-meta">{isSuper && who.get(r.requested_by) ? `Student: ${who.get(r.requested_by)} · ` : ''}{fmtWhen(r.created_at)} · {STATUS_AR[r.status]}</span>
             </div>
             {isSuper && r.status === 'pending' && <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'approve' })}>Approve</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'reject' })}>Reject</button>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'approve' })}>{tr('adm.t.approve')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'reject' })}>{tr('adm.t.reject')}</button>
             </div>}
         </div>)}
         {dlg && target && <ConfirmDialog
@@ -815,11 +815,11 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
     const count = (t: Tier) => t === 'super' ? null : grants.filter((g) => g.scope === TIER_SCOPE[t]).length;
     return <div className="azu-flow">
         <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">Team</h3>
-            <div className="azu-admin-chips" role="tablist" aria-label="Admin level">
+            <h3 className="azu-admin-h">{tr('adm.t.team')}</h3>
+            <div className="azu-admin-chips" role="tablist" aria-label={tr('adm.t.admin_level')}>
                 {tiers.map((t) => <button key={t} type="button" className={`azu-admin-chip${tier === t ? ' is-on' : ''}`} onClick={() => setTier(t)}>{TIER_AR[t]}{count(t) !== null ? ` (${count(t)})` : ''}</button>)}
             </div>
-            <input className="azu-input" type="search" dir="auto" placeholder="Search by email…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_email')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <TierList key={tier} tier={tier} grants={grants} requests={requests} isSuper={isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reloadAll} q={q} last={isSuper ? last : undefined} />
     </div>;
@@ -846,12 +846,12 @@ function SignInPanel() {
     }, []);
     const when = (ts: string) => { try { return new Date(ts).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Admin sign-in log</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.admin_sign_in_log')}</h3>
         <p className="azu-admin-note">Every sign-in by an admin, newest first. Read only: nothing here can be edited or deleted, and only the super admin can see it.</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">Loading…</p>}
-        {rows && rows.length === 0 && ready === false && <p className="azu-admin-note">Sign-in logging isn't switched on yet.</p>}
-        {rows && rows.length === 0 && ready === true && <p className="azu-admin-note">No admin sign-ins recorded yet.</p>}
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.loading')}</p>}
+        {rows && rows.length === 0 && ready === false && <p className="azu-admin-note">{tr('adm.t.sign_in_logging_isn_t_switched_on_yet')}</p>}
+        {rows && rows.length === 0 && ready === true && <p className="azu-admin-note">{tr('adm.t.no_admin_sign_ins_recorded_yet')}</p>}
         {!!rows?.length && <div className="azu-admin-bar"><span className="azu-admin-note">{rows.length} sign-ins shown</span></div>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
@@ -898,19 +898,19 @@ function AuditPanel() {
         setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Activity log</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.activity_log')}</h3>
         <p className="azu-admin-note">The last {lim} supervisor actions (upload, edit, delete, adding and removing supervisors, request decisions). Logging started when the feature was enabled and does not include earlier activity.</p>
-        <input className="azu-input" type="search" dir="auto" placeholder="Search by email, file name or operation…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search the log" />
+        <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_email_file_name_or_operation')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_the_log')} />
         <div className="azu-admin-chips">
             {([['all', 'All'], ['files', 'Files'], ['team', 'Team and requests'], ['sched', 'Timetables']] as const).map(([k, ar]) =>
                 <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{ar}</button>)}
         </div>
         <div className="azu-admin-bar">
             <span className="azu-admin-note">{shown.length} actions shown</span>
-            {shown.length > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={exportCsv}>Export CSV</button>}
+            {shown.length > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={exportCsv}>{tr('adm.t.export_csv')}</button>}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
         {rows && shown.length === 0 && <p className="azu-admin-note">{needle || f !== 'all' ? 'No actions match the search.' : 'No activity recorded yet.'}</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
@@ -997,15 +997,14 @@ function NewsAdmin() {
     const curImg = img ? imgPrev : (!removeImg && v.image_key ? newsImageUrl(v.image_key) : '');
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">News</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.news')}</h3>
         <p className="azu-admin-note">News published here appears on the home page and the news page. The built-in STDF item is fixed, stays visible and is not edited here. This page is for the super admin only.</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={startNew}>New news item</button>}
+        {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={startNew}>{tr('adm.t.new_news_item')}</button>}
         {open && <div className="azu-admin-newsform">
             <h4 className="azu-admin-h">{editId === null ? 'New news item' : 'Edit the news item'}</h4>
-            <label className="azu-field">Title
-                <input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} />
+            <label className="azu-field">{tr('adm.t.title')}<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} />
             </label>
             <div className="azu-admin-row2">
                 <label className="azu-field">Type
@@ -1016,7 +1015,7 @@ function NewsAdmin() {
                 </label>
                 <label className="azu-field">Status
                     <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as 'live' | 'hidden' })}>
-                        <option value="live">Published</option><option value="hidden">Hidden (draft)</option>
+                        <option value="live">{tr('adm.t.published')}</option><option value="hidden">{tr('adm.t.hidden_draft')}</option>
                     </select>
                 </label>
             </div>
@@ -1035,30 +1034,30 @@ function NewsAdmin() {
                 </label>
             </div>
             <div className="azu-field">Image (optional, JPG, PNG or WebP up to 3 MB)
-                {curImg && <img className="azu-admin-newsimg" src={curImg} alt="Image preview" />}
-                <input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickImg(e.target.files && e.target.files[0] || null)} aria-label="Choose the news image" />
-                {(v.image_key || img) && !removeImg && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setImg(null); setRemoveImg(true); }}>Remove the image</button>}
-                {curImg && <input className="azu-input" value={v.image_alt || ''} maxLength={200} placeholder="Image description (for screen readers)" onChange={(e) => setV({ ...v, image_alt: e.target.value })} aria-label="Image description" />}
+                {curImg && <img className="azu-admin-newsimg" src={curImg} alt={tr('adm.t.image_preview')} />}
+                <input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickImg(e.target.files && e.target.files[0] || null)} aria-label={tr('adm.t.choose_the_news_image')} />
+                {(v.image_key || img) && !removeImg && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setImg(null); setRemoveImg(true); }}>{tr('adm.t.remove_the_image')}</button>}
+                {curImg && <input className="azu-input" value={v.image_alt || ''} maxLength={200} placeholder={tr('adm.t.image_description_for_screen_readers')} onChange={(e) => setV({ ...v, image_alt: e.target.value })} aria-label={tr('adm.t.image_description')} />}
             </div>
             <div className="azu-admin-bar">
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'One moment…' : editId === null ? 'Publish' : 'Save changes'}</button>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>Cancel</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>{tr('adm.t.cancel')}</button>
             </div>
         </div>}
-        <h4 className="azu-admin-h">Current news</h4>
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && rows.length === 0 && <p className="azu-admin-note">No news published from the panel yet.</p>}
+        <h4 className="azu-admin-h">{tr('adm.t.current_news')}</h4>
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_news_published_from_the_panel_yet')}</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
                 <span className="azu-admin-row-meta">{chipLabel(r.chip)} · {fmtNewsDate(r.news_date)} · {r.status === 'live' ? 'Published' : 'Hidden'}{r.image_key ? ' · with image' : ''}</span>
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>Edit</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>Confirm deletion</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>Delete</button>}
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>{tr('adm.t.confirm_deletion')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{tr('adm.t.cancel')}</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{tr('adm.t.delete')}</button>}
             </div>
         </div>)}
     </div>;
@@ -1105,11 +1104,11 @@ function OppAdmin() {
     };
     const preview = oppState(v);
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Opportunities</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.opportunities')}</h3>
         <p className="azu-admin-note">Do not publish an opportunity until you have verified its official source. The status (open, closing soon, closed, soon) is computed automatically from the dates. An opportunity with no documented closing date shows "Check the source".</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setOpen(true); setOk(''); setErr(''); setV(emptyOpp()); setSpecText(''); setEditId(null); }}>New opportunity</button>}
+        {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setOpen(true); setOk(''); setErr(''); setV(emptyOpp()); setSpecText(''); setEditId(null); }}>{tr('adm.t.new_opportunity')}</button>}
         {open && <div className="azu-admin-newsform">
             <h4 className="azu-admin-h">{editId === null ? 'New opportunity' : 'Edit the opportunity'}</h4>
             <div className="azu-admin-row2">
@@ -1117,47 +1116,47 @@ function OppAdmin() {
                     <select className="azu-input" value={v.section} onChange={(e) => setV({ ...v, section: e.target.value as OppRow['section'] })}>{OPP_SECTIONS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}</select>
                 </label>
                 <label className="azu-field">Publication
-                    <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as OppRow['status'] })}><option value="published">Published</option><option value="hidden">Hidden (draft)</option></select>
+                    <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as OppRow['status'] })}><option value="published">{tr('adm.t.published')}</option><option value="hidden">{tr('adm.t.hidden_draft')}</option></select>
                 </label>
             </div>
-            <label className="azu-field">Title<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} /></label>
+            <label className="azu-field">{tr('adm.t.title')}<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} /></label>
             <div className="azu-admin-row2">
-                <label className="azu-field">Organisation<input className="azu-input" value={v.org} maxLength={160} onChange={(e) => setV({ ...v, org: e.target.value })} /></label>
-                <label className="azu-field">Type (optional)<input className="azu-input" value={v.kind || ''} maxLength={60} onChange={(e) => setV({ ...v, kind: e.target.value })} placeholder="Scholarship, training, competition…" /></label>
+                <label className="azu-field">{tr('adm.t.organisation')}<input className="azu-input" value={v.org} maxLength={160} onChange={(e) => setV({ ...v, org: e.target.value })} /></label>
+                <label className="azu-field">{tr('adm.t.type_optional')}<input className="azu-input" value={v.kind || ''} maxLength={60} onChange={(e) => setV({ ...v, kind: e.target.value })} placeholder={tr('adm.t.scholarship_training_competition')} /></label>
             </div>
-            <label className="azu-field">Description<textarea className="azu-input" rows={4} value={v.description} maxLength={4000} onChange={(e) => setV({ ...v, description: e.target.value })} /></label>
-            <label className="azu-field">Target specialisations (comma separated)<input className="azu-input" value={specText} onChange={(e) => setSpecText(e.target.value)} /></label>
+            <label className="azu-field">{tr('adm.t.description')}<textarea className="azu-input" rows={4} value={v.description} maxLength={4000} onChange={(e) => setV({ ...v, description: e.target.value })} /></label>
+            <label className="azu-field">{tr('adm.t.target_specialisations_comma_separated')}<input className="azu-input" value={specText} onChange={(e) => setSpecText(e.target.value)} /></label>
             <div className="azu-admin-row2">
-                <label className="azu-field">Target group<input className="azu-input" value={v.audience || ''} maxLength={200} onChange={(e) => setV({ ...v, audience: e.target.value })} /></label>
+                <label className="azu-field">{tr('adm.t.target_group')}<input className="azu-input" value={v.audience || ''} maxLength={200} onChange={(e) => setV({ ...v, audience: e.target.value })} /></label>
             </div>
-            <label className="azu-field">Conditions<textarea className="azu-input" rows={3} value={v.conditions || ''} maxLength={2000} onChange={(e) => setV({ ...v, conditions: e.target.value })} /></label>
+            <label className="azu-field">{tr('adm.t.conditions')}<textarea className="azu-input" rows={3} value={v.conditions || ''} maxLength={2000} onChange={(e) => setV({ ...v, conditions: e.target.value })} /></label>
             <div className="azu-admin-row2">
-                <label className="azu-field">Applications open (optional)<input className="azu-input" type="date" value={v.opens_at || ''} onChange={(e) => setV({ ...v, opens_at: e.target.value || null })} /></label>
-                <label className="azu-field">Deadline (leave empty if not documented)<input className="azu-input" type="date" value={v.closes_at || ''} onChange={(e) => setV({ ...v, closes_at: e.target.value || null })} /></label>
-                <label className="azu-field">Last verification of the source<input className="azu-input" type="date" value={v.last_verified} onChange={(e) => setV({ ...v, last_verified: e.target.value })} /></label>
+                <label className="azu-field">{tr('adm.t.applications_open_optional')}<input className="azu-input" type="date" value={v.opens_at || ''} onChange={(e) => setV({ ...v, opens_at: e.target.value || null })} /></label>
+                <label className="azu-field">{tr('adm.t.deadline_leave_empty_if_not_documented')}<input className="azu-input" type="date" value={v.closes_at || ''} onChange={(e) => setV({ ...v, closes_at: e.target.value || null })} /></label>
+                <label className="azu-field">{tr('adm.t.last_verification_of_the_source')}<input className="azu-input" type="date" value={v.last_verified} onChange={(e) => setV({ ...v, last_verified: e.target.value })} /></label>
             </div>
-            <label className="azu-field">Application link (https, optional)<input className="azu-input" dir="ltr" inputMode="url" value={v.apply_url || ''} onChange={(e) => setV({ ...v, apply_url: e.target.value })} placeholder="https://" /></label>
-            <label className="azu-field">Official source link (https, required)<input className="azu-input" dir="ltr" inputMode="url" value={v.source_url} onChange={(e) => setV({ ...v, source_url: e.target.value })} placeholder="https://" /></label>
-            <p className="azu-admin-note" role="status">Status computed now: <b>{OPP_STATE_AR[preview]}</b></p>
+            <label className="azu-field">{tr('adm.t.application_link_https_optional')}<input className="azu-input" dir="ltr" inputMode="url" value={v.apply_url || ''} onChange={(e) => setV({ ...v, apply_url: e.target.value })} placeholder="https://" /></label>
+            <label className="azu-field">{tr('adm.t.official_source_link_https_required')}<input className="azu-input" dir="ltr" inputMode="url" value={v.source_url} onChange={(e) => setV({ ...v, source_url: e.target.value })} placeholder="https://" /></label>
+            <p className="azu-admin-note" role="status">{tr('adm.t.status_computed_now')}<b>{OPP_STATE_AR[preview]}</b></p>
             <div className="azu-admin-bar">
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'One moment…' : editId === null ? 'Add' : 'Save changes'}</button>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>Cancel</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>{tr('adm.t.cancel')}</button>
             </div>
         </div>}
-        <h4 className="azu-admin-h">Current opportunities</h4>
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && rows.length === 0 && <p className="azu-admin-note">No opportunities yet.</p>}
+        <h4 className="azu-admin-h">{tr('adm.t.current_opportunities')}</h4>
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_opportunities_yet')}</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
                 <span className="azu-admin-row-meta">{OPP_SECTIONS.find((s) => s.id === r.section)?.ar} · {r.org} · {OPP_STATE_AR[oppState(r)]} · {r.status === 'published' ? 'Published' : 'Hidden'}</span>
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>Edit</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>Confirm deletion</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>Delete</button>}
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>{tr('adm.t.confirm_deletion')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{tr('adm.t.cancel')}</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{tr('adm.t.delete')}</button>}
             </div>
         </div>)}
     </div>;
@@ -1199,34 +1198,34 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={refresh} disabled={spin}>{spin ? 'Updating…' : 'Update data'}</button>
             </div>
             <div className="azu-admin-stats">
-                <div className="azu-admin-stat"><strong>{mineFiles.length}</strong><span>A file within your scope</span></div>
-                <div className="azu-admin-stat"><strong>{week}</strong><span>Uploaded in the last 7 days</span></div>
-                {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{teamCount}</strong><span>Supervisor</span></div>}
-                {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>A request waiting for your approval</span></div>}
+                <div className="azu-admin-stat"><strong>{mineFiles.length}</strong><span>{tr('adm.t.a_file_within_your_scope')}</span></div>
+                <div className="azu-admin-stat"><strong>{week}</strong><span>{tr('adm.t.uploaded_in_the_last_7_days')}</span></div>
+                {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{teamCount}</strong><span>{tr('adm.t.supervisor')}</span></div>}
+                {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>{tr('adm.t.a_request_waiting_for_your_approval')}</span></div>}
             </div>
             {isSuper && pending > 0 && <div className="azu-admin-alert" role="status">
                 <span>{pending} requests waiting for your decision{oldDays >= 2 ? `, the oldest from ${oldDays} days ago` : ''}.</span>
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => go('approvals')}>Review the requests</button>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => go('approvals')}>{tr('adm.t.review_the_requests')}</button>
             </div>}
-            <div className="azu-minihead">Shortcuts</div>
+            <div className="azu-minihead">{tr('adm.t.shortcuts')}</div>
             <div className="azu-admin-chips">
-                <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>File upload</button>
-                <button type="button" className="azu-admin-chip" onClick={() => go('files')}>Files</button>
-                <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>Schedule upload</button>
-                {isSuper && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>Activity log</button>}
+                <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>{tr('adm.t.file_upload')}</button>
+                <button type="button" className="azu-admin-chip" onClick={() => go('files')}>{tr('adm.t.files')}</button>
+                <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>{tr('adm.t.schedule_upload')}</button>
+                {isSuper && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>{tr('adm.t.activity_log')}</button>}
             </div>
-            {!isSuper && <><div className="azu-minihead">Your permission scope</div>
+            {!isSuper && <><div className="azu-minihead">{tr('adm.t.your_permission_scope')}</div>
                 <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
         </div>
         {mineFiles.length > 0 && <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">File breakdown</h3>
+            <h3 className="azu-admin-h">{tr('adm.t.file_breakdown')}</h3>
             <div className="azu-admin-split">
-                <div><div className="azu-minihead">By type</div><Bars rows={byKind} max={maxK} /></div>
-                {byFac.length > 1 && <div><div className="azu-minihead">By faculty</div><Bars rows={byFac} max={maxF} /></div>}
+                <div><div className="azu-minihead">{tr('adm.t.by_type')}</div><Bars rows={byKind} max={maxK} /></div>
+                {byFac.length > 1 && <div><div className="azu-minihead">{tr('adm.t.by_faculty')}</div><Bars rows={byFac} max={maxF} /></div>}
             </div>
         </div>}
         {recent.length > 0 && <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">Latest uploaded files</h3>
+            <h3 className="azu-admin-h">{tr('adm.t.latest_uploaded_files')}</h3>
             {recent.map((f) => <div key={f.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title">{f.title}</span>
@@ -1236,8 +1235,8 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
         </div>}
         {isSuper && audit && audit.length > 0 && <div className="azu-admin-card" dir="auto">
             <div className="azu-admin-headrow">
-                <h3 className="azu-admin-h">Last activity</h3>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => go('audit')}>The whole log</button>
+                <h3 className="azu-admin-h">{tr('adm.t.last_activity')}</h3>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => go('audit')}>{tr('adm.t.the_whole_log')}</button>
             </div>
             {audit.map((r) => <div key={r.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
@@ -1319,7 +1318,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">
                     {a.full_name || 'No name'}
-                    {a.role === 'admin' && <span className="azu-tag">Supervisor</span>}
+                    {a.role === 'admin' && <span className="azu-tag">{tr('adm.t.supervisor')}</span>}
                 </span>
                 <span className="azu-admin-row-meta" dir="ltr">{a.email}</span>
                 {academic(a) && <span className="azu-admin-row-meta">{academic(a)}</span>}
@@ -1341,14 +1340,14 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
             confirmLabel={superAsk.role === 'admin' ? 'Confirm removal' : 'Confirm promotion'} busy={busyId === superAsk.id}
             onConfirm={() => void toggleSuper(superAsk)} onCancel={() => setSuperAsk(null)} />}
         <p className="azu-admin-note">All accounts registered on the platform, grouped by account type. The grouping is for display only and changes no permission.</p>
-        <input className="azu-input" type="search" dir="auto" placeholder="Search by name or email…"
+        <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_name_or_email')}
             value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="azu-admin-row-actions azu-acc-chips" role="tablist" aria-label="Account type">
+        <div className="azu-admin-row-actions azu-acc-chips" role="tablist" aria-label={tr('adm.t.account_type')}>
             <button type="button" role="tab" aria-selected={grp === 'all'} className={`azu-btn azu-btn-sm ${grp === 'all' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp('all')}>All ({shown.length})</button>
             {GROUPS.map((g) => <button key={g.id} type="button" role="tab" aria-selected={grp === g.id} className={`azu-btn azu-btn-sm ${grp === g.id ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp(g.id)}>{g.ar} ({buckets[g.id].length})</button>)}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!accounts && !err && <p className="azu-admin-note">One moment…</p>}
+        {!accounts && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
         {accounts && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={g.ar}>
             <header className="azu-acc-head">
                 <span className="azu-acc-ico" aria-hidden="true"><Icon name={g.icon} size={18} /></span>
@@ -1357,10 +1356,10 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
             </header>
             <div className="azu-admin-grants">
                 {buckets[g.id].map(renderRow)}
-                {buckets[g.id].length === 0 && <p className="azu-admin-note">No accounts in this group.</p>}
+                {buckets[g.id].length === 0 && <p className="azu-admin-note">{tr('adm.t.no_accounts_in_this_group')}</p>}
             </div>
         </section>)}
-        {accounts && shown.length === 0 && <p className="azu-admin-note">No matching results.</p>}
+        {accounts && shown.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_matching_results')}</p>}
     </div>;
 }
 
@@ -1372,20 +1371,20 @@ function FeedbackPanel() {
     React.useEffect(() => { agentFeedbackCounts().then(setCounts).catch(() => setErr('Could not load the ratings.')); }, []);
     React.useEffect(() => { setRows(null); listAgentFeedback(flt, 50).then(setRows).catch(() => setErr('Could not load the ratings.')); }, [flt]);
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Assistant ratings</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.assistant_ratings')}</h3>
         <p className="azu-admin-note">Ratings are anonymous (no name or account). The question and reply text is stored with the rating so we can improve answers.</p>
-        {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>Helpful</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>Not helpful or a report</span></div></div>}
+        {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>{tr('adm.t.helpful')}</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>{tr('adm.t.not_helpful_or_a_report')}</span></div></div>}
         <div className="azu-admin-row-actions">
-            <button type="button" className={`azu-btn ${flt === 'down' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('down')}>Not useful</button>
-            <button type="button" className={`azu-btn ${flt === 'up' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('up')}>Useful</button>
+            <button type="button" className={`azu-btn ${flt === 'down' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('down')}>{tr('adm.t.not_useful')}</button>
+            <button type="button" className={`azu-btn ${flt === 'up' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('up')}>{tr('adm.t.useful')}</button>
         </div>
         {err && <p className="azu-admin-note" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && rows.length === 0 && <p className="azu-admin-note">No ratings here yet.</p>}
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_ratings_here_yet')}</p>}
         {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #dddecd', padding: '10px 0' }}>
             <div className="azu-admin-note">{new Date(r.created_at).toLocaleString('en-GB')}{r.comment ? ` · ${r.comment}` : ''}</div>
-            <div><strong>Question:</strong> {r.question}</div>
-            <div style={{ whiteSpace: 'pre-wrap' }}><strong>Reply:</strong> {r.answer.slice(0, 600)}</div>
+            <div><strong>{tr('adm.t.question')}</strong> {r.question}</div>
+            <div style={{ whiteSpace: 'pre-wrap' }}><strong>{tr('adm.t.reply')}</strong> {r.answer.slice(0, 600)}</div>
         </div>)}
     </div>;
 }
@@ -1409,7 +1408,7 @@ function TwoFactorCard() {
         setBusy(false);
     };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Two-step verification</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.two_step_verification')}</h3>
         {st === 'on' && <p className="azu-admin-ok">is on for your account. Thank you.</p>}
         {st === 'off' && !enr && <>
             <p className="azu-admin-note">Optional for now: turn on an authenticator app (Google Authenticator or Microsoft Authenticator) to protect your supervisor account. Nothing changes in your sign-in or permissions.</p>
@@ -1417,10 +1416,10 @@ function TwoFactorCard() {
         </>}
         {enr && <form onSubmit={verify} className="azu-flow">
             <p className="azu-admin-note">Scan the code with the authenticator app, or type the key manually, then enter the code shown in the app.</p>
-            {enr.qr && <img src={enr.qr} alt="QR code for the authenticator app" width={180} height={180} style={{ display: 'block', background: '#f9f2dd' }} />}
+            {enr.qr && <img src={enr.qr} alt={tr('adm.t.qr_code_for_the_authenticator_app')} width={180} height={180} style={{ display: 'block', background: '#f9f2dd' }} />}
             <p dir="ltr" style={{ wordBreak: 'break-all', fontFamily: 'monospace' }}>{enr.secret}</p>
             <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
-            <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>Verify and turn on</button>
+            <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{tr('adm.t.verify_and_turn_on')}</button>
         </form>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
     </div>;

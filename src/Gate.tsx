@@ -4,6 +4,7 @@ import { Link } from '@app/router';
 import { useAuth, updateProfile, signOut } from './auth';
 import { AcademicFields, Acad, EMPTY_ACAD, acadError, acadTracks, takePending, clearPending } from './AcademicFields';
 import { programsFor, CONTACT_EMAIL } from './data';
+import { useSite, siteText } from './siteStore';
 import { AuthPage } from './AuthPage';
 import { humanErr } from './errs';
 import { t, useLang } from './i18n';
@@ -75,11 +76,20 @@ export function CompleteProfile() {
 
 export function Suspended() {
     useLang();
+    const session = useAuth();
+    const site = useSite();
+    /* The support address is the one the admins keep in Site content (contact.email);
+       the constant is only the fallback when nothing is saved yet. */
+    const support = siteText(site, 'contact.email').trim() || CONTACT_EMAIL;
+    const mail = session?.user.email || '';
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">{pickLang('ACCOUNT', ACC_AR.suspendedKicker)}</div>
         <h1 className="azu-title">{pickLang('Account suspended', ACC_AR.suspendedTitle)}</h1>
         <div className="azu-auth-card" dir="auto">
-            <p className="azu-auth-note">{pickLang('This account has been suspended. If you think this is a mistake, contact the platform team at ', ACC_AR.suspendedNote + ' ')}<bdi>{CONTACT_EMAIL}</bdi>.</p>
+            <p className="azu-auth-note">{pickLang('This account has been suspended. If you think this is a mistake, contact the platform team at ', ACC_AR.suspendedNote + ' ')}<bdi>{support}</bdi>.</p>
+            <p className="azu-auth-note">{pickLang('While the account is suspended you cannot sign in, open course content or download files. Your data is left exactly as it is.', ACC_AR.suspendedWhat)}</p>
+            {mail && <p className="azu-auth-mail"><span>{pickLang('Your account email', ACC_AR.suspendedAs)}</span> <bdi>{mail}</bdi></p>}
+            <a className="azu-btn azu-btn-primary" href={`mailto:${support}?subject=${encodeURIComponent('Account suspension appeal' + (mail ? ` - ${mail}` : ''))}`}>{pickLang('Email the platform team', ACC_AR.suspendedContact)}</a>
             <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>{t('gate.signout')}</button>
         </div>
     </section>;

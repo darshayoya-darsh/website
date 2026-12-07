@@ -1451,7 +1451,7 @@ function MemberApp() {
                         <img src={aboutPhoto} alt={t('about.photo_alt')} loading="lazy" />
                         <figcaption dir="auto">
                             <div className="azu-about-founders">{t('about.founder')}</div>
-                            <div className="azu-about-names">مصطفى محمود<br /><span dir="rtl">الفيزياء والرياضيات</span></div>
+                            <div className="azu-about-names">مصطفى محمود<br /><span dir="auto">{pickLang('Department of Physics and Mathematics', 'قسم الفيزياء والرياضيات')}</span></div>
                             <FounderSocial />
                             <AboutHeart />
                         </figcaption>

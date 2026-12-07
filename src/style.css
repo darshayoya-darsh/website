@@ -756,6 +756,49 @@ select.azu-input { cursor: pointer; }
 .azu-about-names { font-size: 15px; color: var(--azu-ink); font-weight: 600; line-height: 1.9; }
 .azu-about-blurb { text-align: center; max-width: 560px; margin-left: auto; margin-right: auto; }
 
+/* Founder card: one clear visual order (name, then track, then label) and the
+   like button as the card's only primary action. The copper is the logo's own. */
+.azu-about-founders {
+    font-size: 10.5px;
+    letter-spacing: .24em;
+    font-weight: 700;
+    color: #8a5a1e;
+    margin-bottom: 4px;
+}
+html.pal-mid .azu-about-founders,
+html.pal-new .azu-about-founders { color: #f0c98a; }
+.azu-about-founders:lang(ar) { letter-spacing: 0; font-size: 11.5px; }
+.azu-about-founders[dir="rtl"] { letter-spacing: 0; font-size: 11.5px; }
+.azu-about-names {
+    font-size: 17.5px;
+    font-weight: 800;
+    line-height: 1.55;
+    color: var(--azu-ink);
+}
+.azu-about-names span {
+    display: inline-block;
+    margin-top: 2px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--azu-muted);
+}
+.azu-about-heart .azu-heart {
+    border-color: rgba(var(--azu-hero-rgb), .28);
+    color: var(--azu-ink);
+    font-weight: 600;
+}
+.azu-about-heart .azu-heart:hover:not(:disabled) { border-color: #8a5a1e; color: #8a5a1e; }
+.azu-about-heart .azu-heart.is-on { background: #e0b06a; border-color: #c08b3c; color: #2a1a05; }
+.azu-about-heart .azu-heart.is-on svg { fill: #8a5a1e; stroke: #8a5a1e; }
+.azu-about-heart .azu-heart:focus-visible { outline-color: #8a5a1e; }
+html.pal-mid .azu-about-heart .azu-heart.is-on,
+html.pal-new .azu-about-heart .azu-heart.is-on { background: #e0b06a; border-color: #c08b3c; color: #2a1a05; }
+html.pal-mid .azu-about-heart .azu-heart.is-on svg,
+html.pal-new .azu-about-heart .azu-heart.is-on svg { fill: #8a5a1e; stroke: #8a5a1e; }
+html.pal-mid .azu-about-heart .azu-heart:hover:not(:disabled),
+html.pal-new .azu-about-heart .azu-heart:hover:not(:disabled) { border-color: #e0b06a; color: #f0c98a; }
+
+
 /* ===== AI Agent chat ===== */
 @keyframes azu-agent-in { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
 @keyframes azu-agent-dot { 0%, 60%, 100% { transform: none; opacity: .35; } 30% { transform: translateY(-3px); opacity: 1; } }
@@ -4661,3 +4704,19 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-adocs-main span { color: var(--azu-muted); font-size: 13px; line-height: 1.7; }
 .azu-adocs-main small { color: var(--azu-faint); font-size: 11.5px; }
 @media (max-width: 560px) { .azu-adocs-row { flex-direction: column; } }
+
+/* ===== Password strength meter and code-length hint (sign-in page) ===== */
+.azu-pw-meter { margin: 2px 0 8px; }
+.azu-pw-bar { display: flex; gap: 4px; margin-bottom: 6px; }
+.azu-pw-bar i { height: 4px; flex: 1; border-radius: 99px; background: rgba(var(--azu-hero-rgb), .16); }
+.azu-pw-meter.is-weak .azu-pw-bar i:nth-child(1) { background: #c2412f; }
+.azu-pw-meter.is-mid .azu-pw-bar i:nth-child(-n+2) { background: #b07b1e; }
+.azu-pw-meter.is-strong .azu-pw-bar i { background: #1f7a4d; }
+.azu-pw-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--azu-muted); }
+.azu-pw-count { font-variant-numeric: tabular-nums; }
+.azu-pw-rules { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 3px; font-size: 12.5px; color: var(--azu-muted); }
+.azu-pw-rules li::before { content: '\2022'; margin-inline-end: 6px; }
+.azu-pw-rules li.is-ok { color: var(--azu-ink); font-weight: 600; }
+.azu-pw-rules li.is-ok::before { content: '\2713'; }
+.azu-code-hint { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--azu-muted); margin-top: -4px; }
+.azu-code-hint b { font-variant-numeric: tabular-nums; color: var(--azu-ink); }
