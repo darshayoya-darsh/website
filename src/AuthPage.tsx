@@ -271,7 +271,7 @@ export function AuthPage() {
                 await requestPasswordReset(email.trim());
                 setWait(60); setReset('code');
                 setCodeMsg(first ? pickLang('If this email is registered with us, a code will reach you within a minute. Check your Spam folder too.', ACC_AR.codeIfRegistered) : pickLang('If this email is registered with us, a new code will reach you. Check your Spam folder too.', ACC_AR.codeIfRegisteredNew));
-            } catch (ex) { setWait(60); setErr(ex instanceof Error && ex.message ? ex.message : pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); }
+            } catch (ex) { setWait(60); setErr(humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); }
             finally { setBusy(false); }
         };
         const checkCode = async () => {
@@ -341,7 +341,7 @@ export function AuthPage() {
         const doResend = async () => {
             setErr(''); setCodeMsg(''); setBusy(true);
             try { await resendConfirmation(email.trim()); setCodeMsg(pickLang('We sent a new code to your email. Check your Spam folder too.', ACC_AR.resendNew)); setWait(60); }
-            catch (ex) { setWait(60); setErr(`${ex instanceof Error && ex.message ? ex.message : pickLang('Could not send right now.', ACC_AR.errSend)} ${pickLang('The first code you received is still valid, and check your Spam folder.', ACC_AR.resendErr)}`); }
+            catch (ex) { setWait(60); setErr(`${humanErr(ex, pickLang('Could not send right now.', ACC_AR.errSend))} ${pickLang('The first code you received is still valid, and check your Spam folder.', ACC_AR.resendErr)}`); }
             finally { setBusy(false); }
         };
         return <section className="azu-section azu-flow">

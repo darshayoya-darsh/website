@@ -1,5 +1,5 @@
 import React from 'react';
-import { readLang } from './i18n';
+import { readLang, t } from './i18n';
 
 /* Supabase auth via plain REST (no SDK): the publishable key is public by
    design; all reads/writes are gated by Row Level Security server-side. */
@@ -117,7 +117,7 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
             body: body ? JSON.stringify(body) : undefined,
         });
     } catch {
-        throw new Error(ctl.signal.aborted ? 'The connection is slow and the server did not respond. Try again in a moment.' : 'Could not reach the server. Check your internet connection and try again.');
+        throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
     } finally { clearTimeout(timer); }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -135,24 +135,24 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
 function arError(code: string, msg: string, status = 0): string {
     const m = `${code} ${msg}`.toLowerCase();
     const has = (...k: string[]) => k.some((x) => m.includes(x));
-    if (has('invalid login', 'invalid_credentials')) return 'The email or password is incorrect. Check them and try again.';
-    if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return 'This email is already registered. Try signing in, or use another email.';
-    if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return 'The email address is not valid. Check that it is typed correctly.';
-    if (has('known to be weak', 'pwned', 'easy to guess')) return 'The password is too easy or common. Choose a stronger one: at least 8 characters with letters and numbers.';
-    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return 'The password is weak. Use at least 8 characters.';
-    if (has('same_password')) return 'The new password must be different from the old one.';
-    if (has('email_not_confirmed', 'not confirmed')) return 'Your account is not confirmed yet. Enter the confirmation code sent to your email.';
-    if (has('otp_expired', 'token has expired', 'expired')) return 'The code is wrong or has expired. Check the digits, or ask for a new code.';
-    if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return 'The code is wrong. Check the digits and try again.';
-    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return 'Too many attempts in a short time. Wait a minute and try again.';
-    if (has('signup_disabled', 'signups not allowed')) return 'Sign-up is temporarily closed. Try again later.';
-    if (has('user_banned', 'banned')) return 'This account is suspended. Contact the platform team.';
-    if (has('user_not_found', 'user not found')) return 'There is no account with this email. Check it or create a new account.';
-    if (has('sending confirmation', 'sending email', 'smtp', 'error sending')) return 'Could not send the confirmation email right now. Try again shortly, or contact us from the Contact us page.';
-    if (status === 429) return 'Too many attempts in a short time. Wait a minute and try again.';
-    if (status >= 500) return 'The service is briefly busy. Try again in a moment. You will not lose your data.';
-    if (status === 401 || status === 403) return 'Your session expired. Sign in again.';
-    return 'Could not complete the request. Check your details and try again, and if it keeps happening, contact us from the Contact us page.';
+    if (has('invalid login', 'invalid_credentials')) return t('auth.err.credentials');
+    if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return t('auth.err.exists');
+    if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return t('auth.err.email_invalid');
+    if (has('known to be weak', 'pwned', 'easy to guess')) return t('auth.err.pw_common');
+    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return t('auth.err.pw_weak');
+    if (has('same_password')) return t('auth.err.pw_same');
+    if (has('email_not_confirmed', 'not confirmed')) return t('auth.err.unconfirmed');
+    if (has('otp_expired', 'token has expired', 'expired')) return t('auth.err.code_expired');
+    if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return t('auth.err.code_wrong');
+    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return t('auth.err.rate');
+    if (has('signup_disabled', 'signups not allowed')) return t('auth.err.signup_closed');
+    if (has('user_banned', 'banned')) return t('auth.err.banned');
+    if (has('user_not_found', 'user not found')) return t('auth.err.no_user');
+    if (has('sending confirmation', 'sending email', 'smtp', 'error sending')) return t('auth.err.mail_failed');
+    if (status === 429) return t('auth.err.rate');
+    if (status >= 500) return t('auth.err.server_busy');
+    if (status === 401 || status === 403) return t('auth.err.session_expired');
+    return t('auth.err.generic');
 }
 
 async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: { full_name?: string } }): Promise<AuthUser> {
@@ -367,7 +367,7 @@ async function profileSave(args: Record<string, unknown>, clear: string[] = []):
     } catch {
         throw new Error(readLang() === 'ar'
             ? 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.'
-            : 'Could not reach the server. Check your internet connection and try again.');
+            : t('auth.err.offline'));
     }
     if (!r.ok) {
         const body = await r.json().catch(() => ({} as Record<string, unknown>));
@@ -413,7 +413,7 @@ export async function changePassword(newPassword: string): Promise<void> {
             headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ password: newPassword }),
         });
-    } catch { throw new Error('Could not reach the server. Check your internet connection and try again.'); }
+    } catch { throw new Error(t('auth.err.offline')); }
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status));
@@ -493,7 +493,7 @@ export async function verifyResetCode(email: string, code: string): Promise<{ at
 export async function setNewPasswordWithToken(tk: { at: string; rt: string }, newPassword: string): Promise<AuthUser> {
     const token = tk.at;
     const data = await api('/auth/v1/user', undefined, token).then(async (u) => {
-        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error('Could not reach the server. Check your internet connection and try again.'); });
+        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error(t('auth.err.offline')); });
         if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status)); }
         return u;
     });

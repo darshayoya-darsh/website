@@ -1,5 +1,7 @@
 import React from 'react';
 import { useAuth, needsMfa, mfaStatus, mfaEnroll, mfaVerify, signOut } from './auth';
+import { humanErr } from './errs';
+import { t } from './i18n';
 
 /* Full-screen step shown to the super admin on every entry: enroll an
    authenticator app the first time, then a 6-digit code every time. */
@@ -29,7 +31,7 @@ export function MfaGate() {
         e.preventDefault();
         if (!fid || !/^\d{6}$/.test(code.trim())) { setErr('Enter the six-digit code.'); return; }
         setBusy(true); setErr('');
-        try { await mfaVerify(fid, code, { signIn: true }); setCode(''); } catch (x: any) { setErr(x.message); }
+        try { await mfaVerify(fid, code, { signIn: true }); setCode(''); } catch (x) { setErr(humanErr(x, t('auth.err.mfa'))); }
         setBusy(false);
     };
     return <div className="azu-modal-back" dir="auto" style={{ zIndex: 200, background: 'rgba(8,74,83,.92)' }}>
