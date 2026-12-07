@@ -176,10 +176,23 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
     return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status };
 }
 
+/* Put the sign-in in the super-admin-only log. Best effort: it can never block
+   or fail a sign-in, and it records nothing about students without an admin role. */
+async function logSignIn(token: string): Promise<void> {
+    try {
+        await fetch(`${SUPA_URL}/rest/v1/rpc/log_login`, {
+            method: 'POST',
+            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: '{}',
+        });
+    } catch { /* the log never gets in the way of signing in */ }
+}
+
 export async function signIn(email: string, password: string): Promise<AuthUser> {
     const data = await api('/auth/v1/token?grant_type=password', { email, password });
     const u = await loadProfile(data.access_token, data.user);
     setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    void logSignIn(data.access_token);
     return u;
 }
 

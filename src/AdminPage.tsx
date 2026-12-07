@@ -12,7 +12,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow,
+    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow,
     NEWS_CHIPS, chipLabel, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -843,6 +843,34 @@ const csvCell = (v: unknown) => {
     return `"${t.replace(/"/g, '""')}"`;
 };
 
+/* Sign-ins by admins: who and when. Read-only, super admin only — the database
+   allows only the super admin to read admin_audit and no one to write it from the client. */
+function SignInPanel() {
+    const [rows, setRows] = React.useState<SignInRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    React.useEffect(() => {
+        let live = true;
+        listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('Could not load the sign-in log.'); });
+        return () => { live = false; };
+    }, []);
+    const when = (ts: string) => { try { return new Date(ts).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
+    return <div className="azu-admin-card" dir="auto">
+        <h3 className="azu-admin-h">Admin sign-in log</h3>
+        <p className="azu-admin-note">Every sign-in by an admin, newest first. Read only: nothing here can be edited or deleted, and only the super admin can see it.</p>
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {!rows && !err && <p className="azu-admin-note">Loading…</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">No admin sign-ins recorded yet.</p>}
+        {!!rows?.length && <div className="azu-admin-bar"><span className="azu-admin-note">{rows.length} sign-ins shown</span></div>}
+        {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title" dir="ltr">{r.actor_email || '—'}</span>
+                <span className="azu-admin-row-meta"><bdi dir="ltr">{when(r.ts)}</bdi></span>
+                <span className="azu-admin-row-meta">{String((r.detail && r.detail.role) || '—')}{r.detail && r.detail.grants !== undefined ? ` · ${r.detail.grants} grant(s)` : ''}</span>
+            </div>
+        </div>)}
+    </div>;
+}
+
 function AuditPanel() {
     const [rows, setRows] = React.useState<AuditRow[] | null>(null);
     const [err, setErr] = React.useState('');
@@ -1406,7 +1434,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1504,6 +1532,7 @@ export function AdminPage() {
             { id: 'feedback' as Tab, ar: 'Assistant ratings', icon: 'users' },
             { id: 'adocs' as Tab, ar: 'Assistant documents', icon: 'books' },
             { id: 'audit' as Tab, ar: 'Activity log', icon: 'shield' },
+            { id: 'logins' as Tab, ar: 'Sign-in log', icon: 'shield' },
         ] }] : []),
     ];
 
@@ -1538,6 +1567,7 @@ export function AdminPage() {
                 {cur === 'accounts' && isSuper && <AccountsSection grants={g} />}
                 {cur === 'feedback' && isSuper && <FeedbackPanel />}
                 {cur === 'audit' && isSuper && <AuditPanel />}
+                {cur === 'logins' && isSuper && <SignInPanel />}
                 {cur === 'news' && isSuper && <NewsAdmin />}
                 {cur === 'opps' && isSuper && <OppAdmin />}
                 {cur === 'sch' && isSuper && <SchAdmin />}

@@ -290,6 +290,14 @@ export async function listAudit(limit = 300): Promise<AuditRow[]> {
     return r.json();
 }
 
+/* Admin sign-in log. Rows live in admin_audit with action = 'sign_in'; the database
+   lets only the super admin read that table, so this is read-only by construction. */
+export interface SignInRow { id: number; ts: string; actor_email: string | null; detail: Record<string, any> }
+export async function listSignIns(limit = 300): Promise<SignInRow[]> {
+    const r = await rest(`/admin_audit?select=id,ts,actor_email,detail&action=eq.sign_in&order=ts.desc&limit=${limit}`);
+    return r.json();
+}
+
 /* ---------- News (super admin only; enforced by RLS and the worker) ---------- */
 import type { NewsRow } from './news';
 export const NEWS_CHIPS = ['خبر', 'فرصة تمويل بحثي', 'scholarship', 'إعلان', 'فعالية', 'تنبيه أكاديمي'];
