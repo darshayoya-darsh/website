@@ -58,13 +58,16 @@ export function TopNavLinks({ onNavigate }: { onNavigate?: () => void }) {
         .map(n => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{t(n.k)}</NavLink>)}</>;
 }
 
-export function MobileNav({ onClose }: { onClose: () => void }) {
+export function MobileNav({ onClose, onSearch }: { onClose: () => void; onSearch?: () => void }) {
     const ref = useModal(onClose);
     return <dialog ref={ref} className="azu-drawer" aria-label={t('header.menu')}>
         <div className="azu-drawer-head">
             <span className="azu-drawer-title">AZU Science</span>
             <button type="button" className="azu-iconbtn" aria-label={t('header.close_menu')} onClick={onClose}><Icon name="close" size={18} /></button>
         </div>
+        {onSearch && <button type="button" className="azu-drawer-search" onClick={() => { onClose(); onSearch(); }}>
+            <Icon name="search" size={17} /><span>{t('header.search')}</span>
+        </button>}
         <nav className="azu-drawer-nav" aria-label={t('nav.home')}>
             <TopNavLinks onNavigate={onClose} />
         </nav>

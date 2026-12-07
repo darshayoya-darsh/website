@@ -229,11 +229,11 @@ function TopBar() {
             <nav className="azu-nav" aria-label="Main">
                 <TopNavLinks />
             </nav>
-            <button type="button" className="azu-agent-entry" aria-label="Search everything" title="Search everything"
+            <button type="button" className="azu-agent-entry azu-hdr-search" aria-label="Search everything" title="Search everything"
                 onClick={() => setSearchOpen(true)}>
                 <Icon name="search" size={16} />
             </button>
-            <button type="button" className="azu-agent-entry" aria-label="AZU Science smart assistant" title="AZU Science smart assistant"
+            <button type="button" className="azu-agent-entry azu-hdr-agent" aria-label="AZU Science smart assistant" title="AZU Science smart assistant"
                 onClick={() => window.dispatchEvent(new CustomEvent(AGENT_OPEN_EVENT))}>
                 <Icon name="spark" size={16} />
             </button>
@@ -242,7 +242,7 @@ function TopBar() {
             <NotifBell />
             <SignInLink />
         </header>
-        {menuOpen && <MobileNav onClose={() => setMenuOpen(false)} />}
+        {menuOpen && <MobileNav onClose={() => setMenuOpen(false)} onSearch={() => setSearchOpen(true)} />}
         {searchOpen && <SearchOverlay initial={qs.get('search') ?? ''} onClose={() => setSearchOpen(false)} />}
     </>;
 }

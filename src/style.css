@@ -4570,3 +4570,64 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
    reading as an empty band at wide widths. */
 .azu-track-notice + .azu-section { padding-top: 22px; }
 @media (min-width: 768px) { .azu-track-notice + .azu-section { padding-top: 30px; } }
+
+/* ===== Header on one row at every width =====
+   Option (أ): on phones the two switches sit side by side at the end of the
+   header, the theme switch as three dots and the language switch as EN / ع,
+   so the bar never pushes a control off the screen. The search entry and the
+   account link move into the drawer, and the assistant keeps its floating
+   button. */
+.azu-theme-dot { display: none; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.azu-themes .azu-theme-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.azu-themes .azu-theme-btn:nth-child(1) .azu-theme-dot { background: #f6f3ec; border: 1px solid #cfc9bd; }
+.azu-themes .azu-theme-btn:nth-child(2) .azu-theme-dot { background: #9fc4bf; }
+.azu-themes .azu-theme-btn:nth-child(3) .azu-theme-dot { background: #16211e; border: 1px solid #3b4b47; }
+
+.azu-drawer-search {
+    display: flex; align-items: center; gap: 10px; margin: 12px 12px 0; padding: 11px 14px;
+    border: 1px solid var(--azu-line); border-radius: 12px; background: var(--azu-soft);
+    color: var(--azu-ink); font: inherit; font-size: 14.5px; font-weight: 600;
+    min-height: 44px; cursor: pointer; text-align: start;
+}
+.azu-drawer-search:hover { border-color: var(--azu-faint); }
+
+/* Tablets and large phones: the switches drop their labels, the rest stays. */
+@media (max-width: 1000px) {
+    .azu-theme-dot { display: inline-block; }
+    .azu-theme-lbl { display: none; }
+    .azu-topbar .azu-themes .azu-theme-btn { min-width: 30px; min-height: 38px; padding: 0 5px; font-size: 10.5px; }
+}
+
+/* Phones: menu, logo, theme dots, language, bell. Nothing can leave the screen. */
+@media (max-width: 760px) {
+    .azu-topbar { flex-wrap: nowrap; gap: 4px; padding: 8px 8px; }
+    .azu-topbar .azu-brand { flex: 0 0 auto; min-width: 0; gap: 0; }
+    .azu-topbar .azu-brand-logo { width: 32px; height: 32px; }
+    .azu-topbar .azu-brand-text { display: none; }
+    .azu-topbar .azu-hdr-search, .azu-topbar .azu-hdr-agent, .azu-topbar > .azu-signin { display: none; }
+    .azu-topbar .azu-menu-btn, .azu-topbar .azu-agent-entry, .azu-topbar .azu-bell { width: 40px; height: 40px; min-width: 40px; flex: 0 0 auto; }
+    .azu-topbar .azu-theme-switch { margin-inline-start: auto; flex: 0 0 auto; }
+    .azu-topbar .azu-themes { flex: 0 0 auto; gap: 0; padding: 2px; }
+    .azu-topbar .azu-langs { margin-inline-start: 4px; }
+    .azu-topbar .azu-langs .azu-theme-btn[lang="ar"] { padding-block: 0; }
+}
+
+/* The brand tagline is the first thing to go when the row gets tight. */
+@media (min-width: 761px) and (max-width: 1759px) { .azu-topbar .azu-brand-sub { display: none; } }
+
+/* Full nav appears at 1271: tighten it and drop the two icon buttons until
+   there is room for them again. */
+@media (min-width: 1271px) and (max-width: 1520px) {
+    .azu-topbar { gap: 8px; }
+    .azu-topbar .azu-nav { gap: 8px; }
+    .azu-topbar .azu-nav a { font-size: 12px; }
+    .azu-topbar .azu-langs .azu-theme-btn { min-width: 36px; }
+    .azu-topbar .azu-hdr-search, .azu-topbar .azu-hdr-agent { display: none; }
+}
+/* 1271-1400 only: the account shows its avatar, the name comes back at 1401. */
+@media (min-width: 1271px) and (max-width: 1400px) { .azu-topbar .azu-signin-label { display: none; } }
+@media (min-width: 1521px) and (max-width: 1759px) {
+    .azu-topbar { gap: 12px; }
+    .azu-topbar .azu-nav { gap: 12px; }
+    .azu-topbar .azu-nav a { font-size: 13px; }
+}
