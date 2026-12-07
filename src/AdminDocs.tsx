@@ -82,7 +82,7 @@ export function AdminDocs() {
 
     return <div>
         <h3 className="azu-admin-h">Assistant documents</h3>
-        <p className="azu-admin-note">Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.</p>
+        <p className="azu-admin-note" dir="ltr">Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.</p>
 
         <div className="azu-fieldset">
             <label className="azu-field">Document name
@@ -102,8 +102,8 @@ export function AdminDocs() {
             </div>
             {reading && <p className="azu-admin-note">Reading the file…</p>}
             {!!text && <p className="azu-admin-note">{text.length.toLocaleString('en-US')} characters read from this file.</p>}
-            {err && <p className="azu-admin-err" role="alert">{err}</p>}
-            {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+            {err && <p className="azu-admin-err" role="alert" dir="ltr">{err}</p>}
+            {ok && <p className="azu-admin-ok" role="status" dir="ltr">{ok}</p>}
         </div>
 
         <h3 className="azu-admin-h">Documents the assistant uses ({rows ? rows.length : '…'})</h3>
@@ -112,8 +112,8 @@ export function AdminDocs() {
             {rows.map((r) => <li key={r.id} className="azu-adocs-row">
                 <div className="azu-adocs-main">
                     <b>{r.title}</b>
-                    <span>{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
-                    <small>{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} characters{r.source_url ? ' · has a source link' : ''}</small>
+                    <span dir="auto">{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
+                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} characters{r.source_url ? ' · has a source link' : ''}</small>
                 </div>
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>Delete</button>
             </li>)}
