@@ -905,3 +905,7 @@ Object.assign(STRINGS, {
     'rh.l_advanced': { en: 'Advanced', ar: 'متقدم' },
     'sw.all_fields': { en: 'All fields', ar: 'كل التخصصات' },
 });
+
+Object.assign(STRINGS, {
+    'rh.k_database': { en: 'Database', ar: 'قاعدة بيانات' },
+});
