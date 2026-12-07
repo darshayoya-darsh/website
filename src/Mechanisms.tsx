@@ -1,5 +1,6 @@
 import React from 'react';
 import { MechArt } from './MechArt';
+import { t } from './i18n';
 
 /* عارض الخطوات: آليات الأجهزة خطوة بخطوة (بدون صور خارجية، فمفيش أي ترخيص صور هنا).
    المحتوى مبني على صفحات رسمية أمريكية (NIDDK / NHLBI) ومكتوب بالعربي ببساطة.
@@ -141,8 +142,8 @@ export function Mechanisms() {
     const pick = (id: string) => { setMechId(id); setI(0); };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Step viewer: how it works</h3>
-        <p className="azu-admin-note">Pick a mechanism, then walk through the steps in order. Each mechanism was checked step by step against official sources, and its sources are listed underneath.</p>
+        <h3 className="azu-admin-h">{t('mch.title')}</h3>
+        <p className="azu-admin-note">{t('mch.note')}</p>
 
         <div className="azu-mech-tabs" role="tablist">
             {MECHS.map((m) => <button key={m.id} type="button" role="tab" aria-selected={m.id === mechId}
@@ -159,15 +160,15 @@ export function Mechanisms() {
 
         <div className="azu-mech-panel" role="region" aria-live="polite">
             <div className="azu-art-wrap"><MechArt id={mech.id} step={i} /></div>
-            <div className="azu-mech-panel-h">Step {i + 1} of {mech.stages.length}: <b>{stage.t}</b></div>
+            <div className="azu-mech-panel-h">{t('mch.step_of', { i: i + 1, n: mech.stages.length })}: <b>{stage.t}</b></div>
             <p className="azu-mech-panel-d">{stage.d}</p>
             {stage.extra && <p className="azu-mech-panel-x">{stage.extra}</p>}
             <div className="azu-mech-nav">
-                <button type="button" className="azu-btn azu-btn-outline" disabled={i === 0} onClick={() => setI(i - 1)}>Previous</button>
-                <button type="button" className="azu-btn azu-btn-primary" disabled={i === mech.stages.length - 1} onClick={() => setI(i + 1)}>Next</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={i === 0} onClick={() => setI(i - 1)}>{t('mch.prev')}</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={i === mech.stages.length - 1} onClick={() => setI(i + 1)}>{t('mch.next')}</button>
             </div>
         </div>
 
-        <p className="azu-admin-note" dir="auto">Sources: {[mech.src, ...(mech.more || [])].map((x, k) => <React.Fragment key={x.url}>{k > 0 ? ' · ' : ''}<a href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a></React.Fragment>)}. The drawings are original code, with no external images or models.</p>
+        <p className="azu-admin-note" dir="auto">{t('mch.sources')} {[mech.src, ...(mech.more || [])].map((x, k) => <React.Fragment key={x.url}>{k > 0 ? ' · ' : ''}<a href={x.url} target="_blank" rel="noopener noreferrer">{x.label}</a></React.Fragment>)}. {t('mch.drawings')}</p>
     </div>;
 }

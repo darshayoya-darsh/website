@@ -1,5 +1,6 @@
 import React from 'react';
-import { INTEREST_GROUPS } from './interests';
+import { INTEREST_GROUPS, GROUP_AR, ITEM_AR } from './interests';
+import { pickLang } from './labels';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Icon } from './Icon';
@@ -270,13 +271,13 @@ export function PortfolioPage() {
                     <div className="azu-int-groups">
                         {INTEREST_GROUPS.map((g) => (
                             <div key={g.id} className="azu-int-group">
-                                <span className="azu-int-glabel">{g.ar}</span>
+                                <span className="azu-int-glabel">{pickLang(g.ar, GROUP_AR[g.id])}</span>
                                 <div className="azu-pf-chips">
                                     {g.items.map((it) => {
                                         const on = p.interests.includes(it);
                                         return (
                                             <button key={it} type="button" aria-pressed={on} className={'azu-int-chip' + (on ? ' on' : '')}
-                                                onClick={() => toggleInterest(it)}>{it}</button>
+                                                onClick={() => toggleInterest(it)}>{pickLang(it, ITEM_AR[it])}</button>
                                         );
                                     })}
                                 </div>
@@ -290,7 +291,7 @@ export function PortfolioPage() {
                     {p.interests.length > 0 && (
                         <div className="azu-pf-chips azu-int-picked">
                             {p.interests.map((it) => (
-                                <button key={it} type="button" className="azu-int-chip on" title={t('pf.remove')} onClick={() => toggleInterest(it)}>{it} ×</button>
+                                <button key={it} type="button" className="azu-int-chip on" title={t('pf.remove')} onClick={() => toggleInterest(it)}>{pickLang(it, ITEM_AR[it])} ×</button>
                             ))}
                         </div>
                     )}

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>AZU Science — مكان سويتش اللغة (موك اب)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700&family=Inter:wght@400;500;600&family=Marcellus&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal:#137a72; --teal-soft:#1f9a90;
+    --page:#e9e7e2; --ink:#1b2320; --muted:#5d6a65;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--page);color:var(--ink);font-family:Inter,system-ui,sans-serif;padding:28px 18px 60px}
+  .doc-head{max-width:1180px;margin:0 auto 26px}
+  .doc-head h1{font-family:Marcellus,serif;font-weight:400;font-size:26px;margin:0 0 6px}
+  .doc-head p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}
+  .doc-head .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px;font-size:13px;color:var(--muted)}
+  .doc-head .legend b{color:var(--ink)}
+
+  .grid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:26px}
+  .case{background:#fff;border:1px solid #d9d6cf;border-radius:14px;padding:14px 14px 16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .case > .cap{display:flex;align-items:center;gap:10px;margin:0 2px 10px;font-size:13px;color:var(--muted)}
+  .case > .cap .tag{font-weight:600;color:#fff;background:var(--teal);border-radius:6px;padding:2px 8px;font-size:11px;letter-spacing:.04em}
+  .case > .cap .tag.b{background:#8a5a12}
+  .stage{display:flex;justify-content:center;overflow:hidden;border-radius:10px}
+
+  /* ---------- the fake site ---------- */
+  .site{width:100%;position:relative;overflow:hidden;border-radius:10px;border:1px solid rgba(0,0,0,.06)}
+  .site.light{--bg:#fbfaf7;--panel:#ffffff;--line:#e2ded6;--tx:#17201d;--tx2:#5a6763;--accent:#137a72;--chip:#f1eee7}
+  .site.dark{--bg:#0d1512;--panel:#131e1a;--line:#243530;--tx:#e7efec;--tx2:#9db0aa;--accent:#5fd0c3;--chip:#1a2723}
+  .site.mid{--bg:#e7efed;--panel:#f4f8f7;--line:#cfdedb;--tx:#122a27;--tx2:#4c6864;--accent:#0f6f68;--chip:#dde9e6}
+  .site{background:var(--bg);color:var(--tx);font-family:Inter,sans-serif}
+  .site[dir="rtl"]{font-family:Almarai,Inter,sans-serif}
+
+  .bar{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+  .brand{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .brand .mk{width:22px;height:22px;border-radius:5px;background:var(--accent);opacity:.9}
+  .brand .nm{font-family:Marcellus,serif;font-size:13px;letter-spacing:.12em;color:var(--tx)}
+  .nav{display:flex;gap:16px;font-size:12.5px;color:var(--tx2);flex:1 1 auto;justify-content:center}
+  .nav span{white-space:nowrap}
+  .ctrls{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+
+  .seg{display:inline-flex;align-items:center;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px}
+  .seg button{appearance:none;border:0;background:transparent;color:var(--tx2);font:inherit;font-size:11.5px;line-height:1;padding:5px 8px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+  .seg button.on{background:var(--panel);color:var(--tx);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+  .site.dark .seg button.on{background:#22332e}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .dot.l{background:#f6f3ec;border:1px solid #cfc9bd}
+  .dot.m{background:#9fc4bf}
+  .dot.d{background:#16211e;border:1px solid #3b4b47}
+  .globe{width:11px;height:11px;border:1.5px solid currentColor;border-radius:50%;display:inline-block;position:relative}
+  .globe:before{content:"";position:absolute;inset:0 3px;border-left:1.5px solid currentColor;border-right:1.5px solid currentColor;border-radius:50%}
+
+  .icon-btn{appearance:none;border:1px solid var(--line);background:var(--chip);color:var(--tx);border-radius:9px;padding:6px 8px;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:11.5px;cursor:pointer}
+  .menu-wrap{position:relative}
+  .menu{position:absolute;top:calc(100% + 8px);inset-inline-end:0;width:196px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(0,0,0,.22);padding:10px;z-index:5}
+  .menu .lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);margin:2px 4px 6px}
+  .menu .row{display:flex;gap:6px;margin:0 0 10px}
+  .menu .row button{flex:1;appearance:none;border:1px solid var(--line);background:var(--chip);color:var(--tx2);font:inherit;font-size:11px;padding:7px 4px;border-radius:8px;cursor:pointer}
+  .menu .row button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  .hero{padding:22px 18px 26px;display:grid;gap:10px}
+  .kicker{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+  .hero h2{margin:0;font-family:Marcellus,serif;font-weight:400;font-size:24px;line-height:1.25}
+  .site[dir="rtl"] .hero h2{font-family:Almarai,sans-serif;font-weight:700;font-size:21px}
+  .hero p{margin:0;color:var(--tx2);font-size:12.5px;line-height:1.65;max-width:46ch}
+  .cta{display:inline-flex;align-items:center;gap:6px;margin-top:4px;background:var(--accent);color:#fff;border-radius:9px;padding:8px 14px;font-size:12px;width:max-content}
+
+  .site.mobile .bar{padding:9px 12px;gap:8px}
+  .site.mobile .ctrls{margin-inline-start:auto}
+  .site.mobile .menu{inset-inline-end:0;inset-inline-start:auto;max-width:calc(100vw - 32px)}
+  .site.mobile .nav{display:none}
+  .site.mobile .brand .nm{font-size:11.5px;letter-spacing:.1em}
+  .site.mobile .hero{padding:16px 12px 20px}
+  .site.mobile .hero h2{font-size:18px}
+  .site.mobile .hero p{font-size:11.5px}
+  .site.mobile .seg button{padding:4px 6px;font-size:10.5px}
+  .hamb{width:16px;height:10px;border-top:1.6px solid currentColor;border-bottom:1.6px solid currentColor;display:inline-block}
+
+  .note{margin:10px 2px 0;font-size:12px;color:var(--muted);line-height:1.6}
+  .note b{color:var(--ink)}
+  .arrow{font-family:Inter;color:var(--teal);font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="doc-head">
+  <h1>مكان سويتش اللغة — موك اب</h1>
+  <p>الصفحة دي للعرض بس، مش جزء من الموقع ومش متوصل بأي مسار. كل حالة جواها هيدر حقيقي الشكل بنفس ألوان الثيمات الثلاثة، عشان تشوف مكان سويتش اللغة جنب سويتش الثيم قبل ما نعتمد الشكل.</p>
+  <div class="legend">
+    <span><b>ديسكتوب</b> 1200px</span>
+    <span><b>موبايل</b> 390px</span>
+    <span><b>الثيمات</b> فاتح / داكن (ومتوسط زي الموقع)</span>
+    <span><b>اللغات</b> عربي RTL / إنجليزي LTR</span>
+  </div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+const T = {
+  ar: {
+    nav: ['الرئيسية','كليتي','الأدوات','البحث العلمي'],
+    kicker: 'جامعة الأزهر — كليات العلوم',
+    h1: 'منصة طلاب كليات العلوم',
+    p: 'كل محتوى كليتك وقسمك وسنتك في مكان واحد: المحاضرات، الأدوات، البحث العلمي، والمنح.',
+    cta: 'ابدأ من هنا',
+    theme: 'الثيم', lang: 'اللغة', more: 'الإعدادات'
+  },
+  en: {
+    nav: ['Home','My faculty','Tools','Research'],
+    kicker: 'Al-Azhar University — Faculties of Science',
+    h1: 'The platform for science students',
+    p: 'Everything for your faculty, department and year in one place: lectures, tools, research and scholarships.',
+    cta: 'Start here',
+    theme: 'Theme', lang: 'Language', more: 'Settings'
+  }
+};
+
+function themeSeg(){
+  return `<div class="seg" role="group" aria-label="theme">
+    <button class="on"><i class="dot l"></i></button>
+    <button><i class="dot m"></i></button>
+    <button><i class="dot d"></i></button>
+  </div>`;
+}
+function themeSegWide(l){
+  return `<div class="seg" role="group" aria-label="theme">
+    <button class="on"><i class="dot l"></i>${l==='ar'?'فاتح':'Light'}</button>
+    <button><i class="dot m"></i>${l==='ar'?'متوسط':'Mid'}</button>
+    <button><i class="dot d"></i>${l==='ar'?'داكن':'Dark'}</button>
+  </div>`;
+}
+function langSeg(l){
+  // the language switch itself: same visual weight as the theme pills
+  return `<div class="seg" role="group" aria-label="language">
+    <button class="${l==='ar'?'':'on'}">EN</button>
+    <button class="${l==='ar'?'on':''}">ع</button>
+  </div>`;
+}
+function langSegWide(l){
+  return `<div class="seg" role="group" aria-label="language">
+    <button class="${l==='ar'?'':'on'}">English</button>
+    <button class="${l==='ar'?'on':''}">العربية</button>
+  </div>`;
+}
+
+function site({theme, lang, mobile, variant}){
+  const t = T[lang];
+  const dir = lang==='ar' ? 'rtl' : 'ltr';
+  let ctrls;
+  if(!mobile){
+    ctrls = `${themeSegWide(lang)}${langSegWide(lang)}`;
+  } else if(variant==='A'){
+    ctrls = `${themeSeg()}${langSeg(lang)}<button class="icon-btn" aria-label="menu"><i class="hamb"></i></button>`;
+  } else {
+    ctrls = `<div class="menu-wrap">
+      <button class="icon-btn" aria-label="${t.more}"><i class="globe"></i></button>
+      <div class="menu">
+        <div class="lbl">${t.theme}</div>
+        <div class="row">
+          <button class="on">${lang==='ar'?'فاتح':'Light'}</button>
+          <button>${lang==='ar'?'متوسط':'Mid'}</button>
+          <button>${lang==='ar'?'داكن':'Dark'}</button>
+        </div>
+        <div class="lbl">${t.lang}</div>
+        <div class="row">
+          <button class="${lang==='ar'?'':'on'}">English</button>
+          <button class="${lang==='ar'?'on':''}">العربية</button>
+        </div>
+      </div>
+    </div><button class="icon-btn" aria-label="menu"><i class="hamb"></i></button>`;
+  }
+  return `<div class="site ${theme} ${mobile?'mobile':''}" dir="${dir}">
+    <div class="bar">
+      <div class="brand"><span class="mk"></span><span class="nm">AZU SCIENCE</span></div>
+      <div class="nav">${t.nav.map(n=>`<span>${n}</span>`).join('')}</div>
+      <div class="ctrls">${ctrls}</div>
+    </div>
+    <div class="hero">
+      <div class="kicker">${t.kicker}</div>
+      <h2>${t.h1}</h2>
+      <p>${t.p}</p>
+      <div class="cta">${t.cta}</div>
+    </div>
+  </div>`;
+}
+
+function card({title, tag, body, note, tagClass}){
+  return `<div class="case">
+    <div class="cap"><span class="tag ${tagClass||''}">${tag}</span><span>${title}</span></div>
+    <div class="stage" style="width:100%">${body}</div>
+    ${note?`<div class="note">${note}</div>`:''}
+  </div>`;
+}
+
+const out = [];
+
+// desktop, four combinations
+[['light','فاتح'],['dark','داكن']].forEach(([th, thAr])=>{
+  out.push(card({
+    tag:'ديسكتوب · '+thAr,
+    title:'1200px — سويتش الثيم (3 أوضاع) وبعده سويتش اللغة (EN / ع) بنفس الوزن البصري',
+    body: `<div style="width:1200px">${site({theme:th, lang:'ar', mobile:false})}</div>`
+  }));
+  out.push(card({
+    tag:'ديسكتوب · '+thAr+' · EN',
+    title:'1200px — نفس الهيدر بالإنجليزي (LTR): الترتيب ينعكس، السويتشات تفضل في نفس المكان',
+    body: `<div style="width:1200px">${site({theme:th, lang:'en', mobile:false})}</div>`
+  }));
+});
+
+// mobile variant A
+out.push(card({
+  tag:'موبايل · الطريقة أ', tagClass:'b',
+  title:'390px — الاتنين جنب بعض في الهيدر: ثيم بأيقونات (3 نقط) + لغة بحرفين (EN / ع) + زرار القائمة',
+  body: `<div style="width:390px">${site({theme:'light', lang:'ar', mobile:true, variant:'A'})}</div>`,
+  note:'<b>أ</b> = مكشوفين دايماً. أسرع وصول بس الهيدر يبقى مزنوق: 4 عناصر في 390px.'
+}));
+out.push(card({
+  tag:'موبايل · الطريقة أ · داكن · EN', tagClass:'b',
+  title:'390px — نفس الطريقة أ في الوضع الداكن وبالإنجليزي',
+  body: `<div style="width:390px">${site({theme:'dark', lang:'en', mobile:true, variant:'A'})}</div>`
+}));
+
+// mobile variant B
+out.push(card({
+  tag:'موبايل · الطريقة ب', tagClass:'b',
+  title:'390px — زرار واحد في الهيدر (أيقونة كرة أرضية) بيفتح قائمة جواها الثيم واللغة مع بعض',
+  body: `<div style="width:390px">${site({theme:'light', lang:'ar', mobile:true, variant:'B'})}</div>`,
+  note:'<b>ب</b> = الهيدر نضيف (براند + قائمة + زرار)، والاختيارين في مكان واحد. بس محتاج ضغطة زيادة.'
+}));
+out.push(card({
+  tag:'موبايل · الطريقة ب · داكن · EN', tagClass:'b',
+  title:'390px — نفس الطريقة ب في الوضع الداكن وبالإنجليزي (القائمة بتنعكس لليسار)',
+  body: `<div style="width:390px">${site({theme:'dark', lang:'en', mobile:true, variant:'B'})}</div>`
+}));
+
+// mid theme reference
+out.push(card({
+  tag:'ديسكتوب · متوسط',
+  title:'1200px — الوضع المتوسط (زي الموقع) عشان تتأكد إن السويتش واضح في التلاتة',
+  body: `<div style="width:1200px">${site({theme:'mid', lang:'ar', mobile:false})}</div>`
+}));
+
+document.getElementById('grid').innerHTML = out.join('');
+</script>
+</body>
+</html>
