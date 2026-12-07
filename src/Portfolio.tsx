@@ -9,7 +9,6 @@ import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
 import { useProgress, myTracks, trackCourses, courseKey } from './Roadmap';
 import { humanErr } from './errs';
 import { t, readLang } from './i18n';
-import { pickLang } from './labels';
 
 /* الملف العلمي للطالب (Portfolio) — خاص بصاحبه فقط.
    كل عنصر بيدخله الطالب بنفسه، ومكتوب عليه كده صريح. مفيش أي بيانات مولّدة.
