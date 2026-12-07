@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from './i18n';
 import { Crumb } from './ui';
 
 /* "المجسمات": 3D explorer.
@@ -137,8 +138,8 @@ function CraftViewer({ c }: { c: Craft }) {
     }, [ready, c.f]);
     return <div className="azu-3d-stage">
         {ready && React.createElement('model-viewer', { key: c.f, ref, src: SPACE_SRC(c.f), alt: c.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
-        {(!ready || err) && <span className="azu-3d-msg">{err ? 'Could not load the model right now. Try again in a moment.' : 'Loading...'}</span>}
-        <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? 'Stop the rotation' : 'Rotate'}</button>
+        {(!ready || err) && <span className="azu-3d-msg">{err ? t('m3.err') : t('m3.loading')}</span>}
+        <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? t('m3.stop_rotate') : t('m3.rotate')}</button>
     </div>;
 }
 
@@ -154,8 +155,8 @@ function OrganViewer({ o }: { o: Organ }) {
     }, [ready, o.slug]);
     return <div className="azu-3d-stage">
         {ready && React.createElement('model-viewer', { key: o.slug, ref, src: ORGAN_SRC(o.slug), alt: o.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
-        {(!ready || err) && <span className="azu-3d-msg">{err ? 'Could not load the model right now. Try again in a moment.' : 'Loading...'}</span>}
-        <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? 'Stop the rotation' : 'Rotate'}</button>
+        {(!ready || err) && <span className="azu-3d-msg">{err ? t('m3.err') : t('m3.loading')}</span>}
+        <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? t('m3.stop_rotate') : t('m3.rotate')}</button>
     </div>;
 }
 
@@ -166,32 +167,32 @@ export function Models3DPage() {
     const [oi, setOi] = React.useState(0);
     const m = MOLS[mi], c = CRAFT[ci], o = ORGANS[oi];
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: '3D Models' }]} />
-        <div className="azu-kicker">3D MODELS</div>
-        <h1 className="azu-title">3D models</h1>
-        <p className="azu-lead">Turn a model with your finger or the mouse, and zoom in and out. Real molecules from the Protein Data Bank, and spacecraft and observatory models from NASA.</p>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('m3.crumb') }]} />
+        <div className="azu-kicker">{t('m3.kicker')}</div>
+        <h1 className="azu-title">{t('m3.title')}</h1>
+        <p className="azu-lead">{t('m3.lead')}</p>
         <div className="azu-pl-ctl" dir="auto">
-            <button type="button" className={'azu-pl-btn' + (tab === 'mol' ? '' : ' is-ghost')} onClick={() => setTab('mol')}>Biomolecules</button>
-            <button type="button" className={'azu-pl-btn' + (tab === 'space' ? '' : ' is-ghost')} onClick={() => setTab('space')}>Space (NASA)</button>
-            <button type="button" className={'azu-pl-btn' + (tab === 'organ' ? '' : ' is-ghost')} onClick={() => setTab('organ')}>Body organs</button>
+            <button type="button" className={'azu-pl-btn' + (tab === 'mol' ? '' : ' is-ghost')} onClick={() => setTab('mol')}>{t('m3.tab_mol')}</button>
+            <button type="button" className={'azu-pl-btn' + (tab === 'space' ? '' : ' is-ghost')} onClick={() => setTab('space')}>{t('m3.tab_space')}</button>
+            <button type="button" className={'azu-pl-btn' + (tab === 'organ' ? '' : ' is-ghost')} onClick={() => setTab('organ')}>{t('m3.tab_organ')}</button>
         </div>
         {tab === 'mol' ? <>
             <MolViewer mol={m} />
             <div className="azu-3d-pick" dir="auto">{MOLS.map((x, i) => <button key={x.id} type="button" className={'azu-3d-chip' + (i === mi ? ' is-on' : '')} onClick={() => setMi(i)}>{x.en}</button>)}</div>
             <div className="azu-3d-info" dir="auto"><h3>{m.en}</h3><p>{m.note}</p>
-                <p className="azu-pt-note">Protein Data Bank entry: <b dir="ltr">{m.id}</b> · resolution: <span dir="ltr">{m.res} Å</span> · <a href={`https://www.rcsb.org/structure/${m.id}`} target="_blank" rel="noopener noreferrer">Source at RCSB</a></p></div>
+                <p className="azu-pt-note">{t('m3.pdb')} <b dir="ltr">{m.id}</b> · {t('m3.res')} <span dir="ltr">{m.res} Å</span> · <a href={`https://www.rcsb.org/structure/${m.id}`} target="_blank" rel="noopener noreferrer">{t('m3.rcsb')}</a></p></div>
         </> : tab === 'space' ? <>
             <CraftViewer c={c} />
             <div className="azu-3d-pick" dir="auto">{CRAFT.map((x, i) => <button key={x.f} type="button" className={'azu-3d-chip' + (i === ci ? ' is-on' : '')} onClick={() => setCi(i)}>{x.en}</button>)}</div>
             <div className="azu-3d-info" dir="auto"><h3>{c.en}</h3><p>{c.note}</p>
-                <p className="azu-pt-note">The file is about {c.mb} MB and only downloads when you open the model.</p></div>
+                <p className="azu-pt-note">{t('m3.mb', { n: c.mb })}</p></div>
         </> : <>
             <OrganViewer o={o} />
             <div className="azu-3d-pick" dir="auto">{ORGANS.map((x, i) => <button key={x.slug} type="button" className={'azu-3d-chip' + (i === oi ? ' is-on' : '')} onClick={() => setOi(i)}>{x.en}</button>)}</div>
             <div className="azu-3d-info" dir="auto"><h3>{o.en}</h3><p>{o.note}</p>
-                <p className="azu-pt-note">A reference model from the Human Reference Atlas published on NIH 3D · {o.sex} model · the file is about {o.mb} MB and only downloads when you open the model.</p>
+                <p className="azu-pt-note">{t('m3.organ_line')} · {t(o.sex === 'male' ? 'm3.sex_m' : o.sex === 'female' ? 'm3.sex_f' : 'm3.sex_u')} · {t('m3.mb', { n: o.mb })}</p>
                 <p className="azu-pt-note" dir="ltr" style={{ textAlign: 'start' }}>{o.attr} <a href={`https://doi.org/${o.doi}`} target="_blank" rel="noopener noreferrer">doi:{o.doi}</a> · CC-BY · <a href={`https://3d.nih.gov/entries/${o.pid}`} target="_blank" rel="noopener noreferrer">NIH 3D {o.pid}</a></p></div>
         </>}
-        <p className="azu-pt-note" dir="auto">Sources: molecule data from <a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">RCSB Protein Data Bank</a> (open data, CC0). Space models from <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener noreferrer">NASA 3D Resources</a> (NASA publishes them free of copyright restrictions), copied to our site so they open without depending on another site. Organ models from <a href="https://3d.nih.gov" target="_blank" rel="noopener noreferrer">NIH 3D</a> for the Human Reference Atlas, under CC-BY with the author credited for each model. The short notes are ours and have not been reviewed by a specialist, and these are general reference models, not images of real people.</p>
+        <p className="azu-pt-note" dir="auto">{t('m3.src')} <a href="https://www.rcsb.org" target="_blank" rel="noopener noreferrer">RCSB Protein Data Bank</a> {t('m3.src2')} <a href="https://github.com/nasa/NASA-3D-Resources" target="_blank" rel="noopener noreferrer">NASA 3D Resources</a> {t('m3.src3')} <a href="https://3d.nih.gov" target="_blank" rel="noopener noreferrer">NIH 3D</a> {t('m3.src4')}</p>
     </section>;
 }

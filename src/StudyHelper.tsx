@@ -3,6 +3,7 @@ import { Link } from '@app/router';
 import { Crumb, Reveal } from './ui';
 import { Icon } from './Icon';
 import { getAuth } from './auth';
+import { t } from './i18n';
 
 /* Study Helper: a lecture PDF -> summary, exam-style questions and flashcards.
    The file never leaves the student's device. pdfjs reads the text in the browser
@@ -89,32 +90,32 @@ async function askStudy(body: unknown, signal?: AbortSignal) {
         });
     } catch (e) {
         if ((e as Error)?.name === 'AbortError') throw e;
-        const err = new StudyError('Could not reach the server. Check your connection and try again.');
+        const err = new StudyError(t('st.err_net'));
         throw err;
     }
     let data: any = null;
     try { data = await res.json(); } catch { data = null; }
     if (!res.ok) {
         if (res.status === 401) {
-            const err = new StudyError('Sign in to use the Study Helper.');
+            const err = new StudyError(t('st.err_signin'));
             err.signIn = true;
             throw err;
         }
         const msg = typeof data?.error === 'string' && data.error.trim()
             ? data.error.trim()
-            : 'Something went wrong while building the pack. Please try again.';
+            : t('st.err_pack');
         throw new StudyError(msg);
     }
-    if (!data || typeof data !== 'object') throw new StudyError('The server sent an unreadable answer. Please try again.');
+    if (!data || typeof data !== 'object') throw new StudyError(t('st.err_read'));
     return data;
 }
 
 function Flashcard({ front, back }: { front: string; back: string }) {
     const [open, setOpen] = React.useState(false);
     return <button type="button" className={`azu-st-card${open ? ' is-open' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <span className="azu-st-card-tag">{open ? 'ANSWER' : 'QUESTION'}</span>
+        <span className="azu-st-card-tag">{open ? t('st.answer') : t('st.question')}</span>
         <span className="azu-st-card-text" dir="auto">{open ? back : front}</span>
-        <span className="azu-st-card-hint">{open ? 'Tap to hide the answer' : 'Tap to reveal the answer'}</span>
+        <span className="azu-st-card-hint">{open ? t('st.tap_hide') : t('st.tap_reveal')}</span>
     </button>;
 }
 
@@ -145,20 +146,20 @@ export function StudyHelperPage() {
         setErr('');
         try {
             if (file.size > 25 * 1024 * 1024) {
-                setStage('error'); setErr('This file is larger than 25 MB. Please use a smaller file.'); return;
+                setStage('error'); setErr(t('st.err_big')); return;
             }
             let out = { text: '', pages: 0, total: 0 };
             if (/\.txt$/i.test(file.name) || file.type === 'text/plain') {
-                setStage('reading'); setStageText('Reading the file...');
+                setStage('reading'); setStageText(t('st.reading_file'));
                 const raw = await file.text();
                 out = { text: raw.replace(/\r/g, '').slice(0, MAX_CHARS), pages: 0, total: 0 };
             } else if (/\.pdf$/i.test(file.name) || file.type === 'application/pdf') {
-                setStage('reading'); setStageText('Opening the file...');
+                setStage('reading'); setStageText(t('st.opening_file'));
                 out = await readPdf(file, (i, total) => {
-                    if (runRef.current === run) setStageText(`Reading page ${i} of ${total}...`);
+                    if (runRef.current === run) setStageText(t('st.reading_page', { i, n: total }));
                 });
             } else {
-                setStage('error'); setErr('Only PDF and TXT files are supported for now.'); return;
+                setStage('error'); setErr(t('st.err_type')); return;
             }
             if (runRef.current !== run) return;
             const clean = out.text.replace(/\s+/g, ' ').trim();
@@ -172,15 +173,15 @@ export function StudyHelperPage() {
             setStage('error');
             setErr(
                 /password/i.test(String(e?.name || '')) || /password/i.test(String(e?.message || ''))
-                    ? 'This PDF is password-protected. Remove the password and try again.'
-                    : 'This file could not be read. It may be damaged or not a real PDF.',
+                    ? t('st.err_password')
+                    : t('st.err_broken'),
             );
         }
     };
 
     const run = async () => {
         if (!text) return;
-        if (!auth) { setStage('error'); setSignIn(true); setErr('Sign in to use the Study Helper.'); return; }
+        if (!auth) { setStage('error'); setSignIn(true); setErr(t('st.err_signin')); return; }
         const run0 = ++runRef.current;
         setStage('working'); setErr(''); setSignIn(false); setPack(null);
         try {
@@ -190,15 +191,15 @@ export function StudyHelperPage() {
                 const notes: string[] = [];
                 for (let i = 0; i < sections.length; i++) {
                     if (runRef.current !== run0) return;
-                    setStageText(`Summarising section ${i + 1} of ${sections.length}...`);
+                    setStageText(t('st.summarising', { i: i + 1, n: sections.length }));
                     const r = await askStudy({ mode: 'notes', text: sections[i] });
                     if (typeof r.notes === 'string' && r.notes.trim()) notes.push(r.notes.trim());
                 }
                 if (runRef.current !== run0) return;
-                if (!notes.length) throw new StudyError('The material could not be summarised. Please try again.');
+                if (!notes.length) throw new StudyError(t('st.err_summary'));
                 material = notes.join('\n\n');
             }
-            setStageText('Building the summary, questions and flashcards...');
+            setStageText(t('st.building'));
             const p = await askStudy({ mode: 'pack', text: material });
             if (runRef.current !== run0) return;
             const out: Pack = {
@@ -208,7 +209,7 @@ export function StudyHelperPage() {
                 flashcards: Array.isArray(p.flashcards) ? p.flashcards.filter((x: any) => x && typeof x.front === 'string' && typeof x.back === 'string') : [],
             };
             if (!out.overview && !out.keyPoints.length && !out.questions.length) {
-                throw new StudyError('The study pack came back empty. Please try again, or try a shorter file.');
+                throw new StudyError(t('st.err_empty'));
             }
             setPack(out);
             setStage('done'); setStageText('');
@@ -217,84 +218,83 @@ export function StudyHelperPage() {
             if (e?.name === 'AbortError') return;
             setStage('error');
             setSignIn(!!e?.signIn);
-            setErr(e instanceof StudyError ? e.message : 'Something went wrong while building the pack. Please try again.');
+            setErr(e instanceof StudyError ? e.message : t('st.err_pack'));
         }
     };
 
     const busy = stage === 'reading' || stage === 'working';
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Study Helper' }]} />
-        <div className="azu-kicker">STUDY HELPER</div>
-        <h1 className="azu-title">Study Helper</h1>
-        <p className="azu-lead">Upload a lecture file and get a summary, exam-style questions and flashcards built from its own text.</p>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('st.crumb') }]} />
+        <div className="azu-kicker">{t('st.kicker')}</div>
+        <h1 className="azu-title">{t('st.title')}</h1>
+        <p className="azu-lead">{t('st.lead')}</p>
 
         <div className="azu-st-panel">
             <div className="azu-st-drop">
                 <Icon name="upload" size={22} />
                 <div className="azu-st-drop-text">
-                    <b>{fileName || 'Choose a lecture file'}</b>
-                    <span>PDF or TXT, up to 25 MB. The file stays on your device: only the text is sent to build the pack.</span>
+                    <b>{fileName || t('st.pick')}</b>
+                    <span>{t('st.drop_note')}</span>
                 </div>
                 <label className="azu-btn azu-btn-outline azu-st-pick">
-                    {fileName ? 'Choose another' : 'Choose file'}
+                    {fileName ? t('st.choose_another') : t('st.choose_file')}
                     <input ref={inputRef} type="file" accept=".pdf,.txt,application/pdf,text/plain" hidden
                         onChange={(e) => onFile(e.target.files?.[0])} disabled={busy} />
                 </label>
             </div>
 
             {meta && <div className="azu-st-meta">
-                <span>{meta.pages ? `${meta.pages} page${meta.pages === 1 ? '' : 's'} read` : 'Text file'}</span>
-                <span>{meta.words.toLocaleString('en-US')} words</span>
-                {meta.total > meta.pages && <span className="azu-st-warn">Only the first {meta.pages} pages are used</span>}
+                <span>{meta.pages ? (meta.pages === 1 ? t('st.page_read', { n: meta.pages }) : t('st.pages_read', { n: meta.pages })) : t('st.text_file')}</span>
+                <span>{t('st.words', { n: meta.words.toLocaleString('en-US') })}</span>
+                {meta.total > meta.pages && <span className="azu-st-warn">{t('st.first_pages', { n: meta.pages })}</span>}
             </div>}
 
             {meta?.short && <div className="azu-st-warn-box">
-                No readable text in this file. It looks like a scanned or image-only document, so there is nothing to summarise.
-                Try a PDF exported from Word or PowerPoint, or a text file.
+                {t('st.no_text')}
             </div>}
 
             {busy && <div className="azu-st-prog" role="status" aria-live="polite">
                 <span className="azu-st-spin" aria-hidden="true" />
-                <span>{stageText || 'Working...'}</span>
+                <span>{stageText || t('st.working')}</span>
             </div>}
 
             {err && <div className="azu-st-err" role="alert">
                 {err}
-                {signIn && <> <Link to="/auth">Sign in</Link>.</>}
+                {signIn && <> <Link to="/auth">{t('sr.signin')}</Link>.</>}
             </div>}
 
             <div className="azu-st-actions">
                 {stage !== 'done' && <button type="button" className="azu-btn azu-btn-primary" onClick={run}
                     disabled={!text || busy || !!meta?.short}>
-                    Create study pack
+                    {t('st.create')}
                 </button>}
-                {(fileName || pack) && <button type="button" className="azu-btn azu-btn-outline" onClick={reset} disabled={busy}>Start over</button>}
+                {(fileName || pack) && <button type="button" className="azu-btn azu-btn-outline" onClick={reset} disabled={busy}>{t('st.start_over')}</button>}
             </div>
         </div>
 
         {pack && <Reveal className="azu-st-out">
             {pack.overview && <div className="azu-st-sec">
-                <h2 className="azu-st-h">Overview</h2>
+                <h2 className="azu-st-h">{t('st.overview')}</h2>
                 <p dir="auto">{pack.overview}</p>
             </div>}
             {!!pack.keyPoints.length && <div className="azu-st-sec">
-                <h2 className="azu-st-h">Key points</h2>
+                <h2 className="azu-st-h">{t('st.key_points')}</h2>
                 <ul className="azu-st-points">{pack.keyPoints.map((p, i) => <li key={i} dir="auto">{p}</li>)}</ul>
             </div>}
             {!!pack.questions.length && <div className="azu-st-sec">
-                <h2 className="azu-st-h">Questions</h2>
-                <p className="azu-st-hint">Answer it yourself first, then open the answer.</p>
+                <h2 className="azu-st-h">{t('st.questions')}</h2>
+                <p className="azu-st-hint">{t('st.q_hint')}</p>
                 {pack.questions.map((q, i) => <details className="azu-st-q" key={i}>
                     <summary dir="auto"><span className="azu-st-qn">{i + 1}</span>{q.q}</summary>
                     <p dir="auto">{q.a}</p>
                 </details>)}
             </div>}
             {!!pack.flashcards.length && <div className="azu-st-sec">
-                <h2 className="azu-st-h">Flashcards</h2>
+                <h2 className="azu-st-h">{t('st.flashcards')}</h2>
                 <div className="azu-st-cards">{pack.flashcards.map((c, i) => <Flashcard key={i} front={c.front} back={c.back} />)}</div>
             </div>}
-            <p className="azu-note">Built only from the text of your file. Check anything you will rely on against the original material.</p>
+            <p className="azu-note">{t('st.note')}</p>
         </Reveal>}
     </section>;
 }

@@ -38,6 +38,11 @@ import { profileComplete } from './AcademicFields';
 import { t, useLang } from './i18n';
 import { LangSwitch } from './LangSwitch';
 import { cityLabel, pickLang, pickList, hoursLabel, langLabel } from './labels';
+
+/* English and Arabic names for the software fields, and the Arabic for each grade band. */
+const SW_DISC_EN: Record<string, string> = { physics: 'sw.d_physics', astronomy: 'sw.d_astronomy', 'math-cs': 'sw.d_mathcs', chemistry: 'sw.d_chemistry', geology: 'sw.d_geology', biology: 'sw.d_biology' };
+const swDisc = (id: string, ar: string) => pickLang(t(SW_DISC_EN[id] || ''), ar);
+const GRADE_KEY: Record<string, string> = { Excellent: 'calc.g_excellent', 'Very good': 'calc.g_verygood', Good: 'calc.g_good', Pass: 'calc.g_pass', Fail: 'calc.g_fail' };
 import { PROGRAM_AR } from './programAr';
 import { msgSend } from './msg';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
@@ -1004,83 +1009,83 @@ function Calculator() {
 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.calc') }]} />
-        <div className="azu-kicker">ACADEMIC CALCULATOR</div>
-        <h1 className="azu-title">Academic Calculator</h1>
-        <p className="azu-lead">A GPA and grade calculator for credit-hour programs. No sign-in needed and your data is not saved.</p>
+        <div className="azu-kicker">{t('calc.kicker')}</div>
+        <h1 className="azu-title">{t('calc.title')}</h1>
+        <p className="azu-lead">{t('calc.lead')}</p>
 
-        <div className="azu-tabs">{tabBtn('gpa', 'Calculate GPA', 'calc')}{tabBtn('target', 'Target calculator', 'target')}</div>
+        <div className="azu-tabs">{tabBtn('gpa', t('calc.tab_gpa'), 'calc')}{tabBtn('target', t('calc.tab_target'), 'target')}</div>
 
         {tab === 'gpa' && <>
             <div className="azu-calc-card">
-                <h3>Semester courses</h3>
+                <h3>{t('calc.sem_courses')}</h3>
                 <div className="azu-calc-rows">
                     {rows.map((r, i) => <div key={i} className="azu-calc-row">
-                        <input className="azu-input" placeholder={`Course ${i + 1}`} value={r.name} onChange={e => setRow(i, { name: e.target.value })} />
-                        <input className="azu-input azu-input-num" type="number" min="1" max="12" step="1" value={r.hours} title="Hours" onChange={e => setRow(i, { hours: e.target.value })} />
-                        <select className="azu-input" value={r.letter} title="Grade" onChange={e => setRow(i, { letter: e.target.value })}>
-                            {GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {gr.en}</option>)}
+                        <input className="azu-input" placeholder={t('calc.course_ph', { n: i + 1 })} value={r.name} onChange={e => setRow(i, { name: e.target.value })} />
+                        <input className="azu-input azu-input-num" type="number" min="1" max="12" step="1" value={r.hours} title={t('calc.hours')} onChange={e => setRow(i, { hours: e.target.value })} />
+                        <select className="azu-input" value={r.letter} title={t('calc.grade')} onChange={e => setRow(i, { letter: e.target.value })}>
+                            {GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {pickLang(gr.en, t(GRADE_KEY[gr.en]))}</option>)}
                         </select>
-                        <button type="button" className="azu-calc-del" aria-label="Delete" onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>×</button>
+                        <button type="button" className="azu-calc-del" aria-label={t('calc.delete')} onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>×</button>
                     </div>)}
                 </div>
-                <button type="button" className="azu-btn-ghost" onClick={() => setRows(rs => [...rs, { name: '', hours: '3', letter: 'B' }])}>+ Add course</button>
+                <button type="button" className="azu-btn-ghost" onClick={() => setRows(rs => [...rs, { name: '', hours: '3', letter: 'B' }])}>{t('calc.add_course')}</button>
             </div>
 
             <div className="azu-calc-card">
-                <h3>If you have a previous GPA <small>(optional)</small></h3>
+                <h3>{t('calc.prior')} <small>{t('calc.optional')}</small></h3>
                 <div className="azu-calc-grid2">
-                    <label className="azu-field">Completed hours<input className="azu-input" type="number" min="0" value={priorHours} onChange={e => setPriorHours(e.target.value)} placeholder="e.g. 60" /></label>
-                    <label className="azu-field">Current cumulative GPA<input className="azu-input" type="number" min="0" max="4" step="0.01" value={priorGpa} onChange={e => setPriorGpa(e.target.value)} placeholder="e.g. 2.85" /></label>
+                    <label className="azu-field">{t('calc.done_hours')}<input className="azu-input" type="number" min="0" value={priorHours} onChange={e => setPriorHours(e.target.value)} placeholder={t('calc.ph_60')} /></label>
+                    <label className="azu-field">{t('calc.cur_cgpa')}<input className="azu-input" type="number" min="0" max="4" step="0.01" value={priorGpa} onChange={e => setPriorGpa(e.target.value)} placeholder={t('calc.ph_285')} /></label>
                 </div>
             </div>
 
             <div className="azu-calc-result">
-                <div className="azu-calc-stat"><span>Semester GPA</span><strong>{semHours ? gpa.toFixed(2) : '—'}</strong><small>{semHours ? gradeFromGPA(gpa) : ''}</small></div>
-                <div className="azu-calc-stat"><span>Semester hours</span><strong>{semHours || '—'}</strong><small>credit hours</small></div>
-                <div className="azu-calc-stat"><span>Cumulative GPA</span><strong>{(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}</strong><small>{(hasPrior || semHours) ? gradeFromGPA(cgpa) : ''}</small></div>
+                <div className="azu-calc-stat"><span>{t('calc.sem_gpa')}</span><strong>{semHours ? gpa.toFixed(2) : '—'}</strong><small>{semHours ? pickLang(gradeFromGPA(gpa), t(GRADE_KEY[gradeFromGPA(gpa)] || 'calc.g_pass')) : ''}</small></div>
+                <div className="azu-calc-stat"><span>{t('calc.sem_hours')}</span><strong>{semHours || '—'}</strong><small>{t('calc.credit_hours')}</small></div>
+                <div className="azu-calc-stat"><span>{t('calc.cgpa')}</span><strong>{(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}</strong><small>{(hasPrior || semHours) ? pickLang(gradeFromGPA(cgpa), t(GRADE_KEY[gradeFromGPA(cgpa)] || 'calc.g_pass')) : ''}</small></div>
             </div>
         </>}
 
         {tab === 'target' && <>
             <div className="azu-calc-card">
-                <h3>Want to reach a specific grade?</h3>
+                <h3>{t('calc.target_h')}</h3>
                 <div className="azu-calc-grid2">
-                    <label className="azu-field">Current cumulative GPA<input className="azu-input" type="number" min="0" max="4" step="0.01" value={tCgpa} onChange={e => setTCgpa(e.target.value)} placeholder="e.g. 2.50" /></label>
-                    <label className="azu-field">Completed hours<input className="azu-input" type="number" min="0" value={tDone} onChange={e => setTDone(e.target.value)} placeholder="e.g. 60" /></label>
-                    <label className="azu-field">Upcoming hours<input className="azu-input" type="number" min="1" value={tPlanned} onChange={e => setTPlanned(e.target.value)} placeholder="e.g. 18" /></label>
-                    <label className="azu-field">Target grade
+                    <label className="azu-field">{t('calc.cur_cgpa')}<input className="azu-input" type="number" min="0" max="4" step="0.01" value={tCgpa} onChange={e => setTCgpa(e.target.value)} placeholder={t('calc.ph_250')} /></label>
+                    <label className="azu-field">{t('calc.done_hours')}<input className="azu-input" type="number" min="0" value={tDone} onChange={e => setTDone(e.target.value)} placeholder={t('calc.ph_60')} /></label>
+                    <label className="azu-field">{t('calc.upcoming_hours')}<input className="azu-input" type="number" min="1" value={tPlanned} onChange={e => setTPlanned(e.target.value)} placeholder={t('calc.ph_18')} /></label>
+                    <label className="azu-field">{t('calc.target_grade')}
                         <select className="azu-input" value={tTarget} onChange={e => setTTarget(e.target.value)}>
-                            <option value="4">Excellent+ (4.00)</option>
-                            <option value="3.7">Excellent (3.70)</option>
-                            <option value="2.7">Very good (2.70)</option>
-                            <option value="2">Good (2.00)</option>
+                            <option value="4">{t('calc.opt_aplus')}</option>
+                            <option value="3.7">{t('calc.opt_a')}</option>
+                            <option value="2.7">{t('calc.opt_b')}</option>
+                            <option value="2">{t('calc.opt_c')}</option>
                         </select>
                     </label>
                 </div>
             </div>
             {p > 0 && g >= 0 && t > 0 && (tCgpa !== '' || tDone !== '') && <div className="azu-calc-result">
-                <div className="azu-calc-stat"><span>Required GPA in upcoming hours</span><strong>{isFinite(needed) ? needed.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? gradeFromGPA(needed) : ''}</small></div>
+                <div className="azu-calc-stat"><span>{t('calc.required')}</span><strong>{isFinite(needed) ? needed.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? pickLang(gradeFromGPA(needed), t(GRADE_KEY[gradeFromGPA(needed)] || 'calc.g_pass')) : ''}</small></div>
                 <div className="azu-calc-msg">
-                    {!isFinite(needed) ? 'Enter your data so we can calculate.' :
-                        needed > 4 ? 'This target is mathematically impossible with these hours, even with an A in every course. Try adding more hours or lowering the target.' :
-                        needed <= 0 ? 'Congratulations, you have already reached the target. Keep your GPA up.' :
-                        needed > 3.3 ? 'An ambitious target. You need grades close to A in most upcoming courses. Plan your study well.' :
-                        'A realistic, achievable target. Focus on the courses with the most hours, since they affect your GPA the most.'}
+                    {!isFinite(needed) ? t('calc.msg_enter') :
+                        needed > 4 ? t('calc.msg_impossible') :
+                        needed <= 0 ? t('calc.msg_done') :
+                        needed > 3.3 ? t('calc.msg_hard') :
+                        t('calc.msg_ok')}
                 </div>
             </div>}
         </>}
 
         <Reveal className="azu-speccard">
-            <h3>Official grading scale</h3>
+            <h3>{t('calc.scale')}</h3>
             <div className="azu-calc-table-wrap">
                 <table className="azu-calc-table">
-                    <thead><tr><th>Letter</th><th>Points</th><th>Percentage</th><th>Grade</th></tr></thead>
+                    <thead><tr><th>{t('calc.th_letter')}</th><th>{t('calc.th_points')}</th><th>{t('calc.th_pct')}</th><th>{t('calc.th_grade')}</th></tr></thead>
                     <tbody>
                         {GRADES.map(gr => <tr key={gr.letter}>
                             <td><strong>{gr.letter}</strong></td>
                             <td>{gr.pts.toFixed(1)}</td>
-                            <td>{gr.letter === 'F' ? 'Below 50%' : gr.min === 90 ? '90 – 100%' : `${gr.min}% to below ${GRADES[GRADES.indexOf(gr) - 1].min}%`}</td>
-                            <td>{gr.en}</td>
+                            <td>{gr.letter === 'F' ? t('calc.below50') : gr.min === 90 ? '90 – 100%' : `${gr.min}% – < ${GRADES[GRADES.indexOf(gr) - 1].min}%`}</td>
+                            <td>{pickLang(gr.en, t(GRADE_KEY[gr.en]))}</td>
                         </tr>)}
                     </tbody>
                 </table>
@@ -1088,8 +1093,8 @@ function Calculator() {
         </Reveal>
 
         <div className="azu-notice">
-            <span className="azu-tag">Note</span>
-            <p>{CALC_NOTE}</p>
+            <span className="azu-tag">{t('calc.note_tag')}</span>
+            <p>{pickLang(CALC_NOTE, t('calc.note'))}</p>
         </div>
     </section>;
 }
@@ -1102,13 +1107,13 @@ function SoftwareHub() {
     const list = SOFTWARE.filter(s => disc === 'all' || s.disc === disc);
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.software') }]} />
-        <div className="azu-kicker">SCIENTIFIC SOFTWARE HUB</div>
-        <h1 className="azu-title">Scientific Software Hub</h1>
-        <p className="azu-lead">The software you need for your field: what it is, what it is used for, its requirements, official links and learning resources.</p>
+        <div className="azu-kicker">{t('sw.kicker')}</div>
+        <h1 className="azu-title">{t('sw.title')}</h1>
+        <p className="azu-lead">{t('sw.lead')}</p>
         <div className="azu-filters">
-            <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>All fields</button>
+            <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>{t('sw.all_fields')}</button>
             {SOFTWARE_DISCIPLINES.map(d => <button key={d.id} type="button" className={`azu-filter${disc === d.id ? ' is-on' : ''}`} onClick={() => setDisc(d.id)}>
-                <Icon name={d.icon} size={15} /> {d.ar}
+                <Icon name={d.icon} size={15} /> {swDisc(d.id, d.ar)}
             </button>)}
         </div>
         <Reveal stagger className="azu-prog-grid">
@@ -1116,7 +1121,7 @@ function SoftwareHub() {
                 <span className="azu-prog-icon"><Icon name={s.icon} size={22} /></span>
                 <span className="azu-prog-names">
                     <span className="azu-prog-ar">{s.name}</span>
-                    <span className="azu-prog-en">{SOFTWARE_DISCIPLINES.find(d => d.id === s.disc)?.ar}</span>
+                    <span className="azu-prog-en">{(() => { const dd = SOFTWARE_DISCIPLINES.find(d => d.id === s.disc); return dd ? swDisc(dd.id, dd.ar) : ''; })()}</span>
                 </span>
                 <span className="azu-prog-facts">{s.about}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
@@ -1130,34 +1135,34 @@ function SoftwarePage({ soft }: { soft: Software }) {
     const d = SOFTWARE_DISCIPLINES.find(x => x.id === soft.disc);
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.software_hub'), to: '/tools/software' }, { label: soft.name }]} />
-        <div className="azu-kicker">SOFTWARE — {d?.ar}</div>
+        <div className="azu-kicker">{t('sw.kicker_one', { d: d ? swDisc(d.id, d.ar) : '' })}</div>
         <h1 className="azu-title">{soft.name}</h1>
         <Reveal stagger className="azu-progstats">
-            <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label">Field</div><div className="azu-progstat-value" dir="auto">{d?.ar}</div></div>
-            <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">Official website</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
+            <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label">{t('sw.field')}</div><div className="azu-progstat-value" dir="auto">{d ? swDisc(d.id, d.ar) : ''}</div></div>
+            <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">{t('sw.official')}</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
         </Reveal>
         <p className="azu-intro" dir="auto">{soft.about}</p>
         <div className="azu-block">
-            <div className="azu-minihead">Main uses</div>
+            <div className="azu-minihead">{t('sw.uses')}</div>
             <ul className="azu-ticks" dir="auto">{soft.uses.map(u => <li key={u}>{u}</li>)}</ul>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead">Fields that need it</div>
+            <div className="azu-minihead">{t('sw.needs')}</div>
             <div className="azu-chip-grid">{soft.specs.map(sp => <span key={sp} className="azu-chip2" dir="auto">{sp}</span>)}</div>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead">System requirements</div>
+            <div className="azu-minihead">{t('sw.reqs')}</div>
             <p className="azu-note" dir="auto">{soft.requirements}</p>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead">Learning resources</div>
+            <div className="azu-minihead">{t('sw.learn')}</div>
             <ul className="azu-ticks azu-links-list">{soft.learn.map(l => <li key={l.url}>
                 <a href={l.url} target="_blank" rel="noreferrer">{l.label} <Icon name="extlink" size={13} /></a>
             </li>)}</ul>
         </div>
         <div className="azu-backrow">
-            <a className="azu-btn azu-btn-primary" href={soft.site} target="_blank" rel="noreferrer"><Icon name="extlink" size={15} /> Official website</a>
-            <Link to="/tools/software" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> All software</Link>
+            <a className="azu-btn azu-btn-primary" href={soft.site} target="_blank" rel="noreferrer"><Icon name="extlink" size={15} /> {t('sw.official')}</a>
+            <Link to="/tools/software" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {t('sw.all_software')}</Link>
         </div>
     </section>;
 }

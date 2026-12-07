@@ -90,20 +90,20 @@ function Bar({ n, total }: { n: number; total: number }) {
     </div>;
 }
 
-function TrackBlock({ t, mine, year, done, onToggle }: { t: BylawTrack; mine: boolean; year: number; done: Set<string>; onToggle: (k: string, on: boolean) => void }) {
+function TrackBlock({ tr, mine, year, done, onToggle }: { tr: BylawTrack; mine: boolean; year: number; done: Set<string>; onToggle: (k: string, on: boolean) => void }) {
     const [open, setOpen] = React.useState(true);
-    const all = trackCourses(t);
+    const all = trackCourses(tr);
     const nDone = all.filter((x) => done.has(courseKey(year, x.term, x.c))).length;
     return <div className={`azu-rm-track${mine ? ' mine' : ''}`}>
         <button type="button" className="azu-rm-trackhead" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-            <span className="azu-rm-trackname"><Icon name="books" size={16} /> {t.track}</span>
+            <span className="azu-rm-trackname"><Icon name="books" size={16} /> {tr.track}</span>
             <span className="azu-rm-trackmeta">{t('rm.courses', { n: all.length })}{mine ? ` · ${t('rm.your_track')}` : ''} · {t('rm.done_n', { n: nDone })}</span>
         </button>
         {open && <>
             <div className="azu-rm-progress"><Bar n={nDone} total={all.length} /></div>
             <div className="azu-rm-terms">
                 {[1, 2].map((term) => {
-                    const list: BylawCourse[] = term === 1 ? t.t1 : t.t2;
+                    const list: BylawCourse[] = term === 1 ? tr.t1 : tr.t2;
                     const tDone = list.filter((c) => done.has(courseKey(year, term, c))).length;
                     return <div className="azu-rm-term" key={term}>
                         <h3>{TERM_NAMES[term]} <span>{tDone} / {list.length}</span></h3>
@@ -153,7 +153,7 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
         </p>;
     }
 
-    const myTrack = sorted.find((t) => t.track === u.track) || sorted[0];
+    const myTrack = sorted.find((x) => x.track === u.track) || sorted[0];
     const mineAll = trackCourses(myTrack);
     const mineDone = mineAll.filter((x) => p.done.has(courseKey(year, x.term, x.c))).length;
 
@@ -177,7 +177,7 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
                 {YEAR_NAMES[y]}{y === myYear && <span className="azu-rm-mine">{t('rm.your_year')}</span>}
             </button>)}
         </div>}
-        {sorted.map((t) => <TrackBlock key={t.track} t={t} mine={t.track === u.track} year={year} done={p.done} onToggle={p.toggle} />)}
+        {sorted.map((tr) => <TrackBlock key={tr.track} tr={tr} mine={tr.track === u.track} year={year} done={p.done} onToggle={p.toggle} />)}
     </>;
 }
 

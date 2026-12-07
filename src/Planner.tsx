@@ -2,6 +2,7 @@ import React from 'react';
 import { Crumb } from './ui';
 import { StudyRace } from './StudyRace';
 import { raceStart, raceStop } from './studyRace';
+import { t, useLang } from './i18n';
 
 /* "المنظم الدراسي": exam countdown, a simple study plan and a Pomodoro timer.
    Everything stays in this browser (localStorage). No account, nothing is sent anywhere. */
@@ -10,7 +11,7 @@ type Exam = { id: string; name: string; at: string; level: 1 | 2 | 3 };
 const KEY_EXAMS = 'azu.planner.exams.v1';
 const KEY_HOURS = 'azu.planner.hours.v1';
 const KEY_POMO = 'azu.planner.pomo.v1';
-const LEVEL_AR = { 1: 'Easy', 2: 'Medium', 3: 'Hard' } as const;
+const LEVEL_KEY = { 1: 'pl.easy', 2: 'pl.medium', 3: 'pl.hard' } as const;
 
 function load<T>(k: string, d: T): T {
     try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; }
@@ -32,10 +33,10 @@ const two = (n: number) => String(n).padStart(2, '0');
 /* ---------- Exams and countdown ---------- */
 function Countdown({ at, now }: { at: string; now: number }) {
     const left = new Date(at).getTime() - now;
-    if (left <= 0) return <span className="azu-pl-done">Deadline passed</span>;
-    const t = split(left);
-    return <span className="azu-pl-cd" dir="ltr" aria-label={`${t.d} days, ${t.h} hours and ${t.m} minutes left`}>
-        <b>{t.d}</b>d <b>{two(t.h)}</b>h <b>{two(t.m)}</b>m <b>{two(t.s)}</b>s
+    if (left <= 0) return <span className="azu-pl-done">{t('pl.passed')}</span>;
+    const sd = split(left);
+    return <span className="azu-pl-cd" dir="ltr" aria-label={t('pl.cd_aria', { d: sd.d, h: sd.h, m: sd.m })}>
+        <b>{sd.d}</b>d <b>{two(sd.h)}</b>h <b>{two(sd.m)}</b>m <b>{two(sd.s)}</b>s
     </span>;
 }
 
@@ -76,11 +77,11 @@ function ExamsAndPlan() {
     const add = (ev: React.FormEvent) => {
         ev.preventDefault();
         const nm = name.trim();
-        if (!nm) { setErr('Enter the course name.'); return; }
-        if (!date) { setErr('Choose the exam date.'); return; }
+        if (!nm) { setErr(t('pl.err_name')); return; }
+        if (!date) { setErr(t('pl.err_date')); return; }
         const at = new Date(`${date}T${time || '09:00'}`);
-        if (isNaN(at.getTime())) { setErr('The date is not valid.'); return; }
-        if (exams.length >= 30) { setErr('The maximum is 30 exams.'); return; }
+        if (isNaN(at.getTime())) { setErr(t('pl.err_bad')); return; }
+        if (exams.length >= 30) { setErr(t('pl.err_max')); return; }
         setErr('');
         setExams([...exams, { id: String(Date.now()) + Math.random().toString(36).slice(2, 6), name: nm.slice(0, 60), at: at.toISOString(), level }].sort((a, b) => a.at.localeCompare(b.at)));
         setName('');
@@ -89,47 +90,48 @@ function ExamsAndPlan() {
 
     const upcoming = exams.filter((e) => new Date(e.at).getTime() > now);
     const plan = React.useMemo(() => makePlan(upcoming, hours, new Date(now)), [exams, hours, Math.floor(now / 3600000)]);
-    const fmtDay = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const loc = useLang() === 'ar' ? 'ar-EG' : 'en-GB';
+    const fmtDay = (d: Date) => d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
 
     return <>
-        <h3 className="azu-pl-h">Your exams and countdown</h3>
+        <h3 className="azu-pl-h">{t('pl.exams_h')}</h3>
         <form className="azu-pl-form" onSubmit={add} dir="auto">
-            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Course name" aria-label="Course name" maxLength={60} />
-            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Exam date" />
-            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label="Exam time" />
-            <select value={level} onChange={(e) => setLevel(Number(e.target.value) as 1 | 2 | 3)} aria-label="Course difficulty">
-                {([1, 2, 3] as const).map((l) => <option key={l} value={l}>Difficulty: {LEVEL_AR[l]}</option>)}
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('pl.name_ph')} aria-label={t('pl.name_ph')} maxLength={60} />
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label={t('pl.date_aria')} />
+            <input type="time" value={time} onChange={(e) => setTime(e.target.value)} aria-label={t('pl.time_aria')} />
+            <select value={level} onChange={(e) => setLevel(Number(e.target.value) as 1 | 2 | 3)} aria-label={t('pl.diff_aria')}>
+                {([1, 2, 3] as const).map((l) => <option key={l} value={l}>{t('pl.diff', { l: t(LEVEL_KEY[l]) })}</option>)}
             </select>
-            <button type="submit" className="azu-pl-btn">Add</button>
+            <button type="submit" className="azu-pl-btn">{t('pl.add')}</button>
         </form>
         {err && <p className="azu-pl-err" role="alert" dir="auto">{err}</p>}
-        {!exams.length && <p className="azu-pt-note" dir="auto">You have not added any exams yet. Add your first exam from the form above.</p>}
+        {!exams.length && <p className="azu-pt-note" dir="auto">{t('pl.empty')}</p>}
         <ul className="azu-pl-list" dir="auto">
             {exams.map((e) => <li key={e.id}>
-                <div><b>{e.name}</b><span>{new Date(e.at).toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' })} · {LEVEL_AR[e.level]}</span></div>
+                <div><b>{e.name}</b><span>{new Date(e.at).toLocaleString(loc, { dateStyle: 'full', timeStyle: 'short' })} · {t(LEVEL_KEY[e.level])}</span></div>
                 <Countdown at={e.at} now={now} />
-                <button type="button" className="azu-pl-x" onClick={() => del(e.id)} aria-label={`Delete ${e.name}`}>Delete</button>
+                <button type="button" className="azu-pl-x" onClick={() => del(e.id)} aria-label={t('pl.del_aria', { n: e.name })}>{t('pl.del')}</button>
             </li>)}
         </ul>
 
-        <h3 className="azu-pl-h">Suggested study plan</h3>
+        <h3 className="azu-pl-h">{t('pl.plan_h')}</h3>
         <div className="azu-pl-hours" dir="auto">
-            <label htmlFor="pl-h">Study hours available per day: <b>{hours}</b></label>
+            <label htmlFor="pl-h">{t('pl.hours', { n: hours })}</label>
             <input id="pl-h" type="range" min={1} max={12} step={0.5} value={hours} onChange={(e) => setHours(Number(e.target.value))} />
         </div>
-        {!upcoming.length ? <p className="azu-pt-note" dir="auto">Add an upcoming exam to see the plan.</p> : <div className="azu-pl-plan" dir="auto">
+        {!upcoming.length ? <p className="azu-pt-note" dir="auto">{t('pl.plan_empty')}</p> : <div className="azu-pl-plan" dir="auto">
             {plan.map((r, i) => <div key={i} className="azu-pl-day">
-                <b>{i === 0 ? 'Today' : fmtDay(r.date)}</b>
-                {r.parts.length ? <ul>{r.parts.map((p) => <li key={p.name + p.h}><span>{p.name}</span><span dir="ltr">{p.h} h</span></li>)}</ul> : <span className="azu-pt-note">No upcoming exams after this day.</span>}
+                <b>{i === 0 ? t('pl.today') : fmtDay(r.date)}</b>
+                {r.parts.length ? <ul>{r.parts.map((p) => <li key={p.name + p.h}><span>{p.name}</span><span dir="ltr">{t('pl.hours_unit', { n: p.h })}</span></li>)}</ul> : <span className="azu-pt-note">{t('pl.no_more')}</span>}
             </div>)}
         </div>}
-        <p className="azu-pt-note" dir="auto">The plan is a simple suggestion, not an official timetable: it spreads your daily hours across the upcoming exams, and the nearer and harder ones get more time. It does not schedule study on the exam day itself. Adjust the difficulty and hours to your needs. Your data is saved in your browser only.</p>
+        <p className="azu-pt-note" dir="auto">{t('pl.plan_note')}</p>
     </>;
 }
 
 /* ---------- Pomodoro ---------- */
 type Phase = 'work' | 'short' | 'long';
-const PHASE_AR: Record<Phase, string> = { work: 'Study', short: 'Short break', long: 'Long break' };
+const PHASE_KEY: Record<Phase, string> = { work: 'pl.phase_work', short: 'pl.phase_short', long: 'pl.phase_long' };
 
 function beep() {
     try {
@@ -174,7 +176,7 @@ function Pomodoro() {
 
     React.useEffect(() => {
         const t = split(left);
-        document.title = running ? `${two(t.m)}:${two(t.s)} · ${PHASE_AR[phase]}` : 'AZU Science';
+        document.title = running ? `${two(sd.m)}:${two(sd.s)} · ${t(PHASE_KEY[phase])}` : 'AZU Science';
         return () => { document.title = 'AZU Science'; };
     }, [left, running, phase]);
 
@@ -182,37 +184,37 @@ function Pomodoro() {
     const pause = () => { raceStop(); setLeft(Math.max(0, endRef.current - Date.now())); setRunning(false); };
     const reset = () => { raceStop(); setRunning(false); setPhase('work'); setRound(1); setDone(0); setLeft(w * 60000); };
     const apply = (set: (n: number) => void, v: number, p: Phase) => { const n = Math.min(120, Math.max(1, Math.round(v) || 1)); set(n); if (!running && phase === p) setLeft(n * 60000); };
-    const t = split(left);
+    const sd = split(left);
     const total = dur(phase);
     const pct = Math.max(0, Math.min(100, ((total - left) / total) * 100));
 
     return <>
-        <h3 className="azu-pl-h">Pomodoro timer</h3>
+        <h3 className="azu-pl-h">{t('pl.pomo_h')}</h3>
         <div className={'azu-pl-pomo is-' + phase} dir="auto">
-            <div className="azu-pl-phase">{PHASE_AR[phase]} · Round {round}</div>
-            <div className="azu-pl-clock" dir="ltr" role="timer" aria-live="off">{two(t.m)}:{two(t.s)}</div>
+            <div className="azu-pl-phase">{t(PHASE_KEY[phase])} · {t('pl.round', { n: round })}</div>
+            <div className="azu-pl-clock" dir="ltr" role="timer" aria-live="off">{two(sd.m)}:{two(sd.s)}</div>
             <div className="azu-pl-bar" aria-hidden="true"><i style={{ width: pct + '%' }} /></div>
             <div className="azu-pl-ctl">
-                {running ? <button type="button" className="azu-pl-btn" onClick={pause}>Pause</button> : <button type="button" className="azu-pl-btn" onClick={start}>{left < total ? 'Resume' : 'Start'}</button>}
-                <button type="button" className="azu-pl-btn is-ghost" onClick={reset}>Reset</button>
+                {running ? <button type="button" className="azu-pl-btn" onClick={pause}>{t('pl.pause')}</button> : <button type="button" className="azu-pl-btn" onClick={start}>{left < total ? t('pl.resume') : t('pl.start')}</button>}
+                <button type="button" className="azu-pl-btn is-ghost" onClick={reset}>{t('pl.reset')}</button>
             </div>
-            <p className="azu-pt-note">Completed study rounds: <b>{done}</b></p>
+            <p className="azu-pt-note">{t('pl.done_rounds', { n: done })}</p>
         </div>
         <div className="azu-pl-cfg" dir="auto">
-            <label>Study (minutes) <input type="number" min={1} max={120} value={w} onChange={(e) => apply(setW, Number(e.target.value), 'work')} /></label>
-            <label>Short break <input type="number" min={1} max={120} value={s} onChange={(e) => apply(setS, Number(e.target.value), 'short')} /></label>
-            <label>Long break <input type="number" min={1} max={120} value={l} onChange={(e) => apply(setL, Number(e.target.value), 'long')} /></label>
+            <label>{t('pl.cfg_work')} <input type="number" min={1} max={120} value={w} onChange={(e) => apply(setW, Number(e.target.value), 'work')} /></label>
+            <label>{t('pl.cfg_short')} <input type="number" min={1} max={120} value={s} onChange={(e) => apply(setS, Number(e.target.value), 'short')} /></label>
+            <label>{t('pl.cfg_long')} <input type="number" min={1} max={120} value={l} onChange={(e) => apply(setL, Number(e.target.value), 'long')} /></label>
         </div>
-        <p className="azu-pt-note" dir="auto">After every 4 study rounds comes a long break. The timer plays a short tone at the end of each phase, and keeps counting even if the tab is in the background.</p>
+        <p className="azu-pt-note" dir="auto">{t('pl.pomo_note')}</p>
     </>;
 }
 
 export function PlannerPage() {
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Study Planner' }]} />
-        <div className="azu-kicker">STUDY PLANNER</div>
-        <h1 className="azu-title">Study Planner</h1>
-        <p className="azu-lead">Exam countdowns, a suggested study plan and a Pomodoro timer. The planner and timer work in your browser without an account. The study race is optional and for platform members only.</p>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('pl.crumb') }]} />
+        <div className="azu-kicker">{t('pl.kicker')}</div>
+        <h1 className="azu-title">{t('pl.title')}</h1>
+        <p className="azu-lead">{t('pl.lead')}</p>
         <ExamsAndPlan />
         <Pomodoro />
         <StudyRace />
