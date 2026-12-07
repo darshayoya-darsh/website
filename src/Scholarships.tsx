@@ -2,7 +2,8 @@ import React from 'react';
 import { t } from './i18n';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { pickLang } from './labels';
+import { pickLang, pickList } from './labels';
+import { SCH_AR } from './scholarshipsAr';
 import { Reveal, Crumb } from './ui';
 import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
@@ -28,16 +29,16 @@ function SchCard({ s }: { s: Scholarship }) {
             <span className="azu-rh-badge is-free">{s.country}</span>
             {s.levels.map(l => <span key={l} className="azu-rh-badge azu-rh-level">{lvlLabel(l)}</span>)}
         </div>
-        {s.status && <p className="azu-sch-status" dir="auto">{s.status}</p>}
-        <List title={t('sch.covers')} items={s.coverage} />
-        <List title={t('sch.cond')} items={s.eligibility} />
-        <List title={t('sch.notes')} items={s.conditions} />
+        {s.status && <p className="azu-sch-status" dir="auto">{pickLang(s.status, SCH_AR[s.id]?.status)}</p>}
+        <List title={t('sch.covers')} items={pickList(s.coverage, SCH_AR[s.id]?.coverage)} />
+        <List title={t('sch.cond')} items={pickList(s.eligibility, SCH_AR[s.id]?.eligibility)} />
+        <List title={t('sch.notes')} items={pickList(s.conditions, SCH_AR[s.id]?.conditions)} />
         <div className="azu-sch-blk">
             <div className="azu-sch-lbl" dir="auto">Deadline</div>
-            <p className="azu-sch-deadline" dir="auto">{s.deadline || t('sch.not_documented')}</p>
+            <p className="azu-sch-deadline" dir="auto">{pickLang(s.deadline, SCH_AR[s.id]?.deadline) || t('sch.not_documented')}</p>
         </div>
         <a className="azu-rh-visit" href={s.url} target="_blank" rel="noreferrer">Official page <Icon name="extlink" size={13} /></a>
-        {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="auto">{s.extraUrl.label}</a>}
+        {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="auto">{pickLang(s.extraUrl.label, SCH_AR[s.id]?.extraLabel)}</a>}
     </article>;
 }
 
