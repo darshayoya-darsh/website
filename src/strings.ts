@@ -949,3 +949,9 @@ Object.assign(STRINGS, {
     'rh.lvl_inter': { en: 'After the basics', ar: 'بعد الأساسيات' },
     'rh.lvl_adv': { en: 'For advanced students', ar: 'للطلاب المتقدمين' },
 });
+
+Object.assign(STRINGS, {
+    'rh.visit': { en: 'Visit Platform', ar: 'افتح المنصة' },
+    'rh.all_fields': { en: 'All fields', ar: 'كل التخصصات' },
+    'rh.count_sources': { en: '{n} sources', ar: '{n} مصدر' },
+});

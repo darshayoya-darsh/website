@@ -56,7 +56,7 @@ function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
         {withUses && r.uses.length > 0 && <ul className="azu-ticks azu-rh-uses" dir="auto">{(RES_AR[r.id]?.uses || r.uses).map(u => <li key={u}>{u}</li>)}</ul>}
         {r.note && <p className="azu-rh-res-note" dir="auto">{r.note}</p>}
         <a className="azu-rh-visit" href={r.url} target="_blank" rel="noreferrer">
-            Visit Platform <Icon name="extlink" size={13} />
+            {t('rh.visit')} <Icon name="extlink" size={13} />
         </a>
     </div>;
 }
@@ -305,15 +305,15 @@ export function ResearchLibrary() {
                 <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or topic…" aria-label="Search the library" />
                 {q !== '' && <button type="button" className="azu-rh-searchclear" aria-label="Clear" onClick={() => setQ('')}><Icon name="close" size={14} /></button>}
             </div>
-            <div className="azu-rh-count">{list.length} sources</div>
+            <div className="azu-rh-count">{t('rh.count_sources', { n: list.length })}</div>
         </div>
 
         <div className="azu-rh-filtergroup">
             <span className="azu-rh-filterlabel">Specialty</span>
             <div className="azu-filters">
-                <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>All fields</button>
+                <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>{t('rh.all_fields')}</button>
                 {RESEARCH_DISCIPLINES.map(d => <button key={d.id} type="button" className={`azu-filter${disc === d.id ? ' is-on' : ''}`} onClick={() => setDisc(d.id)}>
-                    <Icon name={d.icon} size={14} /> {d.ar}
+                    <Icon name={d.icon} size={14} /> {discName(d.id, d.ar)}
                 </button>)}
             </div>
         </div>
@@ -397,9 +397,9 @@ export function ResearchJournals() {
 
         <Reveal stagger className="azu-rh-typegrid">
             {JOURNAL_TYPES.map(jt => <div key={jt.en} className="azu-rh-type">
-                <span className="azu-rh-type-ar" dir="auto">{pickLang(jt.ar, JTYPE_AR[jt.en]?.title || jt.ar)}</span>
+                <span className="azu-rh-type-ar" dir="auto">{pickLang(jt.ar, (JTYPE_AR[jt.en] || jt.ar).split(':')[0])}</span>
                 <span className="azu-rh-type-en">{jt.en}</span>
-                <p className="azu-rh-type-text" dir="auto">{pickLang(jt.text, JTYPE_AR[jt.en]?.text || jt.text)}</p>
+                <p className="azu-rh-type-text" dir="auto">{pickLang(jt.text, (JTYPE_AR[jt.en] || jt.text).split(':').slice(1).join(':').trim() || jt.text)}</p>
             </div>)}
         </Reveal>
 
