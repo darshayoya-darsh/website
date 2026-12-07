@@ -62,7 +62,7 @@ const ORGAN_SRC = (slug: string) => `${import.meta.env.BASE_URL}models/organs/${
 
 const KIND = ['cartoon', 'stick', 'sphere'] as const;
 type Kind = typeof KIND[number];
-const KIND_AR: Record<Kind, string> = { cartoon: 'Ribbon', stick: 'Sticks', sphere: 'Spheres' };
+const kindLabel = (k: Kind) => t('m3.k_' + k);
 
 function MolViewer({ mol }: { mol: Mol }) {
     const box = React.useRef<HTMLDivElement>(null);
@@ -116,12 +116,12 @@ function MolViewer({ mol }: { mol: Mol }) {
     return <div>
         <div className="azu-3d-stage" role="img" aria-label={mol.en}>
             <div className="azu-3d-gl" ref={box} />
-            {state === 'load' && <span className="azu-3d-msg">Loading...</span>}
-            {state === 'err' && <span className="azu-3d-msg">Could not load the model right now. Try again in a moment.</span>}
+            {state === 'load' && <span className="azu-3d-msg">{t('m3.loading')}</span>}
+            {state === 'err' && <span className="azu-3d-msg">{t('m3.load_err')}</span>}
         </div>
         <div className="azu-pl-ctl">
-            {KIND.map((k) => <button key={k} type="button" className={'azu-pl-btn' + (kind === k ? '' : ' is-ghost')} onClick={() => setKind(k)}>{KIND_AR[k]}</button>)}
-            <button type="button" className="azu-pl-btn is-ghost" onClick={() => setSpin((s) => !s)}>{spin ? 'Stop the rotation' : 'Rotate'}</button>
+            {KIND.map((k) => <button key={k} type="button" className={'azu-pl-btn' + (kind === k ? '' : ' is-ghost')} onClick={() => setKind(k)}>{kindLabel(k)}</button>)}
+            <button type="button" className="azu-pl-btn is-ghost" onClick={() => setSpin((s) => !s)}>{spin ? t('m3.stop_rotate') : t('m3.rotate')}</button>
         </div>
     </div>;
 }

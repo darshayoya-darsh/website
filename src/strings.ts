@@ -909,3 +909,10 @@ Object.assign(STRINGS, {
 Object.assign(STRINGS, {
     'rh.k_database': { en: 'Database', ar: 'قاعدة بيانات' },
 });
+
+Object.assign(STRINGS, {
+    'm3.k_cartoon': { en: 'Ribbon', ar: 'شريطي' },
+    'm3.k_stick': { en: 'Sticks', ar: 'عصوي' },
+    'm3.k_sphere': { en: 'Spheres', ar: 'كروي' },
+    'm3.load_err': { en: 'Could not load the model right now. Try again in a moment.', ar: 'المجسم مش راضي يتحمل دلوقتي. جرّب تاني بعد لحظة.' },
+});
