@@ -2,6 +2,7 @@ import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
 import { notifSend, notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave } from './notif';
+import { ConfirmDialog } from './ConfirmDialog';
 import { humanErr } from './errs';
 
 /* تبويب الإشعارات في لوحة المشرفين: إرسال يدوي فوري + إعداد الحد اليومي.
@@ -77,13 +78,20 @@ export function NotifAdmin() {
     const [digest, setDigest] = React.useState(true);
     const [savingSet, setSavingSet] = React.useState(false);
     const [setMsg, setSetMsg] = React.useState('');
+    const [askSend, setAskSend] = React.useState(false);
 
     React.useEffect(() => {
         notifSettingsGet().then((s) => { setCap(String(s.daily_cap)); setDigest(!!s.digest_enabled); }).catch(() => { /* الافتراضي 5 */ });
     }, []);
 
-    const send = async (e: React.FormEvent) => {
+    const askNow = (e: React.FormEvent) => {
         e.preventDefault();
+        setErr(''); setOk('');
+        if (!title.trim()) { setErr('A title is required.'); return; }
+        setAskSend(true);
+    };
+    const send = async () => {
+        setAskSend(false);
         setErr(''); setOk('');
         if (!title.trim()) { setErr('A title is required.'); return; }
         setBusy(true);
@@ -126,7 +134,7 @@ export function NotifAdmin() {
         <div className="azu-admin-card">
             <div className="azu-admin-h"><Icon name="bell" size={18} /> Manual notification</div>
             <p className="azu-admin-note" dir="auto">Delivered immediately to the target students, and shown in the notification bell and on the notifications page.</p>
-            <form onSubmit={send} className="azu-admin-newsform" dir="auto">
+            <form onSubmit={askNow} className="azu-admin-newsform" dir="auto">
                 <label className="azu-field"><span>Title</span>
                     <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Example: course registration is open" />
                 </label>
@@ -161,6 +169,16 @@ export function NotifAdmin() {
                 {ok && <div className="azu-admin-ok" dir="auto">{ok}</div>}
                 <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send now'}</button>
             </form>
+            {askSend && <ConfirmDialog
+                title="Send this notification now"
+                text="It goes out immediately to the students below and cannot be recalled after sending."
+                items={[
+                    `Title: ${title.trim()}`,
+                    ...(body.trim() ? [`Text: ${body.trim().length > 90 ? `${body.trim().slice(0, 87)}…` : body.trim()}`] : []),
+                    `Recipients: ${scope}`,
+                    ...(link.trim() ? [`Link: ${link.trim()}`] : []),
+                ]}
+                confirmLabel="Send now" busy={busy} onConfirm={() => void send()} onCancel={() => setAskSend(false)} />}
         </div>
 
         <WeeklyNoticeCard />

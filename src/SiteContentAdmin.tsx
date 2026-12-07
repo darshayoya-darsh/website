@@ -11,6 +11,7 @@ import { LabAdmin } from './LabAdmin';
 import { ResAdmin } from './ResAdmin';
 import { DictAdmin } from './DictAdmin';
 import { humanErr } from './errs';
+import { ConfirmDialog } from './ConfirmDialog';
 
 /* Super admin: edit the site's own text, contacts, FAQ, section switches and
    program open/close. Text edits are saved as a draft first, then published.
@@ -40,6 +41,8 @@ export function SiteContentAdmin() {
     const [err, setErr] = React.useState('');
     const [ok, setOk] = React.useState('');
     const [busy, setBusy] = React.useState(false);
+    const [askPub, setAskPub] = React.useState(false);
+    const [askDrop, setAskDrop] = React.useState(false);
 
     const load = React.useCallback(() => {
         setErr('');
@@ -72,6 +75,13 @@ export function SiteContentAdmin() {
     ];
 
     const draftCount = drafts.length;
+    /* Exactly what publishing will change: label, the live value and the new one. */
+    const clip = (v: string) => { const t = v.replace(/\s+/g, ' ').trim(); return t.length > 60 ? `${t.slice(0, 57)}…` : t; };
+    const draftLines = drafts.map((d) => {
+        const def = SITE_TEXT.find((t) => t.key === d.key);
+        const live = pubOf(d.key)?.value ?? def?.def ?? '';
+        return `${def?.label ?? d.key}: «${clip(live) || 'empty'}» → «${clip(d.value) || 'empty'}»`;
+    });
 
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">Site content</h3>
@@ -85,11 +95,27 @@ export function SiteContentAdmin() {
 
         {sec === 'text' && <div className="azu-admin-row-actions" style={{ marginBottom: 12, flexWrap: 'wrap' }}>
             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || draftCount === 0}
-                onClick={() => void run(async () => { await contentPublish(); }, 'The changes were published to the site.')}>Publish changes{draftCount ? ` (${draftCount})` : ''}</button>
+                onClick={() => setAskPub(true)}>Publish changes{draftCount ? ` (${draftCount})` : ''}</button>
             {draftCount > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                onClick={() => void run(async () => { for (const d of drafts) await draftDrop(d.key); }, 'The drafts were discarded.')}>Discard all drafts</button>}
+                onClick={() => setAskDrop(true)}>Discard all drafts</button>}
         </div>}
 
+        {askPub && <ConfirmDialog
+            title="Publish the changes"
+            text={`${draftCount} change(s) will appear to every visitor at once. You can undo any of them from Edit history.`}
+            items={draftLines}
+            moreLabel={(n) => `and ${n} more change(s)`}
+            confirmLabel={`Publish ${draftCount} change(s)`} busy={busy}
+            onConfirm={() => { setAskPub(false); void run(async () => { await contentPublish(); }, 'The changes were published to the site.'); }}
+            onCancel={() => setAskPub(false)} />}
+        {askDrop && <ConfirmDialog
+            title="Discard all drafts"
+            text={`${draftCount} draft(s) will be deleted and the site stays exactly as it is now. This cannot be undone.`}
+            items={draftLines.map((x) => x.split(' → ')[0])}
+            moreLabel={(n) => `and ${n} more draft(s)`}
+            confirmLabel={`Discard ${draftCount} draft(s)`} busy={busy}
+            onConfirm={() => { setAskDrop(false); void run(async () => { for (const d of drafts) await draftDrop(d.key); }, 'The drafts were discarded.'); }}
+            onCancel={() => setAskDrop(false)} />}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
 

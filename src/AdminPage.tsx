@@ -18,6 +18,8 @@ import {
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
+import { ConfirmDialog } from './ConfirmDialog';
+import { t as tr, useLang } from './i18n';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
 import { SuggAdmin } from './AdminSugg';
@@ -48,21 +50,6 @@ const scopeLabel = (g: Grant) => {
     if (g.scope === 'track') return `${trackKind(cat)} ${trackName(cat, g.track || '')} — ${facultyName(g.faculty)}`;
     return `${trackKind(cat)} ${trackName(cat, g.track || '')}, ${YEAR_NAMES[g.year || 1]} — ${facultyName(g.faculty)}`;
 };
-
-function ConfirmDialog({ title, text, confirmLabel, busy, onConfirm, onCancel }: {
-    title: string; text: string; confirmLabel: string; busy?: boolean; onConfirm: () => void; onCancel: () => void;
-}) {
-    return <div className="azu-modal-back" role="presentation" onClick={onCancel}>
-        <div className="azu-modal" role="alertdialog" aria-modal="true" aria-label={title} dir="auto" onClick={(e) => e.stopPropagation()}>
-            <h3 className="azu-admin-h">{title}</h3>
-            <p className="azu-admin-note">{text}</p>
-            <div className="azu-modal-actions">
-                <button type="button" className="azu-btn azu-btn-danger" onClick={onConfirm} disabled={busy}>{busy ? 'One moment…' : confirmLabel}</button>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={onCancel} disabled={busy}>Cancel</button>
-            </div>
-        </div>
-    </div>;
-}
 
 const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
     { id: 'full', ar: 'Upload and delete files in its scope' },
@@ -417,6 +404,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {confirmId !== 0 && <ConfirmDialog title="Delete the file" text={`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`}
             confirmLabel="Confirm deletion" busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
         {bulkAsk && <ConfirmDialog title="Delete several files" text={`${selList.length} file(s) will be permanently deleted and will not be shown to students. This cannot be undone.`}
+            items={selList.map((f) => f.title)} moreLabel={(n) => `and ${n} more file(s)`}
             confirmLabel={`Confirm deleting ${selList.length}`} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
     </div>;
 }
@@ -804,6 +792,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         {bulk && <ConfirmDialog
             title={bulk === 'approve' ? 'Approve several requests' : 'Reject several requests'}
             text={bulk === 'approve' ? `${sel.size} requests will apply at once. Review each one before confirming.` : `${sel.size} requests will be rejected and nothing will change.`}
+            items={inView.filter((r) => sel.has(r.id)).map((r) => `${r.target_email} — ${reqText(r)}`)} moreLabel={(n) => `and ${n} more request(s)`}
             confirmLabel={bulk === 'approve' ? `Confirm approval (${sel.size})` : `Confirm rejection (${sel.size})`} busy={busy} onConfirm={decideMany} onCancel={() => setBulk(null)} />}
     </div>;
 }
@@ -1440,6 +1429,7 @@ function TwoFactorCard() {
 type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs';
 
 export function AdminPage() {
+    useLang();
     const session = useAuth();
     const [grants, setGrants] = React.useState<Grant[] | null>(null);
     const [files, setFiles] = React.useState<FileRow[]>([]);
@@ -1473,20 +1463,20 @@ export function AdminPage() {
     React.useEffect(() => { void loadResCats(); }, []);
 
     const head = <>
-        <div className="azu-kicker">ADMIN PORTAL</div>
-        <h1 className="azu-title">Supervisor panel</h1>
+        <div className="azu-kicker">{tr('adm.kicker')}</div>
+        <h1 className="azu-title">{tr('adm.title')}</h1>
     </>;
 
     if (!session) {
         return <section className="azu-section azu-flow">{head}
-            <p dir="auto">This page is for supervisors only. Sign in first.</p>
-            <p><Link to="/signin" className="azu-btn azu-btn-primary">Sign in</Link></p>
+            <p dir="auto">{tr('adm.need_signin')}</p>
+            <p><Link to="/signin" className="azu-btn azu-btn-primary">{tr('adm.signin')}</Link></p>
         </section>;
     }
-    if (grants === null && !loadErr) return <section className="azu-section azu-flow">{head}<p dir="auto">One moment…</p></section>;
+    if (grants === null && !loadErr) return <section className="azu-section azu-flow">{head}<p dir="auto">{tr('adm.loading')}</p></section>;
     if (!isSuper && (grants || []).length === 0) {
         return <section className="azu-section azu-flow">{head}
-            <p dir="auto">You do not have supervisor permission. If you think this is a mistake, contact the platform team.</p>
+            <p dir="auto">{tr('adm.no_perm')}</p>
         </section>;
     }
 
@@ -1495,7 +1485,7 @@ export function AdminPage() {
     const isFacultyAdmin = !isSuper && facultyIds.length > 0;
     const deptGrant = !isSuper && !isFacultyAdmin ? g.find((x) => x.scope === 'track' && x.perms !== 'upload_only') : undefined;
     const isDeptAdmin = !!deptGrant;
-    const role = isSuper ? 'super admin' : isDeptAdmin ? 'a department admin' : isFacultyAdmin ? 'a faculty admin' : g.some((x) => x.scope === 'cohort') ? 'Cohort supervisor' : g.some((x) => x.scope === 'track') ? 'a department admin' : 'Supervisor';
+    const role = isSuper ? tr('adm.role.super') : isDeptAdmin ? tr('adm.role.dept') : isFacultyAdmin ? tr('adm.role.faculty') : g.some((x) => x.scope === 'cohort') ? tr('adm.role.cohort') : g.some((x) => x.scope === 'track') ? tr('adm.role.dept') : tr('adm.role.supervisor');
     const pending = requests.filter((r) => r.status === 'pending').length;
     const mineFiles = files.filter((f) => canManage(g, !!isSuper, f.faculty, f.department, f.year));
     const mgr = isSuper || isFacultyAdmin || isDeptAdmin;
@@ -1506,36 +1496,36 @@ export function AdminPage() {
     ];
     type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
     const groups: { ar: string; tabs: TabDef[] }[] = [
-        { ar: '', tabs: [{ id: 'overview', ar: 'Overview', icon: 'target' }] },
-        { ar: 'Content', tabs: [
-            { id: 'upload', ar: 'File upload', icon: 'upload' },
-            { id: 'files', ar: 'Files', icon: 'books' },
-            { id: 'schedule', ar: 'Schedule upload', icon: 'clock' },
-            { id: 'batch', ar: 'Cohort community links', icon: 'users' },
+        { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }] },
+        { ar: tr('adm.group.content'), tabs: [
+            { id: 'upload', ar: tr('adm.tab.upload'), icon: 'upload' },
+            { id: 'files', ar: tr('adm.tab.files'), icon: 'books' },
+            { id: 'schedule', ar: tr('adm.tab.schedule'), icon: 'clock' },
+            { id: 'batch', ar: tr('adm.tab.batch'), icon: 'users' },
         ] },
-        ...(mgr ? [{ ar: 'Team', tabs: [
-            { id: 'admins' as Tab, ar: 'Add an admin', icon: 'user' },
-            { id: 'team' as Tab, ar: 'Current supervisors', icon: 'users' },
-        ] }, { ar: 'Requests', tabs: [
-            { id: 'approvals' as Tab, ar: isSuper ? 'Approvals' : 'My requests', icon: 'shield', badge: isSuper ? pending : 0 },
+        ...(mgr ? [{ ar: tr('adm.group.team'), tabs: [
+            { id: 'admins' as Tab, ar: tr('adm.tab.admins'), icon: 'user' },
+            { id: 'team' as Tab, ar: tr('adm.tab.team'), icon: 'users' },
+        ] }, { ar: tr('adm.group.requests'), tabs: [
+            { id: 'approvals' as Tab, ar: isSuper ? tr('adm.tab.approvals') : tr('adm.tab.my_requests'), icon: 'shield', badge: isSuper ? pending : 0 },
         ] }] : []),
-        ...(isSuper ? [{ ar: 'The system', tabs: [
-            { id: 'content' as Tab, ar: 'Site content', icon: 'journal' },
-            { id: 'news' as Tab, ar: 'News', icon: 'spark' },
-            { id: 'opps' as Tab, ar: 'Opportunities', icon: 'briefcase' },
-            { id: 'sch' as Tab, ar: 'Scholarships', icon: 'cap' },
-            { id: 'exp' as Tab, ar: 'Experiences', icon: 'users' },
-            { id: 'sugg' as Tab, ar: 'Suggestions', icon: 'megaphone' },
-            { id: 'msgs' as Tab, ar: 'Messages', icon: 'mail' },
-            { id: 'notifs' as Tab, ar: 'Notifications', icon: 'bell' },
-            { id: 'acad' as Tab, ar: 'Courses and sections', icon: 'cap' },
-            { id: 'rescats' as Tab, ar: 'File categories', icon: 'books' },
-            { id: 'com' as Tab, ar: 'Community', icon: 'users' },
-            { id: 'accounts' as Tab, ar: 'Accounts', icon: 'users' },
-            { id: 'feedback' as Tab, ar: 'Assistant ratings', icon: 'users' },
-            { id: 'adocs' as Tab, ar: 'Assistant documents', icon: 'books' },
-            { id: 'audit' as Tab, ar: 'Activity log', icon: 'shield' },
-            { id: 'logins' as Tab, ar: 'Sign-in log', icon: 'shield' },
+        ...(isSuper ? [{ ar: tr('adm.group.system'), tabs: [
+            { id: 'content' as Tab, ar: tr('adm.tab.content'), icon: 'journal' },
+            { id: 'news' as Tab, ar: tr('adm.tab.news'), icon: 'spark' },
+            { id: 'opps' as Tab, ar: tr('adm.tab.opps'), icon: 'briefcase' },
+            { id: 'sch' as Tab, ar: tr('adm.tab.sch'), icon: 'cap' },
+            { id: 'exp' as Tab, ar: tr('adm.tab.exp'), icon: 'users' },
+            { id: 'sugg' as Tab, ar: tr('adm.tab.sugg'), icon: 'megaphone' },
+            { id: 'msgs' as Tab, ar: tr('adm.tab.msgs'), icon: 'mail' },
+            { id: 'notifs' as Tab, ar: tr('adm.tab.notifs'), icon: 'bell' },
+            { id: 'acad' as Tab, ar: tr('adm.tab.acad'), icon: 'cap' },
+            { id: 'rescats' as Tab, ar: tr('adm.tab.rescats'), icon: 'books' },
+            { id: 'com' as Tab, ar: tr('adm.tab.com'), icon: 'users' },
+            { id: 'accounts' as Tab, ar: tr('adm.tab.accounts'), icon: 'users' },
+            { id: 'feedback' as Tab, ar: tr('adm.tab.feedback'), icon: 'users' },
+            { id: 'adocs' as Tab, ar: tr('adm.tab.adocs'), icon: 'books' },
+            { id: 'audit' as Tab, ar: tr('adm.tab.audit'), icon: 'shield' },
+            { id: 'logins' as Tab, ar: tr('adm.tab.logins'), icon: 'shield' },
         ] }] : []),
     ];
 
@@ -1544,7 +1534,7 @@ export function AdminPage() {
         {head}
         {loadErr && <p className="azu-admin-err" dir="auto" role="alert">{loadErr}</p>}
         <div className="azu-admin-shell">
-            <nav className="azu-admin-nav" dir="auto" aria-label="Panel sections">
+            <nav className="azu-admin-nav" dir="auto" aria-label={tr('adm.nav_label')}>
                 {groups.map((gr, gi) => <React.Fragment key={gi}>
                     {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
                     {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}>

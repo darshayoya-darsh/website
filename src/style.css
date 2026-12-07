@@ -1354,6 +1354,10 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 .azu-modal-back { position: fixed; inset: 0; background: rgba(var(--azu-hero-rgb),.55); display: flex; align-items: center; justify-content: center; z-index: 80; padding: 18px; }
 .azu-modal { background: var(--azu-soft); border-radius: 18px; padding: 24px; max-width: 440px; width: 100%; box-shadow: 0 24px 60px rgba(var(--azu-hero-rgb),.3); }
 .azu-modal-actions { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+.azu-modal-list { max-height: 220px; overflow: auto; margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: var(--azu-bg); border: 1px solid var(--azu-line); list-style: none; font-size: 13px; line-height: 1.6; }
+.azu-modal-list li { padding: 3px 0; border-bottom: 1px solid var(--azu-line); word-break: break-word; }
+.azu-modal-list li:last-child { border-bottom: 0; }
+.azu-modal-list .azu-modal-more { color: var(--azu-faint); font-weight: 600; }
 @media (max-width: 760px) {
   .azu-admin-shell { grid-template-columns: 1fr; }
   .azu-admin-nav { flex-direction: row; overflow-x: auto; position: static; padding-bottom: 6px; }
