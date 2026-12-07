@@ -2,10 +2,13 @@ import React from 'react';
 import { t } from './i18n';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
+import { pickLang } from './labels';
 import { Reveal, Crumb } from './ui';
 import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
 import { useScholarships } from './schStore';
+
+const lvlLabel = (l: string) => t('sch.lvl_' + l);
 
 function List({ title, items }: { title: string; items: string[] }) {
     if (!items.length) return null;
@@ -23,15 +26,15 @@ function SchCard({ s }: { s: Scholarship }) {
         </div>
         <div className="azu-rh-badges">
             <span className="azu-rh-badge is-free">{s.country}</span>
-            {s.levels.map(l => <span key={l} className="azu-rh-badge azu-rh-level">{LEVEL_AR[l]}</span>)}
+            {s.levels.map(l => <span key={l} className="azu-rh-badge azu-rh-level">{lvlLabel(l)}</span>)}
         </div>
         {s.status && <p className="azu-sch-status" dir="auto">{s.status}</p>}
-        <List title="What it covers" items={s.coverage} />
-        <List title="Application conditions" items={s.eligibility} />
-        <List title="Notes" items={s.conditions} />
+        <List title={t('sch.covers')} items={s.coverage} />
+        <List title={t('sch.cond')} items={s.eligibility} />
+        <List title={t('sch.notes')} items={s.conditions} />
         <div className="azu-sch-blk">
             <div className="azu-sch-lbl" dir="auto">Deadline</div>
-            <p className="azu-sch-deadline" dir="auto">{s.deadline || 'Not documented here. Check the official page.'}</p>
+            <p className="azu-sch-deadline" dir="auto">{s.deadline || t('sch.not_documented')}</p>
         </div>
         <a className="azu-rh-visit" href={s.url} target="_blank" rel="noreferrer">Official page <Icon name="extlink" size={13} /></a>
         {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="auto">{s.extraUrl.label}</a>}
@@ -47,7 +50,7 @@ function Filters({ list, cty, lvl, setCty, setLvl }: { list: Scholarship[]; cty:
         <div className="azu-sch-filter" role="group" aria-label="Filter by degree">
             <span className="azu-sch-filter-lbl">Degree</span>
             <button type="button" className={`azu-filter${lvl === '' ? ' is-on' : ''}`} onClick={() => setLvl('')}>All</button>
-            {ls.map(x => <button key={x.l} type="button" className={`azu-filter${lvl === x.l ? ' is-on' : ''}`} onClick={() => setLvl(x.l)}>{LEVEL_AR[x.l]} ({x.n})</button>)}
+            {ls.map(x => <button key={x.l} type="button" className={`azu-filter${lvl === x.l ? ' is-on' : ''}`} onClick={() => setLvl(x.l)}>{lvlLabel(x.l)} ({x.n})</button>)}
         </div>
         <div className="azu-sch-filter" role="group" aria-label="Filter by country">
             <span className="azu-sch-filter-lbl">Country</span>
@@ -62,7 +65,7 @@ function pass(s: Scholarship, cty: string, lvl: string) {
 }
 
 function Note() {
-    return <p className="azu-sch-note" dir="auto">Every statement on this page is taken from the scholarship's official page as of {CHECKED_AR}. Dates and conditions change, so check the official link before applying. Anything not stated in the official source is left out rather than guessed.</p>;
+    return <p className="azu-sch-note" dir="auto">{t('sch.page_note', { date: t('sch.checked') })}</p>;
 }
 
 export function ScholarshipsHub() {
@@ -84,7 +87,7 @@ export function ScholarshipsHub() {
                 <span className="azu-rh-disc-icon"><Icon name={d.icon} size={22} /></span>
                 <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
-                <span className="azu-rh-disc-text" dir="auto">{d.blurb}</span>
+                <span className="azu-rh-disc-text" dir="auto">{pickLang(d.blurb, t('sch.blurb_' + d.id))}</span>
                 <span className="azu-rh-disc-count">{forSection(d.id).length + openToAll().length} scholarships</span>
             </Link>)}
         </Reveal>
@@ -116,7 +119,7 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
             <div>
                 <div className="azu-rh-dishero-ar" dir="auto">{sec.ar}</div>
                 <div className="azu-rh-dishero-en">{sec.en}</div>
-                <p className="azu-rh-dishero-text" dir="auto">{sec.blurb}</p>
+                <p className="azu-rh-dishero-text" dir="auto">{pickLang(sec.blurb, t('sch.blurb_' + sec.id))}</p>
             </div>
         </div>
         <Note />

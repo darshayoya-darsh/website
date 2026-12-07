@@ -955,3 +955,23 @@ Object.assign(STRINGS, {
     'rh.all_fields': { en: 'All fields', ar: 'كل التخصصات' },
     'rh.count_sources': { en: '{n} sources', ar: '{n} مصدر' },
 });
+
+Object.assign(STRINGS, {
+    'sch.covers': { en: 'What it covers', ar: 'إيه اللي بيغطيه' },
+    'sch.cond': { en: 'Application conditions', ar: 'شروط التقديم' },
+    'sch.notes': { en: 'Notes', ar: 'ملاحظات' },
+    'sch.not_documented': { en: 'Not documented here. Check the official page.', ar: 'مش موثق هنا. راجع الصفحة الرسمية.' },
+    'sch.page_note': { en: "Every statement on this page is taken from the scholarship's official page as of {date}. Dates and conditions change, so check the official link before applying. Anything not stated in the official source is left out rather than guessed.", ar: 'كل معلومة في الصفحة دي مأخوذة من الصفحة الرسمية للمنحة بتاريخ {date}. المواعيد والشروط بتتغير، فراجع اللينك الرسمي قبل ما تقدم. وأي حاجة مش مذكورة في المصدر الرسمي بتتساب من غير تخمين.' },
+    'sch.checked': { en: '29 November 2026', ar: '29 نوفمبر 2026' },
+    'sch.blurb_physics': { en: 'Master and doctoral scholarships in physics, nuclear physics and theoretical physics.', ar: 'منح ماجستير ودكتوراه في الفيزياء والفيزياء النووية والفيزياء النظرية.' },
+    'sch.blurb_math': { en: 'Master scholarships in pure and applied mathematics and modelling.', ar: 'منح ماجستير في الرياضيات البحتة والتطبيقية والنمذجة.' },
+    'sch.blurb_chemistry': { en: 'Master scholarships in chemistry, theoretical chemistry and computational chemistry.', ar: 'منح ماجستير في الكيمياء والكيمياء النظرية والكيمياء الحسابية.' },
+    'sch.blurb_astromet': { en: 'Scholarships in astronomy, astrophysics, and atmospheric and Earth sciences.', ar: 'منح في الفلك والفيزياء الفلكية وعلوم الغلاف الجوي وعلوم الأرض.' },
+    'sch.blurb_geology': { en: 'Master scholarships in geology and Earth resources.', ar: 'منح ماجستير في الجيولوجيا وموارد الأرض.' },
+    'sch.blurb_zoology': { en: 'Master scholarships in animal science, biodiversity and genomics.', ar: 'منح ماجستير في علوم الحيوان والتنوع البيولوجي والجينوميات.' },
+    'sch.blurb_botmicro': { en: 'Scholarships in plant science, crops and microbiology.', ar: 'منح في علوم النبات والمحاصيل والأحياء الدقيقة.' },
+    'sch.lvl_master': { en: 'Master', ar: 'ماجستير' },
+    'sch.lvl_phd': { en: 'PhD', ar: 'دكتوراه' },
+    'sch.lvl_diploma': { en: 'Postgraduate diploma', ar: 'دبلومة دراسات عليا' },
+    'sch.lvl_research': { en: 'Research', ar: 'بحثي' },
+});
