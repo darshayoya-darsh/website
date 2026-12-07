@@ -1,5 +1,11 @@
 import React from 'react';
 import { t } from './i18n';
+import { pickLang } from './labels';
+import { DISC_AR, STAGE_AR, FORMAT_AR, TOOLFN_AR, CHECK_AR, JTYPE_AR, JOURNEY_AR } from './researchAr';
+const kLabel = (k: string) => { const key = 'rh.k_' + k; const v = t(key); return v === key ? (KIND_LABEL[k]?.en || k) : v; };
+const aLabel = (a: string) => { const key = 'rh.a_' + a; const v = t(key); return v === key ? (ACCESS_LABEL[a]?.en || a) : v; };
+const discName = (id: string, fallback: string) => pickLang(fallback, DISC_AR[id]?.name || fallback);
+const discBlurb = (id: string, fallback: string) => pickLang(fallback, DISC_AR[id]?.blurb || fallback);
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Reveal, Crumb } from './ui';
@@ -44,7 +50,7 @@ function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
         <p className="azu-rh-res-about" dir="auto">{r.about}</p>
         <div className="azu-rh-res-disc" dir="auto">
             <Icon name="target" size={13} />
-            {r.disc.length ? r.disc.map(discAr).join(' · ') : 'All fields'}
+            {r.disc.length ? r.disc.map((x) => discName(x, discAr(x))).join(' · ') : t('sw.all_fields')}
         </div>
         {withUses && r.uses.length > 0 && <ul className="azu-ticks azu-rh-uses" dir="auto">{r.uses.map(u => <li key={u}>{u}</li>)}</ul>}
         {r.note && <p className="azu-rh-res-note" dir="auto">{r.note}</p>}
@@ -112,7 +118,7 @@ export function ResearchHub() {
             {HUB_SECTIONS.map(s => <Link key={s.to} to={s.to} className="azu-rh-sec">
                 <span className="azu-rh-sec-icon"><Icon name={s.icon} size={24} /></span>
                 <span className="azu-rh-sec-en">{s.en}</span>
-                <span className="azu-rh-sec-ar" dir="auto">{s.ar}</span>
+                <span className="azu-rh-sec-ar" dir="auto">{pickLang(s.ar, STAGE_AR[s.id]?.title || s.ar)}</span>
                 <span className="azu-rh-sec-text" dir="auto">{s.text}</span>
                 <span className="azu-rh-sec-go">Enter <Icon name="arrow" size={14} /></span>
             </Link>)}
@@ -126,10 +132,10 @@ export function ResearchHub() {
         <Reveal stagger className="azu-rh-discgrid">
             {RESEARCH_DISCIPLINES.map(d => <Link key={d.id} to={`/research/discipline/${d.id}`} className="azu-rh-disc">
                 <span className="azu-rh-disc-icon"><Icon name={d.icon} size={22} /></span>
-                <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
+                <span className="azu-rh-disc-ar" dir="auto">{discName(d.id, d.ar)}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
-                <span className="azu-rh-disc-text" dir="auto">{d.blurb}</span>
-                <span className="azu-rh-disc-count">{RESOURCES.filter(r => inDisc(r, d.id)).length} sources</span>
+                <span className="azu-rh-disc-text" dir="auto">{discBlurb(d.id, d.blurb)}</span>
+                <span className="azu-rh-disc-count">{t('rh.sources_n', { n: RESOURCES.filter(r => inDisc(r, d.id)).length })}</span>
             </Link>)}
         </Reveal>
 
@@ -148,11 +154,11 @@ export function ResearchHub() {
             <p className="azu-lead" dir="auto">{t('rh.l_start')}</p>
         </div>
         <Reveal stagger className="azu-rh-journey">
-            {JOURNEY.map(j => <div key={j.n} className="azu-rh-step">
+            {JOURNEY.map((j, ji) => <div key={j.n} className="azu-rh-step">
                 <span className="azu-rh-step-n">{j.n}</span>
-                <span className="azu-rh-step-title" dir="auto">{j.title}</span>
-                <p className="azu-rh-step-text" dir="auto">{j.text}</p>
-                <Link to={j.to} className="azu-rh-step-go">{j.cta} <Icon name="arrow" size={13} /></Link>
+                <span className="azu-rh-step-title" dir="auto">{pickLang(j.title, JOURNEY_AR[ji]?.title || j.title)}</span>
+                <p className="azu-rh-step-text" dir="auto">{pickLang(j.text, JOURNEY_AR[ji]?.text || j.text)}</p>
+                <Link to={j.to} className="azu-rh-step-go">{pickLang(j.cta, JOURNEY_AR[ji]?.cta || j.cta)} <Icon name="arrow" size={13} /></Link>
             </div>)}
         </Reveal>
 
@@ -230,7 +236,7 @@ export function ResearchAcademy() {
                 <button type="button" className="azu-rh-stage-q" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? '' : s.id)}>
                     <span className="azu-rh-stage-n">{s.n}</span>
                     <span className="azu-rh-stage-names">
-                        <span className="azu-rh-stage-ar" dir="auto">{s.ar}</span>
+                        <span className="azu-rh-stage-ar" dir="auto">{pickLang(s.ar, STAGE_AR[s.id]?.title || s.ar)}</span>
                         <span className="azu-rh-stage-en">{s.en}</span>
                     </span>
                     <LevelBadge l={s.level} />
@@ -238,8 +244,8 @@ export function ResearchAcademy() {
                 </button>
                 {open === s.id && <div className="azu-rh-stage-body">
                     <div className="azu-minihead" dir="auto">{t('rh.m_content')}</div>
-                    <ul className="azu-ticks" dir="auto">{s.bullets.map(b => <li key={b}>{b}</li>)}</ul>
-                    <div className="azu-rh-outcome" dir="auto"><strong>Result:</strong> {s.outcome}</div>
+                    <ul className="azu-ticks" dir="auto">{(STAGE_AR[s.id]?.bullets || s.bullets).map(b => <li key={b}>{b}</li>)}</ul>
+                    <div className="azu-rh-outcome" dir="auto"><strong>{t('rh.result')}</strong> {pickLang(s.outcome, STAGE_AR[s.id]?.outcome || s.outcome)}</div>
                 </div>}
             </div>)}
         </div>
@@ -249,7 +255,7 @@ export function ResearchAcademy() {
         <div className="azu-rh-twocol">
             <div className="azu-block">
                 <div className="azu-minihead" dir="auto">{t('rh.m_present')}</div>
-                <ul className="azu-ticks" dir="auto">{ACADEMY_FORMATS.map(f => <li key={f}>{f}</li>)}</ul>
+                <ul className="azu-ticks" dir="auto">{ACADEMY_FORMATS.map((f, fi) => <li key={f}>{pickLang(f, FORMAT_AR[fi] || f)}</li>)}</ul>
             </div>
             <div className="azu-block">
                 <div className="azu-minihead" dir="auto">{t('rh.m_learn')}</div>
@@ -314,7 +320,7 @@ export function ResearchLibrary() {
             <span className="azu-rh-filterlabel">Source type</span>
             <div className="azu-filters">
                 <button type="button" className={`azu-filter${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>All types</button>
-                {KINDS.map(k => <button key={k} type="button" className={`azu-filter${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{KIND_LABEL[k].ar}</button>)}
+                {KINDS.map(k => <button key={k} type="button" className={`azu-filter${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{kLabel(k)}</button>)}
             </div>
         </div>
 
@@ -322,7 +328,7 @@ export function ResearchLibrary() {
             <span className="azu-rh-filterlabel">How it is accessed</span>
             <div className="azu-filters">
                 <button type="button" className={`azu-filter${access === 'all' ? ' is-on' : ''}`} onClick={() => setAccess('all')}>All</button>
-                {ACCESSES.map(a => <button key={a} type="button" className={`azu-filter${access === a ? ' is-on' : ''}`} onClick={() => setAccess(a)}>{ACCESS_LABEL[a].ar}</button>)}
+                {ACCESSES.map(a => <button key={a} type="button" className={`azu-filter${access === a ? ' is-on' : ''}`} onClick={() => setAccess(a)}>{aLabel(a)}</button>)}
             </div>
         </div>
 
@@ -351,7 +357,7 @@ export function ResearchTools() {
         <div className="azu-kicker">{t('rh.k_tools')}</div>
         <h1 className="azu-title">{t('rh.t_tools')}</h1>
         <p className="azu-intro" dir="auto">
-            The tools are ordered by their role in the research journey: from discovering papers to writing the paper and organising its references.
+            {t('rh.tools_intro')}
         </p>
         {TOOL_FUNCTIONS.map(f => {
             const items = f.ids.map(id => resourceById(id)).filter((r): r is Resource => !!r);
@@ -359,8 +365,8 @@ export function ResearchTools() {
             return <div key={f.id} className="azu-block">
                 <div className="azu-rh-fnhead">
                     <span className="azu-rh-fn-en">{f.en}</span>
-                    <span className="azu-rh-fn-ar" dir="auto">{f.ar}</span>
-                    <span className="azu-rh-fn-note" dir="auto">{f.note}</span>
+                    <span className="azu-rh-fn-ar" dir="auto">{pickLang(f.ar, TOOLFN_AR[f.id]?.name || f.ar)}</span>
+                    <span className="azu-rh-fn-note" dir="auto">{pickLang(f.note, TOOLFN_AR[f.id]?.note || f.note)}</span>
                 </div>
                 <Reveal stagger className="azu-rh-resgrid">{items.map(r => <ResCard key={r.id} r={r} />)}</Reveal>
             </div>;
@@ -390,10 +396,10 @@ export function ResearchJournals() {
         </p>
 
         <Reveal stagger className="azu-rh-typegrid">
-            {JOURNAL_TYPES.map(t => <div key={t.en} className="azu-rh-type">
-                <span className="azu-rh-type-ar" dir="auto">{t.ar}</span>
-                <span className="azu-rh-type-en">{t.en}</span>
-                <p className="azu-rh-type-text" dir="auto">{t.text}</p>
+            {JOURNAL_TYPES.map(jt => <div key={jt.en} className="azu-rh-type">
+                <span className="azu-rh-type-ar" dir="auto">{pickLang(jt.ar, JTYPE_AR[jt.en]?.title || jt.ar)}</span>
+                <span className="azu-rh-type-en">{jt.en}</span>
+                <p className="azu-rh-type-text" dir="auto">{pickLang(jt.text, JTYPE_AR[jt.en]?.text || jt.text)}</p>
             </div>)}
         </Reveal>
 
@@ -406,8 +412,8 @@ export function ResearchJournals() {
             {JOURNAL_CHECKS.map((c, i) => <div key={c.q} className="azu-rh-check">
                 <span className="azu-rh-check-n"><Icon name="check" size={13} /></span>
                 <div>
-                    <div className="azu-rh-check-q" dir="auto">{i + 1}. {c.q}</div>
-                    <p className="azu-rh-check-a" dir="auto">{c.a}</p>
+                    <div className="azu-rh-check-q" dir="auto">{i + 1}. {pickLang(c.q, CHECK_AR[i]?.q || c.q)}</div>
+                    <p className="azu-rh-check-a" dir="auto">{pickLang(c.a, CHECK_AR[i]?.a || c.a)}</p>
                 </div>
             </div>)}
         </div>
@@ -439,9 +445,9 @@ export function ResearchDiscipline({ disc }: { disc: Discipline }) {
         <div className="azu-rh-dishero">
             <span className="azu-rh-dishero-icon"><Icon name={disc.icon} size={30} /></span>
             <div>
-                <div className="azu-rh-dishero-ar" dir="auto">{disc.ar}</div>
+                <div className="azu-rh-dishero-ar" dir="auto">{discName(disc.id, disc.ar)}</div>
                 <div className="azu-rh-dishero-en">{disc.en}</div>
-                <p className="azu-rh-dishero-text" dir="auto">{disc.blurb}</p>
+                <p className="azu-rh-dishero-text" dir="auto">{discBlurb(disc.id, disc.blurb)}</p>
             </div>
         </div>
 
@@ -449,7 +455,7 @@ export function ResearchDiscipline({ disc }: { disc: Discipline }) {
             const items = mine.filter(r => r.kind === k);
             if (!items.length) return null;
             return <div key={k} className="azu-block">
-                <div className="azu-minihead" dir="auto">{KIND_LABEL[k].ar}</div>
+                <div className="azu-minihead" dir="auto">{kLabel(k)}</div>
                 <Reveal stagger className="azu-rh-resgrid">{items.map(r => <ResCard key={r.id} r={r} withUses />)}</Reveal>
             </div>;
         })}

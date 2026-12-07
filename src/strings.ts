@@ -885,3 +885,23 @@ Object.assign(STRINGS, {
     'sc.t_hub': { en: 'Scholarships abroad', ar: 'المنح الدراسية بالخارج' },
     'sc.l_hub': { en: "Master's and PhD scholarships abroad for graduates of the Faculty of Science: fully or partly funded. Pick your field to see the scholarships for it, together with the ones open to every field.", ar: 'منح ماجستير ودكتوراه بالخارج لخريجي كلية العلوم: ممولة كليا أو جزئيا. اختار مجالك تشوف منحه، ومعاها المنح المتاحة لكل المجالات.' },
 });
+
+Object.assign(STRINGS, {
+    'rh.sources_n': { en: '{n} sources', ar: '{n} مصدر' },
+    'rh.result': { en: 'Result:', ar: 'النتيجة:' },
+    'rh.tools_intro': { en: 'The tools are ordered by their role in the research journey: from discovering papers to writing the paper and organising its references.', ar: 'الأدوات مرتبة حسب دورها في رحلة البحث: من الوصول للأوراق لحد كتابة الورقة وتنظيم مراجعها.' },
+    'rh.k_db': { en: 'Database', ar: 'قاعدة بيانات' },
+    'rh.k_repository': { en: 'Repository', ar: 'مستودع' },
+    'rh.k_publisher': { en: 'Journal / Publisher', ar: 'مجلة / ناشر' },
+    'rh.k_data': { en: 'Data', ar: 'بيانات' },
+    'rh.k_tool': { en: 'Tool', ar: 'أداة' },
+    'rh.k_course': { en: 'Course', ar: 'مقرر' },
+    'rh.k_index': { en: 'Index / Guide', ar: 'دليل / فهرس' },
+    'rh.k_opportunity': { en: 'Funding', ar: 'تمويل' },
+    'rh.a_free': { en: 'Free', ar: 'مجاني' },
+    'rh.a_subscription': { en: 'Subscription', ar: 'اشتراك' },
+    'rh.l_beginner': { en: 'Beginner', ar: 'مبتدئ' },
+    'rh.l_intermediate': { en: 'Intermediate', ar: 'متوسط' },
+    'rh.l_advanced': { en: 'Advanced', ar: 'متقدم' },
+    'sw.all_fields': { en: 'All fields', ar: 'كل التخصصات' },
+});
