@@ -1110,6 +1110,7 @@ function normalisePack(o) {
         overview: typeof o?.overview === 'string' ? o.overview.replace(/\s+/g, ' ').trim().slice(0, 2500) : '',
         keyPoints: list(o?.keyPoints, 400, 12),
         questions: pairs(o?.questions, 'q', 'a', 15),
+        problems: pairs(o?.problems, 'q', 'a', 8),
         flashcards: pairs(o?.flashcards, 'front', 'back', 20),
     };
 }
@@ -1145,8 +1146,28 @@ async function handleStudy(request, env) {
 
     let body;
     try { body = await request.json(); } catch { return json({ error: 'That request could not be read. Please try again.' }, 400); }
-    const mode = body?.mode === 'pack' ? 'pack' : 'notes';
+    const mode = body?.mode === 'pack' ? 'pack' : (body?.mode === 'ask' ? 'ask' : 'notes');
     let text = String(body?.text || '').replace(/\u0000/g, ' ').replace(/[ \t\u00a0]+/g, ' ').trim();
+
+    /* Free question about the student's own file. Same cap as the pack above:
+       one counter for the whole Study Helper. */
+    if (mode === 'ask') {
+        const q = String(body?.question || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+        if (q.length < 4) return json({ error: 'Write a question first.' }, 400);
+        if (text.length < 80) return json({ error: 'This file has no readable text to answer from.' }, 400);
+        if (text.length > STUDY_NOTES_MAX) text = text.slice(0, STUDY_NOTES_MAX);
+        const r = await groqChat(env,
+            STUDY_SYS + ' When a question needs a calculation, show the working step by step and give the final answer with its unit.',
+            'The lecture material:\n---\n' + text + '\n---\n\nStudent question: ' + q
+            + '\n\nAnswer only from the material above, in the language the question was asked in, briefly and directly.'
+            + ' If the material does not answer it, say so in one short sentence.',
+            { maxTokens: 900, timeout: 30000 });
+        if (!r.text) {
+            await logError(env, request, new Error(`study ask failed (${r.status})`), 503, '/study');
+            return json({ error: STUDY_UNAVAILABLE }, 503);
+        }
+        return json({ answer: r.text.slice(0, 4000) });
+    }
 
     if (mode === 'notes') {
         if (text.length < 80) return json({ error: 'This part of the file has no readable text.' }, 400);
@@ -1171,8 +1192,9 @@ async function handleStudy(request, env) {
         + '{"overview": "3-6 sentences saying what the material covers and its main ideas",'
         + ' "keyPoints": ["6-10 short points a student must know"],'
         + ' "questions": [{"q": "exam-style question", "a": "the answer, taken from the material"}],'
+        + ' "problems": [{"q": "a numerical problem that uses the numbers, formulas or units in the material", "a": "the full working step by step, then the final answer with its unit"}],'
         + ' "flashcards": [{"front": "term or question", "back": "short answer"}]}\n'
-        + 'Give 8-12 questions and 10-16 flashcards. Every answer must be supported by the material; if the material does not support an item, leave it out. '
+        + 'Give 8-12 questions, 10-16 flashcards, and 3-5 problems. The problems must be real calculations built only from numbers, formulas or units that appear in the material: never invent a number. If the material has no numbers at all, return an empty problems list. Every answer must be supported by the material; if the material does not support an item, leave it out. '
         + 'Plain text inside the JSON: no markdown, no code fences, no extra keys.\n\n---\n' + text + '\n---',
         { maxTokens: 2200, json: true, timeout: 40000 });
     if (!r.text) {

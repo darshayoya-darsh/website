@@ -26,6 +26,7 @@ type Pack = {
     overview: string;
     keyPoints: string[];
     questions: { q: string; a: string }[];
+    problems: { q: string; a: string }[];
     flashcards: { front: string; back: string }[];
 };
 type Stage = 'idle' | 'reading' | 'ready' | 'working' | 'done' | 'error';
@@ -101,6 +102,7 @@ async function askStudy(body: unknown, signal?: AbortSignal) {
             err.signIn = true;
             throw err;
         }
+        if (res.status === 429) throw new StudyError(t('st.err_cap'));
         const msg = typeof data?.error === 'string' && data.error.trim()
             ? data.error.trim()
             : t('st.err_pack');
@@ -117,6 +119,52 @@ function Flashcard({ front, back }: { front: string; back: string }) {
         <span className="azu-st-card-text" dir="auto">{open ? back : front}</span>
         <span className="azu-st-card-hint">{open ? t('st.tap_hide') : t('st.tap_reveal')}</span>
     </button>;
+}
+
+/* Free question: the student asks about their own file and the Worker answers from
+   that text only. Same caps as the pack (60/hour, 200/day) because it is the same
+   endpoint and the same counter. */
+function AskBox({ text }: { text: string }) {
+    const [q, setQ] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const [err, setErr] = React.useState('');
+    const [list, setList] = React.useState<{ q: string; a: string }[]>([]);
+    const send = async (e: React.FormEvent) => {
+        e.preventDefault();
+        const question = q.trim();
+        if (!question || busy) return;
+        if (!getAuth()) { setErr(t('st.err_signin')); return; }
+        setBusy(true); setErr('');
+        try {
+            const r = await askStudy({ mode: 'ask', text, question });
+            const answer = typeof r.answer === 'string' ? r.answer.trim() : '';
+            if (!answer) throw new StudyError(t('st.ask_none'));
+            setList((l) => [{ q: question, a: answer }, ...l].slice(0, 6));
+            setQ('');
+        } catch (e2: any) {
+            if ((e2 as Error)?.name === 'AbortError') return;
+            setErr(e2 instanceof StudyError ? e2.message : t('st.err_net'));
+        } finally { setBusy(false); }
+    };
+    return <div className="azu-st-sec">
+        <h2 className="azu-st-h">{t('st.ask_title')}</h2>
+        <p className="azu-st-hint">{t('st.ask_lead')}</p>
+        <form className="azu-st-ask" onSubmit={send}>
+            <input className="azu-input azu-st-ask-in" value={q} onChange={(e) => setQ(e.target.value)}
+                placeholder={t('st.ask_ph')} dir="auto" maxLength={400} disabled={busy}
+                aria-label={t('st.ask_title')} />
+            <button type="submit" className="azu-btn azu-btn-primary" disabled={busy || !q.trim()}>
+                {busy ? t('st.ask_busy') : t('st.ask_btn')}
+            </button>
+        </form>
+        {err && <div className="azu-st-err" role="alert">{err}</div>}
+        {!!list.length && <div className="azu-st-qa">
+            {list.map((it, i) => <div className="azu-st-qa-item" key={i}>
+                <div className="azu-st-qa-q" dir="auto">{it.q}</div>
+                <p dir="auto">{it.a}</p>
+            </div>)}
+        </div>}
+    </div>;
 }
 
 export function StudyHelperPage() {
@@ -206,6 +254,7 @@ export function StudyHelperPage() {
                 overview: typeof p.overview === 'string' ? p.overview : '',
                 keyPoints: Array.isArray(p.keyPoints) ? p.keyPoints.filter((x: unknown) => typeof x === 'string') : [],
                 questions: Array.isArray(p.questions) ? p.questions.filter((x: any) => x && typeof x.q === 'string' && typeof x.a === 'string') : [],
+                problems: Array.isArray(p.problems) ? p.problems.filter((x: any) => x && typeof x.q === 'string' && typeof x.a === 'string') : [],
                 flashcards: Array.isArray(p.flashcards) ? p.flashcards.filter((x: any) => x && typeof x.front === 'string' && typeof x.back === 'string') : [],
             };
             if (!out.overview && !out.keyPoints.length && !out.questions.length) {
@@ -290,11 +339,25 @@ export function StudyHelperPage() {
                     <p dir="auto">{q.a}</p>
                 </details>)}
             </div>}
+            {!!pack.problems.length && <div className="azu-st-sec">
+                <h2 className="azu-st-h">{t('st.problems')}</h2>
+                <p className="azu-st-hint">{t('st.prob_hint')}</p>
+                {pack.problems.map((q, i) => <details className="azu-st-q" key={i}>
+                    <summary dir="auto"><span className="azu-st-qn">{i + 1}</span>{q.q}</summary>
+                    <p dir="auto">{q.a}</p>
+                </details>)}
+            </div>}
             {!!pack.flashcards.length && <div className="azu-st-sec">
                 <h2 className="azu-st-h">{t('st.flashcards')}</h2>
                 <div className="azu-st-cards">{pack.flashcards.map((c, i) => <Flashcard key={i} front={c.front} back={c.back} />)}</div>
             </div>}
             <p className="azu-note">{t('st.note')}</p>
         </Reveal>}
+
+        {/* Plain container, not Reveal: the box mounts after the pack is built, and a
+            reveal that never fires would leave it invisible below the fold. */}
+        {!!text && !meta?.short && <div className="azu-st-out">
+            <AskBox text={text} />
+        </div>}
     </section>;
 }

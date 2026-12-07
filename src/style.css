@@ -4631,3 +4631,10 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
     .azu-topbar .azu-nav { gap: 12px; }
     .azu-topbar .azu-nav a { font-size: 13px; }
 }
+
+/* Study Helper: free question box */
+.azu-st-ask { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.azu-st-ask-in { flex: 1 1 220px; min-width: 0; }
+.azu-st-qa { display: grid; gap: 10px; margin-top: 12px; }
+.azu-st-qa-item { background: var(--azu-bg); border: 1px solid var(--azu-line); border-radius: 12px; padding: 12px 14px; }
+.azu-st-qa-q { font-weight: 700; color: var(--azu-ink); font-size: 14px; margin-bottom: 5px; }
