@@ -975,3 +975,11 @@ Object.assign(STRINGS, {
     'sch.lvl_diploma': { en: 'Postgraduate diploma', ar: 'دبلومة دراسات عليا' },
     'sch.lvl_research': { en: 'Research', ar: 'بحثي' },
 });
+
+Object.assign(STRINGS, {
+    'sch.degree': { en: 'Degree', ar: 'الدرجة' },
+    'sch.country': { en: 'Country', ar: 'البلد' },
+    'sch.crumb': { en: 'Scholarships', ar: 'المنح' },
+    'sch.count': { en: '{n} scholarships', ar: '{n} منحة' },
+    'sch.for_section': { en: 'Scholarships for {name} ({n})', ar: 'منح {name} ({n})' },
+});

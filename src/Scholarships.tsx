@@ -49,12 +49,12 @@ function Filters({ list, cty, lvl, setCty, setLvl }: { list: Scholarship[]; cty:
     const ls = LEVEL_ORDER.map(l => ({ l, n: list.filter(s => s.levels.includes(l)).length })).filter(x => x.n > 0);
     return <div className="azu-sch-filters" dir="auto">
         <div className="azu-sch-filter" role="group" aria-label="Filter by degree">
-            <span className="azu-sch-filter-lbl">Degree</span>
+            <span className="azu-sch-filter-lbl">{t('sch.degree')}</span>
             <button type="button" className={`azu-filter${lvl === '' ? ' is-on' : ''}`} onClick={() => setLvl('')}>All</button>
             {ls.map(x => <button key={x.l} type="button" className={`azu-filter${lvl === x.l ? ' is-on' : ''}`} onClick={() => setLvl(x.l)}>{lvlLabel(x.l)} ({x.n})</button>)}
         </div>
         <div className="azu-sch-filter" role="group" aria-label="Filter by country">
-            <span className="azu-sch-filter-lbl">Country</span>
+            <span className="azu-sch-filter-lbl">{t('sch.country')}</span>
             <button type="button" className={`azu-filter${cty === '' ? ' is-on' : ''}`} onClick={() => setCty('')}>All ({list.length})</button>
             {cs.map(c => <button key={c.name} type="button" className={`azu-filter${cty === c.name ? ' is-on' : ''}`} onClick={() => setCty(c.name)}>{c.name} ({c.n})</button>)}
         </div>
@@ -76,7 +76,7 @@ export function ScholarshipsHub() {
     const all = openToAll();
     const shown = all.filter(s => pass(s, cty, lvl));
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Scholarships' }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('sch.crumb') }]} />
         <div className="azu-rh-head">
             <div className="azu-kicker">{t('sc.k_hub')}</div>
             <h1 className="azu-title">{t('sc.t_hub')}</h1>
@@ -89,7 +89,7 @@ export function ScholarshipsHub() {
                 <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
                 <span className="azu-rh-disc-text" dir="auto">{pickLang(d.blurb, t('sch.blurb_' + d.id))}</span>
-                <span className="azu-rh-disc-count">{forSection(d.id).length + openToAll().length} scholarships</span>
+                <span className="azu-rh-disc-count">{t('sch.count', { n: forSection(d.id).length + openToAll().length })}</span>
             </Link>)}
         </Reveal>
         <div className="azu-block">
@@ -114,7 +114,7 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
     const mine = own.filter(s => pass(s, cty, lvl));
     const others = open.filter(s => pass(s, cty, lvl));
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Scholarships', to: '/scholarships' }, { label: sec.ar }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('sch.crumb'), to: '/scholarships' }, { label: sec.ar }]} />
         <div className="azu-rh-dishero">
             <span className="azu-rh-dishero-icon"><Icon name={sec.icon} size={30} /></span>
             <div>
@@ -126,7 +126,7 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
         <Note />
         <Filters list={pool} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">Scholarships for {sec.ar} ({mine.length})</div>
+            <div className="azu-minihead" dir="auto">{t('sch.for_section', { name: sec.ar, n: mine.length })}</div>
             {mine.length
                 ? <div className="azu-rh-resgrid">{mine.map(s => <SchCard key={s.id} s={s} />)}</div>
                 : (cty || lvl) ? <p className="azu-sch-note" dir="auto">No scholarship specific to this field matches these choices.</p> : <p className="azu-sch-note" dir="auto">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
