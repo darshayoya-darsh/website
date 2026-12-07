@@ -678,8 +678,8 @@ export const ACADEMY_FORMATS = [
 /* ---------- Tool functions ---------- */
 
 export const TOOL_FUNCTIONS: { id: string; en: string; ar: string; note: string; ids: string[] }[] = [
-    { id: 'discovery', en: 'Research Discovery', ar: 'Research Discovery', note: 'Use these to find the papers that fit your topic.', ids: ['google-scholar', 'semantic-scholar', 'connected-papers', 'crossref'] },
-    { id: 'refs', en: 'Reference Management', ar: 'Reference Management', note: 'Use these to gather sources and produce a reference list.', ids: ['zotero'] },
+    { id: 'discovery', en: 'Research Discovery', ar: 'الوصول للأبحاث', note: 'Use these to find the papers that fit your topic.', ids: ['google-scholar', 'semantic-scholar', 'connected-papers', 'crossref'] },
+    { id: 'refs', en: 'Reference Management', ar: 'إدارة المراجع', note: 'Use these to gather sources and produce a reference list.', ids: ['zotero'] },
     { id: 'writing', en: 'Academic Writing', ar: 'Academic Writing', note: 'Use these to write your paper in a structured scientific format.', ids: ['overleaf'] },
     { id: 'analysis', en: 'Data Analysis', ar: 'Data Analysis', note: 'Use these to analyse data and run models.', ids: ['colab'] },
     { id: 'viz', en: 'Visualization', ar: 'Visualization', note: 'Use these to produce clear charts of your results.', ids: ['datawrapper'] },

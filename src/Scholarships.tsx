@@ -87,7 +87,7 @@ export function ScholarshipsHub() {
             {SCH_SECTIONS.map((d: SchSection) => <Link key={d.id} to={`/scholarships/${d.id}`} className="azu-rh-disc">
                 <span className="azu-rh-disc-icon"><Icon name={d.icon} size={22} /></span>
                 <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
-                <span className="azu-rh-disc-en">{d.en}</span>
+                {readLang() === 'en' && <span className="azu-rh-disc-en">{d.en}</span>}
                 <span className="azu-rh-disc-text" dir="auto">{pickLang(d.blurb, t('sch.blurb_' + d.id))}</span>
                 <span className="azu-rh-disc-count">{t('sch.count', { n: forSection(d.id).length + openToAll().length })}</span>
             </Link>)}
