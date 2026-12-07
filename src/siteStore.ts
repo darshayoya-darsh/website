@@ -45,8 +45,8 @@ export const SITE_TEXT: TextDef[] = [
     { key: 'contact.email', label: 'Contact email', def: CONTACT_EMAIL, max: 120, hint: 'The address that messages from the Contact us page are sent to.' },
     { key: 'contact.whatsapp', label: 'WhatsApp number', def: '201225728551', max: 20, hint: 'Digits only in international format, for example 201225728551. Leave it empty to hide the line.' },
     { key: 'contact.whatsapp_label', label: 'WhatsApp number as displayed', def: '+20 122 572 8551', max: 40 },
-    { key: 'contact.facebook', label: 'Facebook page link', def: 'https://www.facebook.com/share/199wGysPX5/', max: 300, url: true },
-    { key: 'contact.facebook_label', label: 'Facebook link as displayed', def: 'facebook.com/share/199wGysPX5', max: 80 },
+    { key: 'contact.facebook', label: 'Facebook page link', def: 'https://www.facebook.com/da.r.sh.415963/', max: 300, url: true },
+    { key: 'contact.facebook_label', label: 'Facebook link as displayed', def: 'facebook.com/da.r.sh.415963', max: 80 },
     { key: 'contact.note', label: 'Note at the bottom of the Contact page', def: '', max: 500, multi: true, hint: 'Optional. It appears under the contact details, for example reply times.' },
     { key: 'footer.rights', label: 'Copyright line in the footer', def: '© 2026 AZU Science Team', max: 120 },
 ];

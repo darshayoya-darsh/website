@@ -29,6 +29,11 @@ import { ScheduleTool } from './ScheduleTool';
 import { LabPage } from './Lab';
 import { DictionaryPage } from './Dictionary';
 import { Icon, BrandIcon } from './Icon';
+
+/* The official Facebook page has no username; this numeric id is its canonical address. */
+export const FB_PAGE = 'https://www.facebook.com/61575270810573/';
+/* Mustafa's own profile, used only where the site gives his personal contact details. */
+export const FB_PERSONAL = 'https://www.facebook.com/da.r.sh.415963/';
 import { loadBatchLinks } from './batchLinks';
 import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
@@ -280,7 +285,7 @@ function Footer() {
             <div className="azu-footer-col">
                 <div className="azu-footer-head">{t('footer.follow')}</div>
                 <div className="azu-social">
-                    <a className="azu-social-link" href="https://www.facebook.com/share/199wGysPX5/" target="_blank" rel="noopener noreferrer" aria-label="Facebook"><BrandIcon name="facebook" size={20} /></a>
+                    <a className="azu-social-link" href={FB_PAGE} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><BrandIcon name="facebook" size={20} /></a>
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="Instagram"><BrandIcon name="instagram" size={20} /></span><em>{t('footer.soon')}</em></span>
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={20} /></span><em>{t('footer.soon')}</em></span>
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="YouTube"><BrandIcon name="youtube" size={20} /></span><em>{t('footer.soon')}</em></span>
@@ -1434,6 +1439,7 @@ function MemberApp() {
                         <figcaption dir="auto">
                             <div className="azu-about-founders">{t('about.founder')}</div>
                             <div className="azu-about-names">مصطفى محمود<br /><span dir="rtl">الفيزياء والرياضيات</span></div>
+                            <a className="azu-about-fb" href={FB_PERSONAL} target="_blank" rel="noopener noreferrer" dir="auto"><BrandIcon name="facebook" size={16} /><span>{t('about.fb')}</span></a>
                             <AboutHeart />
                         </figcaption>
                     </figure>

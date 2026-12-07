@@ -260,6 +260,7 @@ Object.assign(STRINGS, {
     'about.title': { en: 'Built by Students. For Students.', ar: 'عمل طلاب… لطلاب.' },
     'about.intro': { en: 'AZU Science is a student platform built to make academic life easier in the Faculties of Science at Al-Azhar University.', ar: 'AZU Science منصة طلابية هدفها تخلي الحياة الدراسية أسهل في كليات العلوم بجامعة الأزهر.' },
     'about.founder': { en: 'Founder of the platform', ar: 'مؤسس المنصة' },
+    'about.fb': { en: 'Facebook', ar: 'فيسبوك' },
     'about.photo_alt': { en: 'Mustafa Mahmoud, founder of AZU Science', ar: 'مصطفى محمود، مؤسس AZU Science' },
     'p404.title': { en: 'Page Not Found', ar: 'الصفحة غير موجودة' },
     'p404.text': { en: 'Page not found.', ar: 'الصفحة غير موجودة.' },
