@@ -12,7 +12,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow,
+    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -847,9 +847,11 @@ const csvCell = (v: unknown) => {
    allows only the super admin to read admin_audit and no one to write it from the client. */
 function SignInPanel() {
     const [rows, setRows] = React.useState<SignInRow[] | null>(null);
+    const [ready, setReady] = React.useState<boolean | null>(null);
     const [err, setErr] = React.useState('');
     React.useEffect(() => {
         let live = true;
+        loginLogReady().then((ok) => { if (live) setReady(ok); }).catch(() => { if (live) setReady(false); });
         listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('Could not load the sign-in log.'); });
         return () => { live = false; };
     }, []);
@@ -859,7 +861,8 @@ function SignInPanel() {
         <p className="azu-admin-note">Every sign-in by an admin, newest first. Read only: nothing here can be edited or deleted, and only the super admin can see it.</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">Loading…</p>}
-        {rows && rows.length === 0 && <p className="azu-admin-note">No admin sign-ins recorded yet.</p>}
+        {rows && rows.length === 0 && ready === false && <p className="azu-admin-note">Sign-in logging isn't switched on yet.</p>}
+        {rows && rows.length === 0 && ready === true && <p className="azu-admin-note">No admin sign-ins recorded yet.</p>}
         {!!rows?.length && <div className="azu-admin-bar"><span className="azu-admin-note">{rows.length} sign-ins shown</span></div>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">

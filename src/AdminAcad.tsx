@@ -2,7 +2,7 @@ import React from 'react';
 import { FACULTIES, YEAR_NAMES } from './data';
 import { BYLAW, bylawTracksFromCode } from './bylaw';
 import { loadAcad } from './acadStore';
-import { acadList, acadAdd, acadEdit, acadDelete, acadRenameTrack, acadDeleteTrack, acadSetTrackPos, acadSwapPos, type AcadAdminRow } from './admin';
+import { acadSearch, acadList, acadAdd, acadEdit, acadDelete, acadRenameTrack, acadDeleteTrack, acadSetTrackPos, acadSwapPos, type AcadAdminRow } from './admin';
 
 const DEPTS: { id: string; ar: string }[] = [
     { id: 'physics-math', ar: 'Physics and Mathematics' }, { id: 'chemistry', ar: 'Chemistry' }, { id: 'geology', ar: 'Geology' }, { id: 'biology', ar: 'Biology' },
@@ -26,6 +26,15 @@ export function AcadAdmin() {
     const [edit, setEdit] = React.useState<{ id: number; code: string; name: string } | null>(null);
     const [add, setAdd] = React.useState<{ track: string; term: number; code: string; name: string; newTrack: boolean } | null>(null);
     const [ren, setRen] = React.useState<{ from: string; to: string } | null>(null);
+    const [q, setQ] = React.useState('');
+    const [sRows, setSRows] = React.useState<AcadAdminRow[] | null>(null);
+    const [sBusy, setSBusy] = React.useState(false);
+    const [sEdit, setSEdit] = React.useState<{ id: number; code: string; name: string } | null>(null);
+    const find = React.useCallback((term: string) => {
+        if (term.trim().length < 2) { setSRows(null); return; }
+        setSBusy(true); setErr('');
+        acadSearch(term).then(setSRows).catch(() => setErr('Could not run the search. Try again.')).finally(() => setSBusy(false));
+    }, []);
     const load = React.useCallback(() => { setRows(null); setErr(''); acadList(fac, dept, year).then(setRows).catch(() => setErr('Could not load the courses. Try again.')); }, [fac, dept, year]);
     React.useEffect(() => { load(); setConfirm(null); setEdit(null); setAdd(null); setRen(null); }, [load]);
     const run = async (fn: () => Promise<void>, msg: string) => {
@@ -65,6 +74,39 @@ export function AcadAdmin() {
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">Courses and sections{rows ? ` (${rows.length} courses)` : ''}</h3>
         <p className="azu-admin-note">Each faculty has its own copy: editing a course in one faculty does not carry over to another, and each faculty is edited separately. Changes appear on the site immediately.</p>
+        <div className="azu-admin-search">
+            <h4 className="azu-admin-h">Find a course anywhere</h4>
+            <input className="azu-input" type="search" dir="auto" placeholder="Find a course anywhere: name or code, for example ر151…" value={q}
+                onChange={(e) => { setQ(e.target.value); find(e.target.value); }} aria-label="Search every course" />
+            {sBusy && <p className="azu-admin-note" dir="ltr">Searching…</p>}
+            {!sBusy && sRows && sRows.length === 0 && <p className="azu-admin-note" dir="ltr">No course matches "{q.trim()}".</p>}
+            {!sBusy && !!sRows?.length && <p className="azu-admin-note" dir="ltr">{sRows.length} match{sRows.length === 1 ? '' : 'es'} across every faculty, department and year</p>}
+            {(sRows || []).map((c) => <div key={c.id} className="azu-admin-row">
+                {sEdit && sEdit.id === c.id
+                    ? <div className="azu-admin-row-main">
+                        <input className="azu-input" dir="auto" maxLength={30} placeholder="Code" value={sEdit.code} onChange={(e) => setSEdit({ ...sEdit, code: e.target.value })} />
+                        <input className="azu-input" dir="auto" maxLength={200} placeholder="Course name" value={sEdit.name} onChange={(e) => setSEdit({ ...sEdit, name: e.target.value })} />
+                        <div className="azu-admin-row-actions">
+                            <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={sBusy || !sEdit.name.trim()} onClick={() => {
+                                if (!codeOk(sEdit.code.trim())) { setErr('The code format does not match the bylaw. A valid example: ر151 or ك101/ك102.'); return; }
+                                setSBusy(true); setErr('');
+                                acadEdit(c.id, { code: sEdit.code.trim(), name: sEdit.name.trim() })
+                                    .then(async () => { await loadAcad(true); setOk('Saved.'); setSEdit(null); find(q); })
+                                    .catch(() => setErr('Could not save. Try again.'))
+                                    .finally(() => setSBusy(false));
+                            }}>Save</button>
+                            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setSEdit(null)}>Cancel</button>
+                        </div>
+                    </div>
+                    : <><div className="azu-admin-row-main">
+                        <span className="azu-admin-row-title">{c.name}</span>
+                        <span className="azu-admin-row-meta">{c.code || 'No code'} · {FACULTIES.find((f) => f.id === c.faculty)?.ar || c.faculty} · {DEPTS.find((d) => d.id === c.dept)?.ar || c.dept} · {YEAR_NAMES[c.year] || c.year} · {c.track} · term {c.term}</span>
+                    </div>
+                    <div className="azu-admin-row-actions">
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={sBusy} onClick={() => setSEdit({ id: c.id, code: c.code, name: c.name })}>Edit</button>
+                    </div></>}
+            </div>)}
+        </div>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <datalist id="acad-course-names">{officialNames.map((n) => <option key={n} value={n} />)}</datalist>
