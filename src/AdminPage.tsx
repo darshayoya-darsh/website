@@ -3,6 +3,7 @@ import { YearTransfer } from './YearTransfer';
 import { AboutCommentsAdmin } from './AboutComments';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
+import { AdminDocs } from './AdminDocs';
 import { useAuth, mfaStatus, mfaEnroll, mfaVerify } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
@@ -1405,7 +1406,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs';
 
 export function AdminPage() {
     const session = useAuth();
@@ -1501,6 +1502,7 @@ export function AdminPage() {
             { id: 'com' as Tab, ar: 'Community', icon: 'users' },
             { id: 'accounts' as Tab, ar: 'Accounts', icon: 'users' },
             { id: 'feedback' as Tab, ar: 'Assistant ratings', icon: 'users' },
+            { id: 'adocs' as Tab, ar: 'Assistant documents', icon: 'books' },
             { id: 'audit' as Tab, ar: 'Activity log', icon: 'shield' },
         ] }] : []),
     ];
@@ -1547,6 +1549,7 @@ export function AdminPage() {
                 {cur === 'rescats' && isSuper && <ResCatsAdmin />}
                 {cur === 'content' && isSuper && <SiteContentAdmin />}
                 {cur === 'notifs' && isSuper && <NotifAdmin />}
+                {cur === 'adocs' && isSuper && <AdminDocs />}
             </div>
         </div>
     </section>;

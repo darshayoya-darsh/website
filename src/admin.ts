@@ -598,3 +598,21 @@ export async function elSave(z: number, ar: string | null): Promise<void> {
     if (ar === null) { await rest(`/el_names?z=eq.${z}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return; }
     await rest('/el_names', { method: 'POST', body: JSON.stringify({ z, ar, status: 'live' }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
 }
+
+/* ---------- Assistant documents (super admin) ----------
+   The assistant already answers from public.knowledge_docs, so an uploaded
+   document is one row there: the text in body, the name in title. */
+export type KnowledgeRow = { id: number; slug: string; title: string; body: string; source_url: string | null; updated_at: string };
+
+export async function listKnowledge(): Promise<KnowledgeRow[]> {
+    const r = await rest('/knowledge_docs?select=id,slug,title,body,source_url,updated_at&order=updated_at.desc&limit=200');
+    return r.json();
+}
+
+export async function saveKnowledge(row: { slug: string; title: string; body: string; source_url: string | null }): Promise<void> {
+    await rest('/knowledge_docs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+}
+
+export async function deleteKnowledge(id: number): Promise<void> {
+    await rest(`/knowledge_docs?id=eq.${id}`, { method: 'DELETE' });
+}

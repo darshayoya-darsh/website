@@ -1,0 +1,122 @@
+import React from 'react';
+import { Icon } from './Icon';
+import { deleteKnowledge, listKnowledge, saveKnowledge, type KnowledgeRow } from './admin';
+import { DOC_ACCEPT, DOC_MAX_BYTES, readDocFile } from './docText';
+import { humanErr } from './errs';
+
+/* Assistant documents: the supervisor uploads a PDF, DOCX or TXT and the text of
+   that file becomes material the assistant answers from. The file itself is not
+   stored, only its text, so a scan with no text layer is rejected with a clear
+   message instead of silently adding an empty document. */
+
+const slugOf = (title: string) => {
+    const base = title.toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'doc';
+    return `${base}-${Date.now().toString(36)}`;
+};
+
+export function AdminDocs() {
+    const [rows, setRows] = React.useState<KnowledgeRow[] | null>(null);
+    const [title, setTitle] = React.useState('');
+    const [source, setSource] = React.useState('');
+    const [fileName, setFileName] = React.useState('');
+    const [text, setText] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const [reading, setReading] = React.useState(false);
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const fileRef = React.useRef<HTMLInputElement | null>(null);
+
+    const load = React.useCallback(async () => {
+        try { setRows(await listKnowledge()); }
+        catch (ex) { setRows([]); setErr(humanErr(ex, 'Could not load the documents.')); }
+    }, []);
+    React.useEffect(() => { void load(); }, [load]);
+
+    const reset = () => {
+        setTitle(''); setSource(''); setFileName(''); setText('');
+        if (fileRef.current) fileRef.current.value = '';
+    };
+
+    const onFile = async (file: File | undefined | null) => {
+        if (!file) return;
+        setErr(''); setOk(''); setText(''); setFileName(file.name);
+        if (file.size > DOC_MAX_BYTES) { setErr('This file is larger than 25 MB. Use a smaller file.'); return; }
+        setReading(true);
+        try {
+            const out = await readDocFile(file);
+            const clean = out.text.replace(/\s+/g, ' ').trim();
+            if (clean.length < 200) {
+                setErr('No readable text in this file. A scanned PDF or a file of images has nothing to read; export it as text first.');
+                return;
+            }
+            setText(clean);
+            if (!title.trim()) setTitle(file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120));
+        } catch (ex: any) {
+            setErr(ex?.message || 'This file could not be read.');
+        } finally { setReading(false); }
+    };
+
+    const save = async () => {
+        if (!text) { setErr('Choose a file first.'); return; }
+        if (!title.trim()) { setErr('Give the document a name first.'); return; }
+        setBusy(true); setErr(''); setOk('');
+        try {
+            await saveKnowledge({ slug: slugOf(title), title: title.trim(), body: text, source_url: source.trim() || null });
+            setOk('Saved. The assistant answers from this document now.');
+            reset();
+            await load();
+        } catch (ex) { setErr(humanErr(ex, 'The document was not saved.')); }
+        finally { setBusy(false); }
+    };
+
+    const remove = async (row: KnowledgeRow) => {
+        if (!window.confirm(`Delete "${row.title}"? The assistant will stop answering from it.`)) return;
+        setBusy(true); setErr(''); setOk('');
+        try {
+            await deleteKnowledge(row.id);
+            setOk('Deleted.');
+            await load();
+        } catch (ex) { setErr(humanErr(ex, 'The document was not deleted.')); }
+        finally { setBusy(false); }
+    };
+
+    return <div>
+        <h3 className="azu-admin-h">Assistant documents</h3>
+        <p className="azu-admin-note">Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.</p>
+
+        <div className="azu-fieldset">
+            <label className="azu-field">Document name
+                <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Organic chemistry, second term" />
+            </label>
+            <label className="azu-field">Source link (optional)
+                <input className="azu-input" dir="ltr" value={source} maxLength={300} onChange={(e) => setSource(e.target.value)} placeholder="https://" />
+            </label>
+            <div className="azu-adocs-actions">
+                <label className="azu-btn azu-btn-outline azu-adocs-file">
+                    <Icon name="upload" size={16} /> {fileName || 'Choose a file (PDF, DOCX, TXT)'}
+                    <input ref={fileRef} type="file" accept={DOC_ACCEPT} hidden onChange={(e) => void onFile(e.target.files?.[0])} disabled={busy || reading} />
+                </label>
+                <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy || reading || !text}>
+                    {busy ? 'Saving…' : 'Save document'}
+                </button>
+            </div>
+            {reading && <p className="azu-admin-note">Reading the file…</p>}
+            {!!text && <p className="azu-admin-note">{text.length.toLocaleString('en-US')} characters read from this file.</p>}
+            {err && <p className="azu-admin-err" role="alert">{err}</p>}
+            {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        </div>
+
+        <h3 className="azu-admin-h">Documents the assistant uses ({rows ? rows.length : '…'})</h3>
+        {rows && rows.length === 0 && <p className="azu-admin-note">Nothing uploaded yet.</p>}
+        {!!rows?.length && <ul className="azu-adocs">
+            {rows.map((r) => <li key={r.id} className="azu-adocs-row">
+                <div className="azu-adocs-main">
+                    <b>{r.title}</b>
+                    <span>{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
+                    <small>{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} characters{r.source_url ? ' · has a source link' : ''}</small>
+                </div>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>Delete</button>
+            </li>)}
+        </ul>}
+    </div>;
+}

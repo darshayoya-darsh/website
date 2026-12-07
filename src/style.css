@@ -4638,3 +4638,14 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-st-qa { display: grid; gap: 10px; margin-top: 12px; }
 .azu-st-qa-item { background: var(--azu-bg); border: 1px solid var(--azu-line); border-radius: 12px; padding: 12px 14px; }
 .azu-st-qa-q { font-weight: 700; color: var(--azu-ink); font-size: 14px; margin-bottom: 5px; }
+
+/* Admin: assistant documents */
+.azu-adocs-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.azu-adocs-file { position: relative; cursor: pointer; }
+.azu-adocs { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 10px; }
+.azu-adocs-row { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; background: var(--azu-soft); border: 1px solid var(--azu-line); border-radius: 12px; padding: 12px 14px; }
+.azu-adocs-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.azu-adocs-main b { color: var(--azu-ink); font-size: 14.5px; }
+.azu-adocs-main span { color: var(--azu-muted); font-size: 13px; line-height: 1.7; }
+.azu-adocs-main small { color: var(--azu-faint); font-size: 11.5px; }
+@media (max-width: 560px) { .azu-adocs-row { flex-direction: column; } }
