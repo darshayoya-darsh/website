@@ -1,6 +1,7 @@
 import React from 'react';
 import { MechArt } from './MechArt';
 import { t } from './i18n';
+import { pickLang } from './labels';
 
 /* عارض الخطوات: آليات الأجهزة خطوة بخطوة (بدون صور خارجية، فمفيش أي ترخيص صور هنا).
    المحتوى مبني على صفحات رسمية أمريكية (NIDDK / NHLBI) ومكتوب بالعربي ببساطة.
@@ -14,7 +15,8 @@ type Mech = { id: string; ar: string; en: string; stages: Stage[]; src: Src; mor
 const MECHS: Mech[] = [
     {
         id: 'digestion',
-        ar: 'Moving food and digestion',
+        en: 'Moving food and digestion',
+        ar: 'حركة الطعام والهضم',
         en: 'Digestion',
         src: { label: 'NIDDK — Your Digestive System & How it Works', url: 'https://www.niddk.nih.gov/health-information/digestive-diseases/digestive-system-how-it-works' },
         more: [{ label: 'MedlinePlus (NIH) — Peristalsis', url: 'https://medlineplus.gov/ency/article/002282.htm' }],
@@ -30,7 +32,8 @@ const MECHS: Mech[] = [
     },
     {
         id: 'heart',
-        ar: 'Blood flow through the heart',
+        en: 'Blood flow through the heart',
+        ar: 'مرور الدم في القلب',
         en: 'Blood flow through the heart',
         src: { label: 'NHLBI — Heart anatomy', url: 'https://www.nhlbi.nih.gov/health/heart/anatomy' },
         more: [{ label: 'NHLBI — How blood flows through the heart', url: 'https://www.nhlbi.nih.gov/health/heart/blood-flow' }],
@@ -44,7 +47,8 @@ const MECHS: Mech[] = [
     },
     {
         id: 'breathing',
-        ar: 'Breathing and gas exchange',
+        en: 'Breathing and gas exchange',
+        ar: 'التنفس وتبادل الغازات',
         en: 'Breathing and gas exchange',
         src: { label: 'NHLBI — The respiratory system', url: 'https://www.nhlbi.nih.gov/health/lungs/respiratory-system' },
         more: [{ label: 'NHLBI — The lungs', url: 'https://www.nhlbi.nih.gov/health/lungs' }],
@@ -59,7 +63,8 @@ const MECHS: Mech[] = [
     },
     {
         id: 'kidney',
-        ar: 'Cleaning the blood in the kidney',
+        en: 'Cleaning the blood in the kidney',
+        ar: 'تنقية الدم في الكلية',
         en: 'How the kidneys filter blood',
         src: { label: 'NIDDK — Your kidneys & how they work', url: 'https://www.niddk.nih.gov/health-information/kidney-disease/kidneys-how-they-work' },
         more: [{ label: 'NIDDK — Kidney disease', url: 'https://www.niddk.nih.gov/health-information/kidney-disease' }],
@@ -73,7 +78,8 @@ const MECHS: Mech[] = [
     },
     {
         id: 'fission',
-        ar: 'Nuclear fission and generating electricity',
+        en: 'Nuclear fission and generating electricity',
+        ar: 'الانشطار النووي وتوليد الكهرباء',
         en: 'Nuclear fission and electricity',
         src: { label: 'U.S. NRC — What is nuclear energy?', url: 'https://www.nrc.gov/reading-rm/basic-ref/students/what-is-nuclear-energy.html' },
         more: [{ label: 'U.S. DOE — Nuclear 101: how a reactor works', url: 'https://www.energy.gov/ne/articles/nuclear-101-how-does-nuclear-reactor-work' }],
@@ -87,7 +93,8 @@ const MECHS: Mech[] = [
     },
     {
         id: 'electrolysis',
-        ar: 'Electrolysis of water',
+        en: 'Electrolysis of water',
+        ar: 'تحليل الماء بالكهرباء',
         en: 'Water electrolysis',
         src: { label: 'U.S. Department of Energy — Hydrogen production: electrolysis', url: 'https://www.energy.gov/eere/fuelcells/hydrogen-production-electrolysis' },
         more: [{ label: 'OpenStax Chemistry 2e — Electrolysis (CC BY)', url: 'https://openstax.org/books/chemistry-2e/pages/17-7-electrolysis' }],
@@ -101,7 +108,8 @@ const MECHS: Mech[] = [
     },
     {
         id: 'induction',
-        ar: 'Electromagnetic induction',
+        en: 'Electromagnetic induction',
+        ar: 'الحث الكهرومغناطيسي',
         en: 'Electromagnetic induction',
         src: { label: 'NASA GSFC — Electro-Magnetic Induction (1)', url: 'https://pwg.gsfc.nasa.gov/Education/wEMinduc1.html' },
         more: [{ label: 'NASA GSFC — Electro-Magnetic Induction (2)', url: 'https://pwg.gsfc.nasa.gov/Education/wEMinduc2.html' }],
@@ -116,7 +124,8 @@ const MECHS: Mech[] = [
     },
     {
         id: 'rockcycle',
-        ar: 'The rock cycle',
+        en: 'The rock cycle',
+        ar: 'دورة الصخور',
         en: 'The rock cycle',
         src: { label: 'USGS — What are igneous rocks?', url: 'https://www.usgs.gov/faqs/what-are-igneous-rocks' },
         more: [
@@ -147,7 +156,7 @@ export function Mechanisms() {
 
         <div className="azu-mech-tabs" role="tablist">
             {MECHS.map((m) => <button key={m.id} type="button" role="tab" aria-selected={m.id === mechId}
-                className={`azu-admin-tab${m.id === mechId ? ' is-on' : ''}`} onClick={() => pick(m.id)}>{m.ar}</button>)}
+                className={`azu-admin-tab${m.id === mechId ? ' is-on' : ''}`} onClick={() => pick(m.id)}>{pickLang(m.en || m.ar, m.ar)}</button>)}
         </div>
 
         <ol className="azu-mech-steps">
