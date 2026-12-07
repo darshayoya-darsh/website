@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from './i18n';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Reveal, Crumb } from './ui';
@@ -93,8 +94,8 @@ export function ResearchHub() {
     return <section className="azu-section azu-flow">
         <div className="azu-rh-hero">
             <div className="azu-rh-hero-inner">
-                <div className="azu-kicker azu-kicker-light">RESEARCH HUB</div>
-                <h1 className="azu-rh-title">Research Hub</h1>
+                <div className="azu-kicker azu-kicker-light">{t('rh.k_hub')}</div>
+                <h1 className="azu-rh-title">{t('rh.t_hub')}</h1>
                 <div className="azu-rh-sub">From Learning to Discovery</div>
                 <p className="azu-rh-text" dir="auto">
                     Your gateway to scientific knowledge and the tools of research and discovery. Learn research skills, explore scientific sources, and take your first step on the research path.
@@ -118,9 +119,9 @@ export function ResearchHub() {
         </Reveal>
 
         <div className="azu-rh-head">
-            <div className="azu-kicker">EXPLORE BY DISCIPLINE</div>
-            <h2 className="azu-title">Explore by your field</h2>
-            <p className="azu-lead" dir="auto">Every field has its own page with the key sources for it and how each one can be accessed.</p>
+            <div className="azu-kicker">{t('rh.k_disc')}</div>
+            <h2 className="azu-title">{t('rh.t_disc')}</h2>
+            <p className="azu-lead" dir="auto">{t('rh.l_disc')}</p>
         </div>
         <Reveal stagger className="azu-rh-discgrid">
             {RESEARCH_DISCIPLINES.map(d => <Link key={d.id} to={`/research/discipline/${d.id}`} className="azu-rh-disc">
@@ -133,18 +134,18 @@ export function ResearchHub() {
         </Reveal>
 
         <div className="azu-rh-head">
-            <div className="azu-kicker">FEATURED RESOURCES</div>
-            <h2 className="azu-title">Featured sources</h2>
-            <p className="azu-lead" dir="auto">The sources you will need most for your first research project.</p>
+            <div className="azu-kicker">{t('rh.k_feat')}</div>
+            <h2 className="azu-title">{t('rh.t_feat')}</h2>
+            <p className="azu-lead" dir="auto">{t('rh.l_feat')}</p>
         </div>
         <Reveal stagger className="azu-rh-resgrid">
             {FEATURED_IDS.map(id => resourceById(id)).filter((r): r is Resource => !!r).map(r => <ResCard key={r.id} r={r} />)}
         </Reveal>
 
         <div className="azu-rh-head">
-            <div className="azu-kicker">START YOUR RESEARCH JOURNEY</div>
-            <h2 className="azu-title">Start your research journey</h2>
-            <p className="azu-lead" dir="auto">Five steps in order: from the first idea to publishing.</p>
+            <div className="azu-kicker">{t('rh.k_start')}</div>
+            <h2 className="azu-title">{t('rh.t_start')}</h2>
+            <p className="azu-lead" dir="auto">{t('rh.l_start')}</p>
         </div>
         <Reveal stagger className="azu-rh-journey">
             {JOURNEY.map(j => <div key={j.n} className="azu-rh-step">
@@ -171,8 +172,8 @@ function CoursesSection() {
         { id: 'all', t: 'All levels' }, { id: 'beginner', t: 'Beginner' }, { id: 'intermediate', t: 'Intermediate' }, { id: 'advanced', t: 'Advanced' },
     ];
     return <div id="courses" className="azu-rh-courses">
-        <div className="azu-kicker">COURSES</div>
-        <h3 className="azu-title azu-rh-subtitle">Courses</h3>
+        <div className="azu-kicker">{t('rh.k_courses')}</div>
+        <h3 className="azu-title azu-rh-subtitle">{t('rh.t_courses')}</h3>
         <p className="azu-intro" dir="auto">
             Selected courses in scientific research skills. I opened each course's official page and checked the free-access terms myself.
             If a certificate is paid or access is time-limited, that is written on the card.
@@ -212,8 +213,8 @@ export function ResearchAcademy() {
     const [open, setOpen] = React.useState<string>('intro');
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Research Academy' }]} />
-        <div className="azu-kicker">RESEARCH ACADEMY</div>
-        <h1 className="azu-title">Research Academy</h1>
+        <div className="azu-kicker">{t('rh.k_academy')}</div>
+        <h1 className="azu-title">{t('rh.t_academy')}</h1>
         <p className="azu-intro" dir="auto">
             A staged learning path of 7 levels: from a student with no research experience to one who has the basics and wants to build on them.
             Each level has a clear goal and an outcome you should reach before moving to the next.
@@ -236,7 +237,7 @@ export function ResearchAcademy() {
                     <Icon name="down" size={16} />
                 </button>
                 {open === s.id && <div className="azu-rh-stage-body">
-                    <div className="azu-minihead" dir="auto">Content</div>
+                    <div className="azu-minihead" dir="auto">{t('rh.m_content')}</div>
                     <ul className="azu-ticks" dir="auto">{s.bullets.map(b => <li key={b}>{b}</li>)}</ul>
                     <div className="azu-rh-outcome" dir="auto"><strong>Result:</strong> {s.outcome}</div>
                 </div>}
@@ -247,11 +248,11 @@ export function ResearchAcademy() {
 
         <div className="azu-rh-twocol">
             <div className="azu-block">
-                <div className="azu-minihead" dir="auto">How the content is presented</div>
+                <div className="azu-minihead" dir="auto">{t('rh.m_present')}</div>
                 <ul className="azu-ticks" dir="auto">{ACADEMY_FORMATS.map(f => <li key={f}>{f}</li>)}</ul>
             </div>
             <div className="azu-block">
-                <div className="azu-minihead" dir="auto">Suggested learning sources</div>
+                <div className="azu-minihead" dir="auto">{t('rh.m_learn')}</div>
                 <ul className="azu-ticks azu-links-list" dir="auto">
                     {['inasp', 'coursera', 'edraak', 'rwaq'].map(id => resourceById(id)).filter((r): r is Resource => !!r)
                         .map(r => <li key={r.id}><a href={r.url} target="_blank" rel="noreferrer">{r.ar} — {r.name} <Icon name="extlink" size={13} /></a></li>)}
@@ -283,8 +284,8 @@ export function ResearchLibrary() {
 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Resources' }]} />
-        <div className="azu-kicker">SCIENTIFIC RESOURCES</div>
-        <h1 className="azu-title">Science library</h1>
+        <div className="azu-kicker">{t('rh.k_lib')}</div>
+        <h1 className="azu-title">{t('rh.t_lib')}</h1>
         <p className="azu-intro" dir="auto">
             Every source here is listed with its type (database, repository, journals, data, tool), the kind of access it offers, and the level it suits,
             so you know exactly what it gives you and what needs a subscription or an account.
@@ -347,8 +348,8 @@ export function ResearchLibrary() {
 export function ResearchTools() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Research Tools' }]} />
-        <div className="azu-kicker">RESEARCH TOOLS</div>
-        <h1 className="azu-title">Researcher tools</h1>
+        <div className="azu-kicker">{t('rh.k_tools')}</div>
+        <h1 className="azu-title">{t('rh.t_tools')}</h1>
         <p className="azu-intro" dir="auto">
             The tools are ordered by their role in the research journey: from discovering papers to writing the paper and organising its references.
         </p>
@@ -382,8 +383,8 @@ export function ResearchJournals() {
     const publishers = RESOURCES.filter(r => r.kind === 'publisher');
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Journals' }]} />
-        <div className="azu-kicker">SCIENTIFIC JOURNALS</div>
-        <h1 className="azu-title">Journals and magazines</h1>
+        <div className="azu-kicker">{t('rh.k_journals')}</div>
+        <h1 className="azu-title">{t('rh.t_journals')}</h1>
         <p className="azu-intro" dir="auto">
             Not every paper on the internet is peer reviewed. The difference between a peer-reviewed journal and a research repository is the first thing to know before relying on any source or thinking about publishing.
         </p>
@@ -397,9 +398,9 @@ export function ResearchJournals() {
         </Reveal>
 
         <div className="azu-rh-head">
-            <div className="azu-kicker">BEFORE YOU SUBMIT</div>
-            <h2 className="azu-title">Before you send your paper to a journal</h2>
-            <p className="azu-lead" dir="auto">Seven questions that separate a peer-reviewed journal from a predatory one.</p>
+            <div className="azu-kicker">{t('rh.k_submit')}</div>
+            <h2 className="azu-title">{t('rh.t_submit')}</h2>
+            <p className="azu-lead" dir="auto">{t('rh.l_submit')}</p>
         </div>
         <div className="azu-rh-checks">
             {JOURNAL_CHECKS.map((c, i) => <div key={c.q} className="azu-rh-check">
@@ -412,16 +413,16 @@ export function ResearchJournals() {
         </div>
 
         <div className="azu-rh-head">
-            <div className="azu-kicker">VERIFY</div>
-            <h2 className="azu-title">Verification tools</h2>
-            <p className="azu-lead" dir="auto">Directories and indexes to check a journal before you publish.</p>
+            <div className="azu-kicker">{t('rh.k_verify')}</div>
+            <h2 className="azu-title">{t('rh.t_verify')}</h2>
+            <p className="azu-lead" dir="auto">{t('rh.l_verify')}</p>
         </div>
         <Reveal stagger className="azu-rh-resgrid">{indexes.map(r => <ResCard key={r.id} r={r} withUses />)}</Reveal>
 
         <div className="azu-rh-head">
-            <div className="azu-kicker">PUBLISHERS</div>
-            <h2 className="azu-title">Journals and publishers</h2>
-            <p className="azu-lead" dir="auto">Scientific publisher platforms. Abstracts are usually available; the full text needs a subscription or university access.</p>
+            <div className="azu-kicker">{t('rh.k_pub')}</div>
+            <h2 className="azu-title">{t('rh.t_pub')}</h2>
+            <p className="azu-lead" dir="auto">{t('rh.l_pub')}</p>
         </div>
         <Reveal stagger className="azu-rh-resgrid">{publishers.map(r => <ResCard key={r.id} r={r} />)}</Reveal>
     </section>;
@@ -454,15 +455,15 @@ export function ResearchDiscipline({ disc }: { disc: Discipline }) {
         })}
 
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">Tools and paths useful in any field</div>
+            <div className="azu-minihead" dir="auto">{t('rh.m_any')}</div>
             <Reveal stagger className="azu-rh-resgrid">
                 {['google-scholar', 'zotero', 'overleaf', 'inasp'].map(id => resourceById(id)).filter((r): r is Resource => !!r).map(r => <ResCard key={r.id} r={r} />)}
             </Reveal>
         </div>
 
         <div className="azu-backrow">
-            <Link to="/research/resources" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> All sources</Link>
-            <Link to="/research" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> Research Hub</Link>
+            <Link to="/research/resources" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {t('rh.all_sources')}</Link>
+            <Link to="/research" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {t('rh.hub')}</Link>
         </div>
     </section>;
 }

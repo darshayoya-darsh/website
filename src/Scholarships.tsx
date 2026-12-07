@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from './i18n';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Reveal, Crumb } from './ui';
@@ -73,9 +74,9 @@ export function ScholarshipsHub() {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Scholarships' }]} />
         <div className="azu-rh-head">
-            <div className="azu-kicker">SCHOLARSHIPS ABROAD</div>
-            <h1 className="azu-title">Scholarships abroad</h1>
-            <p className="azu-lead" dir="auto">Master's and PhD scholarships abroad for graduates of the Faculty of Science: fully or partly funded. Pick your field to see the scholarships for it, together with the ones open to every field.</p>
+            <div className="azu-kicker">{t('sc.k_hub')}</div>
+            <h1 className="azu-title">{t('sc.t_hub')}</h1>
+            <p className="azu-lead" dir="auto">{t('sc.l_hub')}</p>
         </div>
         <Note />
         <Reveal stagger className="azu-rh-discgrid">
