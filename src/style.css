@@ -86,6 +86,7 @@
 }
 .azu-hero-bg {
     position: absolute; inset: 0;
+    background-color: rgb(var(--azu-hero-rgb));
     background-size: cover; background-position: center 38%;
     animation: azu-hero-bg 2.4s cubic-bezier(.22,.61,.36,1) both;
 }
