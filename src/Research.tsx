@@ -309,7 +309,7 @@ export function ResearchLibrary() {
         </div>
 
         <div className="azu-rh-filtergroup">
-            <span className="azu-rh-filterlabel">Specialty</span>
+            <span className="azu-rh-filterlabel">{pickLang('Specialty', 'التخصص')}</span>
             <div className="azu-filters">
                 <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>{t('rh.all_fields')}</button>
                 {RESEARCH_DISCIPLINES.map(d => <button key={d.id} type="button" className={`azu-filter${disc === d.id ? ' is-on' : ''}`} onClick={() => setDisc(d.id)}>
@@ -319,15 +319,15 @@ export function ResearchLibrary() {
         </div>
 
         <div className="azu-rh-filtergroup">
-            <span className="azu-rh-filterlabel">Source type</span>
+            <span className="azu-rh-filterlabel">{pickLang('Source type', 'نوع المصدر')}</span>
             <div className="azu-filters">
-                <button type="button" className={`azu-filter${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>All types</button>
+                <button type="button" className={`azu-filter${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>{pickLang('All types', 'كل الأنواع')}</button>
                 {KINDS.map(k => <button key={k} type="button" className={`azu-filter${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{kLabel(k)}</button>)}
             </div>
         </div>
 
         <div className="azu-rh-filtergroup">
-            <span className="azu-rh-filterlabel">How it is accessed</span>
+            <span className="azu-rh-filterlabel">{pickLang('How it is accessed', 'طريقة الوصول')}</span>
             <div className="azu-filters">
                 <button type="button" className={`azu-filter${access === 'all' ? ' is-on' : ''}`} onClick={() => setAccess('all')}>All</button>
                 {ACCESSES.map(a => <button key={a} type="button" className={`azu-filter${access === a ? ' is-on' : ''}`} onClick={() => setAccess(a)}>{aLabel(a)}</button>)}

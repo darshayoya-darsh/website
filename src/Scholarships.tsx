@@ -93,7 +93,7 @@ export function ScholarshipsHub() {
             </Link>)}
         </Reveal>
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">Open to all fields ({shown.length})</div>
+            <div className="azu-minihead" dir="auto">{pickLang('Open to all fields', 'مفتوحة لكل التخصصات')} ({shown.length})</div>
             <Filters list={all} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
             <div className="azu-rh-resgrid">{shown.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
@@ -132,7 +132,7 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
                 : (cty || lvl) ? <p className="azu-sch-note" dir="auto">No scholarship specific to this field matches these choices.</p> : <p className="azu-sch-note" dir="auto">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">Open to all fields ({others.length})</div>
+            <div className="azu-minihead" dir="auto">{pickLang('Open to all fields', 'مفتوحة لكل التخصصات')} ({others.length})</div>
             <div className="azu-rh-resgrid">{others.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-backrow">
