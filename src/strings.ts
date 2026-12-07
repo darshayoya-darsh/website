@@ -926,3 +926,18 @@ Object.assign(STRINGS, {
     'mch.sources': { en: 'Sources:', ar: 'المصادر:' },
     'mch.drawings': { en: 'The drawings are original code, with no external images or models.', ar: 'الرسومات كود أصلي من عندنا، من غير أي صور أو موديلات خارجية.' },
 });
+
+Object.assign(STRINGS, {
+    'rh.crumb_res': { en: 'Scientific Resources', ar: 'المصادر العلمية' },
+    'rh.crumb_tools': { en: 'Research Tools', ar: 'أدوات الباحث' },
+    'rh.crumb_journals': { en: 'Scientific Journals', ar: 'المجلات والدوريات' },
+    'rh.crumb_academy': { en: 'Research Academy', ar: 'أكاديمية البحث' },
+    'rh.crumb_research': { en: 'Research', ar: 'البحث العلمي' },
+    'rh.sub_hub': { en: 'From Learning to Discovery', ar: 'من التعلّم إلى الاكتشاف' },
+    'rh.text_hub': { en: 'Your gateway to scientific knowledge and the tools of research and discovery. Learn research skills, explore scientific sources, and take your first step on the research path.', ar: 'بوابتك للمعرفة العلمية وأدوات البحث والاكتشاف. اتعلّم مهارات البحث، واستكشف المصادر العلمية، وخد أول خطوة على طريق البحث.' },
+    'rh.text_academy': { en: 'A staged learning path of 7 levels: from a student with no research experience to one who has the basics and wants to build on them. Each level has a clear goal and an outcome you should reach before moving to the next.', ar: 'مسار تعلّم متدرج من 7 مستويات: من طالب ملوش خبرة في البحث لحد طالب معاه الأساسيات وعايز يبني عليها. كل مستوى فيه هدف واضح ونتيجة المفروض توصلها قبل ما تنتقل لللي بعده.' },
+    'rh.text_lib': { en: 'Every source here is listed with its type (database, repository, journals, data, tool), the kind of access it offers, and the level it suits, so you know exactly what it gives you and what needs a subscription or an account.', ar: 'كل مصدر هنا مكتوب جنبه نوعه (قاعدة بيانات، مستودع، مجلات، بيانات، أداة)، ونوع الوصول اللي بيديه، والمستوى اللي يناسبه، عشان تعرف بالظبط بيقدملك إيه وإيه اللي محتاج اشتراك أو حساب.' },
+    'rh.text_journals': { en: 'Not every paper on the internet is peer reviewed. The difference between a peer-reviewed journal and a research repository is the first thing to know before relying on any source or thinking about publishing.', ar: 'مش كل ورقة على الإنترنت محكمة. الفرق بين مجلة محكمة ومستودع أبحاث أول حاجة لازم تعرفها قبل ما تعتمد على أي مصدر أو تفكر تنشر.' },
+    'rh.start_academy': { en: 'Start with the Academy', ar: 'ابدأ بالأكاديمية' },
+    'rh.courses': { en: 'Courses', ar: 'الكورسات' },
+});

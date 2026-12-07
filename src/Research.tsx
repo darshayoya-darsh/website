@@ -103,13 +103,11 @@ export function ResearchHub() {
             <div className="azu-rh-hero-inner">
                 <div className="azu-kicker azu-kicker-light">{t('rh.k_hub')}</div>
                 <h1 className="azu-rh-title">{t('rh.t_hub')}</h1>
-                <div className="azu-rh-sub">From Learning to Discovery</div>
-                <p className="azu-rh-text" dir="auto">
-                    Your gateway to scientific knowledge and the tools of research and discovery. Learn research skills, explore scientific sources, and take your first step on the research path.
-                </p>
+                <div className="azu-rh-sub">{t('rh.sub_hub')}</div>
+                <p className="azu-rh-text" dir="auto">{t('rh.text_hub')}</p>
                 <HubSearch />
                 <div className="azu-rh-quick">
-                    <Link to="/research/academy" className="azu-btn azu-btn-primary">Start with the Academy <Icon name="arrow" size={15} /></Link>
+                    <Link to="/research/academy" className="azu-btn azu-btn-primary">{t('rh.start_academy')} <Icon name="arrow" size={15} /></Link>
                     <Link to="/research/resources" className="azu-btn azu-btn-ghost">Explore the library</Link>
                 </div>
             </div>
@@ -219,14 +217,11 @@ function CoursesSection() {
 export function ResearchAcademy() {
     const [open, setOpen] = React.useState<string>('intro');
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Research Academy' }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('rh.crumb_research'), to: '/research' }, { label: t('rh.crumb_academy') }]} />
         <div className="azu-kicker">{t('rh.k_academy')}</div>
         <h1 className="azu-title">{t('rh.t_academy')}</h1>
-        <p className="azu-intro" dir="auto">
-            A staged learning path of 7 levels: from a student with no research experience to one who has the basics and wants to build on them.
-            Each level has a clear goal and an outcome you should reach before moving to the next.
-        </p>
-        <p dir="auto"><a className="azu-rh-visit" href="#courses" onClick={e => { e.preventDefault(); document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }); }}>Courses <Icon name="down" size={13} /></a></p>
+        <p className="azu-intro" dir="auto">{t('rh.text_academy')}</p>
+        <p dir="auto"><a className="azu-rh-visit" href="#courses" onClick={e => { e.preventDefault(); document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }); }}>{t('rh.courses')} <Icon name="down" size={13} /></a></p>
         <div className="azu-rh-levels">
             {(Object.keys(LEVEL_LABEL) as ('beginner' | 'intermediate' | 'advanced')[]).map(l => <span key={l} className="azu-rh-levelkey">
                 <LevelBadge l={l} /> <span dir="auto">{l === 'beginner' ? 'Start here' : l === 'intermediate' ? 'After the basics' : 'For advanced students'}</span>
@@ -290,13 +285,10 @@ export function ResearchLibrary() {
     );
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Resources' }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('rh.crumb_research'), to: '/research' }, { label: t('rh.crumb_res') }]} />
         <div className="azu-kicker">{t('rh.k_lib')}</div>
         <h1 className="azu-title">{t('rh.t_lib')}</h1>
-        <p className="azu-intro" dir="auto">
-            Every source here is listed with its type (database, repository, journals, data, tool), the kind of access it offers, and the level it suits,
-            so you know exactly what it gives you and what needs a subscription or an account.
-        </p>
+        <p className="azu-intro" dir="auto">{t('rh.text_lib')}</p>
 
         <div className="azu-rh-filterbar">
             <div className="azu-rh-searchbar azu-rh-searchbar-inline">
@@ -354,7 +346,7 @@ export function ResearchLibrary() {
 
 export function ResearchTools() {
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Research Tools' }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('rh.crumb_research'), to: '/research' }, { label: t('rh.crumb_tools') }]} />
         <div className="azu-kicker">{t('rh.k_tools')}</div>
         <h1 className="azu-title">{t('rh.t_tools')}</h1>
         <p className="azu-intro" dir="auto">
@@ -389,12 +381,10 @@ export function ResearchJournals() {
     const indexes = RESOURCES.filter(r => r.kind === 'index');
     const publishers = RESOURCES.filter(r => r.kind === 'publisher');
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Journals' }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('rh.crumb_research'), to: '/research' }, { label: t('rh.crumb_journals') }]} />
         <div className="azu-kicker">{t('rh.k_journals')}</div>
         <h1 className="azu-title">{t('rh.t_journals')}</h1>
-        <p className="azu-intro" dir="auto">
-            Not every paper on the internet is peer reviewed. The difference between a peer-reviewed journal and a research repository is the first thing to know before relying on any source or thinking about publishing.
-        </p>
+        <p className="azu-intro" dir="auto">{t('rh.text_journals')}</p>
 
         <Reveal stagger className="azu-rh-typegrid">
             {JOURNAL_TYPES.map(jt => <div key={jt.en} className="azu-rh-type">
@@ -442,7 +432,7 @@ const KIND_ORDER: ResKind[] = ['database', 'repository', 'data', 'publisher', 't
 export function ResearchDiscipline({ disc }: { disc: Discipline }) {
     const mine = RESOURCES.filter(r => r.disc.includes(disc.id));
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Research', to: '/research' }, { label: 'Scientific Resources', to: '/research/resources' }, { label: disc.ar }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('rh.crumb_research'), to: '/research' }, { label: t('rh.crumb_res'), to: '/research/resources' }, { label: discName(disc.id, disc.ar) }]} />
         <div className="azu-rh-dishero">
             <span className="azu-rh-dishero-icon"><Icon name={disc.icon} size={30} /></span>
             <div>
