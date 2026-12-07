@@ -86,6 +86,13 @@ export const JTYPE_AR: Record<string, string> = {
     'Predatory journal': 'مجلة مفترسة: بتاخد رسوم من غير تحكيم حقيقي. اسمها بيشبه مجلات معروفة ووعودها كبيرة.',
 };
 
+
+/* Access notes on research sources: the English text is the data's own, this is its Arabic. */
+export const NOTE_AR: Record<string, string> = {
+    'Free, but it requires creating a free account.': 'مجاني، بس محتاج تعمل حساب مجاني.',
+    'Papers with Code has been merged into Hugging Face Papers; the old paperswithcode.com link redirects here.': 'موقع Papers with Code اتدمج في Hugging Face Papers، ولينك paperswithcode.com القديم بيحوّل هنا.',
+};
+
 export const JOURNEY_AR: { title: string; text: string; cta: string }[] = [
     { title: 'ابدأ بالأساسيات', text: 'اقرا أول مرحلتين في أكاديمية البحث: إيه هو البحث العلمي، وإزاي تختار موضوع وسؤال بحثي.', cta: 'أكاديمية البحث' },
     { title: 'اختار مجالك', text: 'افتح مجالك وشوف قواعد البيانات والمستودعات اللي تخدمه.', cta: 'المكتبة العلمية' },

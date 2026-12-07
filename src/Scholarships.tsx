@@ -1,5 +1,5 @@
 import React from 'react';
-import { t } from './i18n';
+import { readLang, t } from './i18n';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { pickLang, pickList } from './labels';
@@ -119,7 +119,7 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
             <span className="azu-rh-dishero-icon"><Icon name={sec.icon} size={30} /></span>
             <div>
                 <div className="azu-rh-dishero-ar" dir="auto">{sec.ar}</div>
-                <div className="azu-rh-dishero-en">{sec.en}</div>
+                {readLang() === 'en' && <div className="azu-rh-dishero-en">{sec.en}</div>}
                 <p className="azu-rh-dishero-text" dir="auto">{pickLang(sec.blurb, t('sch.blurb_' + sec.id))}</p>
             </div>
         </div>
@@ -136,7 +136,7 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
             <div className="azu-rh-resgrid">{others.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-backrow">
-            <Link to="/scholarships" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> All fields</Link>
+            <Link to="/scholarships" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {pickLang('All fields', 'كل التخصصات')}</Link>
         </div>
     </section>;
 }

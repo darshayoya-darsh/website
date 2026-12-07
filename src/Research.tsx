@@ -1,7 +1,7 @@
 import React from 'react';
-import { t } from './i18n';
+import { readLang, t } from './i18n';
 import { pickLang } from './labels';
-import { DISC_AR, STAGE_AR, FORMAT_AR, TOOLFN_AR, CHECK_AR, JTYPE_AR, JOURNEY_AR } from './researchAr';
+import { DISC_AR, STAGE_AR, FORMAT_AR, TOOLFN_AR, CHECK_AR, JTYPE_AR, JOURNEY_AR, NOTE_AR } from './researchAr';
 import { RES_AR } from './researchResAr';
 const kLabel = (k: string) => { const key = 'rh.k_' + k; const v = t(key); return v === key ? (KIND_LABEL[k]?.en || k) : v; };
 const aLabel = (a: string) => { const key = 'rh.a_' + a; const v = t(key); return v === key ? (ACCESS_LABEL[a]?.en || a) : v; };
@@ -54,7 +54,7 @@ function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
             {r.disc.length ? r.disc.map((x) => discName(x, discAr(x))).join(' · ') : t('sw.all_fields')}
         </div>
         {withUses && r.uses.length > 0 && <ul className="azu-ticks azu-rh-uses" dir="auto">{(RES_AR[r.id]?.uses || r.uses).map(u => <li key={u}>{u}</li>)}</ul>}
-        {r.note && <p className="azu-rh-res-note" dir="auto">{r.note}</p>}
+        {r.note && <p className="azu-rh-res-note" dir="auto">{pickLang(r.note, NOTE_AR[r.note])}</p>}
         <a className="azu-rh-visit" href={r.url} target="_blank" rel="noreferrer">
             {t('rh.visit')} <Icon name="extlink" size={13} />
         </a>
@@ -125,7 +125,7 @@ export function ResearchHub() {
         <Reveal stagger className="azu-rh-secgrid">
             {HUB_SECTIONS.map(s => <Link key={s.to} to={s.to} className="azu-rh-sec">
                 <span className="azu-rh-sec-icon"><Icon name={s.icon} size={24} /></span>
-                <span className="azu-rh-sec-en">{s.en}</span>
+                {readLang() === 'en' && <span className="azu-rh-sec-en">{s.en}</span>}
                 <span className="azu-rh-sec-ar" dir="auto">{pickLang(s.ar, HUB_AR[s.to]?.title)}</span>
                 <span className="azu-rh-sec-text" dir="auto">{pickLang(s.text, HUB_AR[s.to]?.text)}</span>
                 <span className="azu-rh-sec-go">{t('rh.enter')} <Icon name="arrow" size={14} /></span>
@@ -214,7 +214,7 @@ function CoursesSection() {
                 </div>
                 <p className="azu-rh-res-about" dir="auto">{pickLang(c.about, RES_AR[c.id]?.about)}</p>
                 <div className="azu-rh-res-disc" dir="auto"><Icon name="target" size={13} />{COURSE_TOPIC[c.topic]}</div>
-                <p className="azu-rh-res-note" dir="auto">{c.note}</p>
+                <p className="azu-rh-res-note" dir="auto">{pickLang(c.note, NOTE_AR[c.note])}</p>
                 <a className="azu-rh-visit" href={c.url} target="_blank" rel="noreferrer">Open Course <Icon name="extlink" size={13} /></a>
             </div>)}
         </div>
@@ -398,7 +398,7 @@ export function ResearchJournals() {
         <Reveal stagger className="azu-rh-typegrid">
             {JOURNAL_TYPES.map(jt => <div key={jt.en} className="azu-rh-type">
                 <span className="azu-rh-type-ar" dir="auto">{pickLang(jt.ar, (JTYPE_AR[jt.en] || jt.ar).split(':')[0])}</span>
-                <span className="azu-rh-type-en">{jt.en}</span>
+                {readLang() === 'en' && <span className="azu-rh-type-en">{jt.en}</span>}
                 <p className="azu-rh-type-text" dir="auto">{pickLang(jt.text, (JTYPE_AR[jt.en] || jt.text).split(':').slice(1).join(':').trim() || jt.text)}</p>
             </div>)}
         </Reveal>
