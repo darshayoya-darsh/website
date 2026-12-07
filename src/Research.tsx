@@ -189,15 +189,14 @@ function CoursesSection() {
         <div className="azu-kicker">{t('rh.k_courses')}</div>
         <h3 className="azu-title azu-rh-subtitle">{t('rh.t_courses')}</h3>
         <p className="azu-intro" dir="auto">
-            Selected courses in scientific research skills. I opened each course's official page and checked the free-access terms myself.
-            If a certificate is paid or access is time-limited, that is written on the card.
+            {pickLang("Selected courses in scientific research skills. I opened each course's official page and checked the free-access terms myself. If a certificate is paid or access is time-limited, that is written on the card.", 'كورسات مختارة في مهارات البحث العلمي. فتحت الصفحة الرسمية لكل كورس وتأكدت من شروط الوصول المجاني بنفسي. ولو الشهادة بفلوس أو الوصول محدود بمدة، ده مكتوب على الكارت.')}
         </p>
         <div className="azu-rh-filterrow" dir="auto">
-            {langs.map(x => <button key={x.id} type="button" className={`azu-rh-fchip${lang === x.id ? ' is-on' : ''}`} onClick={() => setLang(x.id)}>{x.t}</button>)}
+            {langs.map(x => <button key={x.id} type="button" className={`azu-rh-fchip${lang === x.id ? ' is-on' : ''}`} onClick={() => setLang(x.id)}>{pickLang(x.t, x.id === 'all' ? 'الكل' : x.id === 'ar' ? 'عربي' : 'إنجليزي')}</button>)}
             <span className="azu-rh-fsep" />
-            {lvls.map(x => <button key={x.id} type="button" className={`azu-rh-fchip${lvl === x.id ? ' is-on' : ''}`} onClick={() => setLvl(x.id)}>{x.t}</button>)}
+            {lvls.map(x => <button key={x.id} type="button" className={`azu-rh-fchip${lvl === x.id ? ' is-on' : ''}`} onClick={() => setLvl(x.id)}>{pickLang(x.t, x.id === 'all' ? 'كل المستويات' : x.id === 'beginner' ? 'مبتدئ' : x.id === 'intermediate' ? 'متوسط' : 'متقدم')}</button>)}
         </div>
-        {list.length === 0 && <p className="azu-note" dir="auto">No courses match these filters yet.</p>}
+        {list.length === 0 && <p className="azu-note" dir="auto">{pickLang('No courses match these filters yet.', 'مفيش كورسات مطابقة للفلاتر دي لسه.')}</p>}
         <div className="azu-rh-courselist">
             {list.map(c => <div key={c.id} className="azu-rh-res azu-rh-course">
                 <div className="azu-rh-res-top">
@@ -329,7 +328,7 @@ export function ResearchLibrary() {
         <div className="azu-rh-filtergroup">
             <span className="azu-rh-filterlabel">{pickLang('How it is accessed', 'طريقة الوصول')}</span>
             <div className="azu-filters">
-                <button type="button" className={`azu-filter${access === 'all' ? ' is-on' : ''}`} onClick={() => setAccess('all')}>All</button>
+                <button type="button" className={`azu-filter${access === 'all' ? ' is-on' : ''}`} onClick={() => setAccess('all')}>{pickLang('All', 'الكل')}</button>
                 {ACCESSES.map(a => <button key={a} type="button" className={`azu-filter${access === a ? ' is-on' : ''}`} onClick={() => setAccess(a)}>{aLabel(a)}</button>)}
             </div>
         </div>
@@ -337,7 +336,7 @@ export function ResearchLibrary() {
         {list.length === 0
             ? <div className="azu-rh-empty" dir="auto">
                 <Icon name="search" size={26} />
-                <p>No sources match these filters. Try removing a filter or changing the field.</p>
+                <p>{pickLang('No sources match these filters. Try removing a filter or changing the field.', 'مفيش مصادر مطابقة للفلاتر دي. شيل فلتر أو غيّر التخصص.')}</p>
             </div>
             : <Reveal stagger className="azu-rh-resgrid">{list.map(r => <ResCard key={r.id} r={r} />)}</Reveal>}
 

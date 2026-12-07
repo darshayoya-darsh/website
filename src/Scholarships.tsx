@@ -48,14 +48,14 @@ function Filters({ list, cty, lvl, setCty, setLvl }: { list: Scholarship[]; cty:
     const cs = countriesOf(list);
     const ls = LEVEL_ORDER.map(l => ({ l, n: list.filter(s => s.levels.includes(l)).length })).filter(x => x.n > 0);
     return <div className="azu-sch-filters" dir="auto">
-        <div className="azu-sch-filter" role="group" aria-label="Filter by degree">
+        <div className="azu-sch-filter" role="group" aria-label={pickLang('Filter by degree', 'فلتر الدرجة')}>
             <span className="azu-sch-filter-lbl">{t('sch.degree')}</span>
-            <button type="button" className={`azu-filter${lvl === '' ? ' is-on' : ''}`} onClick={() => setLvl('')}>All</button>
+            <button type="button" className={`azu-filter${lvl === '' ? ' is-on' : ''}`} onClick={() => setLvl('')}>{pickLang('All', 'الكل')}</button>
             {ls.map(x => <button key={x.l} type="button" className={`azu-filter${lvl === x.l ? ' is-on' : ''}`} onClick={() => setLvl(x.l)}>{lvlLabel(x.l)} ({x.n})</button>)}
         </div>
-        <div className="azu-sch-filter" role="group" aria-label="Filter by country">
+        <div className="azu-sch-filter" role="group" aria-label={pickLang('Filter by country', 'فلتر البلد')}>
             <span className="azu-sch-filter-lbl">{t('sch.country')}</span>
-            <button type="button" className={`azu-filter${cty === '' ? ' is-on' : ''}`} onClick={() => setCty('')}>All ({list.length})</button>
+            <button type="button" className={`azu-filter${cty === '' ? ' is-on' : ''}`} onClick={() => setCty('')}>{pickLang('All', 'الكل')} ({list.length})</button>
             {cs.map(c => <button key={c.name} type="button" className={`azu-filter${cty === c.name ? ' is-on' : ''}`} onClick={() => setCty(c.name)}>{c.name} ({c.n})</button>)}
         </div>
     </div>;
