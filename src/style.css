@@ -745,8 +745,11 @@ select.azu-input { cursor: pointer; }
 .azu-about-photo figcaption { padding: 14px 6px 6px; text-align: center; }
 .azu-about-founders { font-size: 12px; letter-spacing: 2px; color: var(--azu-faint); font-weight: 700; margin-bottom: 6px; }
 .azu-about-founders[dir="rtl"] { letter-spacing: 0; font-size: 13px; }
-.azu-about-fb { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(var(--azu-hero-rgb),.18); color: var(--azu-ink); font-size: 13px; font-weight: 600; text-decoration: none; background: var(--azu-soft); }
+.azu-about-social { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.azu-about-fb { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1px solid rgba(var(--azu-hero-rgb),.18); color: var(--azu-ink); font-size: 13px; font-weight: 600; text-decoration: none; background: var(--azu-soft); }
 .azu-about-fb:hover { border-color: var(--azu-ink); }
+.azu-about-fb.is-off { opacity: .8; cursor: default; border-style: dashed; }
+.azu-about-fb.is-off:hover { border-color: rgba(var(--azu-hero-rgb),.18); }
 .azu-about-fb svg { flex: none; }
 
 .azu-about-names { font-size: 15px; color: var(--azu-ink); font-weight: 600; line-height: 1.9; }

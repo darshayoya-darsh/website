@@ -758,6 +758,19 @@ function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year:
     </section>;
 }
 
+/* The founder block shows his own contact buttons. WhatsApp comes from the same
+   setting the contact page uses, so changing the number in Site content changes both. */
+function FounderSocial() {
+    const site = useSite();
+    const wa = siteText(site, 'contact.whatsapp').trim();
+    const waLabel = siteText(site, 'contact.whatsapp_label').trim();
+    return <div className="azu-about-social" dir="auto">
+        <a className="azu-about-fb" href={FB_PERSONAL} target="_blank" rel="noopener noreferrer"><BrandIcon name="facebook" size={16} /><span>{t('about.fb')}</span></a>
+        {wa !== '' && <a className="azu-about-fb" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp" size={16} /><span>{t('about.wa')}</span></a>}
+        <span className="azu-about-fb is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={16} /><span>{t('footer.soon')}</span></span>
+    </div>;
+}
+
 /* Batch community bar. Links are per section, read from the database; the bar shows only icons whose link is set. */
 function BatchBar({ faculty, dept, year, section }: { faculty: string; dept: string; year: number; section: string }) {
     const [links, setLinks] = React.useState<BatchLinks | null>(null);
@@ -1439,7 +1452,7 @@ function MemberApp() {
                         <figcaption dir="auto">
                             <div className="azu-about-founders">{t('about.founder')}</div>
                             <div className="azu-about-names">مصطفى محمود<br /><span dir="rtl">الفيزياء والرياضيات</span></div>
-                            <a className="azu-about-fb" href={FB_PERSONAL} target="_blank" rel="noopener noreferrer" dir="auto"><BrandIcon name="facebook" size={16} /><span>{t('about.fb')}</span></a>
+                            <FounderSocial />
                             <AboutHeart />
                         </figcaption>
                     </figure>
