@@ -2,22 +2,24 @@ import React from 'react';
 import { Crumb } from './ui';
 import { useSite } from './siteStore';
 import type { El } from './elementsData';
+import { t } from './i18n';
+import { pickLang } from './labels';
 
 /* Interactive periodic table. Data: NIH PubChem periodic table dataset (loaded lazily).
    "Color by" has three modes: category, physical state at a chosen temperature
    (derived from the dataset's melting and boiling points), and electronegativity. */
 
-const CAT: Record<string, { ar: string; en: string; c: string }> = {
-    'Alkali metal': { ar: 'Alkali metals', en: 'Alkali metal', c: 'ak' },
-    'Alkaline earth metal': { ar: 'Alkaline earth metals', en: 'Alkaline earth metal', c: 'ae' },
-    'Transition metal': { ar: 'Transition metals', en: 'Transition metal', c: 'tm' },
-    'Post-transition metal': { ar: 'Post-transition metals', en: 'Post-transition metal', c: 'pt' },
-    'Metalloid': { ar: 'Metalloids', en: 'Metalloid', c: 'ml' },
-    'Nonmetal': { ar: 'Nonmetals', en: 'Nonmetal', c: 'nm' },
-    'Halogen': { ar: 'Halogens', en: 'Halogen', c: 'hl' },
-    'Noble gas': { ar: 'Noble gases', en: 'Noble gas', c: 'ng' },
-    'Lanthanide': { ar: 'Lanthanides', en: 'Lanthanide', c: 'la' },
-    'Actinide': { ar: 'Actinides', en: 'Actinide', c: 'ac' },
+const CAT: Record<string, { ar: string; en: string; arn: string; c: string }> = {
+    'Alkali metal': { ar: 'Alkali metals', en: 'Alkali metal', arn: 'الفلزات القلوية', c: 'ak' },
+    'Alkaline earth metal': { ar: 'Alkaline earth metals', en: 'Alkaline earth metal', arn: 'الفلزات القلوية الأرضية', c: 'ae' },
+    'Transition metal': { ar: 'Transition metals', en: 'Transition metal', arn: 'الفلزات الانتقالية', c: 'tm' },
+    'Post-transition metal': { ar: 'Post-transition metals', en: 'Post-transition metal', arn: 'الفلزات بعد الانتقالية', c: 'pt' },
+    'Metalloid': { ar: 'Metalloids', en: 'Metalloid', arn: 'أشباه الفلزات', c: 'ml' },
+    'Nonmetal': { ar: 'Nonmetals', en: 'Nonmetal', arn: 'اللافلزات', c: 'nm' },
+    'Halogen': { ar: 'Halogens', en: 'Halogen', arn: 'الهالوجينات', c: 'hl' },
+    'Noble gas': { ar: 'Noble gases', en: 'Noble gas', arn: 'الغازات النبيلة', c: 'ng' },
+    'Lanthanide': { ar: 'Lanthanides', en: 'Lanthanide', arn: 'اللانثانيدات', c: 'la' },
+    'Actinide': { ar: 'Actinides', en: 'Actinide', arn: 'الأكتينيدات', c: 'ac' },
 };
 
 type Mode = 'cat' | 'state' | 'en';
@@ -29,10 +31,10 @@ function stateAt(e: El, T: number): 'solid' | 'liquid' | 'gas' | 'unk' {
     return 'gas';
 }
 
-const STATE_AR = { solid: 'Solid', liquid: 'Liquid', gas: 'Gas', unk: 'Unknown' };
+const STATE_AR = { solid: 'pt.solid', liquid: 'pt.liquid', gas: 'pt.gas', unk: 'pt.unk' } as const;
 
 function fmt(v: number | null, unit = '') {
-    return v == null ? 'Not available' : `${v}${unit ? ' ' + unit : ''}`;
+    return v == null ? t('pt.na') : `${v}${unit ? ' ' + unit : ''}`;
 }
 
 export function PeriodicTablePage() {
@@ -52,7 +54,7 @@ export function PeriodicTablePage() {
             const ov = ovRef.current;
             return Object.keys(ov).length ? list.map((e) => (ov[e.z] ? { ...e, ar: ov[e.z] } : e)) : list;
         };
-        import('./elementsData').then((m) => { const l = withNames(m.ELEMENTS); setEls(l); setSel(l[0]); }).catch(() => setErr('Could not load the data. Try again.'));
+        import('./elementsData').then((m) => { const l = withNames(m.ELEMENTS); setEls(l); setSel(l[0]); }).catch(() => setErr(t('pt.load_err')));
     }, []);
     React.useEffect(() => {
         if (!els || !Object.keys(site.eln).length) return;
@@ -86,7 +88,7 @@ export function PeriodicTablePage() {
     };
 
     if (err) return <section className="azu-section azu-flow"><p className="azu-lead" role="alert">{err}</p></section>;
-    if (!els) return <section className="azu-section azu-flow"><p className="azu-lead">Loading...</p></section>;
+    if (!els) return <section className="azu-section azu-flow"><p className="azu-lead">{t('pt.loading')}</p></section>;
 
     const cell = (e: El) => <button type="button" key={e.z} className={cls(e)} style={{ gridRow: e.r, gridColumn: e.c, ...tint(e) }}
         onClick={() => setSel(e)} aria-label={`${e.en} ${e.z}`} aria-pressed={sel?.z === e.z}>
@@ -96,35 +98,35 @@ export function PeriodicTablePage() {
     </button>;
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Periodic Table' }]} />
-        <div className="azu-kicker">PERIODIC TABLE</div>
-        <h1 className="azu-title">Interactive periodic table</h1>
-        <p className="azu-lead">Tap any element to see its properties. Change the colouring to see the categories, the physical state at any temperature, or electronegativity.</p>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('pt.crumb') }]} />
+        <div className="azu-kicker">{t('pt.kicker')}</div>
+        <h1 className="azu-title">{t('pt.title')}</h1>
+        <p className="azu-lead">{t('pt.lead')}</p>
 
         <div className="azu-pt-controls" dir="auto">
-            <input className="azu-pt-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by name, symbol or atomic number" aria-label="Search for an element" />
-            <div className="azu-pt-modes" role="group" aria-label="Colouring">
-                {([['cat', 'Categories'], ['state', 'Physical state'], ['en', 'Electronegativity']] as [Mode, string][]).map(([k, l]) =>
+            <input className="azu-pt-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('pt.search_ph')} aria-label={t('pt.search_aria')} />
+            <div className="azu-pt-modes" role="group" aria-label={t('pt.colouring')}>
+                {([['cat', t('pt.mode_cat')], ['state', t('pt.mode_state')], ['en', t('pt.mode_en')]] as [Mode, string][]).map(([k, l]) =>
                     <button key={k} type="button" className={'azu-pt-mode' + (mode === k ? ' is-on' : '')} onClick={() => setMode(k)} aria-pressed={mode === k}>{l}</button>)}
             </div>
         </div>
 
         {mode === 'state' && <div className="azu-pt-temp" dir="auto">
-            <label htmlFor="pt-t">Temperature: <b dir="ltr">{T} K</b> <span dir="ltr">({Math.round((T - 273.15) * 10) / 10} °C)</span></label>
+            <label htmlFor="pt-t">{t('pt.temp')} <b dir="ltr">{T} K</b> <span dir="ltr">({Math.round((T - 273.15) * 10) / 10} °C)</span></label>
             <input id="pt-t" type="range" min={0} max={6000} step={1} value={T} onChange={(e) => setT(Number(e.target.value))} />
             <div className="azu-pt-legend">
-                <span><i className="pts-solid" /> Solid</span><span><i className="pts-liquid" /> Liquid</span><span><i className="pts-gas" /> Gas</span><span><i className="pts-unk" /> Unknown (no data)</span>
+                <span><i className="pts-solid" /> {t('pt.solid')}</span><span><i className="pts-liquid" /> {t('pt.liquid')}</span><span><i className="pts-gas" /> {t('pt.gas')}</span><span><i className="pts-unk" /> {t('pt.unk')}</span>
             </div>
         </div>}
 
         {mode === 'cat' && <div className="azu-pt-legend" dir="auto">
             {Object.entries(CAT).map(([k, v]) => <button key={k} type="button" className={'azu-pt-leg' + (cat === k ? ' is-on' : '')} onClick={() => setCat(cat === k ? '' : k)} aria-pressed={cat === k}>
-                <i className={'pt-' + v.c} /> {v.ar}</button>)}
+                <i className={'pt-' + v.c} /> {pickLang(v.ar, v.arn)}</button>)}
         </div>}
 
-        {mode === 'en' && <p className="azu-pt-note" dir="auto">Blue is the lowest electronegativity and red the highest (Pauling scale). Grey means no data.</p>}
+        {mode === 'en' && <p className="azu-pt-note" dir="auto">{t('pt.en_note')}</p>}
 
-        <p className="azu-pt-hint azu-pt-note" dir="auto">Swipe the table left and right to see every element.</p>
+        <p className="azu-pt-hint azu-pt-note" dir="auto">{t('pt.hint')}</p>
         <div className="azu-pt-scroll" dir="ltr">
             <div className="azu-pt-grid">
                 {els.map(cell)}
@@ -137,27 +139,27 @@ export function PeriodicTablePage() {
             <header>
                 <span className={'azu-pt-bigsym' + (mode === 'cat' ? ' pt-' + CAT[sel.cat].c : '')}>{sel.s}</span>
                 <div>
-                    <h3>{sel.en} <span dir="ltr">({sel.s})</span></h3>
-                    <p>Atomic number {sel.z} · {CAT[sel.cat].en}</p>
+                    <h3>{pickLang(sel.en, sel.ar || sel.en)} <span dir="ltr">({sel.s})</span></h3>
+                    <p>{t('pt.atomic_n', { z: sel.z, c: pickLang(CAT[sel.cat].en, CAT[sel.cat].arn) })}</p>
                 </div>
             </header>
             <dl>
-                <div><dt>Atomic mass</dt><dd>{fmt(sel.m, 'u')}</dd></div>
-                <div><dt>Electron configuration</dt><dd dir="ltr">{sel.cfg || 'Not available'}</dd></div>
-                <div><dt>Electronegativity (Pauling)</dt><dd>{fmt(sel.x)}</dd></div>
-                <div><dt>Atomic radius</dt><dd>{fmt(sel.rad, 'pm')}</dd></div>
-                <div><dt>First ionisation energy</dt><dd>{fmt(sel.ie, 'eV')}</dd></div>
-                <div><dt>Electron affinity</dt><dd>{fmt(sel.ea, 'eV')}</dd></div>
-                <div><dt>Oxidation states</dt><dd dir="ltr">{sel.ox || 'Not available'}</dd></div>
-                <div><dt>Standard state</dt><dd>{sel.st === 'Solid' ? 'Solid' : sel.st === 'Liquid' ? 'Liquid' : sel.st === 'Gas' ? 'Gas' : 'Predicted (not measured)'}</dd></div>
-                <div><dt>Melting point</dt><dd>{fmt(sel.mp, 'K')}</dd></div>
-                <div><dt>Boiling point</dt><dd>{fmt(sel.bp, 'K')}</dd></div>
-                <div><dt>Density</dt><dd>{fmt(sel.d, 'g/cm³')}</dd></div>
-                <div><dt>Year discovered</dt><dd>{sel.yr === 'Ancient' ? 'Ancient (known since antiquity)' : sel.yr || 'Not available'}</dd></div>
-                {mode === 'state' && <div><dt>State at {T} K</dt><dd>{STATE_AR[stateAt(sel, T)]}</dd></div>}
+                <div><dt>{t('pt.mass')}</dt><dd>{fmt(sel.m, 'u')}</dd></div>
+                <div><dt>{t('pt.cfg')}</dt><dd dir="ltr">{sel.cfg || t('pt.na')}</dd></div>
+                <div><dt>{t('pt.eneg')}</dt><dd>{fmt(sel.x)}</dd></div>
+                <div><dt>{t('pt.radius')}</dt><dd>{fmt(sel.rad, 'pm')}</dd></div>
+                <div><dt>{t('pt.ie')}</dt><dd>{fmt(sel.ie, 'eV')}</dd></div>
+                <div><dt>{t('pt.ea')}</dt><dd>{fmt(sel.ea, 'eV')}</dd></div>
+                <div><dt>{t('pt.ox')}</dt><dd dir="ltr">{sel.ox || t('pt.na')}</dd></div>
+                <div><dt>{t('pt.std')}</dt><dd>{sel.st === 'Solid' ? t('pt.solid') : sel.st === 'Liquid' ? t('pt.liquid') : sel.st === 'Gas' ? t('pt.gas') : t('pt.pred')}</dd></div>
+                <div><dt>{t('pt.mp')}</dt><dd>{fmt(sel.mp, 'K')}</dd></div>
+                <div><dt>{t('pt.bp')}</dt><dd>{fmt(sel.bp, 'K')}</dd></div>
+                <div><dt>{t('pt.density')}</dt><dd>{fmt(sel.d, 'g/cm³')}</dd></div>
+                <div><dt>{t('pt.year')}</dt><dd>{sel.yr === 'Ancient' ? t('pt.ancient') : sel.yr || t('pt.na')}</dd></div>
+                {mode === 'state' && <div><dt>{t('pt.state_at', { t: T })}</dt><dd>{t(STATE_AR[stateAt(sel, T)])}</dd></div>}
             </dl>
         </article>}
 
-        <p className="azu-pt-note" dir="auto">Source: the PubChem periodic table dataset (US National Library of Medicine, NIH). "Not available" means the source holds no value. The state at a given temperature is worked out from the melting and boiling points and assumes standard atmospheric pressure.</p>
+        <p className="azu-pt-note" dir="auto">{t('pt.src')}</p>
     </section>;
 }
