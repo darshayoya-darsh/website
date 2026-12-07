@@ -97,6 +97,15 @@ const HUB_SECTIONS = [
     { to: '/tools/software', icon: 'flask', en: 'Scientific Software Hub', ar: 'Science software library', text: 'A guide to the software used in each field: what it is, what it is used for, and its official links (also in Tools).' },
 ];
 
+
+const HUB_AR: Record<string, { title: string; text: string }> = {
+    '/research/academy': { title: 'أكاديمية البحث', text: 'مسار متدرج من 7 مراحل، من "إيه هو البحث العلمي" لحد النشر وأخلاقيات البحث.' },
+    '/research/resources': { title: 'المصادر العلمية', text: 'مكتبة على 9 مجالات: قواعد بيانات، مستودعات أبحاث، مصادر بيانات، ومجلات.' },
+    '/research/tools': { title: 'أدوات الباحث', text: 'أدوات لاكتشاف الأبحاث، وإدارة المراجع، والكتابة الأكاديمية، وتحليل البيانات والرسوم.' },
+    '/research/journals': { title: 'المجلات والدوريات', text: 'اعرف الفرق بين مجلة محكمة ومسودة أولية، واتأكد من أي مجلة قبل ما تنشر.' },
+    '/tools/software': { title: 'مكتبة برامج العلوم', text: 'دليل البرامج المستخدمة في كل مجال: إيه هي، وبتتستخدم في إيه، ولينكاتها الرسمية (موجودة كمان في الأدوات).' },
+};
+
 export function ResearchHub() {
     return <section className="azu-section azu-flow">
         <div className="azu-rh-hero">
@@ -108,7 +117,7 @@ export function ResearchHub() {
                 <HubSearch />
                 <div className="azu-rh-quick">
                     <Link to="/research/academy" className="azu-btn azu-btn-primary">{t('rh.start_academy')} <Icon name="arrow" size={15} /></Link>
-                    <Link to="/research/resources" className="azu-btn azu-btn-ghost">Explore the library</Link>
+                    <Link to="/research/resources" className="azu-btn azu-btn-ghost">{t('rh.explore_lib')}</Link>
                 </div>
             </div>
         </div>
@@ -117,9 +126,9 @@ export function ResearchHub() {
             {HUB_SECTIONS.map(s => <Link key={s.to} to={s.to} className="azu-rh-sec">
                 <span className="azu-rh-sec-icon"><Icon name={s.icon} size={24} /></span>
                 <span className="azu-rh-sec-en">{s.en}</span>
-                <span className="azu-rh-sec-ar" dir="auto">{pickLang(s.ar, STAGE_AR[s.id]?.title || s.ar)}</span>
-                <span className="azu-rh-sec-text" dir="auto">{s.text}</span>
-                <span className="azu-rh-sec-go">Enter <Icon name="arrow" size={14} /></span>
+                <span className="azu-rh-sec-ar" dir="auto">{pickLang(s.ar, HUB_AR[s.to]?.title)}</span>
+                <span className="azu-rh-sec-text" dir="auto">{pickLang(s.text, HUB_AR[s.to]?.text)}</span>
+                <span className="azu-rh-sec-go">{t('rh.enter')} <Icon name="arrow" size={14} /></span>
             </Link>)}
         </Reveal>
 
@@ -224,7 +233,7 @@ export function ResearchAcademy() {
         <p dir="auto"><a className="azu-rh-visit" href="#courses" onClick={e => { e.preventDefault(); document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }); }}>{t('rh.courses')} <Icon name="down" size={13} /></a></p>
         <div className="azu-rh-levels">
             {(Object.keys(LEVEL_LABEL) as ('beginner' | 'intermediate' | 'advanced')[]).map(l => <span key={l} className="azu-rh-levelkey">
-                <LevelBadge l={l} /> <span dir="auto">{l === 'beginner' ? 'Start here' : l === 'intermediate' ? 'After the basics' : 'For advanced students'}</span>
+                <LevelBadge l={l} /> <span dir="auto">{l === 'beginner' ? t('rh.lvl_beginner') : l === 'intermediate' ? t('rh.lvl_inter') : t('rh.lvl_adv')}</span>
             </span>)}
         </div>
         <div className="azu-rh-stages">

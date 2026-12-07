@@ -941,3 +941,11 @@ Object.assign(STRINGS, {
     'rh.start_academy': { en: 'Start with the Academy', ar: 'ابدأ بالأكاديمية' },
     'rh.courses': { en: 'Courses', ar: 'الكورسات' },
 });
+
+Object.assign(STRINGS, {
+    'rh.explore_lib': { en: 'Explore the library', ar: 'استكشف المكتبة' },
+    'rh.enter': { en: 'Enter', ar: 'ادخل' },
+    'rh.lvl_beginner': { en: 'Start here', ar: 'ابدأ من هنا' },
+    'rh.lvl_inter': { en: 'After the basics', ar: 'بعد الأساسيات' },
+    'rh.lvl_adv': { en: 'For advanced students', ar: 'للطلاب المتقدمين' },
+});
