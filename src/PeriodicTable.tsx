@@ -2,7 +2,7 @@ import React from 'react';
 import { Crumb } from './ui';
 import { useSite } from './siteStore';
 import type { El } from './elementsData';
-import { t } from './i18n';
+import { readLang, t } from './i18n';
 import { pickLang } from './labels';
 
 /* Interactive periodic table. Data: NIH PubChem periodic table dataset (loaded lazily).
@@ -90,11 +90,15 @@ export function PeriodicTablePage() {
     if (err) return <section className="azu-section azu-flow"><p className="azu-lead" role="alert">{err}</p></section>;
     if (!els) return <section className="azu-section azu-flow"><p className="azu-lead">{t('pt.loading')}</p></section>;
 
+    /* Arabic cells carry the symbol only: an Arabic element name does not fit a cell
+       at 390 without shrinking the type, and no English name appears in Arabic mode.
+       The full Arabic name is in the detail panel and the button's accessible name. */
+    const ar = readLang() === 'ar';
     const cell = (e: El) => <button type="button" key={e.z} className={cls(e)} style={{ gridRow: e.r, gridColumn: e.c, ...tint(e) }}
-        onClick={() => setSel(e)} aria-label={`${e.en} ${e.z}`} aria-pressed={sel?.z === e.z}>
+        onClick={() => setSel(e)} aria-label={`${ar ? e.ar : e.en} ${e.z}`} title={ar ? e.ar : e.en} aria-pressed={sel?.z === e.z}>
         <span className="azu-pt-z">{e.z}</span>
         <span className="azu-pt-s">{e.s}</span>
-        <span className="azu-pt-n">{e.en}</span>
+        {!ar && <span className="azu-pt-n">{e.en}</span>}
     </button>;
 
     return <section className="azu-section azu-flow">
