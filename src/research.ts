@@ -8,25 +8,25 @@ export type ResAccess = 'free' | 'subscription';
 export type ResKind = 'database' | 'repository' | 'publisher' | 'data' | 'tool' | 'course' | 'index' | 'opportunity';
 
 export const ACCESS_LABEL: Record<ResAccess, { ar: string; en: string; cls: string }> = {
-    free: { ar: 'Free', en: 'Free', cls: 'is-free' },
-    subscription: { ar: 'Subscription', en: 'Subscription', cls: 'is-sub' },
+    free: { ar: 'مجاني', en: 'Free', cls: 'is-free' },
+    subscription: { ar: 'اشتراك', en: 'Subscription', cls: 'is-sub' },
 };
 
 export const LEVEL_LABEL: Record<ResLevel, { ar: string; en: string; cls: string }> = {
-    beginner: { ar: 'Beginner', en: 'Beginner', cls: 'is-l1' },
-    intermediate: { ar: 'Intermediate', en: 'Intermediate', cls: 'is-l2' },
-    advanced: { ar: 'Advanced', en: 'Advanced', cls: 'is-l3' },
+    beginner: { ar: 'مبتدئ', en: 'Beginner', cls: 'is-l1' },
+    intermediate: { ar: 'متوسط', en: 'Intermediate', cls: 'is-l2' },
+    advanced: { ar: 'متقدم', en: 'Advanced', cls: 'is-l3' },
 };
 
 export const KIND_LABEL: Record<ResKind, { ar: string; en: string; cls: string; icon: string }> = {
-    database: { ar: 'Database', en: 'Database', cls: 'is-k-db', icon: 'database' },
-    repository: { ar: 'Repository', en: 'Repository', cls: 'is-k-rep', icon: 'books' },
-    publisher: { ar: 'Journal / Publisher', en: 'Journal / Publisher', cls: 'is-k-pub', icon: 'journal' },
-    data: { ar: 'Data', en: 'Data', cls: 'is-k-data', icon: 'globe' },
-    tool: { ar: 'Tool', en: 'Tool', cls: 'is-k-tool', icon: 'code' },
-    course: { ar: 'Course', en: 'Course', cls: 'is-k-course', icon: 'cap' },
-    index: { ar: 'Index / Guide', en: 'Index / Guide', cls: 'is-k-index', icon: 'shield' },
-    opportunity: { ar: 'Funding', en: 'Funding', cls: 'is-k-opp', icon: 'briefcase' },
+    database: { ar: 'قاعدة بيانات', en: 'Database', cls: 'is-k-db', icon: 'database' },
+    repository: { ar: 'مستودع', en: 'Repository', cls: 'is-k-rep', icon: 'books' },
+    publisher: { ar: 'مجلة / ناشر', en: 'Journal / Publisher', cls: 'is-k-pub', icon: 'journal' },
+    data: { ar: 'بيانات', en: 'Data', cls: 'is-k-data', icon: 'globe' },
+    tool: { ar: 'أداة', en: 'Tool', cls: 'is-k-tool', icon: 'code' },
+    course: { ar: 'مقرر', en: 'Course', cls: 'is-k-course', icon: 'cap' },
+    index: { ar: 'دليل / فهرس', en: 'Index / Guide', cls: 'is-k-index', icon: 'shield' },
+    opportunity: { ar: 'تمويل', en: 'Funding', cls: 'is-k-opp', icon: 'briefcase' },
 };
 
 export type Discipline = { id: string; ar: string; en: string; icon: string; blurb: string };
