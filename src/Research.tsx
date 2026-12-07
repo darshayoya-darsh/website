@@ -2,6 +2,7 @@ import React from 'react';
 import { t } from './i18n';
 import { pickLang } from './labels';
 import { DISC_AR, STAGE_AR, FORMAT_AR, TOOLFN_AR, CHECK_AR, JTYPE_AR, JOURNEY_AR } from './researchAr';
+import { RES_AR } from './researchResAr';
 const kLabel = (k: string) => { const key = 'rh.k_' + k; const v = t(key); return v === key ? (KIND_LABEL[k]?.en || k) : v; };
 const aLabel = (a: string) => { const key = 'rh.a_' + a; const v = t(key); return v === key ? (ACCESS_LABEL[a]?.en || a) : v; };
 const discName = (id: string, fallback: string) => pickLang(fallback, DISC_AR[id]?.name || fallback);
@@ -47,12 +48,12 @@ function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
             <AccessBadge a={r.access} />
             <LevelBadge l={r.level} />
         </div>
-        <p className="azu-rh-res-about" dir="auto">{r.about}</p>
+        <p className="azu-rh-res-about" dir="auto">{pickLang(r.about, RES_AR[r.id]?.about)}</p>
         <div className="azu-rh-res-disc" dir="auto">
             <Icon name="target" size={13} />
             {r.disc.length ? r.disc.map((x) => discName(x, discAr(x))).join(' · ') : t('sw.all_fields')}
         </div>
-        {withUses && r.uses.length > 0 && <ul className="azu-ticks azu-rh-uses" dir="auto">{r.uses.map(u => <li key={u}>{u}</li>)}</ul>}
+        {withUses && r.uses.length > 0 && <ul className="azu-ticks azu-rh-uses" dir="auto">{(RES_AR[r.id]?.uses || r.uses).map(u => <li key={u}>{u}</li>)}</ul>}
         {r.note && <p className="azu-rh-res-note" dir="auto">{r.note}</p>}
         <a className="azu-rh-visit" href={r.url} target="_blank" rel="noreferrer">
             Visit Platform <Icon name="extlink" size={13} />
@@ -204,7 +205,7 @@ function CoursesSection() {
                     <AccessBadge a={c.access} />
                     <LevelBadge l={c.level} />
                 </div>
-                <p className="azu-rh-res-about" dir="auto">{c.about}</p>
+                <p className="azu-rh-res-about" dir="auto">{pickLang(c.about, RES_AR[c.id]?.about)}</p>
                 <div className="azu-rh-res-disc" dir="auto"><Icon name="target" size={13} />{COURSE_TOPIC[c.topic]}</div>
                 <p className="azu-rh-res-note" dir="auto">{c.note}</p>
                 <a className="azu-rh-visit" href={c.url} target="_blank" rel="noreferrer">Open Course <Icon name="extlink" size={13} /></a>
