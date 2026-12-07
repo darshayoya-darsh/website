@@ -98,8 +98,8 @@ export function ScholarshipsHub() {
             <div className="azu-rh-resgrid">{shown.map(s => <SchCard key={s.id} s={s} />)}</div>
         </div>
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">Countries checked with no scholarship open to Egyptians</div>
-            <div className="azu-sch-notes">{COUNTRY_NOTES.map(n => <p key={n.country} className="azu-sch-note" dir="auto"><b>{n.country}:</b> {n.text} <a className="azu-sch-extra" href={n.url} target="_blank" rel="noreferrer">Official source</a></p>)}</div>
+            <div className="azu-minihead" dir="auto">{pickLang('Countries checked with no scholarship open to Egyptians', 'دول اتفحصت ومفيش فيها منحة مفتوحة للمصريين')}</div>
+            <div className="azu-sch-notes">{COUNTRY_NOTES.map(n => <p key={n.country} className="azu-sch-note" dir="auto"><b>{pickLang(n.country, n.countryAr)}:</b> {pickLang(n.text, n.textAr)} <a className="azu-sch-extra" href={n.url} target="_blank" rel="noreferrer">{pickLang('Official source', 'المصدر الرسمي')}</a></p>)}</div>
         </div>
     </section>;
 }
