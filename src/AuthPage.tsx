@@ -8,12 +8,16 @@ import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './dat
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
 import { humanErr } from './errs';
+import { useLang } from './i18n';
+import { pickLang } from './labels';
+import { ACC_AR } from './ar3';
 
 /* Student sign-in / sign-up page (replaces the قريبًا placeholder at /signin). */
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 
 function AvatarEditor() {
+    useLang();
     const session = useAuth();
     const inputRef = React.useRef<HTMLInputElement>(null);
     const [busy, setBusy] = React.useState(false);
@@ -26,14 +30,14 @@ function AvatarEditor() {
         e.target.value = '';
         if (!f) return;
         setErr('');
-        if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(f.type)) { setErr('Choose an image (JPG, PNG or WebP).'); return; }
-        if (f.size > MAX_PHOTO_BYTES) { setErr('The image is larger than 8 MB.'); return; }
+        if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(f.type)) { setErr(pickLang('Choose an image (JPG, PNG or WebP).', ACC_AR.errImage)); return; }
+        if (f.size > MAX_PHOTO_BYTES) { setErr(pickLang('The image is larger than 8 MB.', ACC_AR.errImageSize)); return; }
         setBusy(true);
         try {
             const blob = await downscaleAvatar(f);
             await uploadAvatar(blob);
         } catch (ex) {
-            setErr(humanErr(ex, 'Could not upload the image. Try again.'));
+            setErr(humanErr(ex, pickLang('Could not upload the image. Try again.', ACC_AR.errUpload)));
         } finally { setBusy(false); }
     };
     const [askRemove, setAskRemove] = React.useState(false);
@@ -41,28 +45,28 @@ function AvatarEditor() {
         setAskRemove(false);
         setBusy(true);
         setErr('');
-        try { await removeAvatar(); } catch { setErr('Could not remove the image. Try again.'); }
+        try { await removeAvatar(); } catch { setErr(pickLang('Could not remove the image. Try again.', ACC_AR.errRemove)); }
         finally { setBusy(false); }
     };
 
     return <div className="azu-avatar-wrap">
         <span className="azu-avatar-lg"><Avatar size={64} /></span>
-        <button type="button" className="azu-avatar-edit" aria-label="Change photo" disabled={busy} onClick={pick}>
+        <button type="button" className="azu-avatar-edit" aria-label={pickLang('Change photo', ACC_AR.changePhoto)} disabled={busy} onClick={pick}>
             <Icon name="camera" size={13} />
         </button>
         <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden onChange={onFile} />
-        {session.user.avatarPath && <button type="button" className="azu-avatar-del" disabled={busy} onClick={() => setAskRemove(true)}>Remove</button>}
+        {session.user.avatarPath && <button type="button" className="azu-avatar-del" disabled={busy} onClick={() => setAskRemove(true)}>{pickLang('Remove', ACC_AR.remove)}</button>}
         {askRemove && <div className="azu-modal-back" role="presentation" onClick={() => setAskRemove(false)}>
             <div className="azu-modal" role="alertdialog" aria-modal="true" dir="auto" onClick={(e) => e.stopPropagation()}>
-                <h3 className="azu-admin-h">Remove the photo?</h3>
-                <p className="azu-admin-note">Your profile photo will be deleted. You can upload a new one at any time.</p>
+                <h3 className="azu-admin-h">{pickLang('Remove the photo?', ACC_AR.removePhoto)}</h3>
+                <p className="azu-admin-note">{pickLang('Your profile photo will be deleted. You can upload a new one at any time.', ACC_AR.removePhotoNote)}</p>
                 <div className="azu-modal-actions">
-                    <button type="button" className="azu-btn azu-btn-danger" onClick={remove}>Yes, remove</button>
-                    <button type="button" className="azu-btn azu-btn-outline" onClick={() => setAskRemove(false)}>Cancel</button>
+                    <button type="button" className="azu-btn azu-btn-danger" onClick={remove}>{pickLang('Yes, remove', ACC_AR.yesRemove)}</button>
+                    <button type="button" className="azu-btn azu-btn-outline" onClick={() => setAskRemove(false)}>{pickLang('Cancel', ACC_AR.cancel)}</button>
                 </div>
             </div>
         </div>}
-        {busy && <span className="azu-avatar-busy">One moment…</span>}
+        {busy && <span className="azu-avatar-busy">{pickLang('One moment…', ACC_AR.oneMoment)}</span>}
         {err && <span className="azu-avatar-err" role="alert">{err}</span>}
     </div>;
 }
@@ -95,6 +99,7 @@ const trackLabel = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || P
 
 /* Name, academic data and password, each saved on its own. */
 function AccountDetails() {
+    useLang();
     const session = useAuth();
     const u = session?.user;
     const [name, setName] = React.useState(u?.fullName || '');
@@ -119,91 +124,91 @@ function AccountDetails() {
     const run = async (k: string, fn: () => Promise<void>, done: string) => {
         setBusy(k); setMsg(null);
         try { await fn(); setMsg({ k, ok: true, t: done }); }
-        catch (ex) { setMsg({ k, ok: false, t: humanErr(ex, 'Could not save. Try again.') }); }
+        catch (ex) { setMsg({ k, ok: false, t: humanErr(ex, pickLang('Could not save. Try again.', ACC_AR.errSave)) }); }
         finally { setBusy(''); }
     };
     const saveName = () => {
-        if (name.trim().length < 3) { setMsg({ k: 'name', ok: false, t: 'Enter your full name (at least 3 characters).' }); return; }
-        run('name', () => updateProfile({ fullName: name.trim() }), 'Name saved.');
+        if (name.trim().length < 3) { setMsg({ k: 'name', ok: false, t: pickLang('Enter your full name (at least 3 characters).', ACC_AR.errNameShort) }); return; }
+        run('name', () => updateProfile({ fullName: name.trim() }), pickLang('Name saved.', ACC_AR.savedName));
     };
     const saveAcademic = () => {
-        if (!faculty || !dept || !year) { setMsg({ k: 'acad', ok: false, t: 'Choose the faculty, the department or program, and the year.' }); return; }
+        if (!faculty || !dept || !year) { setMsg({ k: 'acad', ok: false, t: pickLang('Choose the faculty, the department or program, and the year.', ACC_AR.errAcad) }); return; }
         const tr = bylawTracks.some((t) => t.track === track) ? track : null;
-        if (bylawTracks.length > 0 && !tr) { setMsg({ k: 'acad', ok: false, t: 'Choose your track.' }); return; }
-        run('acad', () => updateProfile({ faculty, department: dept, year: Number(year), track: tr }), 'Your academic details were saved.');
+        if (bylawTracks.length > 0 && !tr) { setMsg({ k: 'acad', ok: false, t: pickLang('Choose your track.', ACC_AR.errTrack) }); return; }
+        run('acad', () => updateProfile({ faculty, department: dept, year: Number(year), track: tr }), pickLang('Your academic details were saved.', ACC_AR.savedAcad));
     };
     const clearAcademic = () => run('acad', async () => {
         await updateProfile({ faculty: null, department: null, year: null, track: null });
         setFaculty(''); setDept(''); setYear(''); setTrack('');
-    }, 'Your academic details were cleared.');
+    }, pickLang('Your academic details were cleared.', 'بياناتك الدراسية اتشالت.'));
     const savePw = () => {
-        if (pw.length < 8) { setMsg({ k: 'pw', ok: false, t: 'The password must be at least 8 characters.' }); return; }
-        if (pw !== pw2) { setMsg({ k: 'pw', ok: false, t: 'The two passwords do not match.' }); return; }
-        run('pw', async () => { await changePassword(pw); setPw(''); setPw2(''); }, 'Password changed.');
+        if (pw.length < 8) { setMsg({ k: 'pw', ok: false, t: pickLang('The password must be at least 8 characters.', ACC_AR.errPwShort) }); return; }
+        if (pw !== pw2) { setMsg({ k: 'pw', ok: false, t: pickLang('The two passwords do not match.', ACC_AR.errPwMatch) }); return; }
+        run('pw', async () => { await changePassword(pw); setPw(''); setPw2(''); }, pickLang('Password changed.', ACC_AR.savedPw));
     };
     const note = (k: string) => msg && msg.k === k && <div className={msg.ok ? 'azu-admin-ok' : 'azu-auth-err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</div>;
     const sel = 'azu-input';
 
     return <>
         <div className="azu-account-block">
-            <h3 className="azu-account-h">My academic details</h3>
+            <h3 className="azu-account-h">{pickLang('My academic details', ACC_AR.myAcad)}</h3>
             {u.faculty && u.department && u.year
-                ? <p className="azu-auth-note">{facName(u.faculty)} · {trackLabel(u.department)} · {YEAR_NAMES[u.year]}{u.track ? ` · Track ${u.track}` : ''}</p>
-                : <p className="azu-auth-note">You have not added your academic details yet. Add them to see them here.</p>}
-            <label className="azu-field">Faculty
+                ? <p className="azu-auth-note">{facName(u.faculty)} · {trackLabel(u.department)} · {YEAR_NAMES[u.year]}{u.track ? ` · ${pickLang('Track', ACC_AR.trackWord)} ${u.track}` : ''}</p>
+                : <p className="azu-auth-note">{pickLang('You have not added your academic details yet. Add them to see them here.', ACC_AR.noAcad)}</p>}
+            <label className="azu-field">{pickLang('Faculty', ACC_AR.faculty)}
                 <select className={sel} value={faculty} onChange={(e) => { setFaculty(e.target.value); setDept(''); setTrack(''); }}>
-                    <option value="">Choose…</option>
+                    <option value="">{pickLang('Choose…', ACC_AR.choose)}</option>
                     {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {f.city}</option>)}
                 </select>
             </label>
-            <label className="azu-field">Type
+            <label className="azu-field">{pickLang('Type', ACC_AR.kind)}
                 <select className={sel} value={category} onChange={(e) => { setCategory(e.target.value as 'basic' | 'special'); setDept(''); setTrack(''); }}>
-                    <option value="basic">Core department</option>
-                    <option value="special">Distinguished program</option>
+                    <option value="basic">{pickLang('Core department', ACC_AR.coreDept)}</option>
+                    <option value="special">{pickLang('Distinguished program', ACC_AR.specialProg)}</option>
                 </select>
             </label>
-            <label className="azu-field">{category === 'special' ? 'Program' : 'Department'}
+            <label className="azu-field">{category === 'special' ? pickLang('Program', ACC_AR.program) : pickLang('Department', ACC_AR.department)}
                 <select className={sel} value={dept} onChange={(e) => { setDept(e.target.value); setTrack(''); }} disabled={!faculty}>
-                    <option value="">{faculty ? 'Choose…' : 'Choose the faculty first'}</option>
+                    <option value="">{faculty ? pickLang('Choose…', ACC_AR.choose) : pickLang('Choose the faculty first', ACC_AR.chooseFacultyFirst)}</option>
                     {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
                 </select>
             </label>
-            <label className="azu-field">Academic year
+            <label className="azu-field">{pickLang('Academic year', ACC_AR.year)}
                 <select className={sel} value={year} onChange={(e) => { setYear(e.target.value); setTrack(''); }}>
-                    <option value="">Choose…</option>
+                    <option value="">{pickLang('Choose…', ACC_AR.choose)}</option>
                     {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
                 </select>
             </label>
-            {bylawTracks.length > 0 && <label className="azu-field">Track
+            {bylawTracks.length > 0 && <label className="azu-field">{pickLang('Track', ACC_AR.track)}
                 <select className={sel} value={track} onChange={(e) => setTrack(e.target.value)}>
-                    <option value="">Choose…</option>
+                    <option value="">{pickLang('Choose…', ACC_AR.choose)}</option>
                     {bylawTracks.map((t) => <option key={t.track} value={t.track}>{t.track}</option>)}
                 </select>
             </label>}
             {note('acad')}
             <div className="azu-account-actions">
-                <button type="button" className="azu-btn azu-btn-primary" disabled={!!busy} onClick={saveAcademic}>{busy === 'acad' ? 'One moment…' : 'Save academic details'}</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={!!busy} onClick={saveAcademic}>{busy === 'acad' ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Save academic details', ACC_AR.saveAcad)}</button>
                 
             </div>
         </div>
         <div className="azu-account-block">
-            <h3 className="azu-account-h">Name</h3>
-            <label className="azu-field">Full name
+            <h3 className="azu-account-h">{pickLang('Name', ACC_AR.nameHead)}</h3>
+            <label className="azu-field">{pickLang('Full name', ACC_AR.fullName)}
                 <input className="azu-input" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} />
             </label>
             {note('name')}
-            <button type="button" className="azu-btn azu-btn-primary" disabled={!!busy || name.trim() === (u.fullName || '')} onClick={saveName}>{busy === 'name' ? 'One moment…' : 'Save name'}</button>
+            <button type="button" className="azu-btn azu-btn-primary" disabled={!!busy || name.trim() === (u.fullName || '')} onClick={saveName}>{busy === 'name' ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Save name', ACC_AR.saveName)}</button>
         </div>
         <div className="azu-account-block">
-            <h3 className="azu-account-h">Password</h3>
-            <label className="azu-field">New password
+            <h3 className="azu-account-h">{pickLang('Password', ACC_AR.pwHead)}</h3>
+            <label className="azu-field">{pickLang('New password', ACC_AR.newPw)}
                 <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} />
             </label>
-            <label className="azu-field">Confirm new password
+            <label className="azu-field">{pickLang('Confirm new password', ACC_AR.confirmPw)}
                 <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} minLength={8} />
             </label>
             {note('pw')}
-            <button type="button" className="azu-btn azu-btn-outline" disabled={!!busy || !pw} onClick={savePw}>{busy === 'pw' ? 'One moment…' : 'Change password'}</button>
+            <button type="button" className="azu-btn azu-btn-outline" disabled={!!busy || !pw} onClick={savePw}>{busy === 'pw' ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Change password', ACC_AR.changePw)}</button>
         </div>
     </>;
 }
@@ -212,6 +217,7 @@ function AccountDetails() {
 const FORGOT_ENABLED = true;
 
 export function AuthPage() {
+    useLang();
     const session = useAuth();
     // The page opens on "Sign in" for everyone; "New account" is one tap away.
     const [mode, setMode] = React.useState<'in' | 'up'>('in');
@@ -237,20 +243,20 @@ export function AuthPage() {
 
     if (session) {
         return <section className="azu-section azu-flow">
-            <div className="azu-kicker">STUDENT ACCOUNT</div>
-            <h1 className="azu-title">My account</h1>
+            <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
+            <h1 className="azu-title">{pickLang('My account', ACC_AR.myAccount)}</h1>
             <div className="azu-auth-card" dir="auto">
                 <div className="azu-auth-user">
                     <AvatarEditor />
                     <div>
-                        <div className="azu-auth-name">{session.user.fullName || 'Student'}</div>
+                        <div className="azu-auth-name">{session.user.fullName || pickLang('Student', ACC_AR.student)}</div>
                         <div className="azu-auth-mail">{session.user.email}</div>
                     </div>
-                    {session.user.role === 'admin' && <span className="azu-tag">Moderator</span>}
+                    {session.user.role === 'admin' && <span className="azu-tag">{pickLang('Moderator', ACC_AR.moderator)}</span>}
                 </div>
                 <AdminLink />
                 <AccountDetails />
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>Sign out</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>{pickLang('Sign out', ACC_AR.signOut)}</button>
             </div>
         </section>;
     }
@@ -259,66 +265,66 @@ export function AuthPage() {
         const back = () => { setReset(null); setErr(''); setCodeMsg(''); setCode(''); setPw(''); setPw2(''); setRTok(null); setMode('in'); };
         const sendCode = async (first: boolean) => {
             setErr(''); setCodeMsg('');
-            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr('Enter a valid email address, such as name@gmail.com.'); return; }
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
             setBusy(true);
             try {
                 await requestPasswordReset(email.trim());
                 setWait(60); setReset('code');
-                setCodeMsg(first ? 'If this email is registered with us, a code will reach you within a minute. Check your Spam folder too.' : 'If this email is registered with us, a new code will reach you. Check your Spam folder too.');
-            } catch (ex) { setWait(60); setErr(ex instanceof Error && ex.message ? ex.message : 'Could not send right now. Try again in a moment.'); }
+                setCodeMsg(first ? pickLang('If this email is registered with us, a code will reach you within a minute. Check your Spam folder too.', ACC_AR.codeIfRegistered) : pickLang('If this email is registered with us, a new code will reach you. Check your Spam folder too.', ACC_AR.codeIfRegisteredNew));
+            } catch (ex) { setWait(60); setErr(ex instanceof Error && ex.message ? ex.message : pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); }
             finally { setBusy(false); }
         };
         const checkCode = async () => {
             setErr(''); setCodeMsg('');
-            if (code.replace(/\D/g, '').length < 6) { setErr('Enter the numeric code sent to your email.'); return; }
+            if (code.replace(/\D/g, '').length < 6) { setErr(pickLang('Enter the numeric code sent to your email.', ACC_AR.errCode)); return; }
             setBusy(true);
             try { setRTok(await verifyResetCode(email.trim(), code)); setReset('new'); setPw(''); setPw2(''); }
-            catch (ex) { setErr(humanErr(ex, 'Could not complete the request. Try again.')); }
+            catch (ex) { setErr(humanErr(ex, pickLang('Could not complete the request. Try again.', ACC_AR.errReset))); }
             finally { setBusy(false); }
         };
         const saveNew = async () => {
             setErr('');
-            if (pw.length < 8) { setErr('The password must be at least 8 characters.'); return; }
-            if (pw !== pw2) { setErr('The two passwords do not match.'); return; }
-            if (!rTok) { setErr('The session expired. Start again.'); return; }
+            if (pw.length < 8) { setErr(pickLang('The password must be at least 8 characters.', ACC_AR.errPwShort)); return; }
+            if (pw !== pw2) { setErr(pickLang('The two passwords do not match.', ACC_AR.errPwMatch)); return; }
+            if (!rTok) { setErr(pickLang('The session expired. Start again.', ACC_AR.errSession)); return; }
             setBusy(true);
             try { await setNewPasswordWithToken(rTok, pw); setReset(null); setPw(''); setPw2(''); setCode(''); setRTok(null); }
-            catch (ex) { setErr(humanErr(ex, 'Could not save the password. Try again.')); }
+            catch (ex) { setErr(humanErr(ex, pickLang('Could not save the password. Try again.', ACC_AR.errSavePw))); }
             finally { setBusy(false); }
         };
         return <section className="azu-section azu-flow">
-            <div className="azu-kicker">STUDENT ACCOUNT</div>
-            <h1 className="azu-title">{reset === 'new' ? 'New password' : 'Reset password'}</h1>
+            <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
+            <h1 className="azu-title">{reset === 'new' ? pickLang('New password', ACC_AR.newPwTitle) : pickLang('Reset password', ACC_AR.resetTitle)}</h1>
             <div className="azu-auth-card" dir="auto">
                 {reset === 'email' && <>
-                    <p className="azu-auth-note">Enter your email and we will send you a numeric code to change your password.</p>
-                    <label className="azu-field">Email
-                        <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCode(true); } }} placeholder="name@example.com" />
+                    <p className="azu-auth-note">{pickLang('Enter your email and we will send you a numeric code to change your password.', ACC_AR.resetIntro)}</p>
+                    <label className="azu-field">{pickLang('Email', ACC_AR.email)}
+                        <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCode(true); } }} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} />
                     </label>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
-                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => sendCode(true)}>{busy ? 'One moment…' : 'Send code'}</button>
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => sendCode(true)}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}</button>
                 </>}
                 {reset === 'code' && <>
-                    <p className="azu-auth-note">Enter the code sent to <bdi>{email}</bdi>.</p>
-                    <label className="azu-field">Code
+                    <p className="azu-auth-note">{pickLang('Enter the code sent to ', ACC_AR.codeSentTo + ' ')}<bdi>{email}</bdi>.</p>
+                    <label className="azu-field">{pickLang('Code', ACC_AR.code)}
                         <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={10} value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } }} />
                     </label>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
                     {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
-                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={checkCode}>{busy ? 'One moment…' : 'Confirm code'}</button>
-                    <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={() => sendCode(false)}>{wait > 0 ? `Send a new code in ${wait} s` : 'Send a new code'}</button>
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={checkCode}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Confirm code', ACC_AR.confirmCode)}</button>
+                    <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={() => sendCode(false)}>{wait > 0 ? pickLang(`Send a new code in ${wait} s`, ACC_AR.sendNewCodeIn.replace('{n}', String(wait))) : pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
                 </>}
                 {reset === 'new' && <>
-                    <label className="azu-field">New password
+                    <label className="azu-field">{pickLang('New password', ACC_AR.newPw)}
                         <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} minLength={8} />
                     </label>
-                    <label className="azu-field">Confirm password
+                    <label className="azu-field">{pickLang('Confirm password', ACC_AR.confirmPassword)}
                         <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveNew(); } }} minLength={8} />
                     </label>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
-                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={saveNew}>{busy ? 'One moment…' : 'Save password'}</button>
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={saveNew}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Save password', ACC_AR.savePw)}</button>
                 </>}
-                <button type="button" className="azu-btn azu-btn-outline" onClick={back}>Back to sign in</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={back}>{pickLang('Back to sign in', ACC_AR.backToSignIn)}</button>
             </div>
         </section>;
     }
@@ -326,7 +332,7 @@ export function AuthPage() {
     if (confirmSent) {
         const doVerify = async () => {
             setErr('');
-            if (code.replace(/\D/g, '').length < 6) { setErr('Enter the numeric code sent to your email.'); return; }
+            if (code.replace(/\D/g, '').length < 6) { setErr(pickLang('Enter the numeric code sent to your email.', ACC_AR.errCode)); return; }
             setBusy(true);
             try { await verifyCode(email.trim(), code); }
             catch (ex) { setErr(humanErr(ex, 'Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.')); }
@@ -334,27 +340,27 @@ export function AuthPage() {
         };
         const doResend = async () => {
             setErr(''); setCodeMsg(''); setBusy(true);
-            try { await resendConfirmation(email.trim()); setCodeMsg('We sent a new code to your email. Check your Spam folder too.'); setWait(60); }
-            catch (ex) { setWait(60); setErr(`${ex instanceof Error && ex.message ? ex.message : 'Could not send right now.'} The first code you received is still valid, and check your Spam folder.`); }
+            try { await resendConfirmation(email.trim()); setCodeMsg(pickLang('We sent a new code to your email. Check your Spam folder too.', ACC_AR.resendNew)); setWait(60); }
+            catch (ex) { setWait(60); setErr(`${ex instanceof Error && ex.message ? ex.message : pickLang('Could not send right now.', ACC_AR.errSend)} ${pickLang('The first code you received is still valid, and check your Spam folder.', ACC_AR.resendErr)}`); }
             finally { setBusy(false); }
         };
         return <section className="azu-section azu-flow">
-            <div className="azu-kicker">STUDENT ACCOUNT</div>
-            <h1 className="azu-title">Enter the confirmation code</h1>
+            <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
+            <h1 className="azu-title">{pickLang('Enter the confirmation code', ACC_AR.confirmTitle)}</h1>
             <div className="azu-auth-card" dir="auto">
-                <p className="azu-auth-note">We sent a numeric code to <bdi>{email}</bdi>. Enter it here to activate your account.</p>
-                <label className="azu-field">Confirmation code
+                <p className="azu-auth-note">{pickLang('We sent a numeric code to ', ACC_AR.confirmIntro + ' ')}<bdi>{email}</bdi>{pickLang('. Enter it here to activate your account.', ACC_AR.confirmIntro2)}</p>
+                <label className="azu-field">{pickLang('Confirmation code', ACC_AR.confirmCodeField)}
                     <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={10} value={code}
                         onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); doVerify(); } }} />
                 </label>
                 {err && <div className="azu-auth-err" role="alert">{err}</div>}
                 {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={doVerify}>{busy ? 'One moment…' : 'Confirm'}</button>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={doResend}>{wait > 0 ? `Send a new code in ${wait} s` : 'Send a new code'}</button>
-                <p className="azu-auth-note">If the code did not arrive, wait a minute and check your Spam or Promotions folder before asking for a new code.</p>
-                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => { setConfirmSent(false); setCode(''); setErr(''); setCodeMsg(''); setPw(''); setPw2(''); setMode('up'); }}>Typed the wrong email? Edit it</button>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setConfirmSent(false); setCode(''); setErr(''); setMode('in'); }}>Back to sign in</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={doVerify}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Confirm', ACC_AR.confirm)}</button>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={doResend}>{wait > 0 ? pickLang(`Send a new code in ${wait} s`, ACC_AR.sendNewCodeIn.replace('{n}', String(wait))) : pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
+                <p className="azu-auth-note">{pickLang('If the code did not arrive, wait a minute and check your Spam or Promotions folder before asking for a new code.', ACC_AR.codeAdvice)}</p>
+                <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => { setConfirmSent(false); setCode(''); setErr(''); setCodeMsg(''); setPw(''); setPw2(''); setMode('up'); }}>{pickLang('Typed the wrong email? Edit it', ACC_AR.wrongEmail)}</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setConfirmSent(false); setCode(''); setErr(''); setMode('in'); }}>{pickLang('Back to sign in', ACC_AR.backToSignIn)}</button>
             </div>
         </section>;
     }
@@ -364,12 +370,12 @@ export function AuthPage() {
        is handled via onKeyDown — never rely on <form> submission. */
     const submit = async () => {
         setErr('');
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr('Enter a valid email address, such as name@gmail.com.'); return; }
-        if (!pw) { setErr('Enter your password.'); return; }
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
+        if (!pw) { setErr(pickLang('Enter your password.', ACC_AR.errPwEmpty)); return; }
         if (mode === 'up') {
-            if (name.trim().length < 3) { setErr('Enter your full name.'); return; }
-            if (pw.length < 8) { setErr('The password must be at least 8 characters.'); return; }
-            if (pw !== pw2) { setErr('The two passwords do not match.'); return; }
+            if (name.trim().length < 3) { setErr(pickLang('Enter your full name.', ACC_AR.errNameEmpty)); return; }
+            if (pw.length < 8) { setErr(pickLang('The password must be at least 8 characters.', ACC_AR.errPwShort)); return; }
+            if (pw !== pw2) { setErr(pickLang('The two passwords do not match.', ACC_AR.errPwMatch)); return; }
             const ae = acadError(acad);
             if (ae) { setErr(ae); return; }
         }
@@ -380,53 +386,53 @@ export function AuthPage() {
                 savePending(email.trim(), acad);
                 const r = await signUp(name.trim(), email.trim(), pw);
                 if (r === 'confirm') setConfirmSent(true);
-                else if (r === 'exists') { setMode('in'); setPw(''); setPw2(''); setErr(FORGOT_ENABLED ? 'This email is already registered. Sign in, or press "Forgot password?" if you forgot it.' : 'This email is already registered. Sign in instead of creating a new account.'); }
+                else if (r === 'exists') { setMode('in'); setPw(''); setPw2(''); setErr(FORGOT_ENABLED ? pickLang('This email is already registered. Sign in, or press "Forgot password?" if you forgot it.', ACC_AR.errExists) : pickLang('This email is already registered. Sign in instead of creating a new account.', ACC_AR.errExistsNoReset)); }
             }
         } catch (ex) {
             const e = ex as Error & { code?: string };
-            setErr(humanErr(e, 'Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.'));
+            setErr(humanErr(e, pickLang('Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.', ACC_AR.errGeneric)));
             const notConfirmed = (e.code || '').includes('email_not_confirmed');
             setUnconfirmed(notConfirmed);
-            if (notConfirmed && mode === 'in') { setErr(''); setCodeMsg('Your account is not confirmed yet. Enter the code sent to your email, or press "New code".'); setConfirmSent(true); }
+            if (notConfirmed && mode === 'in') { setErr(''); setCodeMsg(pickLang('Your account is not confirmed yet. Enter the code sent to your email, or press "New code".', ACC_AR.notConfirmed)); setConfirmSent(true); }
             setResent(false);
         } finally { setBusy(false); }
     };
     const onEnter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
 
     return <section className="azu-section azu-flow">
-        <div className="azu-kicker">STUDENT ACCOUNT</div>
-        <h1 className="azu-title">{mode === 'in' ? 'Sign in' : 'New account'}</h1>
+        <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
+        <h1 className="azu-title">{mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('New account', ACC_AR.signUpTitle)}</h1>
         <div className="azu-auth-card" dir="auto">
             <div className="azu-auth-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected={mode === 'in'} className={`azu-auth-tab${mode === 'in' ? ' is-on' : ''}`} onClick={() => { setMode('in'); setErr(''); }}>Sign in</button>
-                <button type="button" role="tab" aria-selected={mode === 'up'} className={`azu-auth-tab${mode === 'up' ? ' is-on' : ''}`} onClick={() => { setMode('up'); setErr(''); }}>New account</button>
+                <button type="button" role="tab" aria-selected={mode === 'in'} className={`azu-auth-tab${mode === 'in' ? ' is-on' : ''}`} onClick={() => { setMode('in'); setErr(''); }}>{pickLang('Sign in', ACC_AR.signInTitle)}</button>
+                <button type="button" role="tab" aria-selected={mode === 'up'} className={`azu-auth-tab${mode === 'up' ? ' is-on' : ''}`} onClick={() => { setMode('up'); setErr(''); }}>{pickLang('New account', ACC_AR.signUpTitle)}</button>
             </div>
             <form className="azu-form" onSubmit={(e) => e.preventDefault()}>
-                {mode === 'up' && <label className="azu-field">Full name
-                    <input className="azu-input" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} placeholder="e.g. Ahmed Mohamed Ali" required />
+                {mode === 'up' && <label className="azu-field">{pickLang('Full name', ACC_AR.fullName)}
+                    <input className="azu-input" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} placeholder={pickLang('e.g. Ahmed Mohamed Ali', ACC_AR.namePh)} required />
                 </label>}
-                <label className="azu-field">Email
-                    <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onEnter} placeholder="name@example.com" required />
+                <label className="azu-field">{pickLang('Email', ACC_AR.email)}
+                    <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onEnter} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} required />
                 </label>
-                <label className="azu-field">Password
+                <label className="azu-field">{pickLang('Password', ACC_AR.pwHead)}
                     <input className="azu-input" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={onEnter} required minLength={8} />
                 </label>
-                {mode === 'up' && <label className="azu-field">Confirm password
+                {mode === 'up' && <label className="azu-field">{pickLang('Confirm password', ACC_AR.confirmPassword)}
                     <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={onEnter} required minLength={8} />
                 </label>}
                 {mode === 'up' && <AcademicFields v={acad} set={setAcad} />}
                 {err && <div className="azu-auth-err" role="alert">{err}</div>}
                 {unconfirmed && !resent && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
-                    onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch { setErr('Could not send right now. Try again in a moment.'); } finally { setBusy(false); } }}>
-                    Resend the confirmation email
+                    onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch { setErr(pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); } finally { setBusy(false); } }}>
+                    {pickLang('Resend the confirmation email', ACC_AR.resendEmail)}
                 </button>}
-                {unconfirmed && resent && <p className="azu-auth-note">The confirmation email was sent again to <bdi>{email}</bdi>. Open it, take the confirmation code, enter it here, then sign in.</p>}
+                {unconfirmed && resent && <p className="azu-auth-note">{pickLang('The confirmation email was sent again to ', ACC_AR.resentNote + ' ')}<bdi>{email}</bdi>{pickLang('. Open it, take the confirmation code, enter it here, then sign in.', ACC_AR.resentNote2)}</p>}
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>
-                    {busy ? 'One moment…' : mode === 'in' ? 'Sign in' : 'Create account'}
+                    {busy ? pickLang('One moment…', ACC_AR.oneMoment) : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}
                 </button>
-                {FORGOT_ENABLED && mode === 'in' && <button type="button" className="azu-auth-link" onClick={() => { setErr(''); setCodeMsg(''); setCode(''); setReset('email'); }}>Forgot password?</button>}
+                {FORGOT_ENABLED && mode === 'in' && <button type="button" className="azu-auth-link" onClick={() => { setErr(''); setCodeMsg(''); setCode(''); setReset('email'); }}>{pickLang('Forgot password?', ACC_AR.forgot)}</button>}
             </form>
-            <p className="azu-auth-fine">By signing up you agree that your email is used only to create your account on the platform.</p>
+            <p className="azu-auth-fine">{pickLang('By signing up you agree that your email is used only to create your account on the platform.', ACC_AR.fine)}</p>
         </div>
         
     </section>;

@@ -56,6 +56,7 @@ import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJ
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
 import { ScholarshipsHub, ScholarshipSection } from './Scholarships';
 import { SCH_SECTIONS } from './scholarships';
+import { FAQ_AR, FAQ_UI_AR, ACC_AR } from './ar3';
 import { useScholarships } from './schStore';
 const WORKER_URL = 'https://azu-science-agent.darshayoya.workers.dev';
 import { PeriodicTablePage } from './PeriodicTable';
@@ -388,10 +389,10 @@ function Home() {
                 </div>
                 <Link to="/news" className="azu-btn azu-btn-outline">{t('home.view_all')} <Icon name="arrow" size={15} /></Link>
             </div>
-            {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p>No news has been published yet. Official platform announcements will appear here as soon as they are posted.</p></div>}
+            {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('No news has been published yet. Official platform announcements will appear here as soon as they are posted.', 'مفيش أخبار منشورة لسه. إعلانات المنصة الرسمية هتظهر هنا أول ما تتنشر.')}</p></div>}
             <Reveal stagger className="azu-news-grid">
                 {NEWS.map(n => <article key={n.title} className="azu-news-card">
-                    {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}
+                    {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label={pickLang('News image, coming soon', 'صورة الخبر، قريبًا')} ratio="16 / 9" />}
                     <div className="azu-news-body">
                         <div className="azu-news-meta"><span className="azu-chip">{pickLang(chipLabel(n.chip), n.chipAr)}</span><span className="azu-news-date" dir="auto">{pickLang(n.date, n.dateAr)}</span></div>
                         <div className="azu-news-title" dir="auto">{pickLang(n.title, n.titleAr)}</div>
@@ -1198,21 +1199,30 @@ const FAQS = [
 ];
 
 function FaqPage() {
-    useLang();
+    const lang = useLang();
     const [open, setOpen] = React.useState<number | null>(0);
-    const faqs = faqList(useSite(), FAQS);
+    /* Panel FAQ rows carry a single language, so the Arabic build reads the built-in
+       Arabic list rather than mixing English rows into an Arabic page. */
+    const faqs = lang === 'ar' ? FAQ_AR : faqList(useSite(), FAQS);
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.faq') }]} />
-        <div className="azu-kicker">FAQ</div>
-        <h1 className="azu-title">Frequently asked questions</h1>
+        <div className="azu-kicker">{pickLang('FAQ', FAQ_UI_AR.kicker)}</div>
+        <h1 className="azu-title">{pickLang('Frequently asked questions', FAQ_UI_AR.title)}</h1>
         <div className="azu-faq-list" style={{ marginBottom: 20 }}>
-            <h3 className="azu-subtitle">New student guide in 4 steps</h3>
-            <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
-                <li>Choose your faculty and department from the <Link to="/academic">Courses</Link> page and see the available courses and files.</li>
-                <li>Organize your time in the <Link to="/tools/planner">Study Planner</Link> (works without an account), and check the lecture and exam schedules posted by moderators in <Link to="/tools/schedule">My Schedule</Link>.</li>
-                <li>Look up any term in the <Link to="/tools/dictionary">Scientific Dictionary</Link>, and try the <Link to="/tools/periodic">Periodic Table</Link> and the <Link to="/tools/models">3D Models</Link>.</li>
-                <li>Create an account from the sign-in page if you want to save your data, and ask the assistant if you need guidance.</li>
-            </ol>
+            <h3 className="azu-subtitle">{pickLang('New student guide in 4 steps', FAQ_UI_AR.guide)}</h3>
+            {lang === 'ar'
+                ? <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
+                    <li>اختار كليتك وقسمك من صفحة <Link to="/academic">المقررات</Link> وشوف المقررات والملفات المتاحة.</li>
+                    <li>نظّم وقتك في <Link to="/tools/planner">مخطط الدراسة</Link> (بيشتغل من غير حساب)، وتابع جداول المحاضرات والامتحانات اللي بينزلها المشرفون في <Link to="/tools/schedule">جدولي</Link>.</li>
+                    <li>دوّر على أي مصطلح في <Link to="/tools/dictionary">القاموس العلمي</Link>، وجرّب <Link to="/tools/periodic">الجدول الدوري</Link> و<Link to="/tools/models">المجسمات ثلاثية الأبعاد</Link>.</li>
+                    <li>اعمل حساب من صفحة تسجيل الدخول لو عايز تحفظ بياناتك، واسأل المساعد لو محتاج إرشاد.</li>
+                </ol>
+                : <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
+                    <li>Choose your faculty and department from the <Link to="/academic">Courses</Link> page and see the available courses and files.</li>
+                    <li>Organize your time in the <Link to="/tools/planner">Study Planner</Link> (works without an account), and check the lecture and exam schedules posted by moderators in <Link to="/tools/schedule">My Schedule</Link>.</li>
+                    <li>Look up any term in the <Link to="/tools/dictionary">Scientific Dictionary</Link>, and try the <Link to="/tools/periodic">Periodic Table</Link> and the <Link to="/tools/models">3D Models</Link>.</li>
+                    <li>Create an account from the sign-in page if you want to save your data, and ask the assistant if you need guidance.</li>
+                </ol>}
         </div>
         <div className="azu-faq-list">
             {faqs.map((f, i) => <div key={i} className={`azu-faq${open === i ? ' is-open' : ''}`}>
@@ -1290,8 +1300,8 @@ function ConfirmedBanner() {
     if (!session?.justConfirmed) return null;
     return <div className="azu-confirmed" dir="auto" role="status">
         <Icon name="check" size={16} />
-        <span>Your email was confirmed. Welcome to the platform.</span>
-        <button type="button" className="azu-iconbtn" aria-label="Close" onClick={() => clearJustConfirmed()}><Icon name="close" size={15} /></button>
+        <span>{pickLang('Your email was confirmed. Welcome to the platform.', ACC_AR.confirmedBanner)}</span>
+        <button type="button" className="azu-iconbtn" aria-label={pickLang('Close', ACC_AR.close)} onClick={() => clearJustConfirmed()}><Icon name="close" size={15} /></button>
     </div>;
 }
 
@@ -1413,7 +1423,7 @@ function MemberApp() {
                     
                 </section>} />
                 <Route path="/experiences" element={<SectionGate k="experiences"><ExperiencesPage /></SectionGate>} />
-                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker="COMMUNITY" title={t('community.title')} icon="users"><p>{t('acad.coming_soon')}</p></SimplePage></SectionGate>} />
+                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker={pickLang('COMMUNITY', 'المجتمع')} title={t('community.title')} icon="users"><p>{t('acad.coming_soon')}</p></SimplePage></SectionGate>} />
                 <Route path="/about" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.about') }]} />
                     <div className="azu-kicker">{t('about.kicker')}</div>
@@ -1476,7 +1486,7 @@ function GuestApp() {
                 <Route path="/report" element={<MessagePage kind="report" />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">Contact us</Link> · <Link to="/report">Report a problem</Link></span></div></footer>
+            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link></span></div></footer>
         </div>
     </FileCard>;
 }

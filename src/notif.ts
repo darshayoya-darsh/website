@@ -1,4 +1,7 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { pickLang } from './labels';
+import { readLang } from './i18n';
+import { NTF_AR, NOTIF_EVENT_AR } from './ar3';
 
 /* الإشعارات — طبقة الاتصال بالخادم.
    القراءة والتحديد عبر دوال قاعدة البيانات، والإرسال اليدوي للسوبر أدمن فقط. */
@@ -39,7 +42,9 @@ export const NOTIF_EVENT_LABEL: Record<string, string> = {
 };
 
 export function notifEventAr(k: string | null): string {
-    return (k && NOTIF_EVENT_LABEL[k]) || 'Notification';
+    const en = (k && NOTIF_EVENT_LABEL[k]) || 'Notification';
+    const ar = (k && NOTIF_EVENT_AR[k]) || NTF_AR.eventFallback;
+    return pickLang(en, ar);
 }
 
 async function rest(path: string, init?: RequestInit, authed = true): Promise<Response> {
@@ -211,14 +216,14 @@ export function notifWhen(iso: string): string {
     const now = Date.now();
     const diff = Math.max(0, now - d.getTime());
     const mins = Math.floor(diff / 60000);
-    if (mins < 1) return 'Just now';
-    if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'} ago`;
+    if (mins < 1) return pickLang('Just now', NTF_AR.justNow);
+    if (mins < 60) return pickLang(`${mins} minute${mins === 1 ? '' : 's'} ago`, NTF_AR.mins.replace('{n}', String(mins)));
     const hrs = Math.floor(mins / 60);
-    if (hrs < 24) return `${hrs} hour${hrs === 1 ? '' : 's'} ago`;
+    if (hrs < 24) return pickLang(`${hrs} hour${hrs === 1 ? '' : 's'} ago`, NTF_AR.hours.replace('{n}', String(hrs)));
     const days = Math.floor(hrs / 24);
-    if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+    if (days < 7) return pickLang(`${days} day${days === 1 ? '' : 's'} ago`, NTF_AR.days.replace('{n}', String(days)));
     try {
-        return d.toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+        return d.toLocaleDateString(readLang() === 'ar' ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
     } catch {
         return d.toISOString().slice(0, 10);
     }

@@ -7,6 +7,8 @@ import { programsFor, CONTACT_EMAIL } from './data';
 import { AuthPage } from './AuthPage';
 import { humanErr } from './errs';
 import { t, useLang } from './i18n';
+import { pickLang } from './labels';
+import { ACC_AR } from './ar3';
 
 /* No guests: before sign-in only the welcome/sign-in page plus Contact and Report exist.
    After sign-in, a profile without full academic data sees only the complete-your-data page. */
@@ -72,11 +74,12 @@ export function CompleteProfile() {
 
 
 export function Suspended() {
+    useLang();
     return <section className="azu-section azu-flow">
-        <div className="azu-kicker">ACCOUNT</div>
-        <h1 className="azu-title">Account suspended</h1>
+        <div className="azu-kicker">{pickLang('ACCOUNT', ACC_AR.suspendedKicker)}</div>
+        <h1 className="azu-title">{pickLang('Account suspended', ACC_AR.suspendedTitle)}</h1>
         <div className="azu-auth-card" dir="auto">
-            <p className="azu-auth-note">This account has been suspended. If you think this is a mistake, contact the platform team at <bdi>{CONTACT_EMAIL}</bdi>.</p>
+            <p className="azu-auth-note">{pickLang('This account has been suspended. If you think this is a mistake, contact the platform team at ', ACC_AR.suspendedNote + ' ')}<bdi>{CONTACT_EMAIL}</bdi>.</p>
             <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>{t('gate.signout')}</button>
         </div>
     </section>;
