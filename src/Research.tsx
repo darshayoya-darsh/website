@@ -366,7 +366,7 @@ export function ResearchTools() {
             if (!items.length) return null;
             return <div key={f.id} className="azu-block">
                 <div className="azu-rh-fnhead">
-                    <span className="azu-rh-fn-en">{f.en}</span>
+                    {readLang() === 'en' && <span className="azu-rh-fn-en">{f.en}</span>}
                     <span className="azu-rh-fn-ar" dir="auto">{pickLang(f.ar, TOOLFN_AR[f.id]?.name || f.ar)}</span>
                     <span className="azu-rh-fn-note" dir="auto">{pickLang(f.note, TOOLFN_AR[f.id]?.note || f.note)}</span>
                 </div>
