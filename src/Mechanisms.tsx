@@ -2,6 +2,7 @@ import React from 'react';
 import { MechArt } from './MechArt';
 import { t } from './i18n';
 import { pickLang } from './labels';
+import { MECH_AR } from './mechAr';
 
 /* عارض الخطوات: آليات الأجهزة خطوة بخطوة (بدون صور خارجية، فمفيش أي ترخيص صور هنا).
    المحتوى مبني على صفحات رسمية أمريكية (NIDDK / NHLBI) ومكتوب بالعربي ببساطة.
@@ -140,6 +141,7 @@ export function Mechanisms() {
     const [i, setI] = React.useState(0);
     const mech = MECHS.find((m) => m.id === mechId) || MECHS[0];
     const stage = mech.stages[i];
+    const arStages = MECH_AR[mech.id]?.stages;
     const pick = (id: string) => { setMechId(id); setI(0); };
 
     return <div className="azu-admin-card" dir="auto">
@@ -154,16 +156,16 @@ export function Mechanisms() {
         <ol className="azu-mech-steps">
             {mech.stages.map((s, k) => <li key={s.t}>
                 <button type="button" className={`azu-mech-step${k === i ? ' is-on' : ''}`} onClick={() => setI(k)} aria-current={k === i ? 'step' : undefined}>
-                    <span className="azu-mech-num">{k + 1}</span><span>{s.t}</span>
+                    <span className="azu-mech-num">{k + 1}</span><span>{pickLang(s.t, arStages?.[k]?.t)}</span>
                 </button>
             </li>)}
         </ol>
 
         <div className="azu-mech-panel" role="region" aria-live="polite">
             <div className="azu-art-wrap"><MechArt id={mech.id} step={i} /></div>
-            <div className="azu-mech-panel-h">{t('mch.step_of', { i: i + 1, n: mech.stages.length })}: <b>{stage.t}</b></div>
-            <p className="azu-mech-panel-d">{stage.d}</p>
-            {stage.extra && <p className="azu-mech-panel-x">{stage.extra}</p>}
+            <div className="azu-mech-panel-h">{t('mch.step_of', { i: i + 1, n: mech.stages.length })}: <b>{pickLang(stage.t, arStages?.[i]?.t)}</b></div>
+            <p className="azu-mech-panel-d">{pickLang(stage.d, arStages?.[i]?.d)}</p>
+            {stage.extra && <p className="azu-mech-panel-x">{pickLang(stage.extra, arStages?.[i]?.extra)}</p>}
             <div className="azu-mech-nav">
                 <button type="button" className="azu-btn azu-btn-outline" disabled={i === 0} onClick={() => setI(i - 1)}>{t('mch.prev')}</button>
                 <button type="button" className="azu-btn azu-btn-primary" disabled={i === mech.stages.length - 1} onClick={() => setI(i + 1)}>{t('mch.next')}</button>
