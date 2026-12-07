@@ -31,6 +31,7 @@ const MECHS: Mech[] = [
     },
     {
         id: 'heart',
+        en: 'Blood flow through the heart',
         ar: 'مرور الدم في القلب',
         src: { label: 'NHLBI — Heart anatomy', url: 'https://www.nhlbi.nih.gov/health/heart/anatomy' },
         more: [{ label: 'NHLBI — How blood flows through the heart', url: 'https://www.nhlbi.nih.gov/health/heart/blood-flow' }],
@@ -44,6 +45,7 @@ const MECHS: Mech[] = [
     },
     {
         id: 'breathing',
+        en: 'Breathing and gas exchange',
         ar: 'التنفس وتبادل الغازات',
         src: { label: 'NHLBI — The respiratory system', url: 'https://www.nhlbi.nih.gov/health/lungs/respiratory-system' },
         more: [{ label: 'NHLBI — The lungs', url: 'https://www.nhlbi.nih.gov/health/lungs' }],
@@ -100,6 +102,7 @@ const MECHS: Mech[] = [
     },
     {
         id: 'induction',
+        en: 'Electromagnetic induction',
         ar: 'الحث الكهرومغناطيسي',
         src: { label: 'NASA GSFC — Electro-Magnetic Induction (1)', url: 'https://pwg.gsfc.nasa.gov/Education/wEMinduc1.html' },
         more: [{ label: 'NASA GSFC — Electro-Magnetic Induction (2)', url: 'https://pwg.gsfc.nasa.gov/Education/wEMinduc2.html' }],
@@ -114,6 +117,7 @@ const MECHS: Mech[] = [
     },
     {
         id: 'rockcycle',
+        en: 'The rock cycle',
         ar: 'دورة الصخور',
         src: { label: 'USGS — What are igneous rocks?', url: 'https://www.usgs.gov/faqs/what-are-igneous-rocks' },
         more: [
