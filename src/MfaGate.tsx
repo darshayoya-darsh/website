@@ -29,7 +29,7 @@ export function MfaGate() {
         e.preventDefault();
         if (!fid || !/^\d{6}$/.test(code.trim())) { setErr('Enter the six-digit code.'); return; }
         setBusy(true); setErr('');
-        try { await mfaVerify(fid, code); setCode(''); } catch (x: any) { setErr(x.message); }
+        try { await mfaVerify(fid, code, { signIn: true }); setCode(''); } catch (x: any) { setErr(x.message); }
         setBusy(false);
     };
     return <div className="azu-modal-back" dir="auto" style={{ zIndex: 200, background: 'rgba(8,74,83,.92)' }}>

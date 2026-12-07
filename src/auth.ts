@@ -192,7 +192,9 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
     const data = await api('/auth/v1/token?grant_type=password', { email, password });
     const u = await loadProfile(data.access_token, data.user);
     setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
-    void logSignIn(data.access_token);
+    /* The log records a completed sign-in only. An admin whose session still needs
+       the authenticator code is logged after that step, in mfaVerify(). */
+    if (u.role !== 'admin' || totpTime(data.access_token) > 0) void logSignIn(data.access_token);
     return u;
 }
 
@@ -423,7 +425,7 @@ export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: str
     if (i >= 0) qr = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr.slice(i));
     return { id: d.id, qr, secret: d.totp?.secret || '' };
 }
-export async function mfaVerify(factorId: string, code: string): Promise<void> {
+export async function mfaVerify(factorId: string, code: string, opts?: { signIn?: boolean }): Promise<void> {
     const s = session; if (!s) throw new Error('Sign in first.');
     const ch = await api(`/auth/v1/factors/${factorId}/challenge`, {}, s.access_token);
     let d: any;
@@ -435,6 +437,8 @@ export async function mfaVerify(factorId: string, code: string): Promise<void> {
     const u = await loadProfile(d.access_token, d.user || (await api('/auth/v1/user', undefined, d.access_token)));
     setSession({ access_token: d.access_token, refresh_token: d.refresh_token, user: u });
     markTabVerified(d.access_token);
+    /* Only the sign-in gate passes signIn; enabling MFA from the settings panel is not a sign-in. */
+    if (opts?.signIn) void logSignIn(d.access_token);
 }
 
 /* ---------- Forgot password (code by email, same style as the signup code) ---------- */
