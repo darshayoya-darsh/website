@@ -1,13 +1,12 @@
 -- Assistant documents: the super admin uploads a PDF/DOCX/TXT file and its text is
 -- stored in public.knowledge_docs, which the assistant already answers from.
 -- The file itself is never stored; only the extracted text goes into body.
--- PREPARED ONLY — not applied. Needs Mustafa's go-ahead.
+-- Applied on 2026-12-07 with Main's authorization (before/after snapshots reported).
 -- Rollback: db/2026-12-07-assistant-docs-ROLLBACK.sql
 
--- The super admin writes through PostgREST with their own JWT, so the table needs
--- table-level write privileges and a policy that admits only the super admin.
-grant insert, update, delete on public.knowledge_docs to authenticated;
-
+-- The table-level grants for authenticated already exist (verified before this
+-- migration: DELETE, INSERT, SELECT, UPDATE), so only the policies are needed.
+-- RLS is what keeps the writes to the super admin alone.
 drop policy if exists knowledge_ins_super on public.knowledge_docs;
 drop policy if exists knowledge_upd_super on public.knowledge_docs;
 drop policy if exists knowledge_del_super on public.knowledge_docs;
