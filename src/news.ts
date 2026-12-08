@@ -38,32 +38,57 @@ export const rowToItem = (r: NewsRow): NewsItem => ({
     source: r.source_label && r.source_href ? { label: r.source_label, href: r.source_href } : undefined,
 });
 
-/* One list per language: a row belongs to the language it was written in. */
-const cache: Record<string, NewsItem[]> = {};
-const inflight: Record<string, Promise<NewsItem[]> | null> = {};
-function load(lang: string): Promise<NewsItem[]> {
+/* One list per language: a row belongs to the language it was written in.
+   cache[lang] === null means the read failed, which is not the same as a
+   successful read that returned no rows (cache[lang] === []). */
+const cache: Record<string, NewsItem[] | null> = {};
+const inflight: Record<string, Promise<NewsItem[] | null> | null> = {};
+function load(lang: string): Promise<NewsItem[] | null> {
     if (!inflight[lang]) {
         inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&order=news_date.desc,id.desc&limit=30`,
             { headers: { apikey: SUPA_KEY } })
-            .then((r) => (r.ok ? r.json() : []))
-            .then((rows: NewsRow[]) => { cache[lang] = Array.isArray(rows) ? rows.map(rowToItem) : []; return cache[lang]; })
-            .catch(() => { cache[lang] = []; return cache[lang]; });
+            .then((r) => (r.ok ? r.json() : null))
+            .then((rows: NewsRow[] | null) => {
+                if (!Array.isArray(rows)) { inflight[lang] = null; cache[lang] = null; return null; }
+                cache[lang] = rows.map(rowToItem);
+                return cache[lang];
+            })
+            .catch(() => { inflight[lang] = null; cache[lang] = null; return null; });
     }
     return inflight[lang]!;
 }
 
-/* Items published from the panel in the language on screen. Empty on any failure, so the built-in news always shows. */
-export function useLiveNews(): NewsItem[] {
+export type LiveNews = { items: NewsItem[]; state: 'loading' | 'ok' | 'failed' };
+
+/* Rows published from the panel in the language on screen, with the read state kept
+   apart: a failed read is reported as failed, never as an empty list. */
+export function useLiveNews(): LiveNews {
     const lang = useLang();
-    const [items, setItems] = React.useState<NewsItem[]>(cache[lang] || []);
+    const start = (l: string): LiveNews => (cache[l] ? { items: cache[l]!, state: 'ok' } : { items: [], state: 'loading' });
+    const [live, setLive] = React.useState<LiveNews>(() => start(lang));
     React.useEffect(() => {
-        let live = true;
-        setItems(cache[lang] || []);
-        load(lang).then((v) => { if (live) setItems(v); });
-        return () => { live = false; };
+        let alive = true;
+        setLive(start(lang));
+        load(lang).then((v) => { if (alive) setLive(v ? { items: v, state: 'ok' } : { items: [], state: 'failed' }); });
+        return () => { alive = false; };
     }, [lang]);
-    return items;
+    return live;
 }
 
 export const mergeNews = (live: NewsItem[], fixed: NewsItem[]): NewsItem[] =>
     [...live, ...fixed].map((n, i) => ({ n, i })).sort((a, b) => (b.n.iso || '').localeCompare(a.n.iso || '') || a.i - b.i).map((x) => x.n);
+
+export type NewsView = { items: NewsItem[]; state: 'builtin' | 'live' | 'empty' | 'error' | 'loading' };
+
+/* What the pages show for one language.
+   - seeded === false (the migration for this language has not run): the built-in
+     items are the source, with any panel rows merged in.
+   - seeded === true: the table is the only source. No published rows means the
+     content was withdrawn, so nothing from the code comes back; a failed read is
+     reported as an error rather than as withdrawn content. */
+export function newsView(live: LiveNews, fixed: NewsItem[], seeded: boolean): NewsView {
+    if (!seeded) return { items: mergeNews(live.items, fixed), state: 'builtin' };
+    if (live.state === 'loading') return { items: [], state: 'loading' };
+    if (live.state === 'failed') return { items: [], state: 'error' };
+    return live.items.length ? { items: live.items, state: 'live' } : { items: [], state: 'empty' };
+}

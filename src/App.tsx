@@ -2,7 +2,7 @@ import React from 'react';
 import { FileCard, Link, NavLink, Navigate, Route, Routes } from '@app/router';
 import heroPhoto from './photos/hero-building.webp';
 import newsStdf from './photos/news-stdf-call5.webp';
-import { NewsItem, useLiveNews, mergeNews } from './news';
+import { NewsItem, useLiveNews, mergeNews, newsView } from './news';
 import logoImg from './photos/azu-logo.jpg';
 import aboutPhoto from './photos/founder-mustafa.jpg';
 import { AboutHeart } from './AboutHeart';
@@ -37,7 +37,7 @@ export const FB_PERSONAL = 'https://www.facebook.com/da.r.sh.415963/';
 import { loadBatchLinks } from './batchLinks';
 import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
-import { useSite, siteText, switchOn, progCfg, faqList } from './siteStore';
+import { useSite, siteText, switchOn, progCfg, faqView, newsSeeded } from './siteStore';
 import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
 import { t, useLang } from './i18n';
@@ -319,9 +319,11 @@ const CATEGORIES = [
 ];
 
 function Home() {
-    useLang();
+    const lang = useLang();
     const schList = useScholarships();
-    const NEWS = mergeNews(useLiveNews(), STATIC_NEWS);
+    const site = useSite();
+    const newsV = newsView(useLiveNews(), STATIC_NEWS, newsSeeded(site, lang));
+    const NEWS = newsV.items;
     const bgRef = React.useRef<HTMLDivElement>(null);
     React.useEffect(() => {
         const el = bgRef.current;
@@ -1219,9 +1221,11 @@ const FAQS = [
 function FaqPage() {
     const lang = useLang();
     const [open, setOpen] = React.useState<number | null>(0);
-    /* Each panel row carries its language, so the page shows the rows written in the
-       language on screen and falls back to the built-in list for that language. */
-    const faqs = faqList(useSite(), lang === 'ar' ? FAQ_AR : FAQS, lang);
+    /* Each panel row carries its language. Before a language is seeded the built-in
+       list shows; once it is seeded the panel is the only source, so an emptied
+       language stays empty instead of coming back from the code. */
+    const faqV = faqView(useSite(), lang === 'ar' ? FAQ_AR : FAQS, lang);
+    const faqs = faqV.items;
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.faq') }]} />
         <div className="azu-kicker">{pickLang('FAQ', FAQ_UI_AR.kicker)}</div>
@@ -1242,6 +1246,8 @@ function FaqPage() {
                     <li>Create an account from the sign-in page if you want to save your data, and ask the assistant if you need guidance.</li>
                 </ol>}
         </div>
+        {faqV.state === 'empty' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('No questions have been published yet.', 'مفيش أسئلة منشورة لسه.')}</p></div>}
+        {faqV.state === 'error' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('The questions could not be loaded right now. Reload the page to try again.', 'مش قادرين نجيب الأسئلة دلوقتي. أعد تحميل الصفحة وجرب تاني.')}</p></div>}
         <div className="azu-faq-list">
             {faqs.map((f, i) => <div key={i} className={`azu-faq${open === i ? ' is-open' : ''}`}>
                 <button type="button" className="azu-faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
@@ -1352,7 +1358,10 @@ function MemberApp() {
     useLang();
     useRouteTitle();
     useAcad();
-    const NEWS = mergeNews(useLiveNews(), STATIC_NEWS);
+    const lang = useLang();
+    const site = useSite();
+    const newsV = newsView(useLiveNews(), STATIC_NEWS, newsSeeded(site, lang));
+    const NEWS = newsV.items;
     const academicRoutes = FACULTIES.flatMap(f => [
         <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
         <Route key={`${f.id}-basic`} path={`/academic/${f.id}/basic`} element={<BasicDepartments faculty={f} />} />,
@@ -1424,7 +1433,8 @@ function MemberApp() {
                     <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.news') }]} />
                     <div className="azu-kicker">{t('home.news_kicker')}</div>
                     <h1 className="azu-title">{t('home.news_title')}</h1>
-                    {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p>No news has been published yet. Official platform announcements will appear here as soon as they are posted.</p></div>}
+                    {newsV.state === 'empty' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('No news has been published yet. Official platform announcements will appear here as soon as they are posted.', 'مفيش أخبار منشورة لسه. إعلانات المنصة الرسمية هتظهر هنا أول ما تتنشر.')}</p></div>}
+                    {newsV.state === 'error' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('The news could not be loaded right now. Reload the page to try again.', 'مش قادرين نجيب الأخبار دلوقتي. أعد تحميل الصفحة وجرب تاني.')}</p></div>}
                     <Reveal stagger className="azu-news-grid">
                         {NEWS.map(n => <article key={n.title} className="azu-news-card">
                             {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}

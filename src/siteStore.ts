@@ -31,6 +31,8 @@ export type SiteState = {
     off: Record<string, boolean>;
     prog: Record<string, ProgCfg>;
     faq: (FaqItem & { lang: string })[] | null;
+    /* true when the site_faq read itself failed, so "no rows" and "could not read" stay apart */
+    faqErr: boolean;
     lab: LabSim[];
     res: ResRow[];
     dict: DictRow[];
@@ -62,7 +64,7 @@ export const SITE_SWITCHES: SwitchDef[] = [
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };
 
-const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, lab: [], res: [], dict: [], eln: {}, ready: true };
+const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, faqErr: false, lab: [], res: [], dict: [], eln: {}, ready: true };
 
 let cache: SiteState = EMPTY;
 let loaded = false;
@@ -78,6 +80,7 @@ function parse(rows: {
         why: string[] | null; careers: string[] | null; gains: string[] | null;
     }[];
     faq: { q: string; a: string; lang: string }[];
+    faqErr?: boolean;
     lab: LabSim[];
     res: ResRow[];
     dict: DictRow[];
@@ -119,14 +122,15 @@ function parse(rows: {
     const dict = (Array.isArray(rows.dict) ? rows.dict : []).filter((x) => x && typeof x.en === 'string' && typeof x.def === 'string');
     const eln: Record<number, string> = {};
     for (const r of Array.isArray(rows.eln) ? rows.eln : []) if (r && typeof r.z === 'number' && typeof r.ar === 'string' && r.ar.trim()) eln[r.z] = r.ar;
-    return { text, off, prog, faq, lab, res, dict, eln, ready: true };
+    return { text, off, prog, faq, faqErr: !!rows.faqErr, lab, res, dict, eln, ready: true };
 }
 
 export function loadSite(): Promise<SiteState> {
     if (inflight) return inflight;
+    const bad = new Set<string>();
     const get = (path: string) => fetch(`${SUPA_URL}/rest/v1/${path}`, { headers: { apikey: SUPA_KEY } })
-        .then((r) => (r.ok ? r.json() : []))
-        .catch(() => []);
+        .then((r) => (r.ok ? r.json() : (bad.add(path.split('?')[0]), [])))
+        .catch(() => (bad.add(path.split('?')[0]), []));
     inflight = Promise.all([
         get('site_content?select=key,value&limit=300'),
         get('site_switches?select=key,enabled&limit=50'),
@@ -137,7 +141,7 @@ export function loadSite(): Promise<SiteState> {
         get('site_dict?select=id,pos,en,ar,def,subject,area&status=eq.live&order=pos.asc,id.asc&limit=600'),
         get('el_names?select=z,ar&status=eq.live&limit=200'),
     ]).then(([text, sw, prog, faq, lab, res, dict, eln]) => {
-        cache = parse({ text, sw, prog, faq, lab, res, dict, eln });
+        cache = parse({ text, sw, prog, faq, faqErr: bad.has('site_faq'), lab, res, dict, eln });
         loaded = true;
         listeners.forEach((fn) => fn(cache));
         return cache;
@@ -176,9 +180,27 @@ export const switchOn = (s: SiteState, key: string): boolean => {
 
 export const progCfg = (s: SiteState, id: string): ProgCfg | undefined => s.prog[id];
 
-/* FAQ list for one language: panel items in that language when any are published,
-   otherwise the built-in list for that language. */
-export function faqList(s: SiteState, fixed: FaqItem[], lang: Lang = 'ar'): FaqItem[] {
-    const rows = s.faq ? s.faq.filter((f) => (f.lang || 'ar') === lang) : [];
-    return rows.length ? rows.map(({ q, a }) => ({ q, a })) : fixed;
+/* Per-language seed marker written by the migration that fills a table:
+   seed.news.<lang> and seed.faq.<lang> hold the date that language was seeded.
+   Before the marker exists the built-in content is the source; once it exists the
+   table is the only source, so content withdrawn there never comes back from code. */
+const seedMark = (s: SiteState, table: 'news' | 'faq', lang: string): boolean =>
+    !!(s.text[`seed.${table}.${lang}`] || '').trim();
+
+export const newsSeeded = (s: SiteState, lang: string): boolean => seedMark(s, 'news', lang);
+export const faqSeeded = (s: SiteState, lang: string): boolean => seedMark(s, 'faq', lang);
+
+export type FaqView = { items: FaqItem[]; state: 'builtin' | 'live' | 'empty' | 'error' };
+
+/* FAQ list for one language.
+   - not seeded yet: the built-in list for that language (panel rows for it, if any)
+   - seeded: the panel rows are the only source; none published means the questions
+     were withdrawn, and a failed read says so instead of showing withdrawn ones. */
+export function faqView(s: SiteState, fixed: FaqItem[], lang: Lang = 'ar'): FaqView {
+    const rows = (s.faq || []).filter((f) => (f.lang || 'ar') === lang).map(({ q, a }) => ({ q, a }));
+    if (!faqSeeded(s, lang)) return { items: rows.length ? rows : fixed, state: 'builtin' };
+    if (s.faqErr) return { items: [], state: 'error' };
+    return rows.length ? { items: rows, state: 'live' } : { items: [], state: 'empty' };
 }
+
+export const faqList = (s: SiteState, fixed: FaqItem[], lang: Lang = 'ar'): FaqItem[] => faqView(s, fixed, lang).items;

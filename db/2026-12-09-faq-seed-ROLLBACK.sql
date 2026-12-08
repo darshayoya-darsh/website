@@ -1,9 +1,7 @@
--- ROLLBACK for db/2026-12-09-news-faq-seed.sql
--- Deletes exactly the rows that file adds.
+-- ROLLBACK for db/2026-12-09-faq-seed.sql
+-- Deletes exactly the rows that file adds, including its seed markers.
 
 begin;
-
-delete from news where title in ('فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية (STDF)','Applications open for the fifth call of the STDF Basic Science Research Support programme') and lang in ('ar','en');
 
 delete from site_faq where lang in ('ar','en') and q in (
 'إيه هي AZU Science؟',
@@ -33,5 +31,7 @@ delete from site_faq where lang in ('ar','en') and q in (
 'How do I report a mistake or suggest something?',
 'Who runs the platform?'
 );
+
+delete from site_content where key in ('seed.faq.ar','seed.faq.en');
 
 commit;
