@@ -132,6 +132,27 @@ const facName = (id: string) => { const f = FACULTIES.find((x) => x.id === id); 
 const trackLabel = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || PROGRAMS.find((d) => d.id === id)?.ar || id;
 
 /* Name, academic data and password, each saved on its own. */
+/* Sign-in lockout: five wrong passwords put the button on hold, and every further round
+   doubles the wait up to 15 minutes. The record is kept per email in localStorage so a
+   reload does not hand the tries back. */
+const LOCK_KEY = 'azu_signin_lock';
+const LOCK_AFTER = 5;
+type LockRec = { email: string; tries: number; rounds: number; until: number };
+function readLock(mail: string): LockRec | null {
+    try {
+        const raw = localStorage.getItem(LOCK_KEY);
+        if (!raw) return null;
+        const r = JSON.parse(raw) as LockRec;
+        return r && r.email === mail.trim().toLowerCase() ? r : null;
+    } catch { return null; }
+}
+function writeLock(rec: LockRec | null) {
+    try {
+        if (rec) localStorage.setItem(LOCK_KEY, JSON.stringify(rec));
+        else localStorage.removeItem(LOCK_KEY);
+    } catch { /* private mode */ }
+}
+
 function AccountDetails() {
     useLang();
     const session = useAuth();
@@ -272,6 +293,15 @@ export function AuthPage() {
     const [wait, setWait] = React.useState(0);
     React.useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
     React.useEffect(() => { if (confirmSent) setWait(60); }, [confirmSent]);
+    /* Lockout countdown for the sign-in button (same idea as the resend wait above). */
+    const [lock, setLock] = React.useState<LockRec | null>(null);
+    React.useEffect(() => { setLock(readLock(email)); }, [email]);
+    React.useEffect(() => {
+        if (!lock || lock.until <= Date.now()) return;
+        const t = setTimeout(() => setLock({ ...lock }), 1000);
+        return () => clearTimeout(t);
+    }, [lock]);
+    const lockLeft = lock && lock.until > Date.now() ? Math.ceil((lock.until - Date.now()) / 1000) : 0;
     /* Forgot password: 'email' -> 'code' -> 'new'. */
     const [reset, setReset] = React.useState<null | 'email' | 'code' | 'new'>(null);
     const [rTok, setRTok] = React.useState<{ at: string; rt: string } | null>(null);
@@ -417,9 +447,13 @@ export function AuthPage() {
             const ae = acadError(acad);
             if (ae) { setErr(ae); return; }
         }
+        if (mode === 'in' && lockLeft > 0) {
+            setErr(pickLang(`Too many wrong attempts. Try again in ${lockLeft} seconds.`, `محاولات غلط كتير. جرب تاني بعد ${lockLeft} ثانية.`));
+            return;
+        }
         setBusy(true);
         try {
-            if (mode === 'in') await signIn(email.trim(), pw);
+            if (mode === 'in') { await signIn(email.trim(), pw); writeLock(null); setLock(null); }
             else {
                 savePending(email.trim(), acad);
                 const r = await signUp(name.trim(), email.trim(), pw);
@@ -437,6 +471,23 @@ export function AuthPage() {
             const notConfirmed = (e.code || '').includes('email_not_confirmed');
             setUnconfirmed(notConfirmed);
             if (notConfirmed && mode === 'in') { setErr(''); setCodeMsg(pickLang('Your account is not confirmed yet. Enter the code sent to your email, or press "New code".', ACC_AR.notConfirmed)); setConfirmSent(true); }
+            const wrongPw = mode === 'in' && /invalid_credentials|invalid_grant|invalid login credentials/i.test(`${e.code || ''} ${e.message || ''}`);
+            if (wrongPw) {
+                const prev = readLock(email);
+                const tries = (prev?.tries || 0) + 1;
+                if (tries >= LOCK_AFTER) {
+                    const rounds = (prev?.rounds || 0) + 1;
+                    const secs = Math.min(60 * Math.pow(2, rounds - 1), 900);
+                    const rec: LockRec = { email: email.trim().toLowerCase(), tries: 0, rounds, until: Date.now() + secs * 1000 };
+                    writeLock(rec); setLock(rec);
+                    setErr(pickLang(`Too many wrong attempts. Try again in ${secs} seconds.`, `محاولات غلط كتير. جرب تاني بعد ${secs} ثانية.`));
+                } else {
+                    const rec: LockRec = { email: email.trim().toLowerCase(), tries, rounds: prev?.rounds || 0, until: 0 };
+                    writeLock(rec); setLock(rec);
+                    const left = LOCK_AFTER - tries;
+                    setErr(pickLang(`Wrong email or password. ${left} ${left === 1 ? 'try' : 'tries'} left before a short wait.`, `الإيميل أو كلمة السر غلط. باقي ${left} محاولات قبل انتظار قصير.`));
+                }
+            }
         } finally { setBusy(false); }
     };
     const onEnter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
@@ -473,8 +524,10 @@ export function AuthPage() {
                     onClick={async () => { setBusy(true); setErr(''); try { await resendConfirmation(email.trim()); setExistsMail(false); setConfirmSent(true); setCode(''); setCodeMsg(pickLang('We sent a new confirmation code to your email. Check your Spam folder too.', ACC_AR.resendNew)); } catch (ex) { setErr(humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); } finally { setBusy(false); } }}>
                     {pickLang('Send me a new confirmation code', ACC_AR.existsSendCode)}
                 </button>}
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>
-                    {busy ? pickLang('One moment…', ACC_AR.oneMoment) : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (mode === 'in' && lockLeft > 0)} onClick={submit}>
+                    {busy ? pickLang('One moment…', ACC_AR.oneMoment)
+                        : mode === 'in' && lockLeft > 0 ? pickLang(`Try again in ${lockLeft}s`, `حاول تاني بعد ${lockLeft} ثانية`)
+                        : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}
                 </button>
                 {FORGOT_ENABLED && mode === 'in' && <button type="button" className="azu-auth-link" onClick={() => { setErr(''); setCodeMsg(''); setCode(''); setReset('email'); }}>{pickLang('Forgot password?', ACC_AR.forgot)}</button>}
             </form>
