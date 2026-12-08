@@ -2,10 +2,19 @@ import React from 'react';
 import { readLang, t } from './i18n';
 
 /* Supabase auth via plain REST (no SDK): the publishable key is public by
-   design; all reads/writes are gated by Row Level Security server-side. */
+   design; all reads/writes are gated by Row Level Security server-side.
 
-export const SUPA_URL = 'https://nhufspxzwbtvmamukpoa.supabase.co';
-export const SUPA_KEY = 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
+   The project URL and publishable key come from build-time configuration, so the
+   test lane can point at its own project. The defaults are the live project, so a
+   build with no variables set behaves exactly as before. Set both or neither:
+   VITE_SUPA_URL and VITE_SUPA_KEY. */
+
+const BUILD_ENV = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env) || {};
+const LIVE_SUPA_URL = 'https://nhufspxzwbtvmamukpoa.supabase.co';
+const LIVE_SUPA_KEY = 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
+
+export const SUPA_URL = BUILD_ENV.VITE_SUPA_URL || LIVE_SUPA_URL;
+export const SUPA_KEY = BUILD_ENV.VITE_SUPA_KEY || LIVE_SUPA_KEY;
 
 /* Confirmation emails must return to a live site. The File viewer renders the
    app in a cross-origin iframe that can never receive the token hash, so the
