@@ -12,7 +12,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch,
     NEWS_CHIPS, chipLabel, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -836,11 +836,9 @@ const csvCell = (v: unknown) => {
    allows only the super admin to read admin_audit and no one to write it from the client. */
 function SignInPanel() {
     const [rows, setRows] = React.useState<SignInRow[] | null>(null);
-    const [ready, setReady] = React.useState<boolean | null>(null);
     const [err, setErr] = React.useState('');
     React.useEffect(() => {
         let live = true;
-        loginLogReady().then((ok) => { if (live) setReady(ok); }).catch(() => { if (live) setReady(false); });
         listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr(tr('adm.t.could_not_load_the_sign_in_log')); });
         return () => { live = false; };
     }, []);
@@ -850,8 +848,7 @@ function SignInPanel() {
         <p className="azu-admin-note">{tr('adm.t.every_sign_in_by_an_admin_newest_first_read_only_nothing_her')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.loading')}</p>}
-        {rows && rows.length === 0 && ready === false && <p className="azu-admin-note">{tr('adm.t.sign_in_logging_isn_t_switched_on_yet')}</p>}
-        {rows && rows.length === 0 && ready === true && <p className="azu-admin-note">{tr('adm.t.no_admin_sign_ins_recorded_yet')}</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_admin_sign_ins_recorded_yet')}</p>}
         {!!rows?.length && <div className="azu-admin-bar"><span className="azu-admin-note">{rows.length} sign-ins shown</span></div>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">

@@ -444,18 +444,6 @@ export async function acadSearch(q: string, limit = 200): Promise<AcadAdminRow[]
     return r.json();
 }
 
-/* Is the sign-in logging function deployed? Read from the API description, so it
-   never writes anything. */
-export async function loginLogReady(): Promise<boolean> {
-    try {
-        const at = await ensureFreshToken();
-        const r = await fetch(`${SUPA_URL}/rest/v1/`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}` } });
-        if (!r.ok) return false;
-        const spec = await r.json();
-        return !!(spec && spec.paths && spec.paths['/rpc/log_login']);
-    } catch { return false; }
-}
-
 export const acadAdd = (v: Omit<AcadAdminRow, 'id'>) => acadWrite('/academic_courses', 'POST', v);
 export const acadEdit = (id: number, v: { code: string; name: string }) => acadWrite(`/academic_courses?id=eq.${id}`, 'PATCH', v);
 export const acadDelete = (id: number) => acadWrite(`/academic_courses?id=eq.${id}`, 'DELETE');
