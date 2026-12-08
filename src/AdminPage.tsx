@@ -100,7 +100,7 @@ function PermsPicker({ scope, value, onChange }: { scope: Scope; value: 'full' |
         <p className="azu-admin-note">{info[value].desc}</p>
     </div>;
 }
-const permLabel = (p: string) => (p === 'upload_only' ? 'Upload files only' : 'Upload and delete');
+const permLabel = (p: string) => tr(p === 'upload_only' ? 'adm.t.perm_upload_only' : 'adm.t.perm_full');
 
 function Select({ value, onChange, children, label }: {
     value: string; onChange: (v: string) => void; children: React.ReactNode; label: string;

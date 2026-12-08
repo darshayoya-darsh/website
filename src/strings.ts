@@ -1075,6 +1075,8 @@ Object.assign(STRINGS, {
     'adm.t.delete_several_files': { en: 'Delete several files', ar: 'احذف كذا ملف' },
     'adm.t.manage_supervisors': { en: 'Manage supervisors', ar: 'إدارة المشرفين' },
     'adm.t.remove': { en: 'Remove', ar: 'إزالة' },
+    'adm.t.perm_full': { en: 'Upload and delete', ar: 'رفع وحذف' },
+    'adm.t.perm_upload_only': { en: 'Upload files only', ar: 'رفع ملفات بس' },
     'adm.t.no_supervisors_appointed_yet': { en: 'No supervisors appointed yet.', ar: 'مفيش مشرفين متعينين لسه.' },
     'adm.t.remove_an_admin': { en: 'Remove an admin', ar: 'إزالة مشرف' },
     'adm.t.choose': { en: 'Choose…', ar: 'اختار…' },
