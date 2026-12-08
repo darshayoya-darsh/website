@@ -42,11 +42,11 @@ const facultyName = (id: string) => {
 const deptName = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || id;
 const progName = (id: string) => PROGRAMS.find((p) => p.id === id)?.ar || id;
 const trackName = (category: string, id: string) => category === 'special' ? progName(id) : deptName(id);
-const trackKind = (category: string) => category === 'special' ? 'Programme' : 'Department';
+const trackKind = (category: string) => category === 'special' ? tr('adm.t.programme') : tr('adm.t.department');
 const kindName = (id: string) => getResCats().find((k) => k.id === id)?.ar || FILE_KINDS.find((k) => k.id === id)?.ar || (id === 'sched_lecture' ? 'Lecture schedule' : id === 'sched_exam' ? 'Exam schedule' : id);
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
-    if (g.scope === 'faculty') return `Faculty of ${facultyName(g.faculty)}`;
+    if (g.scope === 'faculty') return `${tr('adm.t.faculty_of')}${facultyName(g.faculty)}`;
     if (g.scope === 'track') return `${trackKind(cat)} ${trackName(cat, g.track || '')} — ${facultyName(g.faculty)}`;
     return `${trackKind(cat)} ${trackName(cat, g.track || '')}, ${YEAR_NAMES[g.year || 1]} — ${facultyName(g.faculty)}`;
 };
@@ -1194,8 +1194,8 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
     return <>
         <div className="azu-admin-card" dir="auto">
             <div className="azu-admin-headrow">
-                <h3 className="azu-admin-h">Welcome, {role}</h3>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={refresh} disabled={spin}>{spin ? 'Updating…' : 'Update data'}</button>
+                <h3 className="azu-admin-h">{tr('adm.t.welcome')} {role}</h3>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={refresh} disabled={spin}>{spin ? tr('adm.t.updating') : tr('adm.t.update_data')}</button>
             </div>
             <div className="azu-admin-stats">
                 <div className="azu-admin-stat"><strong>{mineFiles.length}</strong><span>{tr('adm.t.a_file_within_your_scope')}</span></div>
@@ -1409,7 +1409,7 @@ function TwoFactorCard() {
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.two_step_verification')}</h3>
-        {st === 'on' && <p className="azu-admin-ok">is on for your account. Thank you.</p>}
+        {st === 'on' && <p className="azu-admin-ok">{tr('adm.t.twofa_on')}</p>}
         {st === 'off' && !enr && <>
             <p className="azu-admin-note">Optional for now: turn on an authenticator app (Google Authenticator or Microsoft Authenticator) to protect your supervisor account. Nothing changes in your sign-in or permissions.</p>
             <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={start}>{busy ? 'One moment…' : 'Turn on two-step verification'}</button>
