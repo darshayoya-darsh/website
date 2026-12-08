@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import { pickLang, pickList } from './labels';
 import { SCH_AR } from './scholarshipsAr';
 import { Reveal, Crumb } from './ui';
-import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll } from './scholarships';
+import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, COUNTRY_EN, countriesOf, forSection, openToAll } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
 import { useScholarships } from './schStore';
 
@@ -26,7 +26,7 @@ function SchCard({ s }: { s: Scholarship }) {
             <span className="azu-rh-res-ar" dir="auto">{s.ar}</span>
         </div>
         <div className="azu-rh-badges">
-            <span className="azu-rh-badge is-free">{s.country}</span>
+            <span className="azu-rh-badge is-free">{readLang() === 'ar' ? s.country : (COUNTRY_EN[s.country] || s.country)}</span>
             {s.levels.map(l => <span key={l} className="azu-rh-badge azu-rh-level">{lvlLabel(l)}</span>)}
         </div>
         {s.status && <p className="azu-sch-status" dir="auto">{pickLang(s.status, SCH_AR[s.id]?.status)}</p>}

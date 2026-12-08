@@ -1,10 +1,10 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
-import { SCHOLARSHIPS, setScholarships } from './scholarships';
+import { setScholarships } from './scholarships';
 import type { Scholarship, SchId, SchLevel } from './scholarships';
 
 /* Scholarships published from the admin panel (table `scholarships`, public read of published rows).
-   If the request fails, the built-in list is used, so the page never goes blank. */
+   The table is the only source of the list; the code keeps the structure and the labels. */
 
 export interface SchRow {
     id: string; sort: number; name: string; ar: string; country: string; cc: string[]; levels: string[]; fields: string[];
@@ -33,14 +33,14 @@ function load(): Promise<Scholarship[]> {
         inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('sch'); return r.json(); })
             .then((rows: SchRow[]) => { if (!Array.isArray(rows)) throw new Error('sch'); cache = rows.map(rowToSch); setScholarships(cache); return cache; })
-            .catch(() => { cache = SCHOLARSHIPS; return cache; });
+            .catch(() => { cache = []; return cache; });
     }
     return inflight;
 }
 
 /* Returns the current list and re-renders the caller when the published list arrives. */
 export function useScholarships(): Scholarship[] {
-    const [list, setList] = React.useState<Scholarship[]>(cache || SCHOLARSHIPS);
+    const [list, setList] = React.useState<Scholarship[]>(cache || []);
     React.useEffect(() => { let live = true; load().then((v) => { if (live) setList(v); }); return () => { live = false; }; }, []);
     return list;
 }

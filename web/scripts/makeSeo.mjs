@@ -67,7 +67,7 @@ for (const s of SOFTWARE) add({ route: `tools/software/${s.id}`, title: `${s.nam
 pages.find(p => p.route === 'research').lists.push({ h: 'التخصصات', items: RESEARCH_DISCIPLINES.map(d => ({ t: d.ar, href: `research/discipline/${d.id}` })) });
 for (const d of RESEARCH_DISCIPLINES) add({ route: `research/discipline/${d.id}`, title: `مصادر بحث ${d.ar}`, h1: `البحث العلمي: ${d.ar}`, desc: d.blurb, paras: [d.blurb], lists: [] });
 add({ route: 'scholarships', title: 'المنح الدراسية بالخارج', h1: 'المنح الدراسية بالخارج', desc: 'منح ماجستير ودكتوراه بالخارج لخريجي كلية العلوم، مأخوذة من الصفحات الرسمية للمنح.', paras: ['منح ممولة بالكامل أو جزئيا لخريجي العلوم: فيزياء، رياضيات، كيمياء، فلك وأرصاد، جيولوجيا، علم حيوان، نبات وميكروبيولوجي.'], lists: [{ h: 'التخصصات', items: SC.SCH_SECTIONS.map(d => ({ t: d.ar, href: `scholarships/${d.id}` })) }] });
-for (const d of SC.SCH_SECTIONS) add({ route: `scholarships/${d.id}`, title: `منح ${d.ar} بالخارج`, h1: `منح ${d.ar}`, desc: d.blurb, paras: [d.blurb], lists: [{ h: 'المنح', items: SC.SCHOLARSHIPS.filter(x => x.fields === 'all' || x.fields.includes(d.id)).map(x => ({ t: `${x.ar} (${x.country})` })) }] });
+for (const d of SC.SCH_SECTIONS) add({ route: `scholarships/${d.id}`, title: `منح ${d.ar} بالخارج`, h1: `منح ${d.ar}`, desc: d.blurb, paras: [d.blurb], lists: [] }); /* the list itself is published from the database, so the static page carries the section intro only */
 
 const tpl = readFileSync('dist/index.html', 'utf8');
 const stripRedirect = (h) => h.replace(/<script>\(function\(\)\{var p=location\.pathname[\s\S]*?<\/script>/, '');
