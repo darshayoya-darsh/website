@@ -1,5 +1,5 @@
 import React from 'react';
-import { t as tr } from './i18n';
+import { t as tr, dateLoc } from './i18n';
 import { Icon } from './Icon';
 import { deleteKnowledge, listKnowledge, saveKnowledge, type KnowledgeRow } from './admin';
 import { DOC_ACCEPT, DOC_MAX_BYTES, readDocFile } from './docText';
@@ -114,7 +114,7 @@ export function AdminDocs() {
                 <div className="azu-adocs-main">
                     <b>{r.title}</b>
                     <span dir="auto">{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
-                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} {tr('adm.t.characters')}{r.source_url ? ' · ' + tr('adm.t.has_source_link') : ''}</small>
+                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString(dateLoc())} · {r.body.length.toLocaleString('en-US')} {tr('adm.t.characters')}{r.source_url ? ' · ' + tr('adm.t.has_source_link') : ''}</small>
                 </div>
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>{tr('adm.t.delete')}</button>
             </li>)}

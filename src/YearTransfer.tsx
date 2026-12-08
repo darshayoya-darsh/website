@@ -1,6 +1,6 @@
 import { t, useLang } from './i18n';
 import React from 'react';
-import { t as tr } from './i18n';
+import { t as tr, dateLoc } from './i18n';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { bylawTracksFor } from './bylaw';
@@ -127,7 +127,7 @@ const ACTION_AR: Record<string, string> = {
     'year_transfer.execute': 'Applied',
     'year_transfer.undo': 'Undone',
 };
-const when = (s: string) => { try { return new Date(s).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return s; } };
+const when = (s: string) => { try { return new Date(s).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return s; } };
 
 export function YearTransfer() {
     const [st, setSt] = React.useState<AdminState | null>(null);
@@ -154,7 +154,7 @@ export function YearTransfer() {
     const n = st?.counts;
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.new_academic_year_2')}</h3>
-        <p className="azu-admin-note">One announcement for everyone, and every student records their own status from the Record your status page. Applying it changes only the students who replied; anyone who did not reply keeps their details. Supervisor accounts are not touched.</p>
+        <p className="azu-admin-note">{tr('adm.t.new_year_note')}</p>
 
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!st && !err && <p className="azu-admin-note">{tr('adm.t.loading')}</p>}
@@ -165,8 +165,8 @@ export function YearTransfer() {
                 <input className="azu-input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} />
             </label>
             <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy || !label.trim()}
-                onClick={() => act(() => rpc('yt_announce', { p_label: label.trim() }), 'The announcement was made and one notification was sent to every student.')}>
-                {busy ? 'Sending…' : 'Send the announcement to everyone'}</button></p>
+                onClick={() => act(() => rpc('yt_announce', { p_label: label.trim() }), tr('adm.t.announcement_sent'))}>
+                {busy ? tr('adm.t.sending') : tr('adm.t.send_announcement_all')}</button></p>
         </>}
 
         {st && c && <>

@@ -25,7 +25,7 @@ export function ExpAdmin() {
     const needle = q.trim();
     const shown = (rows || []).filter((r) => (flt === 'all' || r.status === flt) && (!needle || r.title.includes(needle) || r.body.includes(needle) || r.field.includes(needle)));
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Experiences{rows ? ` (${rows.length})` : ''}</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.experiences')}{rows ? ` (${rows.length})` : ''}</h3>
         <p className="azu-admin-note">{tr('adm.t.publishing_appears_immediately_to_every_visitor_unpublish_tu')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}

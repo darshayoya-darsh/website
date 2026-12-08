@@ -78,7 +78,6 @@ export function ResCatsAdmin() {
                 : <>
                     <div className="azu-admin-row-main">
                         <span className="azu-admin-row-title"><Icon name={r.icon} size={16} /> {r.ar}</span>
-                        <span className="azu-admin-row-meta">{r.id}</span>
                     </div>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, ar: r.ar, icon: r.icon })}>{tr('adm.t.rename')}</button>

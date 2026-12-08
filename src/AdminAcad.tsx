@@ -184,7 +184,7 @@ export function AcadAdmin() {
                                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('C' + c.id)}>{tr('adm.t.delete')}</button>}
                             </div></>}
                 </div>)}
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setAdd({ track: t.name, term, code: '', name: '', newTrack: false })}>Add a course to term {term === 1 ? '1' : '2'}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setAdd({ track: t.name, term, code: '', name: '', newTrack: false })}>{tr('adm.t.add_course_to_term', { n: term })}</button>
             </div>)}
         </div>)}
     </div>;

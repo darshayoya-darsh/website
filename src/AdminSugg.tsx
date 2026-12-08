@@ -1,5 +1,5 @@
 import React from 'react';
-import { t as tr } from './i18n';
+import { t as tr, dateLoc } from './i18n';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
 import { humanErr } from './errs';
 
@@ -8,7 +8,7 @@ import { humanErr } from './errs';
 const STATUS_FLOW: SuggStatus[] = ['received', 'reviewing', 'working', 'done', 'closed'];
 
 function fmtDate(iso: string): string {
-    try { return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    try { return new Date(iso).toLocaleString(dateLoc(), { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
     catch { return iso; }
 }
 

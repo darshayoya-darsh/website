@@ -21,6 +21,10 @@ try {
 
 export function readLang(): Lang { return lang; }
 
+/* Locale for dates and times: Arabic month names in Arabic, English otherwise,
+   with Latin digits in both so numbers stay readable next to codes and years. */
+export function dateLoc(): string { return lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB'; }
+
 /* Put the stored choice on <html> before the first paint, so a returning
    Arabic reader never sees the page flash left-to-right. */
 try {

@@ -118,7 +118,7 @@ export function SchAdmin() {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.ar}</span>
                 <span className="azu-admin-row-meta" dir="ltr">{r.name}</span>
-                <span className="azu-admin-row-meta">{r.country} · {r.levels.map((l) => (LEVEL_AR as Record<string, string>)[l]).join(', ')} · {r.pub === 'published' ? 'Published' : 'Hidden'}</span>
+                <span className="azu-admin-row-meta">{r.country} · {r.levels.map((l) => (LEVEL_AR as Record<string, string>)[l]).join(', ')} · {r.pub === 'published' ? tr('adm.t.published') : tr('adm.t.hidden')}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => { setOpen(true); setIsNew(false); setOk(''); setErr(''); setV(toForm(r)); window.scrollTo({ top: 0 }); }}>{tr('adm.t.edit')}</button>

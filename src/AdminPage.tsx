@@ -19,7 +19,7 @@ import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { ConfirmDialog } from './ConfirmDialog';
-import { t as tr, useLang } from './i18n';
+import { t as tr, useLang, dateLoc } from './i18n';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
 import { SuggAdmin } from './AdminSugg';
@@ -594,18 +594,20 @@ const AUDIT_AR: Record<string, string> = {
     'files.insert': tr('adm.t.file_upload'), 'files.update': tr('adm.t.file_edit'), 'files.delete': tr('adm.t.file_deletion'),
     'admin_grants.insert': tr('adm.t.add_an_admin'), 'admin_grants.update': tr('adm.t.supervisor_permission_change'), 'admin_grants.delete': tr('adm.t.remove_an_admin'),
     'admin_requests.insert': tr('adm.t.request_sent'), 'admin_requests.update': tr('adm.t.request_decision'), 'profiles.role_change': tr('adm.t.super_admin_change'),
-    'schedules.insert': tr('adm.t.add_to_the_timetable'), 'schedules.update': 'Schedule edit', 'schedules.delete': tr('adm.t.schedule_removal'),
+    'schedules.insert': tr('adm.t.add_to_the_timetable'), 'schedules.update': tr('adm.t.schedule_edit'), 'schedules.delete': tr('adm.t.schedule_removal'),
     'news.insert': tr('adm.t.news_published'), 'news.update': tr('adm.t.news_edit'), 'news.delete': tr('adm.t.news_deletion'),
-    'experiences.update': tr('adm.t.experience_decision'), 'experiences.delete': 'Experience deletion',
-    'scholarships.insert': tr('adm.t.scholarship_added'), 'scholarships.update': 'Scholarship edit', 'scholarships.delete': tr('adm.t.scholarship_deletion'),
-    'opportunities.insert': tr('adm.t.add_an_opportunity'), 'opportunities.update': 'Opportunity edit', 'opportunities.delete': tr('adm.t.opportunity_deletion'),
+    'experiences.update': tr('adm.t.experience_decision'), 'experiences.delete': tr('adm.t.exp_deletion'),
+    'scholarships.insert': tr('adm.t.scholarship_added'), 'scholarships.update': tr('adm.t.scholarship_edit'), 'scholarships.delete': tr('adm.t.scholarship_deletion'),
+    'academic.insert': tr('adm.t.academic_insert'), 'academic.update': tr('adm.t.academic_update'), 'academic.delete': tr('adm.t.academic_delete'),
+    'sign_in': tr('adm.t.sign_in_admin'),
+    'opportunities.insert': tr('adm.t.add_an_opportunity'), 'opportunities.update': tr('adm.t.opportunity_edit'), 'opportunities.delete': tr('adm.t.opportunity_deletion'),
 };
 const auditAr = (a: string) => AUDIT_AR[a] || a;
-const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
+const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString(dateLoc(), { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
 const lastText = (m: Map<string, AuditRow> | null | undefined, email: string) => {
-    if (!m) return 'Last activity: moments ago…';
+    if (!m) return tr('adm.t.last_activity_prefix') + tr('adm.t.moments_ago');
     const r = m.get(email.toLowerCase());
-    return r ? `Last activity: ${auditAr(r.action)} · ${fmtWhen(r.ts)}` : tr('adm.t.last_activity_none_recorded_yet');
+    return r ? `${tr('adm.t.last_activity_prefix')}${auditAr(r.action)} · ${fmtWhen(r.ts)}` : tr('adm.t.last_activity_none_recorded_yet');
 };
 const TIER_SCOPE: Record<Exclude<Tier, 'super'>, Scope> = { faculty: 'faculty', dept: 'track', cohort: 'cohort' };
 
@@ -842,19 +844,19 @@ function SignInPanel() {
         listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr(tr('adm.t.could_not_load_the_sign_in_log')); });
         return () => { live = false; };
     }, []);
-    const when = (ts: string) => { try { return new Date(ts).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
+    const when = (ts: string) => { try { return new Date(ts).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.admin_sign_in_log')}</h3>
         <p className="azu-admin-note">{tr('adm.t.every_sign_in_by_an_admin_newest_first_read_only_nothing_her')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.loading')}</p>}
         {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_admin_sign_ins_recorded_yet')}</p>}
-        {!!rows?.length && <div className="azu-admin-bar"><span className="azu-admin-note">{rows.length} sign-ins shown</span></div>}
+        {!!rows?.length && <div className="azu-admin-bar"><span className="azu-admin-note">{tr('adm.t.signins_shown', { n: rows.length })}</span></div>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title" dir="ltr">{r.actor_email || '—'}</span>
                 <span className="azu-admin-row-meta"><bdi dir="ltr">{when(r.ts)}</bdi></span>
-                <span className="azu-admin-row-meta">{String((r.detail && r.detail.role) || '—')}{r.detail && r.detail.grants !== undefined ? ` · ${r.detail.grants} grant(s)` : ''}</span>
+                <span className="azu-admin-row-meta">{String((r.detail && r.detail.role) || '—')}{r.detail && r.detail.grants !== undefined ? ` · ${tr('adm.t.grants_n', { n: r.detail.grants })}` : ''}</span>
             </div>
         </div>)}
     </div>;
@@ -896,7 +898,7 @@ function AuditPanel() {
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.activity_log')}</h3>
-        <p className="azu-admin-note">The last {lim} supervisor actions (upload, edit, delete, adding and removing supervisors, request decisions). Logging started when the feature was enabled and does not include earlier activity.</p>
+        <p className="azu-admin-note">{tr('adm.t.activity_log_note', { n: lim })}</p>
         <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_email_file_name_or_operation')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_the_log')} />
         <div className="azu-admin-chips">
             {([['all', tr('adm.t.all')], ['files', tr('adm.t.files')], ['team', tr('adm.t.team_and_requests')], ['sched', tr('adm.t.timetables')]] as const).map(([k, ar]) =>
@@ -1277,12 +1279,12 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     const academic = (a: AccountRow) => {
         const parts: string[] = [];
         if (a.department) parts.push(deptName(a.department));
-        if (a.year) parts.push(YEAR_NAMES[a.year] || `Year ${a.year}`);
+        if (a.year) parts.push(YEAR_NAMES[a.year] || tr('adm.t.year_n', { n: a.year }));
         if (a.faculty) parts.push(facultyName(a.faculty));
         return parts.length ? parts.join(' · ') : '';
     };
     const fmtDate = (iso: string) => {
-        try { return new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }); }
+        try { return new Date(iso).toLocaleDateString(dateLoc(), { year: 'numeric', month: 'long', day: 'numeric' }); }
         catch { return ''; }
     };
 
@@ -1319,7 +1321,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
                 </span>
                 <span className="azu-admin-row-meta" dir="ltr">{a.email}</span>
                 {academic(a) && <span className="azu-admin-row-meta">{academic(a)}</span>}
-                {gs.map((g) => <span key={g.id} className="azu-admin-row-meta">Supervisor permission: {scopeLabel(g)}</span>)}
+                {gs.map((g) => <span key={g.id} className="azu-admin-row-meta">{tr('adm.t.supervisor_permission_label')}: {scopeLabel(g)}</span>)}
                 <span className="azu-admin-row-meta">{tr('adm.t.registered_on')}: {fmtDate(a.created_at)}</span>
             </div>
             {root && a.email !== me && <div className="azu-admin-row-actions">
@@ -1333,7 +1335,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.registered_accounts')}{accounts ? ` (${accounts.length})` : ''}</h3>
         {superAsk && <ConfirmDialog title={superAsk.role === 'admin' ? tr('adm.t.remove_super_admin') : tr('adm.t.promote_to_super_admin')}
-            text={superAsk.role === 'admin' ? `Super admin permission will be withdrawn from ${superAsk.email}.` : `${superAsk.email} will become super admin with all permissions.`}
+            text={superAsk.role === 'admin' ? tr('adm.t.super_admin_withdrawn', { email: superAsk.email }) : tr('adm.t.super_admin_granted', { email: superAsk.email })}
             confirmLabel={superAsk.role === 'admin' ? tr('adm.t.confirm_removal') : tr('adm.t.confirm_promotion')} busy={busyId === superAsk.id}
             onConfirm={() => void toggleSuper(superAsk)} onCancel={() => setSuperAsk(null)} />}
         <p className="azu-admin-note">{tr('adm.t.all_accounts_registered_on_the_platform_grouped_by_account_t')}</p>
@@ -1349,7 +1351,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
             <header className="azu-acc-head">
                 <span className="azu-acc-ico" aria-hidden="true"><Icon name={g.icon} size={18} /></span>
                 <span className="azu-acc-ttl"><h4 className="azu-admin-h">{g.ar}</h4><small>{g.desc}</small></span>
-                <span className="azu-acc-count" aria-label={`Count ${buckets[g.id].length}`}>{buckets[g.id].length}</span>
+                <span className="azu-acc-count" aria-label={tr('adm.t.count_label', { n: buckets[g.id].length })}>{buckets[g.id].length}</span>
             </header>
             <div className="azu-admin-grants">
                 {buckets[g.id].map(renderRow)}
@@ -1379,7 +1381,7 @@ function FeedbackPanel() {
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
         {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_ratings_here_yet')}</p>}
         {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #dddecd', padding: '10px 0' }}>
-            <div className="azu-admin-note">{new Date(r.created_at).toLocaleString('en-GB')}{r.comment ? ` · ${r.comment}` : ''}</div>
+            <div className="azu-admin-note">{new Date(r.created_at).toLocaleString(dateLoc())}{r.comment ? ` · ${r.comment}` : ''}</div>
             <div><strong>{tr('adm.t.question')}</strong> {r.question}</div>
             <div style={{ whiteSpace: 'pre-wrap' }}><strong>{tr('adm.t.reply')}</strong> {r.answer.slice(0, 600)}</div>
         </div>)}

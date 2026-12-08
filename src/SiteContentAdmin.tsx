@@ -1,5 +1,5 @@
 import React from 'react';
-import { t as tr } from './i18n';
+import { t as tr, dateLoc } from './i18n';
 import { Icon } from './Icon';
 import {
     contentList, draftList, draftSave, draftDrop, contentPublish, faqListAdmin, faqSave, faqDelete,
@@ -171,7 +171,7 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
     };
     return <div>
         <p className="azu-admin-note">{tr('adm.t.the_questions_shown_on_the_faq_page_if_no_question_is_publis')}</p>
-        <p className="azu-admin-row-meta" dir="auto">{rows.length} questions in the panel · {rows.filter((r) => r.status === 'live').length} Published</p>
+        <p className="azu-admin-row-meta" dir="auto">{tr('adm.t.questions_in_panel', { n: rows.length, p: rows.filter((r) => r.status === 'live').length })}</p>
         {rows.map((r) => <div key={r.id} className="azu-admin-row">
             {edit && edit.id === r.id
                 ? <div className="azu-admin-row-main">
@@ -190,7 +190,7 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
                 : <>
                     <div className="azu-admin-row-main">
                         <span className="azu-admin-row-title" dir="auto">{r.q}</span>
-                        <span className="azu-admin-row-meta">{r.status === 'live' ? 'Published' : 'Hidden'} · order {r.pos}</span>
+                        <span className="azu-admin-row-meta">{r.status === 'live' ? tr('adm.t.published') : tr('adm.t.hidden')} · {tr('adm.t.order_n', { n: r.pos })}</span>
                     </div>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, q: r.q, a: r.a, pos: r.pos, status: r.status })}>{tr('adm.t.edit')}</button>
@@ -323,7 +323,7 @@ const OP_AR: Record<string, string> = { insert: 'Add', update: 'Edit', delete: '
 function HistSection({ rows, busy, run }: { rows: HistRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
     if (!rows) return <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>;
     if (!rows.length) return <p className="azu-admin-note">{tr('adm.t.no_edits_recorded_yet')}</p>;
-    const when = (ts: string) => { const d = new Date(ts); return isNaN(d.getTime()) ? ts : d.toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); };
+    const when = (ts: string) => { const d = new Date(ts); return isNaN(d.getTime()) ? ts : d.toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); };
     const brief = (r: HistRow) => {
         const v = r.new_value || r.old_value || {};
         const s = v.value ?? v.q ?? v.hours ?? (typeof v.enabled === 'boolean' ? (v.enabled ? 'Visible' : 'Hidden') : (v.is_open === false ? 'Closed' : v.is_open ? 'Open' : ''));

@@ -1,6 +1,6 @@
 import { t, useLang } from './i18n';
 import React from 'react';
-import { t as tr } from './i18n';
+import { t as tr, dateLoc } from './i18n';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { humanErr } from './errs';
@@ -22,7 +22,7 @@ async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise
     return r.json();
 }
 
-const when = (s: string) => { try { return new Date(s).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
+const when = (s: string) => { try { return new Date(s).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
 
 type Cmt = { id: number; name: string; body: string; created_at: string; mine: boolean; reported: boolean };
 type ListState = { on: boolean; items: Cmt[] };
@@ -137,14 +137,14 @@ export function AboutCommentsAdmin() {
         {st && <>
             <p className="azu-admin-note">{tr('adm.t.status')} <b>{st.on ? 'مفتوحة' : 'مقفولة'}</b> · تعليقات: <b>{n}</b> · تم الإبلاغ: <b>{reported}</b></p>
             <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy}
-                onClick={() => act(() => rpc('about_comments_switch', { p_on: !st.on }), st.on ? 'Comments are now closed.' : 'Comments are now open.')}>
-                {st.on ? 'Close comments' : 'Open comments'}</button></p>
+                onClick={() => act(() => rpc('about_comments_switch', { p_on: !st.on }), st.on ? tr('adm.t.comments_closed_now') : tr('adm.t.comments_open_now'))}>
+                {st.on ? tr('adm.t.close_comments') : tr('adm.t.open_comments')}</button></p>
             {n === 0 && <p className="azu-admin-note">{tr('adm.t.no_comments_yet')}</p>}
             {n > 0 && <ul className="azu-cmts-list">
                 {st.items.map((c) => <li key={c.id} className="azu-cmt">
                     <div className="azu-cmt-head">
                         <span className="azu-cmt-name" dir="auto">{c.name}</span>
-                        <span className="azu-cmt-when">{when(c.created_at)}{c.status === 'hidden' ? ' — hidden' : ''}{c.reports ? ` — reports: ${c.reports}` : ''}</span>
+                        <span className="azu-cmt-when">{when(c.created_at)}{c.status === 'hidden' ? ` — ${tr('adm.t.hidden_mark')}` : ''}{c.reports ? ` — ${tr('adm.t.reports_n', { n: c.reports })}` : ''}</span>
                     </div>
                     <p className="azu-cmt-body" dir="auto">{c.body}</p>
                     <div className="azu-cmt-actions">

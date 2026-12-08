@@ -1,5 +1,5 @@
 import React from 'react';
-import { t as tr } from './i18n';
+import { t as tr, dateLoc } from './i18n';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
 import { notifSend, notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave } from './notif';
@@ -31,7 +31,7 @@ function WeeklyNoticeCard() {
         setBusy(true);
         try {
             await weeklySave({ enabled: on, weekday: Number(day), at_time: time, title, body });
-            setMsg(on ? tr('adm.t.saved_the_weekly_notification_is_on') : 'Saved. The weekly notification is OFF.');
+            setMsg(on ? tr('adm.t.saved_the_weekly_notification_is_on') : tr('adm.t.saved_weekly_off'));
         } catch { setErr(tr('adm.t.could_not_save_try_again')); }
         finally { setBusy(false); }
     };
@@ -56,10 +56,10 @@ function WeeklyNoticeCard() {
             <label className="azu-field"><span>{tr('adm.t.second_paragraph')}</span>
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
             </label>
-            <p className="azu-admin-note" dir="auto">{tr('adm.t.first_possible_send')}: {new Date(first).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
+            <p className="azu-admin-note" dir="auto">{tr('adm.t.first_possible_send')}: {new Date(first).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
             {err && <div className="azu-admin-err" dir="auto">{err}</div>}
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
-            <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? tr('adm.t.saving') : tr('adm.t.save')}</button>
         </div>}
         {ready && err && <div className="azu-admin-err" dir="auto">{err}</div>}
     </div>;
