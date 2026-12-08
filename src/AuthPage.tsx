@@ -494,7 +494,9 @@ export function AuthPage() {
                     const rec: LockRec = { email: email.trim().toLowerCase(), tries, rounds: prev?.rounds || 0, until: 0 };
                     writeLock(rec); setLock(rec);
                     const left = LOCK_AFTER - tries;
-                    setErr(pickLang(`Wrong email or password. ${left} ${left === 1 ? 'try' : 'tries'} left before a short wait.`, `الإيميل أو كلمة السر غلط. باقي ${left} محاولات قبل انتظار قصير.`));
+                    /* Arabic counts one, two and three-or-more differently */
+                    const arLeft = left === 1 ? 'باقي محاولة واحدة' : left === 2 ? 'باقي محاولتين' : `باقي ${left} محاولات`;
+                    setErr(pickLang(`Wrong email or password. ${left} ${left === 1 ? 'try' : 'tries'} left before a short wait.`, `الإيميل أو كلمة السر غلط. ${arLeft} قبل انتظار قصير.`));
                 }
             }
         } finally { setBusy(false); }
