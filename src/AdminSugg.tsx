@@ -2,6 +2,8 @@ import React from 'react';
 import { t as tr } from './i18n';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
 import { humanErr } from './errs';
+const CAT_TXT: Record<SuggCategory, string> = { suggestion: tr('adm.t.cat_suggestion'), complaint: tr('adm.t.cat_complaint'), technical: tr('adm.t.cat_technical'), inquiry: tr('adm.t.cat_inquiry'), praise: tr('adm.t.cat_praise') };
+const ST_TXT: Record<SuggStatus, string> = { received: tr('adm.t.st_received'), reviewing: tr('adm.t.st_reviewing'), working: tr('adm.t.st_working'), done: tr('adm.t.st_done'), closed: tr('adm.t.st_closed') };
 
 /* لوحة Suggestion box — سوبر أدمن فقط (RLS يفرض ذلك أيضًا). */
 
@@ -60,14 +62,14 @@ export function SuggAdmin() {
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
-            {([['all', `${tr('adm.t.all')} (${total})`], ...STATUS_FLOW.map((s) => [s, `${SUGG_STATUS_AR[s]} (${count(s)})`] as const)] as const).map(([k, l]) =>
+            {([['all', `${tr('adm.t.all')} (${total})`], ...STATUS_FLOW.map((s) => [s, `${ST_TXT[s]} (${count(s)})`] as const)] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k as 'all' | SuggStatus)}>{l}</button>)}
         </div>
         <div className="azu-admin-grid">
             <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_reference_number_or_title')} value={q} onChange={(e) => setQ(e.target.value)} />
             <select className="azu-input" value={cat} onChange={(e) => setCat(e.target.value as 'all' | SuggCategory)}>
                 <option value="all">{tr('adm.t.all_types')}</option>
-                {(Object.keys(SUGG_CAT_AR) as SuggCategory[]).map((c) => <option key={c} value={c}>{SUGG_CAT_AR[c]}</option>)}
+                {(Object.keys(SUGG_CAT_AR) as SuggCategory[]).map((c) => <option key={c} value={c}>{CAT_TXT[c]}</option>)}
             </select>
         </div>
         <label className="azu-admin-note" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -79,7 +81,7 @@ export function SuggAdmin() {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
                 <span className="azu-admin-row-meta" dir="ltr">{r.ref}</span>
-                <span className="azu-admin-row-meta">{SUGG_CAT_AR[r.category] || r.category} · {r.target_section} · {SUGG_STATUS_AR[r.status] || r.status} · {fmtDate(r.created_at)}</span>
+                <span className="azu-admin-row-meta">{CAT_TXT[r.category] || r.category} · {r.target_section} · {ST_TXT[r.status] || r.status} · {fmtDate(r.created_at)}</span>
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.description}</span>
                     <span className="azu-admin-row-meta">Name: {r.contact_name} · Email: <span dir="ltr">{r.contact_email}</span></span>

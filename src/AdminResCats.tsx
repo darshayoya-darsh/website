@@ -51,7 +51,7 @@ export function ResCatsAdmin() {
         if ((rows || []).some((r) => r.ar.trim() === ar)) { setErr(tr('adm.t.a_category_with_this_name_already_exists')); return; }
         const id = 'cat' + Date.now().toString(36);
         const pos = Math.max(-1, ...(rows || []).map((r) => r.pos)) + 1;
-        void run(() => resCatAdd({ id, ar, icon: add.icon, pos }), 'The category was added.');
+        void run(() => resCatAdd({ id, ar, icon: add.icon, pos }), tr('adm.t.category_added'));
     };
 
     const iconSel = (v: string, on: (x: string) => void) =>
@@ -71,7 +71,7 @@ export function ResCatsAdmin() {
                     <input className="azu-input" dir="auto" maxLength={60} placeholder={tr('adm.t.category_name')} value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
                     {iconSel(edit.icon, (x) => setEdit({ ...edit, icon: x }))}
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), 'Saved.')}>{tr('adm.t.save')}</button>
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), tr('adm.t.saved_toast'))}>{tr('adm.t.save')}</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>{tr('adm.t.cancel')}</button>
                     </div>
                 </div>

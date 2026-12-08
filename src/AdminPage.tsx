@@ -491,7 +491,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             </div>)}
             {grants.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_supervisors_appointed_yet')}</p>}
         </div>
-        {rmId !== 0 && <ConfirmDialog title={tr('adm.t.remove_an_admin')} text={`All permissions for ${grants.find((x) => x.id === rmId)?.email || ''} will be withdrawn immediately.`}
+        {rmId !== 0 && <ConfirmDialog title={tr('adm.t.remove_an_admin')} text={`${tr('adm.t.all_permissions_withdrawn')} ${grants.find((x) => x.id === rmId)?.email || ''}`}
             confirmLabel={tr('adm.t.confirm_removal')} onConfirm={() => remove(rmId)} onCancel={() => setRmId(0)} />}
     </div>;
 }
@@ -1289,11 +1289,11 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     /* UI grouping only: the group comes from the existing grants and role; nothing here changes either. */
     type Grp = 'super' | 'faculty' | 'track' | 'cohort' | 'student';
     const GROUPS: { id: Grp; ar: string; icon: string; desc: string }[] = [
-        { id: 'super', ar: 'super admin', icon: 'shield', desc: 'All permissions on the platform' },
-        { id: 'faculty', ar: 'Faculty admin', icon: 'target', desc: 'Supervises the whole faculty' },
-        { id: 'track', ar: 'Department admin', icon: 'briefcase', desc: 'Supervises one department' },
-        { id: 'cohort', ar: 'Cohort admin', icon: 'users', desc: 'Supervises one cohort' },
-        { id: 'student', ar: 'Regular students', icon: 'user', desc: 'Accounts with no admin permissions' },
+        { id: 'super', ar: 'سوبر أدمن', icon: 'shield', desc: tr('adm.t.all_permissions_on_the_platform') },
+        { id: 'faculty', ar: 'أدمن كلية', icon: 'target', desc: 'بيشرف على الكلية كلها' },
+        { id: 'track', ar: 'أدمن قسم', icon: 'briefcase', desc: 'بيشرف على قسم واحد' },
+        { id: 'cohort', ar: 'أدمن دفعة', icon: 'users', desc: 'بيشرف على دفعة واحدة' },
+        { id: 'student', ar: 'طلاب عاديين', icon: 'user', desc: 'حسابات من غير أي صلاحيات إدارة' },
     ];
     const [grp, setGrp] = React.useState<Grp | 'all'>('all');
     const myGrants = (a: AccountRow) => grants.filter((g) => (g.email || '').toLowerCase() === (a.email || '').toLowerCase());

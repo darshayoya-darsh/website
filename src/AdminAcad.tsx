@@ -63,7 +63,7 @@ export function AcadAdmin() {
         if (!codeOk(code)) { setErr(tr('adm.t.the_code_format_does_not_match_the_bylaw_a_valid_example_151')); return; }
         if (isDup(add.track, add.term, name, code)) { setErr(tr('adm.t.the_course_already_exists_in_this_section_and_term')); return; }
         const tp = add.newTrack ? Math.max(-1, ...tracks.map((t) => t.pos)) + 1 : tracks.find((t) => t.name === track)?.pos ?? 0;
-        void run(() => acadAdd({ faculty: fac, dept, year, track, track_pos: tp, term: add.term, pos: nextPos(track, add.term), code, name }), 'Added.');
+        void run(() => acadAdd({ faculty: fac, dept, year, track, track_pos: tp, term: add.term, pos: nextPos(track, add.term), code, name }), tr('adm.t.added'));
     };
     const moveTrack = (i: number, d: number) => {
         const a = tracks[i], b = tracks[i + d]; if (!a || !b) return;
@@ -156,7 +156,7 @@ export function AcadAdmin() {
             {ren && ren.from === t.name && <div className="azu-admin-row-actions">
                 <input className="azu-input" dir="auto" maxLength={120} list="acad-track-names" value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label={tr('adm.t.new_section_name')} />
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !ren.to.trim() || (ren.to.trim() !== t.name && tracks.some((x) => x.name === ren.to.trim()))}
-                    onClick={() => run(() => acadRenameTrack(fac, dept, year, ren.from, ren.to.trim()), 'Renamed.')}>{tr('adm.t.save')}</button>
+                    onClick={() => run(() => acadRenameTrack(fac, dept, year, ren.from, ren.to.trim()), tr('adm.t.renamed'))}>{tr('adm.t.save')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>{tr('adm.t.cancel')}</button>
             </div>}
             {[1, 2].map((term) => <div key={term} className="azu-admin-term">
@@ -170,7 +170,7 @@ export function AcadAdmin() {
                                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.name.trim()} onClick={() => {
                                 if (!codeOk(edit.code.trim())) { setErr(tr('adm.t.the_code_format_does_not_match_the_bylaw_a_valid_example_151')); return; }
                                 if (isDup(c.track, c.term, edit.name, edit.code.trim(), c.id)) { setErr(tr('adm.t.the_course_already_exists_in_this_section_and_term')); return; }
-                                void run(() => acadEdit(c.id, { code: edit.code.trim(), name: edit.name.trim() }), 'Saved.');
+                                void run(() => acadEdit(c.id, { code: edit.code.trim(), name: edit.name.trim() }), tr('adm.t.saved_toast'));
                             }}>{tr('adm.t.save')}</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>{tr('adm.t.cancel')}</button></div></div>
                         : <><div className="azu-admin-row-main"><span className="azu-admin-row-title">{c.name}</span><span className="azu-admin-row-meta">{c.code || tr('adm.t.no_code')}</span></div>

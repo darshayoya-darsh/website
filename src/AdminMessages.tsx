@@ -43,13 +43,13 @@ export function MessagesAdmin() {
         {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_messages_yet')}</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title" dir="auto">{!r.read_at && <strong>{tr('adm.t.new')} </strong>}{firstLine(r.body) || '(empty)'}</span>
+                <span className="azu-admin-row-title" dir="auto">{!r.read_at && <strong>{tr('adm.t.new')} </strong>}{firstLine(r.body) || tr('adm.t.empty')}</span>
                 <span className="azu-admin-row-meta" dir="auto">{fmtDate(r.created_at)} · {KIND_LABEL[r.kind] || r.kind} · {r.name}</span>
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.body}</span>
-                    {r.subject && <span className="azu-admin-row-meta">Subject: {r.subject}</span>}
-                    <span className="azu-admin-row-meta">Name: {r.name}{r.email ? <> · الإيميل: <span dir="ltr">{r.email}</span></> : null}{r.phone ? <> · الموبايل: <span dir="ltr">{r.phone}</span></> : null}</span>
-                    {r.page && <span className="azu-admin-row-meta" dir="ltr">Page: {r.page}</span>}
+                    {r.subject && <span className="azu-admin-row-meta">{tr('adm.t.subject')}: {r.subject}</span>}
+                    <span className="azu-admin-row-meta">{tr('adm.t.name')}: {r.name}{r.email ? <> · الإيميل: <span dir="ltr">{r.email}</span></> : null}{r.phone ? <> · الموبايل: <span dir="ltr">{r.phone}</span></> : null}</span>
+                    {r.page && <span className="azu-admin-row-meta" dir="ltr">{tr('adm.t.page')}: {r.page}</span>}
                 </div>}
             </div>
             <div className="azu-admin-row-actions">
