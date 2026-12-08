@@ -36,7 +36,7 @@ export function MessagesAdmin() {
     const unread = (rows || []).filter((r) => !r.read_at).length;
 
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Messages{rows ? ` (${rows.length}${unread ? `, ${unread} unread` : ''})` : ''}</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.messages')}{rows ? ` (${rows.length}${unread ? `, ${unread} ${tr('adm.t.unread_count')}` : ''})` : ''}</h3>
         <p className="azu-admin-note">{tr('adm.t.messages_sent_from_the_contact_and_report_pages_for_the_supe')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
@@ -53,8 +53,8 @@ export function MessagesAdmin() {
                 </div>}
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? 'Hide' : 'Open'}</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => msgSetRead(r.id, !r.read_at))}>{r.read_at ? 'Mark unread' : 'Mark read'}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? tr('adm.t.hide') : tr('adm.t.open')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => msgSetRead(r.id, !r.read_at))}>{r.read_at ? tr('adm.t.mark_unread') : tr('adm.t.mark_read')}</button>
                 {confirmDel === r.id
                     ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => msgDelete(r.id))}>{tr('adm.t.confirm_deletion')}</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{tr('adm.t.cancel')}</button></>

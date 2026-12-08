@@ -3,7 +3,7 @@ import { t as tr } from './i18n';
 import { listExpAdmin, setExpStatus, deleteExp, type ExpAdminRow } from './admin';
 
 /* Super admin: moderate all experiences (pending, published, rejected). */
-const ST_AR: Record<string, string> = { pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
+const stLabel = (s: string) => s === 'pending' ? tr('adm.t.waiting_for_review') : s === 'published' ? tr('adm.t.published') : s === 'rejected' ? tr('adm.t.rejected') : s;
 
 export function ExpAdmin() {
     const [rows, setRows] = React.useState<ExpAdminRow[] | null>(null);
@@ -30,7 +30,7 @@ export function ExpAdmin() {
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
-            {([['all', 'All'], ['pending', `Waiting for review (${count('pending')})`], ['published', `Published (${count('published')})`], ['rejected', `Rejected (${count('rejected')})`]] as const).map(([k, l]) =>
+            {([['all', tr('adm.t.all')], ['pending', `${tr('adm.t.waiting_for_review')} (${count('pending')})`], ['published', `${tr('adm.t.published')} (${count('published')})`], ['rejected', `${tr('adm.t.rejected')} (${count('rejected')})`]] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k)}>{l}</button>)}
         </div>
         <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_the_title_or_text')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -39,11 +39,11 @@ export function ExpAdmin() {
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{r.field} · {r.place} · {r.author_kind === 'graduate' ? 'Graduate' : 'Student'} · {ST_AR[r.status] || r.status}</span>
+                <span className="azu-admin-row-meta">{r.field} · {r.place} · {r.author_kind === 'graduate' ? tr('adm.t.graduate') : tr('adm.t.student')} · {stLabel(r.status)}</span>
                 {openId === r.id && <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.body}</span>}
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setOpenId(openId === r.id ? null : r.id)}>{openId === r.id ? 'Hide text' : 'Read'}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setOpenId(openId === r.id ? null : r.id)}>{openId === r.id ? tr('adm.t.hide_text') : tr('adm.t.read')}</button>
                 {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), 'The experience was published.')}>{tr('adm.t.publish')}</button>}
                 {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'Rejected.')}>{tr('adm.t.reject')}</button>}
                 {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'Unpublished.')}>{tr('adm.t.unpublish')}</button>}

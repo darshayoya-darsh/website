@@ -35,7 +35,7 @@ function WeeklyNoticeCard() {
         } catch { setErr(tr('adm.t.could_not_save_try_again')); }
         finally { setBusy(false); }
     };
-    const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const DAYS = ['adm.t.day_mon', 'adm.t.day_tue', 'adm.t.day_wed', 'adm.t.day_thu', 'adm.t.day_fri', 'adm.t.day_sat', 'adm.t.day_sun'];
     return <div className="azu-admin-card">
         <div className="azu-admin-h"><Icon name="bell" size={18} /> {tr('adm.t.weekly_notification')}</div>
         <p className="azu-admin-note" dir="auto">{tr('adm.t.one_fixed_message_for_every_student_once_a_week_in_the_notif')}</p>
@@ -44,7 +44,7 @@ function WeeklyNoticeCard() {
             <label className="azu-admin-check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> <span>{tr('adm.t.send_it_every_week')}</span></label>
             <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <label className="azu-field"><span>{tr('adm.t.day')}</span>
-                    <select value={day} onChange={(e) => setDay(e.target.value)}>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>
+                    <select value={day} onChange={(e) => setDay(e.target.value)}>{DAYS.map((d, i) => <option key={d} value={i + 1}>{tr(d)}</option>)}</select>
                 </label>
                 <label className="azu-field"><span>{tr('adm.t.time_cairo')}</span>
                     <input type="time" value={time} onChange={(e) => setTime(e.target.value)} dir="ltr" />
@@ -56,7 +56,7 @@ function WeeklyNoticeCard() {
             <label className="azu-field"><span>{tr('adm.t.second_paragraph')}</span>
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
             </label>
-            <p className="azu-admin-note" dir="auto">First possible send: {new Date(first).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
+            <p className="azu-admin-note" dir="auto">{tr('adm.t.first_possible_send')}: {new Date(first).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
             {err && <div className="azu-admin-err" dir="auto">{err}</div>}
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
             <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
@@ -129,7 +129,7 @@ export function NotifAdmin() {
         }
     };
 
-    const scope = [faculty ? FACULTIES.find((f) => f.id === faculty)?.ar : 'All faculties', department ? DEPARTMENTS.find((d) => d.id === department)?.ar : 'All departments', year ? YEAR_NAMES[Number(year)] : 'All years'].join(' — ');
+    const scope = [faculty ? FACULTIES.find((f) => f.id === faculty)?.ar : tr('adm.t.all_faculties'), department ? DEPARTMENTS.find((d) => d.id === department)?.ar : tr('adm.t.all_departments'), year ? YEAR_NAMES[Number(year)] : tr('adm.t.all_years')].join(' — ');
 
     return <div className="azu-admin-grid">
         <div className="azu-admin-card">
@@ -165,10 +165,10 @@ export function NotifAdmin() {
                         </select>
                     </label>
                 </div>
-                <div className="azu-admin-note" dir="auto">Recipients: {scope}</div>
+                <div className="azu-admin-note" dir="auto">{tr('adm.t.recipients')}: {scope}</div>
                 {err && <div className="azu-admin-err" dir="auto">{err}</div>}
                 {ok && <div className="azu-admin-ok" dir="auto">{ok}</div>}
-                <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send now'}</button>
+                <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? tr('adm.t.sending') : tr('adm.t.send_now')}</button>
             </form>
             {askSend && <ConfirmDialog
                 title={tr('adm.t.send_this_notification_now')}
@@ -176,7 +176,7 @@ export function NotifAdmin() {
                 items={[
                     `Title: ${title.trim()}`,
                     ...(body.trim() ? [`Text: ${body.trim().length > 90 ? `${body.trim().slice(0, 87)}…` : body.trim()}`] : []),
-                    `Recipients: ${scope}`,
+                    `${tr('adm.t.recipients')}: ${scope}`,
                     ...(link.trim() ? [`Link: ${link.trim()}`] : []),
                 ]}
                 confirmLabel={tr('adm.t.send_now')} busy={busy} onConfirm={() => void send()} onCancel={() => setAskSend(false)} />}
@@ -195,7 +195,7 @@ export function NotifAdmin() {
                 </label>
                 <p className="azu-admin-note" dir="auto">{tr('adm.t.the_limit_prevents_repeat_noise_once_the_number_is_reached_e')}</p>
                 {setMsg && <div className="azu-admin-ok" dir="auto">{setMsg}</div>}
-                <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? 'Saving…' : 'Save setting'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? tr('adm.t.saving') : tr('adm.t.save_setting')}</button>
             </div>
         </div>
     </div>;

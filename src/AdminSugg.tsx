@@ -54,13 +54,13 @@ export function SuggAdmin() {
     const total = (rows || []).filter((r) => !r.archived).length;
 
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Suggestion box{rows ? ` (${total})` : ''}</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.suggestion_box')}{rows ? ` (${total})` : ''}</h3>
         <p className="azu-admin-note">{tr('adm.t.for_the_super_admin_only_replies_to_suggesters_are_sent_manu')}</p>
-        {rows && <p className="azu-admin-note">Statistics: received {count('received')} · review {count('reviewing')} · in progress {count('working')} · done {count('done')} · Closed {count('closed')} · archived {(rows || []).filter((r) => r.archived).length}</p>}
+        {rows && <p className="azu-admin-note">{tr('adm.t.statistics')}: {tr('adm.t.received')} {count('received')} · {tr('adm.t.under_review')} {count('reviewing')} · {tr('adm.t.in_progress')} {count('working')} · {tr('adm.t.done')} {count('done')} · {tr('adm.t.closed')} {count('closed')} · {tr('adm.t.archived')} {(rows || []).filter((r) => r.archived).length}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
-            {([['all', `All (${total})`], ...STATUS_FLOW.map((s) => [s, `${SUGG_STATUS_AR[s]} (${count(s)})`] as const)] as const).map(([k, l]) =>
+            {([['all', `${tr('adm.t.all')} (${total})`], ...STATUS_FLOW.map((s) => [s, `${SUGG_STATUS_AR[s]} (${count(s)})`] as const)] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k as 'all' | SuggStatus)}>{l}</button>)}
         </div>
         <div className="azu-admin-grid">

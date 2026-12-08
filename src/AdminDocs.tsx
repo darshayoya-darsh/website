@@ -94,27 +94,27 @@ export function AdminDocs() {
             </label>
             <div className="azu-adocs-actions">
                 <label className="azu-btn azu-btn-outline azu-adocs-file">
-                    <Icon name="upload" size={16} /> {fileName || 'Choose a file (PDF, DOCX, TXT)'}
+                    <Icon name="upload" size={16} /> {fileName || tr('adm.t.choose_file_hint')}
                     <input ref={fileRef} type="file" accept={DOC_ACCEPT} hidden onChange={(e) => void onFile(e.target.files?.[0])} disabled={busy || reading} />
                 </label>
                 <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy || reading || !text}>
-                    {busy ? 'Saving…' : 'Save document'}
+                    {busy ? tr('adm.t.saving') : tr('adm.t.save_document')}
                 </button>
             </div>
             {reading && <p className="azu-admin-note">{tr('adm.t.reading_the_file')}</p>}
-            {!!text && <p className="azu-admin-note">{text.length.toLocaleString('en-US')} characters read from this file.</p>}
+            {!!text && <p className="azu-admin-note">{text.length.toLocaleString('en-US')} {tr('adm.t.characters_read')}</p>}
             {err && <p className="azu-admin-err" role="alert" dir="ltr">{err}</p>}
             {ok && <p className="azu-admin-ok" role="status" dir="ltr">{ok}</p>}
         </div>
 
-        <h3 className="azu-admin-h">Documents the assistant uses ({rows ? rows.length : '…'})</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.documents_the_assistant_uses')} ({rows ? rows.length : '…'})</h3>
         {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.nothing_uploaded_yet')}</p>}
         {!!rows?.length && <ul className="azu-adocs">
             {rows.map((r) => <li key={r.id} className="azu-adocs-row">
                 <div className="azu-adocs-main">
                     <b>{r.title}</b>
                     <span dir="auto">{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
-                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} characters{r.source_url ? ' · has a source link' : ''}</small>
+                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} {tr('adm.t.characters')}{r.source_url ? ' · ' + tr('adm.t.has_source_link') : ''}</small>
                 </div>
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>{tr('adm.t.delete')}</button>
             </li>)}
