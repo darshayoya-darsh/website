@@ -1,5 +1,6 @@
 import { t, useLang } from './i18n';
 import React from 'react';
+import { t as tr } from './i18n';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { bylawTracksFor } from './bylaw';
@@ -51,7 +52,7 @@ export function YearStatusPage() {
                 setData(d);
                 if (d.reply) { setChoice(d.reply.choice); setTrack(d.reply.new_track || ''); }
             })
-            .catch((e) => setErr(humanErr(e, 'Could not load.')));
+            .catch((e) => setErr(humanErr(e, tr('adm.t.could_not_load'))));
     }, []);
     React.useEffect(() => { if (session) load(); }, [session, load]);
 
@@ -62,46 +63,46 @@ export function YearStatusPage() {
 
     const send = async () => {
         setErr(''); setMsg('');
-        if (needTrack && !track) { setErr('Choose your track first.'); return; }
+        if (needTrack && !track) { setErr(tr('adm.t.choose_your_track_first')); return; }
         setBusy(true);
         try {
             const t = choice === 'graduated' ? null : (tracks.length === 1 ? tracks[0].track : (track || null));
             await rpc('yt_reply', { p_choice: choice, p_track: t });
             setMsg('Your answer is saved. You can change it until the administration applies it.');
             load();
-        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
+        } catch (e) { setErr(humanErr(e, tr('adm.t.something_went_wrong'))); }
         setBusy(false);
     };
 
     const head = <>
-        <div className="azu-kicker">NEW ACADEMIC YEAR</div>
-        <h1 className="azu-title">Record your status</h1>
+        <div className="azu-kicker">{tr('adm.t.new_academic_year')}</div>
+        <h1 className="azu-title">{tr('adm.t.record_your_status')}</h1>
     </>;
 
     if (!session) {
         return <section className="azu-section azu-flow">{head}
-            <p dir="auto">This page is for registered students. Sign in first.</p>
-            <p><Link to="/signin" className="azu-btn azu-btn-primary">Sign in</Link></p>
+            <p dir="auto">{tr('adm.t.this_page_is_for_registered_students_sign_in_first')}</p>
+            <p><Link to="/signin" className="azu-btn azu-btn-primary">{tr('adm.t.sign_in')}</Link></p>
         </section>;
     }
 
     return <section className="azu-section azu-flow">{head}
         {err && <p className="azu-admin-err" dir="auto" role="alert">{err}</p>}
-        {!data && !err && <p dir="auto">One moment…</p>}
-        {data && !data.cycle && <p dir="auto">There is no open announcement right now. When the administration starts the new academic year, you will get a notification and the sign-up page will appear here.</p>}
+        {!data && !err && <p dir="auto">{tr('adm.t.one_moment')}</p>}
+        {data && !data.cycle && <p dir="auto">{tr('adm.t.there_is_no_open_announcement_right_now_when_the_administrat')}</p>}
         {data && data.cycle && <>
-            <p className="azu-admin-note" dir="auto">Academic year: <b>{data.cycle.label}</b></p>
-            {data.cycle.status === 'executed' && <p dir="auto">The answers of students who replied have been applied. If yours was applied, your year and track are already updated. You can check the <Link to="/academic">Academic</Link> page.</p>}
-            {data.cycle.status === 'undone' && <p dir="auto">The administration undid the changes. Your details are as they were, and sign-up is closed for this cycle.</p>}
+            <p className="azu-admin-note" dir="auto">{tr('adm.t.academic_year')} <b>{data.cycle.label}</b></p>
+            {data.cycle.status === 'executed' && <p dir="auto">{tr('adm.t.the_answers_of_students_who_replied_have_been_applied_if_you')} <Link to="/academic">{tr('adm.t.academic')}</Link> page.</p>}
+            {data.cycle.status === 'undone' && <p dir="auto">{tr('adm.t.the_administration_undid_the_changes_your_details_are_as_the')}</p>}
             {open && <>
                 <fieldset className="azu-fieldset" dir="auto">
-                    <legend>Your status in the new year</legend>
+                    <legend>{tr('adm.t.your_status_in_the_new_year')}</legend>
                     {CHOICES.map((c) => <label key={c.id} className="azu-choice">
                         <input type="radio" name="yt-choice" checked={choice === c.id} onChange={() => { setChoice(c.id); setTrack(''); }} />
                         <span><b>{c.title}</b><br /><small>{c.note}</small></span>
                     </label>)}
                 </fieldset>
-                {needTrack && <label className="azu-field" dir="auto">Your new track
+                {needTrack && <label className="azu-field" dir="auto">{tr('adm.t.your_new_track')}
                     <select className="azu-input" value={track} onChange={(e) => setTrack(e.target.value)}>
                         <option value="">Choose…</option>
                         {tracks.map((t) => <option key={t.track} value={t.track}>{t.track}</option>)}
@@ -110,7 +111,7 @@ export function YearStatusPage() {
                 {choice === 'promoted' && <p className="azu-admin-note" dir="auto">Your year moves from {u?.year || '—'} to {nextYear} when the administration applies it.</p>}
                 <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={send}>{busy ? 'Saving…' : (data.reply ? 'Edit my answer' : 'Save my answer')}</button></p>
             </>}
-            {data.reply && <p className="azu-admin-note" dir="auto" role="status">Your current answer: <b>{CHOICES.find((c) => c.id === data.reply?.choice)?.title}</b>{data.reply.new_track ? ` — track: ${data.reply.new_track}` : ''}.</p>}
+            {data.reply && <p className="azu-admin-note" dir="auto" role="status">{tr('adm.t.your_current_answer')} <b>{CHOICES.find((c) => c.id === data.reply?.choice)?.title}</b>{data.reply.new_track ? ` — track: ${data.reply.new_track}` : ''}.</p>}
             {msg && <p className="azu-admin-note" dir="auto" role="status">{msg}</p>}
         </>}
     </section>;
@@ -138,29 +139,29 @@ export function YearTransfer() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<AdminState>('yt_state').then(setSt).catch((e) => setErr(humanErr(e, 'Could not load.')));
+        rpc<AdminState>('yt_state').then(setSt).catch((e) => setErr(humanErr(e, tr('adm.t.could_not_load'))));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<unknown>, ok: string) => {
         setErr(''); setMsg(''); setBusy(true);
         try { await fn(); setMsg(ok); setWord(''); setConfirmUndo(false); load(); }
-        catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
+        catch (e) { setErr(humanErr(e, tr('adm.t.something_went_wrong'))); }
         setBusy(false);
     };
 
     const c = st?.cycle;
     const n = st?.counts;
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">New academic year</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.new_academic_year_2')}</h3>
         <p className="azu-admin-note">One announcement for everyone, and every student records their own status from the Record your status page. Applying it changes only the students who replied; anyone who did not reply keeps their details. Supervisor accounts are not touched.</p>
 
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!st && !err && <p className="azu-admin-note">Loading…</p>}
+        {!st && !err && <p className="azu-admin-note">{tr('adm.t.loading')}</p>}
 
         {st && !c && <>
-            <p className="azu-admin-note">There is no open cycle. Active students: <b>{n?.students ?? 0}</b>.</p>
-            <label className="azu-field">Academic year name
+            <p className="azu-admin-note">{tr('adm.t.there_is_no_open_cycle_active_students')} <b>{n?.students ?? 0}</b>.</p>
+            <label className="azu-field">{tr('adm.t.academic_year_name')}
                 <input className="azu-input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} />
             </label>
             <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy || !label.trim()}
@@ -169,16 +170,16 @@ export function YearTransfer() {
         </>}
 
         {st && c && <>
-            <p className="azu-admin-note">Cycle: <b>{c.label}</b> — status: <b>{c.status === 'announced' ? 'announced, waiting to be applied' : c.status === 'executed' ? 'applied' : 'cancelled by undo'}</b>{c.executed_at ? ` (applied: ${when(c.executed_at)})` : ''}</p>
+            <p className="azu-admin-note">{tr('adm.t.cycle')} <b>{c.label}</b> — الحالة: <b>{c.status === 'announced' ? 'معلنة ومستنية التنفيذ' : c.status === 'executed' ? 'اتنفذت' : 'اتلغت بتراجع'}</b>{c.executed_at ? ` (اتنفذت: ${when(c.executed_at)})` : ''}</p>
             <ul className="azu-admin-note">
-                <li>Active students: <b>{n?.students}</b></li>
-                <li>Replied: <b>{n?.replied}</b> · Not yet: <b>{n?.pending}</b></li>
-                <li>Moved up a year: <b>{n?.promoted}</b> · Staying: <b>{n?.stayed}</b> · Graduated: <b>{n?.graduated}</b></li>
-                {c.status !== 'announced' && <li>Accounts changed when applied: <b>{c.executed_count ?? 0}</b></li>}
+                <li>{tr('adm.t.active_students')} <b>{n?.students}</b></li>
+                <li>{tr('adm.t.replied')} <b>{n?.replied}</b> · لسه: <b>{n?.pending}</b></li>
+                <li>{tr('adm.t.moved_up_a_year')} <b>{n?.promoted}</b> · باقيين: <b>{n?.stayed}</b> · اتخرجوا: <b>{n?.graduated}</b></li>
+                {c.status !== 'announced' && <li>{tr('adm.t.accounts_changed_when_applied')} <b>{c.executed_count ?? 0}</b></li>}
             </ul>
 
             {c.status === 'announced' && <>
-                <label className="azu-field">To confirm, type the word «تنفيذ»
+                <label className="azu-field">{tr('adm.t.to_confirm_type_the_word')}
                     <input className="azu-input" value={word} onChange={(e) => setWord(e.target.value)} placeholder="تنفيذ" />
                 </label>
                 <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy || word.trim() !== 'تنفيذ'}
@@ -187,19 +188,19 @@ export function YearTransfer() {
             </>}
 
             {c.status === 'executed' && <>
-                <p className="azu-admin-note">The button is locked after applying. If you need to put everything back, use Undo, which restores the year and track from the snapshot saved before applying.</p>
+                <p className="azu-admin-note">{tr('adm.t.the_button_is_locked_after_applying_if_you_need_to_put_every')}</p>
                 {!confirmUndo
-                    ? <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(true)}>Undo the changes</button></p>
+                    ? <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(true)}>{tr('adm.t.undo_the_changes')}</button></p>
                     : <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy}
                         onClick={() => act(() => rpc('yt_undo'), 'Every changed account was restored.')}>
                         {busy ? 'Restoring…' : 'Yes, put everything back' }</button>
-                        {' '}<button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(false)}>Cancel</button></p>}
+                        {' '}<button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(false)}>{tr('adm.t.cancel')}</button></p>}
             </>}
 
-            {c.status === 'undone' && <p className="azu-admin-note">This cycle was cancelled by an undo. You can make a new announcement above once you are done.</p>}
+            {c.status === 'undone' && <p className="azu-admin-note">{tr('adm.t.this_cycle_was_cancelled_by_an_undo_you_can_make_a_new_annou')}</p>}
 
             {(st.log || []).length > 0 && <div className="azu-admin-note">
-                <b>Activity log</b>
+                <b>{tr('adm.t.activity_log')}</b>
                 <ul>{st.log.map((r, i) => <li key={i}>{when(r.ts)} — {ACTION_AR[r.action] || r.action} — {r.actor_email || '—'}</li>)}</ul>
             </div>}
         </>}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { t as tr } from './i18n';
 import { Icon } from './Icon';
 import { deleteKnowledge, listKnowledge, saveKnowledge, type KnowledgeRow } from './admin';
 import { DOC_ACCEPT, DOC_MAX_BYTES, readDocFile } from './docText';
@@ -28,7 +29,7 @@ export function AdminDocs() {
 
     const load = React.useCallback(async () => {
         try { setRows(await listKnowledge()); }
-        catch (ex) { setRows([]); setErr(humanErr(ex, 'Could not load the documents.')); }
+        catch (ex) { setRows([]); setErr(humanErr(ex, tr('adm.t.could_not_load_the_documents'))); }
     }, []);
     React.useEffect(() => { void load(); }, [load]);
 
@@ -40,7 +41,7 @@ export function AdminDocs() {
     const onFile = async (file: File | undefined | null) => {
         if (!file) return;
         setErr(''); setOk(''); setText(''); setFileName(file.name);
-        if (file.size > DOC_MAX_BYTES) { setErr('This file is larger than 25 MB. Use a smaller file.'); return; }
+        if (file.size > DOC_MAX_BYTES) { setErr(tr('adm.t.this_file_is_larger_than_25_mb_use_a_smaller_file')); return; }
         setReading(true);
         try {
             const out = await readDocFile(file);
@@ -57,15 +58,15 @@ export function AdminDocs() {
     };
 
     const save = async () => {
-        if (!text) { setErr('Choose a file first.'); return; }
-        if (!title.trim()) { setErr('Give the document a name first.'); return; }
+        if (!text) { setErr(tr('adm.t.choose_a_file_first')); return; }
+        if (!title.trim()) { setErr(tr('adm.t.give_the_document_a_name_first')); return; }
         setBusy(true); setErr(''); setOk('');
         try {
             await saveKnowledge({ slug: slugOf(title), title: title.trim(), body: text, source_url: source.trim() || null });
-            setOk('Saved. The assistant answers from this document now.');
+            setOk(tr('adm.t.saved_the_assistant_answers_from_this_document_now'));
             reset();
             await load();
-        } catch (ex) { setErr(humanErr(ex, 'The document was not saved.')); }
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.the_document_was_not_saved'))); }
         finally { setBusy(false); }
     };
 
@@ -74,21 +75,21 @@ export function AdminDocs() {
         setBusy(true); setErr(''); setOk('');
         try {
             await deleteKnowledge(row.id);
-            setOk('Deleted.');
+            setOk(tr('adm.t.deleted'));
             await load();
-        } catch (ex) { setErr(humanErr(ex, 'The document was not deleted.')); }
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.the_document_was_not_deleted'))); }
         finally { setBusy(false); }
     };
 
     return <div>
-        <h3 className="azu-admin-h">Assistant documents</h3>
-        <p className="azu-admin-note" dir="ltr">Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.</p>
+        <h3 className="azu-admin-h">{tr('adm.t.assistant_documents')}</h3>
+        <p className="azu-admin-note" dir="auto">{tr('adm.t.upload_a_pdf_docx_or_txt_file_and_the_assistant_answers_from')}</p>
 
         <div className="azu-fieldset">
-            <label className="azu-field">Document name
-                <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Organic chemistry, second term" />
+            <label className="azu-field">{tr('adm.t.document_name')}
+                <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={tr('adm.t.organic_chemistry_second_term')} />
             </label>
-            <label className="azu-field">Source link (optional)
+            <label className="azu-field">{tr('adm.t.source_link_optional')}
                 <input className="azu-input" dir="ltr" value={source} maxLength={300} onChange={(e) => setSource(e.target.value)} placeholder="https://" />
             </label>
             <div className="azu-adocs-actions">
@@ -100,14 +101,14 @@ export function AdminDocs() {
                     {busy ? 'Saving…' : 'Save document'}
                 </button>
             </div>
-            {reading && <p className="azu-admin-note">Reading the file…</p>}
+            {reading && <p className="azu-admin-note">{tr('adm.t.reading_the_file')}</p>}
             {!!text && <p className="azu-admin-note">{text.length.toLocaleString('en-US')} characters read from this file.</p>}
             {err && <p className="azu-admin-err" role="alert" dir="ltr">{err}</p>}
             {ok && <p className="azu-admin-ok" role="status" dir="ltr">{ok}</p>}
         </div>
 
         <h3 className="azu-admin-h">Documents the assistant uses ({rows ? rows.length : '…'})</h3>
-        {rows && rows.length === 0 && <p className="azu-admin-note">Nothing uploaded yet.</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.nothing_uploaded_yet')}</p>}
         {!!rows?.length && <ul className="azu-adocs">
             {rows.map((r) => <li key={r.id} className="azu-adocs-row">
                 <div className="azu-adocs-main">
@@ -115,7 +116,7 @@ export function AdminDocs() {
                     <span dir="auto">{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
                     <small dir="ltr">{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} characters{r.source_url ? ' · has a source link' : ''}</small>
                 </div>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>Delete</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>{tr('adm.t.delete')}</button>
             </li>)}
         </ul>}
     </div>;

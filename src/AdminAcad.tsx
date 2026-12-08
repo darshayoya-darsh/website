@@ -1,4 +1,5 @@
 import React from 'react';
+import { t as tr } from './i18n';
 import { FACULTIES, YEAR_NAMES } from './data';
 import { BYLAW, bylawTracksFromCode } from './bylaw';
 import { loadAcad } from './acadStore';
@@ -33,14 +34,14 @@ export function AcadAdmin() {
     const find = React.useCallback((term: string) => {
         if (term.trim().length < 2) { setSRows(null); return; }
         setSBusy(true); setErr('');
-        acadSearch(term).then(setSRows).catch(() => setErr('Could not run the search. Try again.')).finally(() => setSBusy(false));
+        acadSearch(term).then(setSRows).catch(() => setErr(tr('adm.t.could_not_run_the_search_try_again'))).finally(() => setSBusy(false));
     }, []);
-    const load = React.useCallback(() => { setRows(null); setErr(''); acadList(fac, dept, year).then(setRows).catch(() => setErr('Could not load the courses. Try again.')); }, [fac, dept, year]);
+    const load = React.useCallback(() => { setRows(null); setErr(''); acadList(fac, dept, year).then(setRows).catch(() => setErr(tr('adm.t.could_not_load_the_courses_try_again'))); }, [fac, dept, year]);
     React.useEffect(() => { load(); setConfirm(null); setEdit(null); setAdd(null); setRen(null); }, [load]);
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); await loadAcad(true); setOk(msg); setConfirm(null); setEdit(null); setAdd(null); setRen(null); load(); }
-        catch { setErr('Could not save. Try again.'); load(); } finally { setBusy(false); }
+        catch { setErr(tr('adm.t.could_not_save_try_again')); load(); } finally { setBusy(false); }
     };
     const tracks: { name: string; pos: number; terms: Record<number, AcadAdminRow[]> }[] = [];
     for (const r of rows || []) {
@@ -57,10 +58,10 @@ export function AcadAdmin() {
     const saveAdd = () => {
         if (!add) return;
         const name = add.name.trim(), track = add.track.trim().replace(/^شعبة\s+/, ''), code = add.code.trim();
-        if (!name || !track) { setErr('Enter the section name and the course name.'); return; }
-        if (add.newTrack && tracks.some((t) => t.name === track)) { setErr('The section name already exists.'); return; }
-        if (!codeOk(code)) { setErr('The code format does not match the bylaw. A valid example: ر151 or ك101/ك102.'); return; }
-        if (isDup(add.track, add.term, name, code)) { setErr('The course already exists in this section and term.'); return; }
+        if (!name || !track) { setErr(tr('adm.t.enter_the_section_name_and_the_course_name')); return; }
+        if (add.newTrack && tracks.some((t) => t.name === track)) { setErr(tr('adm.t.the_section_name_already_exists')); return; }
+        if (!codeOk(code)) { setErr(tr('adm.t.the_code_format_does_not_match_the_bylaw_a_valid_example_151')); return; }
+        if (isDup(add.track, add.term, name, code)) { setErr(tr('adm.t.the_course_already_exists_in_this_section_and_term')); return; }
         const tp = add.newTrack ? Math.max(-1, ...tracks.map((t) => t.pos)) + 1 : tracks.find((t) => t.name === track)?.pos ?? 0;
         void run(() => acadAdd({ faculty: fac, dept, year, track, track_pos: tp, term: add.term, pos: nextPos(track, add.term), code, name }), 'Added.');
     };
@@ -73,29 +74,29 @@ export function AcadAdmin() {
         <select className="azu-input" value={v} onChange={(e) => on(e.target.value)}>{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">Courses and sections{rows ? ` (${rows.length} courses)` : ''}</h3>
-        <p className="azu-admin-note">Each faculty has its own copy: editing a course in one faculty does not carry over to another, and each faculty is edited separately. Changes appear on the site immediately.</p>
+        <p className="azu-admin-note">{tr('adm.t.each_faculty_has_its_own_copy_editing_a_course_in_one_facult')}</p>
         <div className="azu-admin-search">
-            <h4 className="azu-admin-h">Find a course anywhere</h4>
-            <input className="azu-input" type="search" dir="auto" placeholder="Find a course anywhere: name or code, for example ر151…" value={q}
-                onChange={(e) => { setQ(e.target.value); find(e.target.value); }} aria-label="Search every course" />
-            {sBusy && <p className="azu-admin-note" dir="ltr">Searching…</p>}
-            {!sBusy && sRows && sRows.length === 0 && <p className="azu-admin-note" dir="ltr">No course matches "{q.trim()}".</p>}
-            {!sBusy && !!sRows?.length && <p className="azu-admin-note" dir="ltr">{sRows.length} match{sRows.length === 1 ? '' : 'es'} across every faculty, department and year</p>}
+            <h4 className="azu-admin-h">{tr('adm.t.find_a_course_anywhere')}</h4>
+            <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.find_a_course_anywhere_name_or_code_for_example_151')} value={q}
+                onChange={(e) => { setQ(e.target.value); find(e.target.value); }} aria-label={tr('adm.t.search_every_course')} />
+            {sBusy && <p className="azu-admin-note" dir="auto">{tr('adm.t.searching')}</p>}
+            {!sBusy && sRows && sRows.length === 0 && <p className="azu-admin-note" dir="auto">No course matches "{q.trim()}".</p>}
+            {!sBusy && !!sRows?.length && <p className="azu-admin-note" dir="auto">{sRows.length} match{sRows.length === 1 ? '' : 'es'} across every faculty, department and year</p>}
             {(sRows || []).map((c) => <div key={c.id} className="azu-admin-row">
                 {sEdit && sEdit.id === c.id
                     ? <div className="azu-admin-row-main">
-                        <input className="azu-input" dir="auto" maxLength={30} placeholder="Code" value={sEdit.code} onChange={(e) => setSEdit({ ...sEdit, code: e.target.value })} />
-                        <input className="azu-input" dir="auto" maxLength={200} placeholder="Course name" value={sEdit.name} onChange={(e) => setSEdit({ ...sEdit, name: e.target.value })} />
+                        <input className="azu-input" dir="auto" maxLength={30} placeholder={tr('adm.t.code')} value={sEdit.code} onChange={(e) => setSEdit({ ...sEdit, code: e.target.value })} />
+                        <input className="azu-input" dir="auto" maxLength={200} placeholder={tr('adm.t.course_name')} value={sEdit.name} onChange={(e) => setSEdit({ ...sEdit, name: e.target.value })} />
                         <div className="azu-admin-row-actions">
                             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={sBusy || !sEdit.name.trim()} onClick={() => {
-                                if (!codeOk(sEdit.code.trim())) { setErr('The code format does not match the bylaw. A valid example: ر151 or ك101/ك102.'); return; }
+                                if (!codeOk(sEdit.code.trim())) { setErr(tr('adm.t.the_code_format_does_not_match_the_bylaw_a_valid_example_151')); return; }
                                 setSBusy(true); setErr('');
                                 acadEdit(c.id, { code: sEdit.code.trim(), name: sEdit.name.trim() })
-                                    .then(async () => { await loadAcad(true); setOk('Saved.'); setSEdit(null); find(q); })
-                                    .catch(() => setErr('Could not save. Try again.'))
+                                    .then(async () => { await loadAcad(true); setOk(tr('adm.t.saved')); setSEdit(null); find(q); })
+                                    .catch(() => setErr(tr('adm.t.could_not_save_try_again')))
                                     .finally(() => setSBusy(false));
-                            }}>Save</button>
-                            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setSEdit(null)}>Cancel</button>
+                            }}>{tr('adm.t.save')}</button>
+                            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setSEdit(null)}>{tr('adm.t.cancel')}</button>
                         </div>
                     </div>
                     : <><div className="azu-admin-row-main">
@@ -103,7 +104,7 @@ export function AcadAdmin() {
                         <span className="azu-admin-row-meta">{c.code || 'No code'} · {FACULTIES.find((f) => f.id === c.faculty)?.ar || c.faculty} · {DEPTS.find((d) => d.id === c.dept)?.ar || c.dept} · {YEAR_NAMES[c.year] || c.year} · {c.track} · term {c.term}</span>
                     </div>
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={sBusy} onClick={() => setSEdit({ id: c.id, code: c.code, name: c.name })}>Edit</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={sBusy} onClick={() => setSEdit({ id: c.id, code: c.code, name: c.name })}>{tr('adm.t.edit')}</button>
                     </div></>}
             </div>)}
         </div>
@@ -117,7 +118,7 @@ export function AcadAdmin() {
             {sel(year, (v) => setYear(Number(v)), [1, 2, 3, 4].map((y) => [y, YEAR_NAMES[y]]))}
         </div>
         {rows && !add && <div className="azu-admin-row-actions" style={{ margin: '4px 0 10px' }}>
-            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => setAdd({ track: '', term: 1, code: '', name: '', newTrack: true })}>Add a new section</button>
+            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => setAdd({ track: '', term: 1, code: '', name: '', newTrack: true })}>{tr('adm.t.add_a_new_section')}</button>
         </div>}
         {add && <div className="azu-admin-row" style={{ display: 'block' }}>
             <p className="azu-admin-note"><b>{add.newTrack ? 'New section (needs a first course)' : `New course in ${add.track}`}</b></p>
@@ -127,60 +128,60 @@ export function AcadAdmin() {
                 return <>
                     {sel(custom ? '__custom' : add.track, (v) => setAdd({ ...add, track: v === '__custom' ? ' ' : v }),
                         [['', 'Choose the official section…'], ...avail.map((n): [string, string] => [n, n]), ['__custom', 'Custom section (outside the bylaw)']])}
-                    {custom && <input className="azu-input" dir="auto" maxLength={120} placeholder="Custom section name" value={add.track.trim()} onChange={(e) => setAdd({ ...add, track: e.target.value || ' ' })} />}
+                    {custom && <input className="azu-input" dir="auto" maxLength={120} placeholder={tr('adm.t.custom_section_name')} value={add.track.trim()} onChange={(e) => setAdd({ ...add, track: e.target.value || ' ' })} />}
                 </>;
             })()}
             {add.newTrack && sel(add.term, (v) => setAdd({ ...add, term: Number(v) }), [[1, 'Term 1'], [2, 'Term 2']])}
-            <input className="azu-input" dir="auto" maxLength={30} placeholder="Code (optional)" value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
-            <input className="azu-input" dir="auto" maxLength={200} placeholder="Course name" list="acad-course-names" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={30} placeholder={tr('adm.t.code_optional')} value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={200} placeholder={tr('adm.t.course_name')} list="acad-course-names" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>Add</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>Cancel</button></div>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>{tr('adm.t.add')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>{tr('adm.t.cancel')}</button></div>
         </div>}
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && tracks.length === 0 && <p className="azu-admin-note">No sections or courses for this year.</p>}
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {rows && tracks.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_sections_or_courses_for_this_year')}</p>}
         {tracks.map((t, i) => <div key={t.name} className="azu-admin-track">
             <div className="azu-admin-track-head">
                 <span className="azu-admin-track-title">{t.name}</span>
                 <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === 0} onClick={() => moveTrack(i, -1)} aria-label="Move the section up">Up</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === tracks.length - 1} onClick={() => moveTrack(i, 1)} aria-label="Move the section down">Down</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setRen({ from: t.name, to: t.name })}>Rename</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === 0} onClick={() => moveTrack(i, -1)} aria-label={tr('adm.t.move_the_section_up')}>{tr('adm.t.up')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === tracks.length - 1} onClick={() => moveTrack(i, 1)} aria-label={tr('adm.t.move_the_section_down')}>{tr('adm.t.down')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setRen({ from: t.name, to: t.name })}>{tr('adm.t.rename')}</button>
                 {confirm === 'T' + t.name
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDeleteTrack(fac, dept, year, t.name), 'The section was deleted.')}>Confirm deleting the section and its courses</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button></>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('T' + t.name)}>Delete the section</button>}
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDeleteTrack(fac, dept, year, t.name), 'The section was deleted.')}>{tr('adm.t.confirm_deleting_the_section_and_its_courses')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{tr('adm.t.cancel')}</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('T' + t.name)}>{tr('adm.t.delete_the_section')}</button>}
                 </div>
             </div>
             {ren && ren.from === t.name && <div className="azu-admin-row-actions">
-                <input className="azu-input" dir="auto" maxLength={120} list="acad-track-names" value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label="New section name" />
+                <input className="azu-input" dir="auto" maxLength={120} list="acad-track-names" value={ren.to} onChange={(e) => setRen({ from: ren.from, to: e.target.value })} aria-label={tr('adm.t.new_section_name')} />
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !ren.to.trim() || (ren.to.trim() !== t.name && tracks.some((x) => x.name === ren.to.trim()))}
-                    onClick={() => run(() => acadRenameTrack(fac, dept, year, ren.from, ren.to.trim()), 'Renamed.')}>Save</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>Cancel</button>
+                    onClick={() => run(() => acadRenameTrack(fac, dept, year, ren.from, ren.to.trim()), 'Renamed.')}>{tr('adm.t.save')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>{tr('adm.t.cancel')}</button>
             </div>}
             {[1, 2].map((term) => <div key={term} className="azu-admin-term">
                 <p className="azu-admin-term-head">Term {term === 1 ? '1' : '2'} ({t.terms[term].length})</p>
                 {t.terms[term].map((c, ci, list) => <div key={c.id} className="azu-admin-row">
                     {edit && edit.id === c.id
                         ? <div className="azu-admin-row-main">
-                            <input className="azu-input" dir="auto" maxLength={30} placeholder="Code" value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value })} />
-                            <input className="azu-input" dir="auto" maxLength={200} placeholder="Course name" list="acad-course-names" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
+                            <input className="azu-input" dir="auto" maxLength={30} placeholder={tr('adm.t.code')} value={edit.code} onChange={(e) => setEdit({ ...edit, code: e.target.value })} />
+                            <input className="azu-input" dir="auto" maxLength={200} placeholder={tr('adm.t.course_name')} list="acad-course-names" value={edit.name} onChange={(e) => setEdit({ ...edit, name: e.target.value })} />
                             <div className="azu-admin-row-actions">
                                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.name.trim()} onClick={() => {
-                                if (!codeOk(edit.code.trim())) { setErr('The code format does not match the bylaw. A valid example: ر151 or ك101/ك102.'); return; }
-                                if (isDup(c.track, c.term, edit.name, edit.code.trim(), c.id)) { setErr('The course already exists in this section and term.'); return; }
+                                if (!codeOk(edit.code.trim())) { setErr(tr('adm.t.the_code_format_does_not_match_the_bylaw_a_valid_example_151')); return; }
+                                if (isDup(c.track, c.term, edit.name, edit.code.trim(), c.id)) { setErr(tr('adm.t.the_course_already_exists_in_this_section_and_term')); return; }
                                 void run(() => acadEdit(c.id, { code: edit.code.trim(), name: edit.name.trim() }), 'Saved.');
-                            }}>Save</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button></div></div>
+                            }}>{tr('adm.t.save')}</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>{tr('adm.t.cancel')}</button></div></div>
                         : <><div className="azu-admin-row-main"><span className="azu-admin-row-title">{c.name}</span><span className="azu-admin-row-meta">{c.code || 'No code'}</span></div>
                             <div className="azu-admin-row-actions">
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === 0} onClick={() => moveCourse(list, ci, -1)} aria-label="Move the course up">Up</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === list.length - 1} onClick={() => moveCourse(list, ci, 1)} aria-label="Move the course down">Down</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: c.id, code: c.code, name: c.name })}>Edit</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === 0} onClick={() => moveCourse(list, ci, -1)} aria-label={tr('adm.t.move_the_course_up')}>{tr('adm.t.up')}</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === list.length - 1} onClick={() => moveCourse(list, ci, 1)} aria-label={tr('adm.t.move_the_course_down')}>{tr('adm.t.down')}</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: c.id, code: c.code, name: c.name })}>{tr('adm.t.edit')}</button>
                                 {confirm === 'C' + c.id
-                                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDelete(c.id), 'The course was deleted.')}>Confirm deletion</button>
-                                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button></>
-                                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('C' + c.id)}>Delete</button>}
+                                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDelete(c.id), 'The course was deleted.')}>{tr('adm.t.confirm_deletion')}</button>
+                                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{tr('adm.t.cancel')}</button></>
+                                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('C' + c.id)}>{tr('adm.t.delete')}</button>}
                             </div></>}
                 </div>)}
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setAdd({ track: t.name, term, code: '', name: '', newTrack: false })}>Add a course to term {term === 1 ? '1' : '2'}</button>

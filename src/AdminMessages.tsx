@@ -1,4 +1,5 @@
 import React from 'react';
+import { t as tr } from './i18n';
 import { msgList, msgSetRead, msgDelete, type MsgRow } from './msg';
 
 /* Messages from the Contact and Report forms. Super admin only (RLS enforces it too). */
@@ -18,13 +19,13 @@ export function MessagesAdmin() {
     const [openId, setOpenId] = React.useState<number | null>(null);
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
 
-    const load = React.useCallback(() => msgList().then(setRows).catch(() => setErr('Could not load the messages. Try again.')), []);
+    const load = React.useCallback(() => msgList().then(setRows).catch(() => setErr(tr('adm.t.could_not_load_the_messages_try_again'))), []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<void>) => {
         setBusy(true); setErr('');
         try { await fn(); setConfirmDel(null); await load(); }
-        catch { setErr('Could not carry out the action. Try again.'); }
+        catch { setErr(tr('adm.t.could_not_carry_out_the_action_try_again')); }
         finally { setBusy(false); }
     };
     const open = (r: MsgRow) => {
@@ -36,18 +37,18 @@ export function MessagesAdmin() {
 
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">Messages{rows ? ` (${rows.length}${unread ? `, ${unread} unread` : ''})` : ''}</h3>
-        <p className="azu-admin-note">Messages sent from the Contact and Report pages. For the super admin only. Replies go out manually to the email shown in the details.</p>
+        <p className="azu-admin-note">{tr('adm.t.messages_sent_from_the_contact_and_report_pages_for_the_supe')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && rows.length === 0 && <p className="azu-admin-note">No messages yet.</p>}
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_messages_yet')}</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title" dir="auto">{!r.read_at && <strong>New · </strong>}{firstLine(r.body) || '(empty)'}</span>
+                <span className="azu-admin-row-title" dir="auto">{!r.read_at && <strong>{tr('adm.t.new')} </strong>}{firstLine(r.body) || '(empty)'}</span>
                 <span className="azu-admin-row-meta" dir="auto">{fmtDate(r.created_at)} · {KIND_LABEL[r.kind] || r.kind} · {r.name}</span>
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.body}</span>
                     {r.subject && <span className="azu-admin-row-meta">Subject: {r.subject}</span>}
-                    <span className="azu-admin-row-meta">Name: {r.name}{r.email ? <> · Email: <span dir="ltr">{r.email}</span></> : null}{r.phone ? <> · Phone: <span dir="ltr">{r.phone}</span></> : null}</span>
+                    <span className="azu-admin-row-meta">Name: {r.name}{r.email ? <> · الإيميل: <span dir="ltr">{r.email}</span></> : null}{r.phone ? <> · الموبايل: <span dir="ltr">{r.phone}</span></> : null}</span>
                     {r.page && <span className="azu-admin-row-meta" dir="ltr">Page: {r.page}</span>}
                 </div>}
             </div>
@@ -55,9 +56,9 @@ export function MessagesAdmin() {
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? 'Hide' : 'Open'}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => msgSetRead(r.id, !r.read_at))}>{r.read_at ? 'Mark unread' : 'Mark read'}</button>
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => msgDelete(r.id))}>Confirm deletion</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>Delete</button>}
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => msgDelete(r.id))}>{tr('adm.t.confirm_deletion')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{tr('adm.t.cancel')}</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{tr('adm.t.delete')}</button>}
             </div>
         </div>)}
     </div>;

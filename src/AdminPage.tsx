@@ -159,9 +159,9 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         try {
             let toSend = file; let note = '';
             if (compress && /\.pdf$/i.test(file.name)) {
-                setProg('Compressing the PDF…');
+                setProg(tr('adm.t.compressing_pdf'));
                 const { compressPdf } = await import('./pdfCompress');
-                const r = await compressPdf(file, (p) => setProg(`Compressing the PDF… ${Math.round(p * 100)}%`));
+                const r = await compressPdf(file, (p) => setProg(`${tr('adm.t.compressing_pdf')} ${Math.round(p * 100)}%`));
                 if (r.changed) { toSend = r.file; note = ` (compressed from ${fmtSize(r.before)} to ${fmtSize(r.after)})`; }
                 else if (r.note) note = ` (${r.note})`;
                 setProg('');
@@ -175,7 +175,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             setFile(null); setTitle(''); setOrder(''); setCourse(''); setKind('');
             onUploaded(row);
         } catch (ex) {
-            setErr(humanErr(ex, 'Could not upload the file. Try again.'));
+            setErr(humanErr(ex, tr('adm.t.could_not_upload_the_file_try_again')));
         } finally { setBusy(false); setProg(''); }
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') upload(); };
@@ -183,19 +183,19 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.upload_a_course_file')}</h3>
         <div className="azu-admin-grid">
-            <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            <Select value={faculty} label={tr('adm.t.faculty')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 <option value="">{tr('adm.t.choose_the_faculty')}</option>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
             </Select>
-            <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            <Select value={category} label={tr('adm.t.type')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>
-            <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={(v) => { setDepartment(v); setCourse(''); }}>
-                <option value="">{category === 'special' ? 'Choose the programme…' : 'Choose the department…'}</option>
+            <Select value={department} label={category === 'special' ? tr('adm.t.programme') : tr('adm.t.department')} onChange={(v) => { setDepartment(v); setCourse(''); }}>
+                <option value="">{category === 'special' ? tr('adm.t.choose_the_programme') : tr('adm.t.choose_the_department')}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>
-            <Select value={year} label="Year" onChange={(v) => { setYear(v); setCourse(''); }}>
+            <Select value={year} label={tr('adm.t.year')} onChange={(v) => { setYear(v); setCourse(''); }}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>
                 {years.map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>
@@ -203,41 +203,41 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         {faculty && department && year && !allowed(faculty, department, Number(year)) &&
             <p className="azu-admin-err" role="alert">{tr('adm.t.this_choice_is_outside_your_permissions')}</p>}
         {pickList
-            ? <Select value={course} label="Course" onChange={setCourse}>
+            ? <Select value={course} label={tr('adm.t.course')} onChange={setCourse}>
                 <option value="">{tr('adm.t.choose_the_course')}</option>
                 {courseOpts.map((o) => <option key={o.label} value={o.label}>{o.label} ({o.sub})</option>)}
             </Select>
-            : <label className="azu-field">{category === 'special' ? 'Course name (special programme)' : 'Course'}
-                <input className="azu-input" value={course} onChange={(e) => setCourse(e.target.value)} onKeyDown={enter} placeholder={department && year ? 'Type the course name' : 'Choose the department and year first'} />
+            : <label className="azu-field">{category === 'special' ? tr('adm.t.course_name_special') : tr('adm.t.course')}
+                <input className="azu-input" value={course} onChange={(e) => setCourse(e.target.value)} onKeyDown={enter} placeholder={department && year ? tr('adm.t.type_the_course_name') : tr('adm.t.choose_dept_and_year_first')} />
             </label>}
-        <div className="azu-field">Which button inside the course does it go under?
+        <div className="azu-field">{tr('adm.t.which_button_inside')}
             <div className="azu-filters">
                 {cats.map((b) => <button key={b.id} type="button" className={`azu-filter${kind === b.id ? ' is-on' : ''}`} onClick={() => setKind(b.id)}>{catLabel(b)}</button>)}
             </div>
         </div>
-        <label className="azu-field">File title (optional; the file name is used automatically)
+        <label className="azu-field">{tr('adm.t.file_title_optional')}
             <input className="azu-input" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={enter} placeholder={tr('adm.t.example_mid_year_exam_2025')} />
         </label>
-        <label className="azu-field">Order within the category (optional; leave empty to place it last)
+        <label className="azu-field">{tr('adm.t.order_optional')}
             <input className="azu-input" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={enter} placeholder={tr('adm.t.example_1_for_the_first_lecture')} />
         </label>
         <input ref={inputRef} type="file" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
             onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ''; setFile(f); setErr(f ? validateUpload(f) : ''); }} />
         <div className="azu-admin-filepick">
             <button type="button" className="azu-btn azu-btn-outline" onClick={() => inputRef.current?.click()}>
-                <Icon name="upload" size={15} /> {file ? 'Change file' : 'Choose file'}
+                <Icon name="upload" size={15} /> {file ? tr('adm.t.change_file') : tr('adm.t.choose_file')}
             </button>
             {file && <span className="azu-admin-filename">{file.name} ({fmtSize(file.size)})</span>}
         </div>
-        <p className="azu-admin-note">PDF, Office files or images. The file is visible to students as soon as it is uploaded.</p>
+        <p className="azu-admin-note">{tr('adm.t.file_kinds_note')}</p>
         {file && /\.pdf$/i.test(file.name) && <label className="azu-field azu-admin-check">
             <span><input type="checkbox" checked={compress} onChange={(e) => setCompress(e.target.checked)} />{tr('adm.t.compress_the_pdf_before_upload_recommend')}</span>
-            <small>It shrinks large images inside the file only (max 1600 px, JPEG quality 72%), and text and fonts stay as they are. If compression does not save 5% or fails, the original file is uploaded. A compressed file is not kept on the site, so keep your own copy.</small>
+            <small>{tr('adm.t.compress_note')}</small>
         </label>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready} onClick={upload}>
-            <Icon name="upload" size={15} /> {busy ? (prog || 'Uploading…') : 'Upload file'}
+            <Icon name="upload" size={15} /> {busy ? (prog || tr('adm.t.uploading')) : tr('adm.t.upload_file')}
         </button>
     </div>;
 }
@@ -286,7 +286,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     const open = async (id: number) => {
         setErr('');
         try { window.open(await fileUrl(id), '_blank'); }
-        catch (ex) { setErr(humanErr(ex, 'Could not open the file.')); }
+        catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_open_the_file'))); }
     };
     const remove = async (id: number) => {
         setBusyId(id); setErr(''); setOk('');
@@ -294,7 +294,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             await deleteFile(id);
             setFiles(files.filter((f) => f.id !== id));
             setSel((c) => { const n = new Set(c); n.delete(id); return n; });
-        } catch (ex) { setErr(humanErr(ex, 'Could not delete the file.')); }
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_delete_the_file'))); }
         finally { setBusyId(0); setConfirmId(0); }
     };
     const removeMany = async () => {
@@ -324,15 +324,15 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             const next = new Map(order.map((id, k) => [id, k + 1]));
             for (const x of g) if ((x.sort_order ?? 0) !== next.get(x.id)) await patchFile(x.id, { sort_order: next.get(x.id) });
             setFiles(files.map((x) => next.has(x.id) ? { ...x, sort_order: next.get(x.id) } : x));
-        } catch (ex) { setErr(humanErr(ex, 'Could not change the order.')); }
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_change_the_order'))); }
         finally { setBusyId(0); }
     };
     const saveName = async (id: number) => {
         const t = editVal.trim();
-        if (!t || t.length > 200) { setErr('A name is required (up to 200 characters).'); return; }
+        if (!t || t.length > 200) { setErr(tr('adm.t.a_name_is_required_up_to_200_characters')); return; }
         setBusyId(id); setErr(''); setOk('');
         try { await patchFile(id, { title: t }); setFiles(files.map((x) => x.id === id ? { ...x, title: t } : x)); setEditId(0); }
-        catch (ex) { setErr(humanErr(ex, 'Could not edit the name.')); }
+        catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_edit_the_name'))); }
         finally { setBusyId(0); }
     };
     const toggle = (id: number) => setSel((c) => { const n = new Set(c); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -345,23 +345,23 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     const reset = () => { setQ(''); setFac(''); setDep(''); setYr(''); setKind(''); };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Files within your scope ({mine.length})</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.files_within_scope')} ({mine.length})</h3>
         {mine.length > 0 && <>
             <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_file_name_or_course_code')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_files')} />
             <div className="azu-admin-filters">
-                {facs.length > 1 && <Select label="Faculty" value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
+                {facs.length > 1 && <Select label={tr('adm.t.faculty')} value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
                     <option value="">{tr('adm.t.all')}</option>{facs.map((x) => <option key={x} value={x}>{facultyName(x)}</option>)}
                 </Select>}
-                <Select label="Department" value={dep} onChange={setDep}>
+                <Select label={tr('adm.t.department')} value={dep} onChange={setDep}>
                     <option value="">{tr('adm.t.all')}</option>{deps.map((x) => <option key={x} value={x}>{deptName(x)}</option>)}
                 </Select>
-                <Select label="Year" value={yr} onChange={setYr}>
+                <Select label={tr('adm.t.year')} value={yr} onChange={setYr}>
                     <option value="">{tr('adm.t.all')}</option>{years.map((x) => <option key={x} value={String(x)}>{YEAR_NAMES[x]}</option>)}
                 </Select>
-                <Select label="Type" value={kind} onChange={setKind}>
+                <Select label={tr('adm.t.type')} value={kind} onChange={setKind}>
                     <option value="">{tr('adm.t.all')}</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.ar}</option>)}
                 </Select>
-                <Select label="Order" value={sort} onChange={(v) => setSort(v as 'new' | 'old' | 'title')}>
+                <Select label={tr('adm.t.order')} value={sort} onChange={(v) => setSort(v as 'new' | 'old' | 'title')}>
                     <option value="new">{tr('adm.t.newest_first')}</option><option value="old">{tr('adm.t.oldest_first')}</option><option value="title">{tr('adm.t.by_name')}</option>
                 </Select>
             </div>
@@ -402,7 +402,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {list.length <= visible.length && hasMore && onMore && <button type="button" className="azu-btn azu-btn-outline" onClick={() => void onMore()}>{tr('adm.t.load_older_files')}</button>}
         {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>Show more ({list.length - visible.length} left)</button>}
         {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`}
-            confirmLabel="Confirm deletion" busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
+            confirmLabel={tr('adm.t.confirm_deletion')} busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
         {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={`${selList.length} file(s) will be permanently deleted and will not be shown to students. This cannot be undone.`}
             items={selList.map((f) => f.title)} moreLabel={(n) => `and ${n} more file(s)`}
             confirmLabel={`Confirm deleting ${selList.length}`} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
@@ -438,13 +438,13 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             setOk(`${email.trim()} was added as a supervisor.`);
             setEmail('');
             await reload();
-        } catch (ex) { setErr(humanErr(ex, 'Could not add. Try again.')); }
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_add_try_again'))); }
         finally { setBusy(false); }
     };
     const remove = async (id: number) => {
         setErr('');
         try { await removeGrant(id); await reload(); }
-        catch { setErr('Could not delete. Try again.'); }
+        catch { setErr(tr('adm.t.could_not_delete_try_again')); }
         finally { setRmId(0); }
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') add(); };
@@ -452,23 +452,23 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.manage_supervisors')}</h3>
         <p className="azu-admin-note">Appoint a supervisor by email, even if they have not signed up yet; their permission applies at first sign-in.</p>
-        <label className="azu-field">Student email
+        <label className="azu-field">{tr('adm.t.student_email')}
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} placeholder="student@example.com" />
         </label>
         <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />
         <div className="azu-admin-grid">
-            <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            <Select value={faculty} label={tr('adm.t.faculty')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
             </Select>
-            {scope !== 'faculty' && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            {scope !== 'faculty' && <Select value={category} label={tr('adm.t.type')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
-            {scope !== 'faculty' && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
-                <option value="">{category === 'special' ? 'Choose the programme…' : 'Choose the department…'}</option>
+            {scope !== 'faculty' && <Select value={department} label={category === 'special' ? tr('adm.t.programme') : tr('adm.t.department')} onChange={setDepartment}>
+                <option value="">{category === 'special' ? tr('adm.t.choose_the_programme') : tr('adm.t.choose_the_department')}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>}
-            {scope === 'cohort' && <Select value={year} label="Year" onChange={setYear}>
+            {scope === 'cohort' && <Select value={year} label={tr('adm.t.year')} onChange={setYear}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
@@ -492,7 +492,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             {grants.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_supervisors_appointed_yet')}</p>}
         </div>
         {rmId !== 0 && <ConfirmDialog title={tr('adm.t.remove_an_admin')} text={`All permissions for ${grants.find((x) => x.id === rmId)?.email || ''} will be withdrawn immediately.`}
-            confirmLabel="Confirm removal" onConfirm={() => remove(rmId)} onCancel={() => setRmId(0)} />}
+            confirmLabel={tr('adm.t.confirm_removal')} onConfirm={() => remove(rmId)} onCancel={() => setRmId(0)} />}
     </div>;
 }
 
@@ -526,38 +526,38 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         setBusy(true); setErr(''); setOk('');
         try {
             await requestAdd({ email: email.trim().toLowerCase(), scope, faculty, category, perms, track: department, year: scope === 'cohort' ? Number(year) : null });
-            setOk('The request was sent to the super admin. It is applied only after approval.');
+            setOk(tr('adm.t.the_request_was_sent_to_the_super_admin_it_is_applied_only_a'));
             setEmail(''); await reloadAll();
-        } catch (ex) { setErr(humanErr(ex, 'Could not send the request.')); }
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_send_the_request'))); }
         finally { setBusy(false); }
     };
     const askRemove = async (id: number) => {
         setErr(''); setOk('');
-        try { await requestRemove(id); setOk('The removal request was sent to the super admin.'); await reloadAll(); }
-        catch (ex) { setErr(humanErr(ex, 'Could not send the request.')); }
+        try { await requestRemove(id); setOk(tr('adm.t.the_removal_request_was_sent_to_the_super_admin')); await reloadAll(); }
+        catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_send_the_request'))); }
         finally { setRmId(0); }
     };
 
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{dept ? `Cohort supervisors ${trackName(dept.category, dept.track || '')}` : 'Your faculty supervisors'}</h3>
-        <p className="azu-admin-note">Any addition or removal goes to the super admin and is applied only after approval.</p>
-        <label className="azu-field">New supervisor email
+        <p className="azu-admin-note">{tr('adm.t.any_addition_or_removal_goes_to_the_super_admin_and_is_appli')}</p>
+        <label className="azu-field">{tr('adm.t.new_supervisor_email')}
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="student@example.com" />
         </label>
         {!dept && <LevelPicker scopes={['track', 'cohort']} value={scope} onChange={setScope} />}
         <div className="azu-admin-grid">
-            {!dept && facultyIds.length > 1 && <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            {!dept && facultyIds.length > 1 && <Select value={faculty} label={tr('adm.t.faculty')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 {facultyIds.map((f) => <option key={f} value={f}>{facultyName(f)}</option>)}
             </Select>}
-            {!dept && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            {!dept && <Select value={category} label={tr('adm.t.type')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
-            {!dept && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
+            {!dept && <Select value={department} label={category === 'special' ? tr('adm.t.programme') : tr('adm.t.department')} onChange={setDepartment}>
                 <option value="">{tr('adm.t.choose')}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>}
-            {scope === 'cohort' && <Select value={year} label="Year" onChange={setYear}>
+            {scope === 'cohort' && <Select value={year} label={tr('adm.t.year')} onChange={setYear}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
@@ -583,7 +583,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
             {mine.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_other_supervisors_in_your_faculty')}</p>}
         </div>
         {rmId !== 0 && <ConfirmDialog title={tr('adm.t.supervisor_removal_request')} text={`A removal request for ${grants.find((x) => x.id === rmId)?.email || ''} will be sent to the super admin and is only carried out with their approval.`}
-            confirmLabel="Send the request" onConfirm={() => askRemove(rmId)} onCancel={() => setRmId(0)} />}
+            confirmLabel={tr('adm.t.send_the_request')} onConfirm={() => askRemove(rmId)} onCancel={() => setRmId(0)} />}
     </div>;
 }
 
@@ -647,25 +647,25 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
         try {
             const g = ask.g;
             if (ask.kind === 'remove') {
-                if (tier === 'super') { await setSuper(ask.email || '', false); setAccounts(await listAccounts()); setOk('The super admin permission was withdrawn.'); }
-                else if (g && direct) { await removeGrant(g.id); setOk('The admin was removed.'); }
-                else if (g) { await requestRemove(g.id); setOk('The removal request went to the super admin and applies only after their approval.'); }
+                if (tier === 'super') { await setSuper(ask.email || '', false); setAccounts(await listAccounts()); setOk(tr('adm.t.the_super_admin_permission_was_withdrawn')); }
+                else if (g && direct) { await removeGrant(g.id); setOk(tr('adm.t.the_admin_was_removed')); }
+                else if (g) { await requestRemove(g.id); setOk(tr('adm.t.the_removal_request_went_to_the_super_admin_and_applies_only')); }
             } else if (g) {
-                if (tier === 'faculty') { await setSuper(g.email, true); setOk('Promoted to super admin.'); }
+                if (tier === 'faculty') { await setSuper(g.email, true); setOk(tr('adm.t.promoted_to_super_admin')); }
                 else {
                     const up = { email: g.email, scope: (tier === 'cohort' ? 'track' : 'faculty') as Scope, faculty: g.faculty, category: g.category, track: tier === 'cohort' ? g.track : null, year: null, perms: 'full' as const };
-                    if (direct) { await promoteGrant(g.id); setOk('Promoted.'); }
-                    else { await requestAdd(up); await requestRemove(g.id); setOk('Two requests went to the super admin: adding the higher level and removing the old one. Both apply after their approval.'); }
+                    if (direct) { await promoteGrant(g.id); setOk(tr('adm.t.promoted')); }
+                    else { await requestAdd(up); await requestRemove(g.id); setOk(tr('adm.t.two_requests_went_to_the_super_admin_adding_the_higher_level')); }
                 }
             }
             await reloadAll();
-        } catch (ex) { setErr(humanErr(ex, 'Could not complete.')); }
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_complete'))); }
         finally { setBusy(false); setAsk(null); }
     };
 
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{TIER_AR[tier]}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
-        {tier !== 'super' && !direct && <p className="azu-admin-note">Every removal or promotion goes to the super admin and applies after their approval.</p>}
+        {tier !== 'super' && !direct && <p className="azu-admin-note">{tr('adm.t.every_removal_or_promotion_goes_to_the_super_admin_and_appli')}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <div className="azu-admin-grants">
@@ -698,7 +698,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
         {ask && <ConfirmDialog busy={busy}
             title={ask.kind === 'remove' ? 'Remove an admin' : 'Promote an admin'}
             text={`${ask.kind === 'remove' ? 'Remove' : 'Promotion'} ${ask.g?.email || ask.email || ''}${tier !== 'super' && !direct ? '. The request goes to the super admin and is only carried out with their approval.' : '?'}`}
-            confirmLabel="Confirm" onConfirm={run} onCancel={() => setAsk(null)} />}
+            confirmLabel={tr('adm.t.confirm')} onConfirm={run} onCancel={() => setAsk(null)} />}
     </div>;
 }
 
@@ -729,7 +729,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         if (!dlg) return;
         setBusy(true); setErr('');
         try { await (dlg.act === 'approve' ? approveRequest(dlg.id) : rejectRequest(dlg.id)); await reloadAll(); setDlg(null); }
-        catch (ex) { setErr(humanErr(ex, 'Could not run the decision.')); setDlg(null); }
+        catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_run_the_decision'))); setDlg(null); }
         finally { setBusy(false); }
     };
     const target = dlg ? requests.find((r) => r.id === dlg.id) : undefined;
@@ -841,13 +841,13 @@ function SignInPanel() {
     React.useEffect(() => {
         let live = true;
         loginLogReady().then((ok) => { if (live) setReady(ok); }).catch(() => { if (live) setReady(false); });
-        listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('Could not load the sign-in log.'); });
+        listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr(tr('adm.t.could_not_load_the_sign_in_log')); });
         return () => { live = false; };
     }, []);
     const when = (ts: string) => { try { return new Date(ts).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.admin_sign_in_log')}</h3>
-        <p className="azu-admin-note">Every sign-in by an admin, newest first. Read only: nothing here can be edited or deleted, and only the super admin can see it.</p>
+        <p className="azu-admin-note">{tr('adm.t.every_sign_in_by_an_admin_newest_first_read_only_nothing_her')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.loading')}</p>}
         {rows && rows.length === 0 && ready === false && <p className="azu-admin-note">{tr('adm.t.sign_in_logging_isn_t_switched_on_yet')}</p>}
@@ -872,7 +872,7 @@ function AuditPanel() {
     const [busy, setBusy] = React.useState(false);
     React.useEffect(() => {
         let live = true; setBusy(true);
-        listAudit(lim).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('Could not load the log.'); }).finally(() => { if (live) setBusy(false); });
+        listAudit(lim).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr(tr('adm.t.could_not_load_the_log')); }).finally(() => { if (live) setBusy(false); });
         return () => { live = false; };
     }, [lim]);
     const grp = (a: string) => a.startsWith('files') ? 'files' : a.startsWith('schedules') ? 'sched' : 'team';
@@ -941,7 +941,7 @@ function NewsAdmin() {
     const [removeImg, setRemoveImg] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
-    const load = React.useCallback(() => listNewsAdmin().then((r) => { setRows(r); }).catch(() => setErr('Could not load the news. Try again.')), []);
+    const load = React.useCallback(() => listNewsAdmin().then((r) => { setRows(r); }).catch(() => setErr(tr('adm.t.could_not_load_the_news_try_again'))), []);
     React.useEffect(() => { load(); }, [load]);
     React.useEffect(() => { if (!img) { setImgPrev(''); return; } const u = URL.createObjectURL(img); setImgPrev(u); return () => URL.revokeObjectURL(u); }, [img]);
 
@@ -962,14 +962,14 @@ function NewsAdmin() {
     const submit = async () => {
         setErr(''); setOk('');
         const title = v.title.trim(), body = v.body.trim();
-        if (title.length < 3 || title.length > 200) { setErr('The title must be 3 to 200 characters.'); return; }
-        if (body.length < 3 || body.length > 4000) { setErr('The news text must be 3 to 4000 characters.'); return; }
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.news_date)) { setErr('Choose the news date.'); return; }
+        if (title.length < 3 || title.length > 200) { setErr(tr('adm.t.the_title_must_be_3_to_200_characters')); return; }
+        if (body.length < 3 || body.length > 4000) { setErr(tr('adm.t.the_news_text_must_be_3_to_4000_characters')); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.news_date)) { setErr(tr('adm.t.choose_the_news_date')); return; }
         const sl = (v.source_label || '').trim(), sh = (v.source_href || '').trim();
-        if ((sl && !sh) || (!sl && sh)) { setErr('The source needs a name and a link together, or leave both empty.'); return; }
-        if (sh && !/^https:\/\/[^\s]+$/i.test(sh)) { setErr('The source link must start with https://'); return; }
+        if ((sl && !sh) || (!sl && sh)) { setErr(tr('adm.t.the_source_needs_a_name_and_a_link_together_or_leave_both_em')); return; }
+        if (sh && !/^https:\/\/[^\s]+$/i.test(sh)) { setErr(tr('adm.t.the_source_link_must_start_with_https')); return; }
         const points = pointsText.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
-        if (points.some((x) => x.length > 300)) { setErr('Each point is at most 300 characters.'); return; }
+        if (points.some((x) => x.length > 300)) { setErr(tr('adm.t.each_point_is_at_most_300_characters')); return; }
         setBusy(true);
         let newKey: string | null = null;
         const oldKey = v.image_key;
@@ -991,14 +991,14 @@ function NewsAdmin() {
         try {
             await deleteNews(r.id);
             if (r.image_key) await deleteNewsImage(r.image_key);
-            setOk('The news item was deleted.'); setConfirmDel(null); if (editId === r.id) reset(); await load();
-        } catch { setErr('Could not delete the news. Try again.'); } finally { setBusy(false); }
+            setOk(tr('adm.t.the_news_item_was_deleted')); setConfirmDel(null); if (editId === r.id) reset(); await load();
+        } catch { setErr(tr('adm.t.could_not_delete_the_news_try_again')); } finally { setBusy(false); }
     };
     const curImg = img ? imgPrev : (!removeImg && v.image_key ? newsImageUrl(v.image_key) : '');
 
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.news')}</h3>
-        <p className="azu-admin-note">News published here appears on the home page and the news page. The built-in STDF item is fixed, stays visible and is not edited here. This page is for the super admin only.</p>
+        <p className="azu-admin-note">{tr('adm.t.news_published_here_appears_on_the_home_page_and_the_news_pa')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={startNew}>{tr('adm.t.new_news_item')}</button>}
@@ -1010,7 +1010,7 @@ function NewsAdmin() {
                 <label className="azu-field">Type
                     <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{chipLabel(c)}</option>)}</select>
                 </label>
-                <label className="azu-field">Date
+                <label className="azu-field">{tr('adm.t.date')}
                     <input className="azu-input" type="date" value={v.news_date} onChange={(e) => setV({ ...v, news_date: e.target.value })} />
                 </label>
                 <label className="azu-field">Status
@@ -1019,17 +1019,17 @@ function NewsAdmin() {
                     </select>
                 </label>
             </div>
-            <label className="azu-field">News text
+            <label className="azu-field">{tr('adm.t.news_text')}
                 <textarea className="azu-input" rows={5} value={v.body} maxLength={4000} onChange={(e) => setV({ ...v, body: e.target.value })} />
             </label>
-            <label className="azu-field">Points (optional, one per line)
+            <label className="azu-field">{tr('adm.t.points_optional_one_per_line')}
                 <textarea className="azu-input" rows={3} value={pointsText} onChange={(e) => setPointsText(e.target.value)} />
             </label>
             <div className="azu-admin-row2">
-                <label className="azu-field">Source name (optional)
+                <label className="azu-field">{tr('adm.t.source_name_optional')}
                     <input className="azu-input" value={v.source_label || ''} maxLength={80} onChange={(e) => setV({ ...v, source_label: e.target.value })} />
                 </label>
-                <label className="azu-field">Source link (https)
+                <label className="azu-field">{tr('adm.t.source_link_https')}
                     <input className="azu-input" dir="ltr" inputMode="url" value={v.source_href || ''} onChange={(e) => setV({ ...v, source_href: e.target.value })} placeholder="https://" />
                 </label>
             </div>
@@ -1075,7 +1075,7 @@ function OppAdmin() {
     const [specText, setSpecText] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
-    const load = React.useCallback(() => listOppsAdmin().then(setRows).catch(() => setErr('Could not load the opportunities. Try again.')), []);
+    const load = React.useCallback(() => listOppsAdmin().then(setRows).catch(() => setErr(tr('adm.t.could_not_load_the_opportunities_try_again'))), []);
     React.useEffect(() => { load(); }, [load]);
     const reset = () => { setOpen(false); setEditId(null); setV(emptyOpp()); setSpecText(''); };
     const startEdit = (r: OppRow) => { setEditId(r.id); setOpen(true); setOk(''); setErr(''); setV({ section: r.section, title: r.title, org: r.org, kind: r.kind, description: r.description, specialties: r.specialties || [], audience: r.audience, conditions: r.conditions, opens_at: r.opens_at, closes_at: r.closes_at, apply_url: r.apply_url, source_url: r.source_url, last_verified: r.last_verified, status: r.status }); setSpecText((r.specialties || []).join('، ')); };
@@ -1083,39 +1083,39 @@ function OppAdmin() {
     const submit = async () => {
         setErr(''); setOk('');
         const title = v.title.trim(), org = v.org.trim(), description = v.description.trim();
-        if (title.length < 4 || title.length > 200) { setErr('The title must be 4 to 200 characters.'); return; }
-        if (org.length < 2 || org.length > 160) { setErr('The organisation name must be 2 to 160 characters.'); return; }
-        if (description.length < 10 || description.length > 4000) { setErr('The description must be 10 to 4000 characters.'); return; }
+        if (title.length < 4 || title.length > 200) { setErr(tr('adm.t.the_title_must_be_4_to_200_characters')); return; }
+        if (org.length < 2 || org.length > 160) { setErr(tr('adm.t.the_organisation_name_must_be_2_to_160_characters')); return; }
+        if (description.length < 10 || description.length > 4000) { setErr(tr('adm.t.the_description_must_be_10_to_4000_characters')); return; }
         const apply = clean(v.apply_url), source = (v.source_url || '').trim();
-        if (!isHttps(source)) { setErr('The official source link is required and must start with https://'); return; }
-        if (apply && !isHttps(apply)) { setErr('The application link must start with https://'); return; }
-        if (v.opens_at && v.closes_at && v.closes_at < v.opens_at) { setErr('The closing date is before the start date.'); return; }
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.last_verified)) { setErr('Choose the last verification date.'); return; }
+        if (!isHttps(source)) { setErr(tr('adm.t.the_official_source_link_is_required_and_must_start_with_htt')); return; }
+        if (apply && !isHttps(apply)) { setErr(tr('adm.t.the_application_link_must_start_with_https')); return; }
+        if (v.opens_at && v.closes_at && v.closes_at < v.opens_at) { setErr(tr('adm.t.the_closing_date_is_before_the_start_date')); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.last_verified)) { setErr(tr('adm.t.choose_the_last_verification_date')); return; }
         const specialties = specText.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
         const payload: OppInput = { ...v, title, org, description, specialties, kind: clean(v.kind), audience: clean(v.audience), conditions: clean(v.conditions), opens_at: v.opens_at || null, closes_at: v.closes_at || null, apply_url: apply, source_url: source };
         setBusy(true);
         try { await saveOpp(editId, payload); setOk(editId === null ? 'The opportunity was added.' : 'The edit was saved.'); reset(); await load(); }
-        catch { setErr('Could not save the opportunity. Check the data and try again.'); } finally { setBusy(false); }
+        catch { setErr(tr('adm.t.could_not_save_the_opportunity_check_the_data_and_try_again')); } finally { setBusy(false); }
     };
     const remove = async (r: OppRow) => {
         setBusy(true); setErr(''); setOk('');
-        try { await deleteOpp(r.id); setOk('The opportunity was deleted.'); setConfirmDel(null); if (editId === r.id) reset(); await load(); }
-        catch { setErr('Could not delete the opportunity. Try again.'); } finally { setBusy(false); }
+        try { await deleteOpp(r.id); setOk(tr('adm.t.the_opportunity_was_deleted')); setConfirmDel(null); if (editId === r.id) reset(); await load(); }
+        catch { setErr(tr('adm.t.could_not_delete_the_opportunity_try_again')); } finally { setBusy(false); }
     };
     const preview = oppState(v);
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">{tr('adm.t.opportunities')}</h3>
-        <p className="azu-admin-note">Do not publish an opportunity until you have verified its official source. The status (open, closing soon, closed, soon) is computed automatically from the dates. An opportunity with no documented closing date shows "Check the source".</p>
+        <p className="azu-admin-note">{tr('adm.t.do_not_publish_an_opportunity_until_you_have_verified_its_of')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setOpen(true); setOk(''); setErr(''); setV(emptyOpp()); setSpecText(''); setEditId(null); }}>{tr('adm.t.new_opportunity')}</button>}
         {open && <div className="azu-admin-newsform">
             <h4 className="azu-admin-h">{editId === null ? 'New opportunity' : 'Edit the opportunity'}</h4>
             <div className="azu-admin-row2">
-                <label className="azu-field">Section
+                <label className="azu-field">{tr('adm.t.section')}
                     <select className="azu-input" value={v.section} onChange={(e) => setV({ ...v, section: e.target.value as OppRow['section'] })}>{OPP_SECTIONS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}</select>
                 </label>
-                <label className="azu-field">Publication
+                <label className="azu-field">{tr('adm.t.publication')}
                     <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as OppRow['status'] })}><option value="published">{tr('adm.t.published')}</option><option value="hidden">{tr('adm.t.hidden_draft')}</option></select>
                 </label>
             </div>
@@ -1265,11 +1265,11 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         setSuperAsk(null);
         setBusyId(a.id); setErr('');
         try { await setSuper(a.email, on); setAccounts(await listAccounts()); }
-        catch (ex) { setErr(humanErr(ex, 'Could not complete.')); }
+        catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_complete'))); }
         finally { setBusyId(''); }
     };
     React.useEffect(() => {
-        listAccounts().then(setAccounts).catch((ex) => setErr(humanErr(ex, 'Could not load the accounts.')));
+        listAccounts().then(setAccounts).catch((ex) => setErr(humanErr(ex, tr('adm.t.could_not_load_the_accounts'))));
     }, []);
 
     const needle = q.trim().toLowerCase();
@@ -1334,12 +1334,12 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Registered accounts{accounts ? ` (${accounts.length})` : ''}</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.registered_accounts')}{accounts ? ` (${accounts.length})` : ''}</h3>
         {superAsk && <ConfirmDialog title={superAsk.role === 'admin' ? 'Remove super admin' : 'Promote to super admin'}
             text={superAsk.role === 'admin' ? `Super admin permission will be withdrawn from ${superAsk.email}.` : `${superAsk.email} will become super admin with all permissions.`}
             confirmLabel={superAsk.role === 'admin' ? 'Confirm removal' : 'Confirm promotion'} busy={busyId === superAsk.id}
             onConfirm={() => void toggleSuper(superAsk)} onCancel={() => setSuperAsk(null)} />}
-        <p className="azu-admin-note">All accounts registered on the platform, grouped by account type. The grouping is for display only and changes no permission.</p>
+        <p className="azu-admin-note">{tr('adm.t.all_accounts_registered_on_the_platform_grouped_by_account_t')}</p>
         <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_name_or_email')}
             value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist" aria-label={tr('adm.t.account_type')}>
@@ -1368,11 +1368,11 @@ function FeedbackPanel() {
     const [counts, setCounts] = React.useState<{ up: number; down: number } | null>(null);
     const [flt, setFlt] = React.useState<'down' | 'up' | null>('down');
     const [err, setErr] = React.useState('');
-    React.useEffect(() => { agentFeedbackCounts().then(setCounts).catch(() => setErr('Could not load the ratings.')); }, []);
-    React.useEffect(() => { setRows(null); listAgentFeedback(flt, 50).then(setRows).catch(() => setErr('Could not load the ratings.')); }, [flt]);
+    React.useEffect(() => { agentFeedbackCounts().then(setCounts).catch(() => setErr(tr('adm.t.could_not_load_the_ratings'))); }, []);
+    React.useEffect(() => { setRows(null); listAgentFeedback(flt, 50).then(setRows).catch(() => setErr(tr('adm.t.could_not_load_the_ratings'))); }, [flt]);
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.assistant_ratings')}</h3>
-        <p className="azu-admin-note">Ratings are anonymous (no name or account). The question and reply text is stored with the rating so we can improve answers.</p>
+        <p className="azu-admin-note">{tr('adm.t.ratings_are_anonymous_no_name_or_account_the_question_and_re')}</p>
         {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>{tr('adm.t.helpful')}</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>{tr('adm.t.not_helpful_or_a_report')}</span></div></div>}
         <div className="azu-admin-row-actions">
             <button type="button" className={`azu-btn ${flt === 'down' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('down')}>{tr('adm.t.not_useful')}</button>
@@ -1399,23 +1399,23 @@ function TwoFactorCard() {
     const [err, setErr] = React.useState('');
     React.useEffect(() => { mfaStatus().then((m) => setSt(m.factorId ? 'on' : 'off')).catch(() => setSt('err')); }, []);
     if (st === 'load' || st === 'err') return null;
-    const start = async () => { setErr(''); setBusy(true); try { setEnr(await mfaEnroll()); } catch (x) { setErr(humanErr(x, 'Could not start. Try again.')); } setBusy(false); };
+    const start = async () => { setErr(''); setBusy(true); try { setEnr(await mfaEnroll()); } catch (x) { setErr(humanErr(x, tr('adm.t.could_not_start_try_again'))); } setBusy(false); };
     const verify = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!enr || !/^\d{6}$/.test(code.trim())) { setErr('Enter the six-digit code.'); return; }
+        if (!enr || !/^\d{6}$/.test(code.trim())) { setErr(tr('adm.t.enter_the_six_digit_code')); return; }
         setBusy(true); setErr('');
-        try { await mfaVerify(enr.id, code); setSt('on'); setEnr(null); setCode(''); } catch (x) { setErr(humanErr(x, 'Could not verify.')); }
+        try { await mfaVerify(enr.id, code); setSt('on'); setEnr(null); setCode(''); } catch (x) { setErr(humanErr(x, tr('adm.t.could_not_verify'))); }
         setBusy(false);
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.two_step_verification')}</h3>
         {st === 'on' && <p className="azu-admin-ok">{tr('adm.t.twofa_on')}</p>}
         {st === 'off' && !enr && <>
-            <p className="azu-admin-note">Optional for now: turn on an authenticator app (Google Authenticator or Microsoft Authenticator) to protect your supervisor account. Nothing changes in your sign-in or permissions.</p>
+            <p className="azu-admin-note">{tr('adm.t.optional_for_now_turn_on_an_authenticator_app_google_authent')}</p>
             <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={start}>{busy ? 'One moment…' : 'Turn on two-step verification'}</button>
         </>}
         {enr && <form onSubmit={verify} className="azu-flow">
-            <p className="azu-admin-note">Scan the code with the authenticator app, or type the key manually, then enter the code shown in the app.</p>
+            <p className="azu-admin-note">{tr('adm.t.scan_the_code_with_the_authenticator_app_or_type_the_key_man')}</p>
             {enr.qr && <img src={enr.qr} alt={tr('adm.t.qr_code_for_the_authenticator_app')} width={180} height={180} style={{ display: 'block', background: '#f9f2dd' }} />}
             <p dir="ltr" style={{ wordBreak: 'break-all', fontFamily: 'monospace' }}>{enr.secret}</p>
             <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
@@ -1445,7 +1445,7 @@ export function AdminPage() {
             const more = await listFiles(files.length);
             setFiles((cur) => { const seen = new Set(cur.map((x) => x.id)); return [...cur, ...more.filter((x) => !seen.has(x.id))]; });
             setFilesMore(more.length >= FILES_FETCH);
-        } catch (ex) { setLoadErr(humanErr(ex, 'Could not load more.')); }
+        } catch (ex) { setLoadErr(humanErr(ex, tr('adm.t.could_not_load_more'))); }
     };
     const reload = React.useCallback(async () => {
         try {
@@ -1454,7 +1454,7 @@ export function AdminPage() {
             /* Requests exist only after the approval migration; before it, hide the feature. */
             listRequests().then(setRequests).catch(() => setRequests([]));
         } catch (ex) {
-            setLoadErr(humanErr(ex, 'Could not load the data.'));
+            setLoadErr(humanErr(ex, tr('adm.t.could_not_load_the_data')));
         }
     }, []);
 

@@ -1,4 +1,5 @@
 import React from 'react';
+import { t as tr } from './i18n';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
 import { humanErr } from './errs';
 
@@ -25,14 +26,14 @@ export function SuggAdmin() {
     const [imgUrl, setImgUrl] = React.useState('');
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
 
-    const load = React.useCallback(() => suggListAdmin().then(setRows).catch(() => setErr('Could not load the suggestions. Try again.')), []);
+    const load = React.useCallback(() => suggListAdmin().then(setRows).catch(() => setErr(tr('adm.t.suggest_load_err'))), []);
     React.useEffect(() => { load(); }, [load]);
     React.useEffect(() => () => { if (imgUrl) URL.revokeObjectURL(imgUrl); }, [imgUrl]);
 
     const act = async (fn: () => Promise<void>, done: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); setOk(done); setConfirmDel(null); await load(); }
-        catch (e) { setErr(humanErr(e, 'Could not carry out the action. Try again.')); }
+        catch (e) { setErr(humanErr(e, tr('adm.t.could_not_carry_out_the_action_try_again'))); }
         finally { setBusy(false); }
     };
 
@@ -54,7 +55,7 @@ export function SuggAdmin() {
 
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">Suggestion box{rows ? ` (${total})` : ''}</h3>
-        <p className="azu-admin-note">For the super admin only. Replies to suggesters are sent manually to the email shown in the details.</p>
+        <p className="azu-admin-note">{tr('adm.t.for_the_super_admin_only_replies_to_suggesters_are_sent_manu')}</p>
         {rows && <p className="azu-admin-note">Statistics: received {count('received')} · review {count('reviewing')} · in progress {count('working')} · done {count('done')} · Closed {count('closed')} · archived {(rows || []).filter((r) => r.archived).length}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
@@ -63,17 +64,17 @@ export function SuggAdmin() {
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k as 'all' | SuggStatus)}>{l}</button>)}
         </div>
         <div className="azu-admin-grid">
-            <input className="azu-input" type="search" dir="auto" placeholder="Search by reference number or title…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_reference_number_or_title')} value={q} onChange={(e) => setQ(e.target.value)} />
             <select className="azu-input" value={cat} onChange={(e) => setCat(e.target.value as 'all' | SuggCategory)}>
-                <option value="all">All types</option>
+                <option value="all">{tr('adm.t.all_types')}</option>
                 {(Object.keys(SUGG_CAT_AR) as SuggCategory[]).map((c) => <option key={c} value={c}>{SUGG_CAT_AR[c]}</option>)}
             </select>
         </div>
         <label className="azu-admin-note" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived
+            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> {tr('adm.t.show_archived')}
         </label>
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && shown.length === 0 && <p className="azu-admin-note">No matching suggestions.</p>}
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {rows && shown.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_matching_suggestions')}</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
@@ -83,26 +84,26 @@ export function SuggAdmin() {
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.description}</span>
                     <span className="azu-admin-row-meta">Name: {r.contact_name} · Email: <span dir="ltr">{r.contact_email}</span></span>
                     {r.attachment_key && (imgUrl
-                        ? <a href={imgUrl} target="_blank" rel="noopener noreferrer"><img src={imgUrl} alt="Suggestion attachment" style={{ maxWidth: '100%', borderRadius: 8 }} /></a>
-                        : <span className="azu-admin-row-meta">Opening the attachment…</span>)}
-                    <label className="azu-field">Internal admin notes<textarea className="azu-input" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
+                        ? <a href={imgUrl} target="_blank" rel="noopener noreferrer"><img src={imgUrl} alt={tr('adm.t.suggestion_attachment')} style={{ maxWidth: '100%', borderRadius: 8 }} /></a>
+                        : <span className="azu-admin-row-meta">{tr('adm.t.opening_the_attachment')}</span>)}
+                    <label className="azu-field">{tr('adm.t.internal_admin_notes')}<textarea className="azu-input" rows={3} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} /></label>
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSaveNotes(r.id, notes.trim()), 'The notes were saved.')}>Save notes</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSaveNotes(r.id, notes.trim()), 'The notes were saved.')}>{tr('adm.t.save_notes')}</button>
                     </div>
                 </div>}
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? 'Hide' : 'Details'}</button>
-                {r.status === 'received' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'reviewing'), 'is now under review.')}>Start review</button>}
-                {r.status === 'reviewing' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'working'), 'is now in progress.')}>Start work</button>}
-                {r.status === 'working' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'done'), 'Done.')}>Mark done</button>}
-                {(r.status === 'received' || r.status === 'reviewing') && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'closed'), 'The request was closed.')}>Close</button>}
-                {!r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, true), 'Archived.')}>Archive</button>}
-                {r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, false), 'Unarchived.')}>Unarchive</button>}
+                {r.status === 'received' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'reviewing'), 'is now under review.')}>{tr('adm.t.start_review')}</button>}
+                {r.status === 'reviewing' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'working'), 'is now in progress.')}>{tr('adm.t.start_work')}</button>}
+                {r.status === 'working' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'done'), 'Done.')}>{tr('adm.t.mark_done')}</button>}
+                {(r.status === 'received' || r.status === 'reviewing') && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'closed'), 'The request was closed.')}>{tr('adm.t.close')}</button>}
+                {!r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, true), 'Archived.')}>{tr('adm.t.archive')}</button>}
+                {r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, false), 'Unarchived.')}>{tr('adm.t.unarchive')}</button>}
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => suggDelete(r.id), 'The suggestion was permanently deleted.')}>Confirm deletion</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>Delete</button>}
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => suggDelete(r.id), 'The suggestion was permanently deleted.')}>{tr('adm.t.confirm_deletion')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{tr('adm.t.cancel')}</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{tr('adm.t.delete')}</button>}
             </div>
         </div>)}
     </div>;

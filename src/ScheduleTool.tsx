@@ -1,4 +1,5 @@
 import React from 'react';
+import { t as tr } from './i18n';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Crumb } from './ui';
@@ -219,33 +220,33 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
     const reload = React.useCallback(() => {
         if (!ready) { setRows([]); setFiles([]); return; }
         const c = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) };
-        loadSchedule(c).then(setRows).catch(() => setErr('Could not load the schedule.'));
+        loadSchedule(c).then(setRows).catch(() => setErr(tr('adm.t.could_not_load_the_schedule')));
         loadScheduleFiles(c, stype, '').then(setFiles).catch(() => setFiles([]));
     }, [pick.faculty, pick.category, pick.department, pick.year, ready, stype]);
     React.useEffect(reload, [reload]);
 
     const upload = async () => {
         setErr(''); setOk('');
-        if (!file) { setErr('Choose the schedule file (PDF or image).'); return; }
-        if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name) && !/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)) { setErr('The file must be a PDF or an image (JPG, PNG, WEBP).'); return; }
-        if (file.size > MAX_SCHED_FILE) { setErr('The file is larger than 10 MB.'); return; }
+        if (!file) { setErr(tr('adm.t.choose_the_schedule_file_pdf_or_image')); return; }
+        if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name) && !/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)) { setErr(tr('adm.t.the_file_must_be_a_pdf_or_an_image_jpg_png_webp')); return; }
+        if (file.size > MAX_SCHED_FILE) { setErr(tr('adm.t.the_file_is_larger_than_10_mb')); return; }
         setBusy(true);
         try {
             await uploadScheduleFile(cohort, stype, pick.track, label.trim(), file);
-            setOk('The schedule was uploaded and will be shown to students.'); setFile(null); setLabel(''); if (fileRef.current) fileRef.current.value = ''; reload();
-        } catch (ex) { setErr(humanErr(ex, 'Could not upload.')); } finally { setBusy(false); }
+            setOk(tr('adm.t.the_schedule_was_uploaded_and_will_be_shown_to_students')); setFile(null); setLabel(''); if (fileRef.current) fileRef.current.value = ''; reload();
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_upload'))); } finally { setBusy(false); }
     };
     const [confirmDel, setConfirmDel] = React.useState('');
     const delFile = async (id: number) => {
         setErr(''); setOk(''); setConfirmDel('');
-        try { await deleteFile(id); setFiles(files.filter((f) => f.id !== id)); } catch (ex) { setErr(humanErr(ex, 'Could not delete.')); }
+        try { await deleteFile(id); setFiles(files.filter((f) => f.id !== id)); } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_delete'))); }
     };
     const add = async () => {
         setErr(''); setOk('');
-        if (!course.trim()) { setErr('Enter the course name.'); return; }
-        if (stype === 'exam' && !date) { setErr('Choose the exam date.'); return; }
-        if (!TIME_RE.test(start) || !TIME_RE.test(end)) { setErr('Choose the start and end times.'); return; }
-        if (end <= start) { setErr('The end time must be after the start time.'); return; }
+        if (!course.trim()) { setErr(tr('adm.t.enter_the_course_name')); return; }
+        if (stype === 'exam' && !date) { setErr(tr('adm.t.choose_the_exam_date')); return; }
+        if (!TIME_RE.test(start) || !TIME_RE.test(end)) { setErr(tr('adm.t.choose_the_start_and_end_times')); return; }
+        if (end <= start) { setErr(tr('adm.t.the_end_time_must_be_after_the_start_time')); return; }
         setBusy(true);
         try {
             await addSlot({
@@ -253,18 +254,18 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 course: course.trim(), kind: stype === 'exam' ? 'lecture' : kind, room: room.trim() || null, instructor: stype === 'exam' ? null : (inst.trim() || null),
                 sched_type: stype, exam_date: stype === 'exam' ? date : null,
             });
-            setOk('Added.'); setCourse(''); setRoom(''); setInst(''); reload();
-        } catch (ex) { setErr(humanErr(ex, 'Could not add.')); } finally { setBusy(false); }
+            setOk(tr('adm.t.added')); setCourse(''); setRoom(''); setInst(''); reload();
+        } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_add'))); } finally { setBusy(false); }
     };
     const del = async (id: number) => {
         setErr(''); setOk(''); setConfirmDel('');
-        try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(humanErr(ex, 'Could not delete.')); }
+        try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_delete'))); }
     };
     const typed = rows.filter((r) => r.sched_type === stype);
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Upload schedule</h3>
-        <p className="azu-admin-note">Choose the batch within your permissions and the schedule type, and upload a file (PDF or image) and/or add the sessions one by one. The exam schedule stays empty until it is uploaded, then it shows for every student in the batch. If the batch has tracks and you do not choose one, the schedule shows for all tracks.</p>
+        <h3 className="azu-admin-h">{tr('adm.t.upload_schedule')}</h3>
+        <p className="azu-admin-note">{tr('adm.t.choose_the_batch_within_your_permissions_and_the_schedule_ty')}</p>
         <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
         <div className="azu-lab-tabs" role="tablist">
             {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{schedName(t)}</button>)}
@@ -272,16 +273,16 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
         {ready && <>
             <div className="azu-minihead">Upload file: {SCHED_AR[stype]}</div>
             <div className="azu-admin-grid">
-                <label className="azu-field">File (PDF or image, up to 10 MB)
+                <label className="azu-field">{tr('adm.t.file_pdf_or_image_up_to_10_mb')}
                     <input ref={fileRef} className="azu-input" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 </label>
-                <label className="azu-field">Title (optional)<input className="azu-input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+                <label className="azu-field">{tr('adm.t.title_optional')}<input className="azu-input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
             </div>
-            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={upload}>Upload schedule</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={upload}>{tr('adm.t.upload_schedule')}</button></p>
             {files.length > 0 && <div className="azu-sched">
                 {files.map((f) => <div key={f.id} className="azu-sched-slot">
                     <span className="azu-sched-course">{f.title}<small> {f.course_code.includes(':') ? `· ${f.course_code.split(':')[1]}` : ''}</small></span>
-                    {confirmDel === `f${f.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => delFile(f.id)}>Confirm delete</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>Cancel</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`f${f.id}`)}>حذف</button>}
+                    {confirmDel === `f${f.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => delFile(f.id)}>{tr('adm.t.confirm_delete')}</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>{tr('adm.t.cancel')}</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`f${f.id}`)}>حذف</button>}
                 </div>)}
             </div>}
 
@@ -289,27 +290,27 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
             {showAdd && <>
             <div className="azu-admin-grid">
                 {stype === 'lecture'
-                    ? <Field label="Day" value={day} onChange={setDay}>{DAY_ORDER.map((d) => <option key={d} value={d}>{DAY_AR[d]}</option>)}</Field>
-                    : <label className="azu-field">Exam date<input className="azu-input azu-input-num" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
-                {stype === 'lecture' && <Field label="Type" value={kind} onChange={(x) => setKind(x as 'lecture' | 'section' | 'lab')}>
+                    ? <Field label={tr('adm.t.day')} value={day} onChange={setDay}>{DAY_ORDER.map((d) => <option key={d} value={d}>{DAY_AR[d]}</option>)}</Field>
+                    : <label className="azu-field">{tr('adm.t.exam_date')}<input className="azu-input azu-input-num" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
+                {stype === 'lecture' && <Field label={tr('adm.t.type')} value={kind} onChange={(x) => setKind(x as 'lecture' | 'section' | 'lab')}>
                     {Object.entries(KIND_AR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </Field>}
-                <Field label="From" value={start} onChange={setStart}><option value="">Choose time…</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
-                <Field label="To" value={end} onChange={setEnd}><option value="">Choose time…</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
-                <label className="azu-field">Course<input className="azu-input" maxLength={120} value={course} onChange={(e) => setCourse(e.target.value)} /></label>
-                <label className="azu-field">Room (optional)<input className="azu-input" maxLength={60} value={room} onChange={(e) => setRoom(e.target.value)} /></label>
-                {stype === 'lecture' && <label className="azu-field">Instructor (optional)<input className="azu-input" maxLength={80} value={inst} onChange={(e) => setInst(e.target.value)} /></label>}
+                <Field label={tr('adm.t.from')} value={start} onChange={setStart}><option value="">{tr('adm.t.choose_time')}</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
+                <Field label={tr('adm.t.to')} value={end} onChange={setEnd}><option value="">{tr('adm.t.choose_time')}</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
+                <label className="azu-field">{tr('adm.t.course')}<input className="azu-input" maxLength={120} value={course} onChange={(e) => setCourse(e.target.value)} /></label>
+                <label className="azu-field">{tr('adm.t.room_optional')}<input className="azu-input" maxLength={60} value={room} onChange={(e) => setRoom(e.target.value)} /></label>
+                {stype === 'lecture' && <label className="azu-field">{tr('adm.t.instructor_optional')}<input className="azu-input" maxLength={80} value={inst} onChange={(e) => setInst(e.target.value)} /></label>}
             </div>
-            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={add}>Add</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={add}>{tr('adm.t.add')}</button></p>
             </>}
             {err && <p className="azu-admin-err" role="alert">{err}</p>}
             {ok && <p className="azu-sched-ok" role="status">{ok}</p>}
-            <div className="azu-minihead">Current sessions</div>
+            <div className="azu-minihead">{tr('adm.t.current_sessions')}</div>
             {typed.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : <div className="azu-sched">
                 {typed.map((s) => <div key={s.id} className="azu-sched-slot">
                     <span className="azu-sched-time">{stype === 'exam' ? <bdi dir="ltr">{s.exam_date}</bdi> : DAY_AR[s.day]} <bdi dir="ltr">{fmtTime(s.start_time)}-{fmtTime(s.end_time)}</bdi></span>
                     <span className="azu-sched-course">{s.course}<small> {stype === 'lecture' ? KIND_AR[s.kind] : ''}{s.track ? ` · ${s.track}` : ''}{s.room ? ` · ${s.room}` : ''}</small></span>
-                    {confirmDel === `s${s.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => del(s.id)}>Confirm delete</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>Cancel</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`s${s.id}`)}>حذف</button>}
+                    {confirmDel === `s${s.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => del(s.id)}>{tr('adm.t.confirm_delete')}</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>{tr('adm.t.cancel')}</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`s${s.id}`)}>حذف</button>}
                 </div>)}
             </div>}
         </>}
@@ -335,7 +336,7 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
         setErr(''); setOk(''); setWa(''); setTg('');
         if (!ready) return;
         let live = true;
-        loadBatchLinks(key).then((r) => { if (live) { setWa(r?.whatsapp_url ?? ''); setTg(r?.telegram_url ?? ''); } }).catch(() => { if (live) setErr('Could not load the links.'); });
+        loadBatchLinks(key).then((r) => { if (live) { setWa(r?.whatsapp_url ?? ''); setTg(r?.telegram_url ?? ''); } }).catch(() => { if (live) setErr(tr('adm.t.could_not_load_the_links')); });
         return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready]);
@@ -346,18 +347,18 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
         if (problems.length) { setErr(problems.join(' ')); return; }
         setWa(w); setTg(g); setBusy(true);
         try { await saveBatchLinks(key, { whatsapp_url: w, telegram_url: g }); setOk(w || g ? 'Saved.' : 'Links cleared.'); }
-        catch (ex) { setErr(humanErr(ex, 'Could not save.')); } finally { setBusy(false); }
+        catch (ex) { setErr(humanErr(ex, tr('adm.t.could_not_save'))); } finally { setBusy(false); }
     };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Batch community links</h3>
-        <p className="azu-admin-note">Choose the batch and track within your permissions, and paste the WhatsApp community link and the Telegram bot link. The icon shows to students only if the link exists. Leave both fields empty to clear the links.</p>
+        <h3 className="azu-admin-h">{tr('adm.t.batch_community_links')}</h3>
+        <p className="azu-admin-note">{tr('adm.t.choose_the_batch_and_track_within_your_permissions_and_paste')}</p>
         <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
         {ready && <>
             <div className="azu-admin-grid">
-                <label className="azu-field">WhatsApp community link<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://chat.whatsapp.com/..." value={wa} onChange={(e) => setWa(e.target.value)} /></label>
-                <label className="azu-field">Telegram bot link<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://t.me/..." value={tg} onChange={(e) => setTg(e.target.value)} /></label>
+                <label className="azu-field">{tr('adm.t.whatsapp_community_link')}<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://chat.whatsapp.com/..." value={wa} onChange={(e) => setWa(e.target.value)} /></label>
+                <label className="azu-field">{tr('adm.t.telegram_bot_link')}<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://t.me/..." value={tg} onChange={(e) => setTg(e.target.value)} /></label>
             </div>
-            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>Save</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>{tr('adm.t.save')}</button></p>
             {err && <p className="azu-admin-err" role="alert">{err}</p>}
             {ok && <p className="azu-sched-ok" role="status">{ok}</p>}
         </>}

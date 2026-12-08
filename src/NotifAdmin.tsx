@@ -1,4 +1,5 @@
 import React from 'react';
+import { t as tr } from './i18n';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
 import { notifSend, notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave } from './notif';
@@ -21,41 +22,41 @@ function WeeklyNoticeCard() {
     const [err, setErr] = React.useState('');
     React.useEffect(() => {
         weeklyGet().then((w) => { setOn(w.enabled); setDay(String(w.weekday)); setTime(w.at_time.slice(0, 5)); setTitle(w.title); setBody(w.body); setFirst(w.first_at); setReady(true); })
-            .catch(() => setErr('Could not load the weekly notification.'));
+            .catch(() => setErr(tr('adm.t.could_not_load_the_weekly_notification')));
     }, []);
     const save = async () => {
         setErr(''); setMsg('');
-        if (title.trim().length < 2) { setErr('The first line is required.'); return; }
-        if (!/^\d{2}:\d{2}$/.test(time)) { setErr('Enter the time as HH:MM.'); return; }
+        if (title.trim().length < 2) { setErr(tr('adm.t.the_first_line_is_required')); return; }
+        if (!/^\d{2}:\d{2}$/.test(time)) { setErr(tr('adm.t.enter_the_time_as_hh_mm')); return; }
         setBusy(true);
         try {
             await weeklySave({ enabled: on, weekday: Number(day), at_time: time, title, body });
             setMsg(on ? 'Saved. The weekly notification is ON.' : 'Saved. The weekly notification is OFF.');
-        } catch { setErr('Could not save. Try again.'); }
+        } catch { setErr(tr('adm.t.could_not_save_try_again')); }
         finally { setBusy(false); }
     };
     const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
     return <div className="azu-admin-card">
-        <div className="azu-admin-h"><Icon name="bell" size={18} /> Weekly notification</div>
-        <p className="azu-admin-note" dir="auto">One fixed message for every student, once a week, in the notification bell. It never repeats on login or on a second device. Times are Cairo time. Edits apply from the next send. Turn it off to stop it. A notification already sent can be removed from the notifications list.</p>
-        {!ready && !err && <p className="azu-admin-note">One moment…</p>}
+        <div className="azu-admin-h"><Icon name="bell" size={18} /> {tr('adm.t.weekly_notification')}</div>
+        <p className="azu-admin-note" dir="auto">{tr('adm.t.one_fixed_message_for_every_student_once_a_week_in_the_notif')}</p>
+        {!ready && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
         {ready && <div className="azu-admin-newsform" dir="auto">
-            <label className="azu-admin-check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> <span>Send it every week</span></label>
+            <label className="azu-admin-check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> <span>{tr('adm.t.send_it_every_week')}</span></label>
             <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <label className="azu-field"><span>Day</span>
+                <label className="azu-field"><span>{tr('adm.t.day')}</span>
                     <select value={day} onChange={(e) => setDay(e.target.value)}>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>
                 </label>
-                <label className="azu-field"><span>Time (Cairo)</span>
+                <label className="azu-field"><span>{tr('adm.t.time_cairo')}</span>
                     <input type="time" value={time} onChange={(e) => setTime(e.target.value)} dir="ltr" />
                 </label>
             </div>
-            <label className="azu-field"><span>First line</span>
+            <label className="azu-field"><span>{tr('adm.t.first_line')}</span>
                 <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} dir="auto" />
             </label>
-            <label className="azu-field"><span>Second paragraph</span>
+            <label className="azu-field"><span>{tr('adm.t.second_paragraph')}</span>
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
             </label>
-            <p className="azu-admin-note" dir="ltr">First possible send: {new Date(first).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
+            <p className="azu-admin-note" dir="auto">First possible send: {new Date(first).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
             {err && <div className="azu-admin-err" dir="auto">{err}</div>}
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
             <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
@@ -87,13 +88,13 @@ export function NotifAdmin() {
     const askNow = (e: React.FormEvent) => {
         e.preventDefault();
         setErr(''); setOk('');
-        if (!title.trim()) { setErr('A title is required.'); return; }
+        if (!title.trim()) { setErr(tr('adm.t.a_title_is_required')); return; }
         setAskSend(true);
     };
     const send = async () => {
         setAskSend(false);
         setErr(''); setOk('');
-        if (!title.trim()) { setErr('A title is required.'); return; }
+        if (!title.trim()) { setErr(tr('adm.t.a_title_is_required')); return; }
         setBusy(true);
         try {
             const id = await notifSend({
@@ -107,7 +108,7 @@ export function NotifAdmin() {
             setOk(`Sent immediately (notification ID ${id}).`);
             setTitle(''); setBody(''); setLink('');
         } catch (ex) {
-            setErr(humanErr(ex, 'Could not send.'));
+            setErr(humanErr(ex, tr('adm.t.could_not_send')));
         } finally {
             setBusy(false);
         }
@@ -116,13 +117,13 @@ export function NotifAdmin() {
     const saveSet = async () => {
         setSetMsg(''); setErr('');
         const n = Number(cap);
-        if (!Number.isFinite(n) || n < 1 || n > 50) { setErr('The daily limit must be a number from 1 to 50.'); return; }
+        if (!Number.isFinite(n) || n < 1 || n > 50) { setErr(tr('adm.t.the_daily_limit_must_be_a_number_from_1_to_50')); return; }
         setSavingSet(true);
         try {
             await notifSettingsSave({ daily_cap: Math.round(n), digest_enabled: digest });
             setSetMsg('The setting was saved.');
         } catch (ex) {
-            setErr(humanErr(ex, 'Could not save.'));
+            setErr(humanErr(ex, tr('adm.t.could_not_save')));
         } finally {
             setSavingSet(false);
         }
@@ -132,34 +133,34 @@ export function NotifAdmin() {
 
     return <div className="azu-admin-grid">
         <div className="azu-admin-card">
-            <div className="azu-admin-h"><Icon name="bell" size={18} /> Manual notification</div>
-            <p className="azu-admin-note" dir="auto">Delivered immediately to the target students, and shown in the notification bell and on the notifications page.</p>
+            <div className="azu-admin-h"><Icon name="bell" size={18} /> {tr('adm.t.manual_notification')}</div>
+            <p className="azu-admin-note" dir="auto">{tr('adm.t.delivered_immediately_to_the_target_students_and_shown_in_th')}</p>
             <form onSubmit={askNow} className="azu-admin-newsform" dir="auto">
-                <label className="azu-field"><span>Title</span>
-                    <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Example: course registration is open" />
+                <label className="azu-field"><span>{tr('adm.t.title')}</span>
+                    <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder={tr('adm.t.example_course_registration_is_open')} />
                 </label>
-                <label className="azu-field"><span>Text (optional)</span>
-                    <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} placeholder="Short details" />
+                <label className="azu-field"><span>{tr('adm.t.text_optional')}</span>
+                    <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} placeholder={tr('adm.t.short_details')} />
                 </label>
-                <label className="azu-field"><span>Link (optional)</span>
-                    <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="/academic or https://…" />
+                <label className="azu-field"><span>{tr('adm.t.link_optional')}</span>
+                    <input value={link} onChange={(e) => setLink(e.target.value)} placeholder={tr('adm.t.academic_or_https')} />
                 </label>
                 <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
-                    <label className="azu-field"><span>Faculty</span>
+                    <label className="azu-field"><span>{tr('adm.t.faculty')}</span>
                         <select value={faculty} onChange={(e) => { setFaculty(e.target.value); setDepartment(''); setYear(''); }}>
-                            <option value="">All faculties</option>
+                            <option value="">{tr('adm.t.all_faculties')}</option>
                             {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
                         </select>
                     </label>
-                    <label className="azu-field"><span>Department</span>
+                    <label className="azu-field"><span>{tr('adm.t.department')}</span>
                         <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-                            <option value="">All departments</option>
+                            <option value="">{tr('adm.t.all_departments')}</option>
                             {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
                         </select>
                     </label>
-                    <label className="azu-field"><span>Year</span>
+                    <label className="azu-field"><span>{tr('adm.t.year')}</span>
                         <select value={year} onChange={(e) => setYear(e.target.value)}>
-                            <option value="">All years</option>
+                            <option value="">{tr('adm.t.all_years')}</option>
                             {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
                         </select>
                     </label>
@@ -170,7 +171,7 @@ export function NotifAdmin() {
                 <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send now'}</button>
             </form>
             {askSend && <ConfirmDialog
-                title="Send this notification now"
+                title={tr('adm.t.send_this_notification_now')}
                 text="It goes out immediately to the students below and cannot be recalled after sending."
                 items={[
                     `Title: ${title.trim()}`,
@@ -178,21 +179,21 @@ export function NotifAdmin() {
                     `Recipients: ${scope}`,
                     ...(link.trim() ? [`Link: ${link.trim()}`] : []),
                 ]}
-                confirmLabel="Send now" busy={busy} onConfirm={() => void send()} onCancel={() => setAskSend(false)} />}
+                confirmLabel={tr('adm.t.send_now')} busy={busy} onConfirm={() => void send()} onCancel={() => setAskSend(false)} />}
         </div>
 
         <WeeklyNoticeCard />
 
         <div className="azu-admin-card">
-            <div className="azu-admin-h"><Icon name="clock" size={18} /> Notification settings</div>
+            <div className="azu-admin-h"><Icon name="clock" size={18} /> {tr('adm.t.notification_settings')}</div>
             <div className="azu-admin-newsform" dir="auto">
-                <label className="azu-field"><span>Daily limit per student (automatic notifications)</span>
+                <label className="azu-field"><span>{tr('adm.t.daily_limit_per_student_automatic_notifications')}</span>
                     <input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" />
                 </label>
                 <label className="azu-admin-check">
-                    <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} /> <span>Weekly digest (Sunday morning)</span>
+                    <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} /> <span>{tr('adm.t.weekly_digest_sunday_morning')}</span>
                 </label>
-                <p className="azu-admin-note" dir="auto">The limit prevents repeat noise: once the number is reached, extra automatic notifications are collected into the weekly digest.</p>
+                <p className="azu-admin-note" dir="auto">{tr('adm.t.the_limit_prevents_repeat_noise_once_the_number_is_reached_e')}</p>
                 {setMsg && <div className="azu-admin-ok" dir="auto">{setMsg}</div>}
                 <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? 'Saving…' : 'Save setting'}</button>
             </div>

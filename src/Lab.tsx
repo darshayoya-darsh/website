@@ -110,7 +110,7 @@ export function LabPage() {
             <div className="azu-lab-frame">
                 <iframe key={src} title={active.title} loading="lazy" allowFullScreen src={src} />
             </div>
-            <p className="azu-admin-note" dir="ltr" style={{ textAlign: 'left', marginTop: 12 }}>{CREDIT[active.kind]}</p>
+            <p className="azu-admin-note" dir="auto" style={{ textAlign: 'left', marginTop: 12 }}>{CREDIT[active.kind]}</p>
         </div>}
 
         <div dir="auto">

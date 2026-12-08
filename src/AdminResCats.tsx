@@ -1,4 +1,5 @@
 import React from 'react';
+import { t as tr } from './i18n';
 import { Icon } from './Icon';
 import { resCatsList, resCatAdd, resCatUpdate, resCatDelete, resCatHasFiles, type ResCatRow } from './admin';
 import { loadResCats } from './resStore';
@@ -23,55 +24,55 @@ export function ResCatsAdmin() {
 
     const load = React.useCallback(() => {
         setRows(null); setErr('');
-        resCatsList().then(setRows).catch(() => setErr('Could not load the categories. Try again.'));
+        resCatsList().then(setRows).catch(() => setErr(tr('adm.t.could_not_load_the_categories_try_again')));
     }, []);
     React.useEffect(() => { load(); setEdit(null); setAdd(null); setConfirm(null); }, [load]);
 
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); await loadResCats(true); setOk(msg); setEdit(null); setAdd(null); setConfirm(null); load(); }
-        catch { setErr('Could not save. Try again.'); load(); }
+        catch { setErr(tr('adm.t.could_not_save_try_again')); load(); }
         finally { setBusy(false); }
     };
 
     const tryDelete = async (id: string) => {
         setBusy(true); setErr(''); setOk('');
         try {
-            if (await resCatHasFiles(id)) { setErr('This category cannot be deleted because it has uploaded files. Move or delete the files first.'); setConfirm(null); }
+            if (await resCatHasFiles(id)) { setErr(tr('adm.t.this_category_cannot_be_deleted_because_it_has_uploaded_file')); setConfirm(null); }
             else setConfirm(id);
-        } catch { setErr('Could not check the category files. Try again.'); }
+        } catch { setErr(tr('adm.t.could_not_check_the_category_files_try_again')); }
         finally { setBusy(false); }
     };
 
     const saveAdd = () => {
         if (!add) return;
         const ar = add.ar.trim();
-        if (!ar) { setErr('Enter the category name.'); return; }
-        if ((rows || []).some((r) => r.ar.trim() === ar)) { setErr('A category with this name already exists.'); return; }
+        if (!ar) { setErr(tr('adm.t.enter_the_category_name')); return; }
+        if ((rows || []).some((r) => r.ar.trim() === ar)) { setErr(tr('adm.t.a_category_with_this_name_already_exists')); return; }
         const id = 'cat' + Date.now().toString(36);
         const pos = Math.max(-1, ...(rows || []).map((r) => r.pos)) + 1;
         void run(() => resCatAdd({ id, ar, icon: add.icon, pos }), 'The category was added.');
     };
 
     const iconSel = (v: string, on: (x: string) => void) =>
-        <select className="azu-input" value={v} onChange={(e) => on(e.target.value)} aria-label="Icon">
+        <select className="azu-input" value={v} onChange={(e) => on(e.target.value)} aria-label={tr('adm.t.icon')}>
             {ICON_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>;
 
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">Course file categories{rows ? ` (${rows.length})` : ''}</h3>
-        <p className="azu-admin-note">The categories shown inside each course page (faculty book, slides, lectures, exams…). Adding and renaming appear across the site immediately. A category with files on it is not deleted.</p>
+        <p className="azu-admin-note">{tr('adm.t.the_categories_shown_inside_each_course_page_faculty_book_sl')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             {edit && edit.id === r.id
                 ? <div className="azu-admin-row-main">
-                    <input className="azu-input" dir="auto" maxLength={60} placeholder="Category name" value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
+                    <input className="azu-input" dir="auto" maxLength={60} placeholder={tr('adm.t.category_name')} value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
                     {iconSel(edit.icon, (x) => setEdit({ ...edit, icon: x }))}
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), 'Saved.')}>Save</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), 'Saved.')}>{tr('adm.t.save')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>{tr('adm.t.cancel')}</button>
                     </div>
                 </div>
                 : <>
@@ -80,26 +81,26 @@ export function ResCatsAdmin() {
                         <span className="azu-admin-row-meta">{r.id}</span>
                     </div>
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, ar: r.ar, icon: r.icon })}>Rename</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, ar: r.ar, icon: r.icon })}>{tr('adm.t.rename')}</button>
                         {confirm === r.id
                             ? <>
-                                <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => resCatDelete(r.id), 'The category was deleted.')}>Confirm deletion</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>Cancel</button>
+                                <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => resCatDelete(r.id), 'The category was deleted.')}>{tr('adm.t.confirm_deletion')}</button>
+                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{tr('adm.t.cancel')}</button>
                             </>
-                            : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => void tryDelete(r.id)}>Delete</button>}
+                            : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => void tryDelete(r.id)}>{tr('adm.t.delete')}</button>}
                     </div>
                 </>}
         </div>)}
         {rows && !add && <div className="azu-admin-row-actions" style={{ margin: '10px 0' }}>
-            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => setAdd({ ar: '', icon: 'books' })}>Add New category</button>
+            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => setAdd({ ar: '', icon: 'books' })}>{tr('adm.t.add_new_category')}</button>
         </div>}
         {add && <div className="azu-admin-track">
-            <p className="azu-admin-term-head">New category</p>
-            <input className="azu-input" dir="auto" maxLength={60} placeholder="Category name (example: summaries)" value={add.ar} onChange={(e) => setAdd({ ...add, ar: e.target.value })} />
+            <p className="azu-admin-term-head">{tr('adm.t.new_category')}</p>
+            <input className="azu-input" dir="auto" maxLength={60} placeholder={tr('adm.t.category_name_example_summaries')} value={add.ar} onChange={(e) => setAdd({ ...add, ar: e.target.value })} />
             {iconSel(add.icon, (x) => setAdd({ ...add, icon: x }))}
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>Add</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>Cancel</button>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>{tr('adm.t.add')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAdd(null)}>{tr('adm.t.cancel')}</button>
             </div>
         </div>}
     </div>;

@@ -1,4 +1,5 @@
 import React from 'react';
+import { t as tr } from './i18n';
 
 /* One confirmation dialog for every admin action that cannot be undone.
    `items` shows exactly what the action will touch (names, emails, changed
@@ -27,7 +28,7 @@ export function ConfirmDialog({ title, text, confirmLabel, busy, items, moreLabe
             </ul>}
             <div className="azu-modal-actions">
                 <button type="button" className="azu-btn azu-btn-danger" onClick={onConfirm} disabled={busy}>{busy ? 'One moment…' : confirmLabel}</button>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={onCancel} disabled={busy}>Cancel</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={onCancel} disabled={busy}>{tr('adm.t.cancel')}</button>
             </div>
         </div>
     </div>;

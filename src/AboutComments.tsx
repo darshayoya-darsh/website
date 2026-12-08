@@ -1,5 +1,6 @@
 import { t, useLang } from './i18n';
 import React from 'react';
+import { t as tr } from './i18n';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { humanErr } from './errs';
@@ -36,28 +37,28 @@ export function AboutComments() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<ListState>('about_comments_list').then(setData).catch(() => setErr('Could not load comments right now. Try refreshing the page.'));
+        rpc<ListState>('about_comments_list').then(setData).catch(() => setErr(tr('adm.t.could_not_load_comments_right_now_try_refreshing_the_page')));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const send = async () => {
         setErr(''); setMsg('');
         const b = body.trim();
-        if (b.length < 2) { setErr('Write a slightly longer comment.'); return; }
+        if (b.length < 2) { setErr(tr('adm.t.write_a_slightly_longer_comment')); return; }
         setBusy(true);
         try {
             await rpc('about_comment_add', { p_body: b });
             setBody('');
             setMsg('Your comment is posted.');
             load();
-        } catch (e) { setErr(humanErr(e, 'Something went wrong. Try again.')); }
+        } catch (e) { setErr(humanErr(e, tr('adm.t.something_went_wrong_try_again'))); }
         setBusy(false);
     };
 
     const report = async (id: number) => {
         setErr('');
         try { await rpc('about_comment_report', { p_id: id }); load(); }
-        catch (e) { setErr(humanErr(e, 'Something went wrong. Try again.')); }
+        catch (e) { setErr(humanErr(e, tr('adm.t.something_went_wrong_try_again'))); }
     };
 
     return <section className="azu-cmts" dir="auto">
@@ -81,10 +82,10 @@ export function AboutComments() {
                     </div>
                     {msg && <p className="azu-admin-note" role="status">{msg}</p>}
                 </div>
-                : <p className="azu-cmts-signin">To comment you need to be signed in: <Link to="/signin">Sign in</Link>.</p>}
+                : <p className="azu-cmts-signin">{tr('adm.t.to_comment_you_need_to_be_signed_in')} <Link to="/signin">{tr('adm.t.sign_in')}</Link>.</p>}
 
             {data.items.length === 0
-                ? <p className="azu-cmts-empty">No comments yet. Be the first to write one.</p>
+                ? <p className="azu-cmts-empty">{tr('adm.t.no_comments_yet_be_the_first_to_write_one')}</p>
                 : <ul className="azu-cmts-list">
                     {data.items.map((c) => <li key={c.id} className="azu-cmt">
                         <div className="azu-cmt-head">
@@ -94,13 +95,13 @@ export function AboutComments() {
                         <p className="azu-cmt-body" dir="auto">{c.body}</p>
                         {session && !c.mine && <div className="azu-cmt-actions">
                             {c.reported
-                                ? <span className="azu-cmt-done">Reported</span>
-                                : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => report(c.id)}>Report</button>}
+                                ? <span className="azu-cmt-done">{tr('adm.t.reported')}</span>
+                                : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => report(c.id)}>{tr('adm.t.report')}</button>}
                         </div>}
                     </li>)}
                 </ul>}
         </>}
-        {!data && !err && <p className="azu-cmts-empty">One moment…</p>}
+        {!data && !err && <p className="azu-cmts-empty">{tr('adm.t.one_moment')}</p>}
     </section>;
 }
 
@@ -115,30 +116,30 @@ export function AboutCommentsAdmin() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<AdminState>('about_comments_admin').then(setSt).catch((e) => setErr(humanErr(e, 'Could not load.')));
+        rpc<AdminState>('about_comments_admin').then(setSt).catch((e) => setErr(humanErr(e, tr('adm.t.could_not_load'))));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<unknown>, ok: string) => {
         setErr(''); setMsg(''); setBusy(true);
         try { await fn(); setMsg(ok); load(); }
-        catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
+        catch (e) { setErr(humanErr(e, tr('adm.t.something_went_wrong'))); }
         setBusy(false);
     };
 
     const n = st?.items.length || 0;
     const reported = (st?.items || []).filter((c) => c.reports > 0).length;
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">About page comments</h3>
-        <p className="azu-admin-note">Comments appear to signed-in students straight away. From here you can close comments entirely, or hide or delete a comment. Hiding, deleting and closing are for the super admin only.</p>
+        <h3 className="azu-admin-h">{tr('adm.t.about_page_comments')}</h3>
+        <p className="azu-admin-note">{tr('adm.t.comments_appear_to_signed_in_students_straight_away_from_her')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!st && !err && <p className="azu-admin-note">Loading…</p>}
+        {!st && !err && <p className="azu-admin-note">{tr('adm.t.loading')}</p>}
         {st && <>
-            <p className="azu-admin-note">Status: <b>{st.on ? 'open' : 'closed'}</b> · comments: <b>{n}</b> · reported: <b>{reported}</b></p>
+            <p className="azu-admin-note">{tr('adm.t.status')} <b>{st.on ? 'مفتوحة' : 'مقفولة'}</b> · تعليقات: <b>{n}</b> · تم الإبلاغ: <b>{reported}</b></p>
             <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy}
                 onClick={() => act(() => rpc('about_comments_switch', { p_on: !st.on }), st.on ? 'Comments are now closed.' : 'Comments are now open.')}>
                 {st.on ? 'Close comments' : 'Open comments'}</button></p>
-            {n === 0 && <p className="azu-admin-note">No comments yet.</p>}
+            {n === 0 && <p className="azu-admin-note">{tr('adm.t.no_comments_yet')}</p>}
             {n > 0 && <ul className="azu-cmts-list">
                 {st.items.map((c) => <li key={c.id} className="azu-cmt">
                     <div className="azu-cmt-head">
@@ -151,7 +152,7 @@ export function AboutCommentsAdmin() {
                             onClick={() => act(() => rpc('about_comment_hide', { p_id: c.id, p_hide: c.status !== 'hidden' }), c.status === 'hidden' ? 'The comment is visible again.' : 'The comment is hidden.')}>
                             {c.status === 'hidden' ? 'Show' : 'Hide'}</button>
                         {' '}<button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                            onClick={() => act(() => rpc('about_comment_delete', { p_id: c.id }), 'The comment was deleted.')}>Delete</button>
+                            onClick={() => act(() => rpc('about_comment_delete', { p_id: c.id }), 'The comment was deleted.')}>{tr('adm.t.delete')}</button>
                     </div>
                 </li>)}
             </ul>}
