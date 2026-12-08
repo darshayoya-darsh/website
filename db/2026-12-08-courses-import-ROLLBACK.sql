@@ -77,6 +77,7 @@ delete from academic_courses where (faculty, dept, year, track) in (values
 'girls-assiut','geology',4,'الجيوكيمياء',
 'girls-assiut','geology',4,'الجيوفيزياء',
 'girls-assiut','geology',4,'الجيولوجيا / الكيمياء',
+'girls-assiut','biology',2,'البيولوجي / كيمياء',
 'girls-assiut','biology',3,'علم الحيوان الخاص',
 'girls-assiut','biology',3,'علم الحشرات الخاص',
 'girls-assiut','biology',3,'علوم البحار والأسماك الخاصة',

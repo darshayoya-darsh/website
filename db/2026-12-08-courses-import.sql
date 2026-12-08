@@ -1,11 +1,15 @@
 -- AZU Science - import the sections that exist in the code bylaw but are missing from academic_courses.
 -- Generated from src/bylaw.ts (BYLAW) against the live table. Do NOT run before Mustafa approves.
--- Scope: 91 sections / 1436 course rows.
--- Excluded on purpose: 18 sections in girls-cairo that already exist under a shorter name (e.g. "الكيمياء الخاصة" vs "خاصة"), and the existing sections of every other faculty.
+-- Scope: 92 sections / 1452 course rows.
+-- Excluded on purpose: 17 sections in girls-cairo and boys-assiut that already exist under a shorter name
+-- (e.g. "الكيمياء الخاصة" vs "خاصة", "حيوان خاص" vs "علم الحيوان الخاص").
+-- Checked with the data: boys-assiut geology year 2 "الجيولوجي" already carries the three chemistry courses
+-- of "الجيولوجي / كيمياء", so it stays excluded. girls-assiut biology year 2 "البيولوجي" carries only one of
+-- the four chemistry courses of "البيولوجي / كيمياء", so the combined section IS included.
 
 begin;
 
--- Refuse to run twice: the sections below must not exist yet.
+-- Refuse to run twice: none of the sections below may exist yet.
 do $$
 begin
   if exists (select 1 from academic_courses where (faculty, dept, year, track) in (values
@@ -82,6 +86,7 @@ begin
 'girls-assiut','geology',4,'الجيوكيمياء',
 'girls-assiut','geology',4,'الجيوفيزياء',
 'girls-assiut','geology',4,'الجيولوجيا / الكيمياء',
+'girls-assiut','biology',2,'البيولوجي / كيمياء',
 'girls-assiut','biology',3,'علم الحيوان الخاص',
 'girls-assiut','biology',3,'علم الحشرات الخاص',
 'girls-assiut','biology',3,'علوم البحار والأسماك الخاصة',
@@ -1283,6 +1288,22 @@ insert into academic_courses (faculty, dept, year, track, track_pos, term, pos, 
 ('girls-assiut','geology',4,'الجيولوجيا / الكيمياء',3,2,4,'ك498','كيمياء عضوية'),
 ('girls-assiut','geology',4,'الجيولوجيا / الكيمياء',3,2,5,'ك499','كيمياء فيزيائية'),
 ('girls-assiut','geology',4,'الجيولوجيا / الكيمياء',3,2,6,'زع400','حاسب آلي'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,1,0,'','قرآن كريم'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,1,1,'ح221','لافقاريات ومبادئ حشرات'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,1,2,'ن221','بكتريولوجي'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,1,3,'ن222','فسيولوجيا نبات'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,1,4,'ك235','كيمياء فيزيائية'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,1,5,'ك209','كيمياء عضوية (أ)'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,1,6,'ف217','فيزياء'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,0,'','قرآن كريم'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,1,'','السيرة النبوية وتاريخ الخلفاء الراشدين'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,2,'ح231','محيولات وفقاريات (أ)'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,3,'ن223','أساسيات الوراثة'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,4,'ن224','بيئة نباتية وميكروبية'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,5,'ك275','كيمياء غير عضوية'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,6,'ك210','كيمياء عضوية (ب)'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,7,'ن225','زراعة أنسجة'),
+('girls-assiut','biology',2,'البيولوجي / كيمياء',1,2,8,'','لغة إنجليزية'),
 ('girls-assiut','biology',3,'علم الحيوان الخاص',1,1,0,'','قرآن كريم'),
 ('girls-assiut','biology',3,'علم الحيوان الخاص',1,1,1,'ف315','فيزياء'),
 ('girls-assiut','biology',3,'علم الحيوان الخاص',1,1,2,'ح332','محيولات وفقاريات (ب) وتطور'),

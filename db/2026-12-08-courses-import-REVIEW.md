@@ -1,4 +1,4 @@
-# Sections the import adds (91)
+# Sections the import adds (92)
 
 | Faculty | Dept | Year | Section | Course rows |
 |---|---|---|---|---|
@@ -75,6 +75,7 @@
 | girls-assiut | geology | 4 | الجيوكيمياء | 17 |
 | girls-assiut | geology | 4 | الجيوفيزياء | 18 |
 | girls-assiut | geology | 4 | الجيولوجيا / الكيمياء | 15 |
+| girls-assiut | biology | 2 | البيولوجي / كيمياء | 16 |
 | girls-assiut | biology | 3 | علم الحيوان الخاص | 13 |
 | girls-assiut | biology | 3 | علم الحشرات الخاص | 14 |
 | girls-assiut | biology | 3 | علوم البحار والأسماك الخاصة | 13 |
@@ -94,7 +95,7 @@
 | girls-assiut | biology | 4 | علم الحشرات / الكيمياء | 16 |
 | girls-assiut | biology | 4 | علوم البحار والأسماك / الكيمياء | 13 |
 
-# Sections excluded on purpose (18) - they already exist in the table under a shorter name
+# Sections excluded on purpose (18 - one of them is now included)
 
 | Faculty | Dept | Year | Section in the bylaw | Existing section in the table |
 |---|---|---|---|---|
@@ -115,4 +116,4 @@
 | girls-cairo | biology | 4 | علم الحيوان / الكيمياء | حيوان كيمياء |
 | girls-cairo | biology | 4 | علم الحشرات / الكيمياء | حشرات كيمياء |
 | boys-assiut | geology | 2 | الجيولوجي / كيمياء | الجيولوجي |
-| girls-assiut | biology | 2 | البيولوجي / كيمياء | البيولوجي |
+| girls-assiut | biology | 2 | البيولوجي / كيمياء | البيولوجي (INCLUDED now: only 1 of 4 chemistry courses present) |
