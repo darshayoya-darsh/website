@@ -69,13 +69,13 @@ export function SchAdmin() {
     const needle = q.trim().toLowerCase();
     const shown = (rows || []).filter((r) => !needle || r.name.toLowerCase().includes(needle) || r.ar.includes(needle) || r.country.includes(needle) || r.id.includes(needle));
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Scholarships{rows ? ` (${rows.length})` : ''}</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.scholarships')}{rows ? ` (${rows.length})` : ''}</h3>
         <p className="azu-admin-note">{tr('adm.t.do_not_add_or_edit_a_scholarship_except_from_its_official_pa')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setOpen(true); setIsNew(true); setOk(''); setErr(''); setV(empty(nextSort())); }}>{tr('adm.t.new_scholarship')}</button>}
         {open && <div className="azu-admin-newsform">
-            <h4 className="azu-admin-h">{isNew ? 'New scholarship' : 'Edit the scholarship'}</h4>
+            <h4 className="azu-admin-h">{isNew ? tr('adm.t.new_scholarship') : tr('adm.t.edit_scholarship')}</h4>
             <div className="azu-admin-row2">
                 <label className="azu-field">{tr('adm.t.id_english_cannot_change_after_adding')}<input className="azu-input" dir="ltr" value={v.id} disabled={!isNew} maxLength={60} onChange={(e) => setV({ ...v, id: e.target.value })} /></label>
                 <label className="azu-field">{tr('adm.t.publication')}
@@ -106,7 +106,7 @@ export function SchAdmin() {
                 <label className="azu-field">{tr('adm.t.extra_link_https')}<input className="azu-input" dir="ltr" inputMode="url" value={v.extra_url} onChange={(e) => setV({ ...v, extra_url: e.target.value })} /></label>
             </div>
             <div className="azu-admin-bar">
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'One moment…' : isNew ? 'Add' : 'Save changes'}</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? tr('adm.t.one_moment') : isNew ? tr('adm.t.add') : tr('adm.t.save_changes')}</button>
                 <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>{tr('adm.t.cancel')}</button>
             </div>
         </div>}

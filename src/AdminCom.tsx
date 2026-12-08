@@ -20,7 +20,7 @@ export function ComAdmin() {
     const needle = q.trim().toLowerCase();
     const shown = (rows || []).filter((r) => !needle || r.name.toLowerCase().includes(needle));
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Community: study race (real names){rows ? ` (${rows.length})` : ''}</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.community_study_race')}{rows ? ` (${rows.length})` : ''}</h3>
         <p className="azu-admin-note">{tr('adm.t.the_list_has_every_participant_under_their_account_name_remo')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}

@@ -899,11 +899,11 @@ function AuditPanel() {
         <p className="azu-admin-note">The last {lim} supervisor actions (upload, edit, delete, adding and removing supervisors, request decisions). Logging started when the feature was enabled and does not include earlier activity.</p>
         <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_email_file_name_or_operation')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_the_log')} />
         <div className="azu-admin-chips">
-            {([['all', 'All'], ['files', 'Files'], ['team', 'Team and requests'], ['sched', 'Timetables']] as const).map(([k, ar]) =>
+            {([['all', tr('adm.t.all')], ['files', tr('adm.t.files')], ['team', tr('adm.t.team_and_requests')], ['sched', tr('adm.t.timetables')]] as const).map(([k, ar]) =>
                 <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{ar}</button>)}
         </div>
         <div className="azu-admin-bar">
-            <span className="azu-admin-note">{shown.length} actions shown</span>
+            <span className="azu-admin-note">{shown.length} {tr('adm.t.actions_shown')}</span>
             {shown.length > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={exportCsv}>{tr('adm.t.export_csv')}</button>}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
@@ -1320,7 +1320,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
                 <span className="azu-admin-row-meta" dir="ltr">{a.email}</span>
                 {academic(a) && <span className="azu-admin-row-meta">{academic(a)}</span>}
                 {gs.map((g) => <span key={g.id} className="azu-admin-row-meta">Supervisor permission: {scopeLabel(g)}</span>)}
-                <span className="azu-admin-row-meta">Registered: {fmtDate(a.created_at)}</span>
+                <span className="azu-admin-row-meta">{tr('adm.t.registered_on')}: {fmtDate(a.created_at)}</span>
             </div>
             {root && a.email !== me && <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busyId === a.id} onClick={() => setSuperAsk(a)}>
@@ -1340,7 +1340,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_name_or_email')}
             value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist" aria-label={tr('adm.t.account_type')}>
-            <button type="button" role="tab" aria-selected={grp === 'all'} className={`azu-btn azu-btn-sm ${grp === 'all' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp('all')}>All ({shown.length})</button>
+            <button type="button" role="tab" aria-selected={grp === 'all'} className={`azu-btn azu-btn-sm ${grp === 'all' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp('all')}>{tr('adm.t.all')} ({shown.length})</button>
             {GROUPS.map((g) => <button key={g.id} type="button" role="tab" aria-selected={grp === g.id} className={`azu-btn azu-btn-sm ${grp === g.id ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp(g.id)}>{g.ar} ({buckets[g.id].length})</button>)}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}

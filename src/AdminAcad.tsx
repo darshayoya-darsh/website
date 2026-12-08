@@ -73,7 +73,7 @@ export function AcadAdmin() {
     const sel = (v: string | number, on: (v: string) => void, opts: [string | number, string][]) =>
         <select className="azu-input" value={v} onChange={(e) => on(e.target.value)}>{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Courses and sections{rows ? ` (${rows.length} courses)` : ''}</h3>
+        <h3 className="azu-admin-h">{tr('adm.tab.acad')}{rows ? ` (${rows.length})` : ''}</h3>
         <p className="azu-admin-note">{tr('adm.t.each_faculty_has_its_own_copy_editing_a_course_in_one_facult')}</p>
         <div className="azu-admin-search">
             <h4 className="azu-admin-h">{tr('adm.t.find_a_course_anywhere')}</h4>
@@ -101,7 +101,7 @@ export function AcadAdmin() {
                     </div>
                     : <><div className="azu-admin-row-main">
                         <span className="azu-admin-row-title">{c.name}</span>
-                        <span className="azu-admin-row-meta">{c.code || 'No code'} · {FACULTIES.find((f) => f.id === c.faculty)?.ar || c.faculty} · {DEPTS.find((d) => d.id === c.dept)?.ar || c.dept} · {YEAR_NAMES[c.year] || c.year} · {c.track} · term {c.term}</span>
+                        <span className="azu-admin-row-meta">{c.code || tr('adm.t.no_code')} · {FACULTIES.find((f) => f.id === c.faculty)?.ar || c.faculty} · {DEPTS.find((d) => d.id === c.dept)?.ar || c.dept} · {YEAR_NAMES[c.year] || c.year} · {c.track} · term {c.term}</span>
                     </div>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={sBusy} onClick={() => setSEdit({ id: c.id, code: c.code, name: c.name })}>{tr('adm.t.edit')}</button>
@@ -121,17 +121,17 @@ export function AcadAdmin() {
             <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => setAdd({ track: '', term: 1, code: '', name: '', newTrack: true })}>{tr('adm.t.add_a_new_section')}</button>
         </div>}
         {add && <div className="azu-admin-row" style={{ display: 'block' }}>
-            <p className="azu-admin-note"><b>{add.newTrack ? 'New section (needs a first course)' : `New course in ${add.track}`}</b></p>
+            <p className="azu-admin-note"><b>{add.newTrack ? tr('adm.t.new_section_first_course') : add.track}</b></p>
             {add.newTrack && (() => {
                 const avail = officialTracks.filter((n) => !tracks.some((t) => t.name === n));
                 const custom = add.track !== '' && !avail.includes(add.track);
                 return <>
                     {sel(custom ? '__custom' : add.track, (v) => setAdd({ ...add, track: v === '__custom' ? ' ' : v }),
-                        [['', 'Choose the official section…'], ...avail.map((n): [string, string] => [n, n]), ['__custom', 'Custom section (outside the bylaw)']])}
+                        [['', tr('adm.t.choose_official_section')], ...avail.map((n): [string, string] => [n, n]), ['__custom', tr('adm.t.custom_section')]])}
                     {custom && <input className="azu-input" dir="auto" maxLength={120} placeholder={tr('adm.t.custom_section_name')} value={add.track.trim()} onChange={(e) => setAdd({ ...add, track: e.target.value || ' ' })} />}
                 </>;
             })()}
-            {add.newTrack && sel(add.term, (v) => setAdd({ ...add, term: Number(v) }), [[1, 'Term 1'], [2, 'Term 2']])}
+            {add.newTrack && sel(add.term, (v) => setAdd({ ...add, term: Number(v) }), [[1, `${tr('adm.t.term')} 1`], [2, `${tr('adm.t.term')} 2`]])}
             <input className="azu-input" dir="auto" maxLength={30} placeholder={tr('adm.t.code_optional')} value={add.code} onChange={(e) => setAdd({ ...add, code: e.target.value })} />
             <input className="azu-input" dir="auto" maxLength={200} placeholder={tr('adm.t.course_name')} list="acad-course-names" value={add.name} onChange={(e) => setAdd({ ...add, name: e.target.value })} />
             <div className="azu-admin-row-actions">
@@ -160,7 +160,7 @@ export function AcadAdmin() {
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRen(null)}>{tr('adm.t.cancel')}</button>
             </div>}
             {[1, 2].map((term) => <div key={term} className="azu-admin-term">
-                <p className="azu-admin-term-head">Term {term === 1 ? '1' : '2'} ({t.terms[term].length})</p>
+                <p className="azu-admin-term-head">{tr('adm.t.term')} {term} ({t.terms[term].length})</p>
                 {t.terms[term].map((c, ci, list) => <div key={c.id} className="azu-admin-row">
                     {edit && edit.id === c.id
                         ? <div className="azu-admin-row-main">
@@ -173,7 +173,7 @@ export function AcadAdmin() {
                                 void run(() => acadEdit(c.id, { code: edit.code.trim(), name: edit.name.trim() }), 'Saved.');
                             }}>{tr('adm.t.save')}</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>{tr('adm.t.cancel')}</button></div></div>
-                        : <><div className="azu-admin-row-main"><span className="azu-admin-row-title">{c.name}</span><span className="azu-admin-row-meta">{c.code || 'No code'}</span></div>
+                        : <><div className="azu-admin-row-main"><span className="azu-admin-row-title">{c.name}</span><span className="azu-admin-row-meta">{c.code || tr('adm.t.no_code')}</span></div>
                             <div className="azu-admin-row-actions">
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === 0} onClick={() => moveCourse(list, ci, -1)} aria-label={tr('adm.t.move_the_course_up')}>{tr('adm.t.up')}</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === list.length - 1} onClick={() => moveCourse(list, ci, 1)} aria-label={tr('adm.t.move_the_course_down')}>{tr('adm.t.down')}</button>

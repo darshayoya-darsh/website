@@ -60,7 +60,7 @@ export function ResCatsAdmin() {
         </select>;
 
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Course file categories{rows ? ` (${rows.length})` : ''}</h3>
+        <h3 className="azu-admin-h">{tr('adm.t.course_file_categories')}{rows ? ` (${rows.length})` : ''}</h3>
         <p className="azu-admin-note">{tr('adm.t.the_categories_shown_inside_each_course_page_faculty_book_sl')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
