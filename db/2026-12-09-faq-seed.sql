@@ -1,14 +1,10 @@
--- AZU Science - move the built-in news item and the built-in FAQ into the tables, one row per language.
+-- AZU Science - move the built-in FAQ into site_faq, one row per language (13 x 2).
 -- Prepared for review; NOT executed. Needs Mustafa's approval before it runs.
--- news: 1 item x 2 languages. site_faq: 13 questions x 2 languages.
--- The news row carries no image: the built-in item's picture is a bundled asset, so it has to be uploaded
--- to storage before the row can point at it. Until then the card shows without the picture.
+-- The last statement writes seed.faq.ar / seed.faq.en. Once those keys exist the FAQ page reads
+-- the table only, so questions deleted or hidden there never come back from the built-in code.
+-- Rollback: db/2026-12-09-faq-seed-ROLLBACK.sql
 
 begin;
-
-insert into news (news_date, chip, title, body, points, image_key, image_alt, source_label, source_href, status, lang) values
-('2026-11-29','فرصة تمويل بحثي','فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية (STDF)','أعلنت هيئة تمويل العلوم والتكنولوجيا والابتكار (STDF) فتح باب التقدم للنداء الخامس من برنامج دعم أبحاث العلوم الأساسية في الكيمياء والفيزياء والجيولوجيا والرياضيات، بتمويل يصل إلى ٣ ملايين جنيه للمشروع الواحد. آخر موعد للتقدم ٤ يناير ٢٠٢٧ الساعة ٢:٠٠ ظهرًا بتوقيت القاهرة.',array['الهدف: تشجيع البحث العلمي، وبناء مجموعات بحثية مبتكرة قادرة على مواجهة التحديات، وتطوير القدرات البحثية، وتعزيز تنافسية البحث العلمي في مصر.','المجالات: الكيمياء والفيزياء والجيولوجيا والرياضيات، بأولوية خاصة لأبحاث فيزياء الكم والرياضيات التطبيقية.','الباحث الرئيسي: مصري حاصل على درجة الدكتوراه، منتسب إلى جامعة أو مركز بحوث أو معهد بحثي مصري، وله سجل بحثي متميز.','الفريق البحثي: حامل دكتوراه آخر على الأقل بجانب الباحث الرئيسي، بحد أقصى ٦ أعضاء، بحيث يمثل الباحثون الشباب ٥٠٪ على الأقل من الفريق (طلاب بكالوريوس ودراسات عليا وأعضاء هيئة تدريس شباب).','يجب تحديد أدوار كل عضو ومسؤولياته بوضوح، بما يضمن تكامل التخصصات والخبرات دون تداخل.','التمويل: يصل إلى ٣ ملايين جنيه للمشروع. المدة: من سنتين إلى ثلاث سنوات.','آخر موعد: ٤ يناير ٢٠٢٧، الساعة ٢:٠٠ ظهرًا بتوقيت القاهرة.']::text[],null,'Official STDF announcement (in Arabic): applications open for the Basic Science Research Support program, funding up to EGP 3 million, deadline January 4, 2027','الشروط والأحكام التفصيلية على موقع الهيئة (بالعربية)','https://stdf.eg/web/grants/open','live','ar'),
-('2026-11-29','Research funding opportunity','Applications open for the fifth call of the STDF Basic Science Research Support programme','The Science, Technology and Innovation Funding Authority (STDF) opened applications for the fifth call of its Basic Science Research Support program in chemistry, physics, geology and mathematics, with funding of up to EGP 3 million per project. The deadline is January 4, 2027 at 2:00 PM Cairo time.',array['Goal: encourage scientific research, build innovative research groups able to face challenges, develop research capacity and strengthen the competitiveness of scientific research in Egypt.','Fields: chemistry, physics, geology and mathematics, with special priority for research in quantum physics and applied mathematics.','Principal investigator: an Egyptian national with a PhD, affiliated with an Egyptian university, research center or research institute, with a distinguished research record.','Research team: at least one more PhD holder besides the principal investigator, up to 6 members, with young researchers making up at least 50% of the team (undergraduate and graduate students and young faculty members).','The roles and responsibilities of team members must be clearly defined, ensuring the disciplines and expertise complement each other without overlap.','Funding: up to EGP 3 million per project. Duration: two to three years.','Deadline: January 4, 2027, 2:00 PM Cairo time.']::text[],null,'Official STDF announcement (in Arabic): applications open for the Basic Science Research Support program, funding up to EGP 3 million, deadline January 4, 2027','Detailed rules and conditions on the STDF website (Arabic)','https://stdf.eg/web/grants/open','live','en');
 
 insert into site_faq (pos, q, a, status, lang) values
 (0,'إيه هي AZU Science؟','منصة طلابية مستقلة بتجمع لطالب العلوم في الأزهر كل اللي محتاجه في مكان واحد: المقررات وملفات الدراسة، وأدوات زي الحاسبة الأكاديمية ومكتبة البرامج العلمية، وكمان الفرص والأخبار.','live','ar'),
@@ -37,5 +33,11 @@ insert into site_faq (pos, q, a, status, lang) values
 (10,'How do I use the Scientific Dictionary?','Open the dictionary from the tools, choose the field and search in Arabic or English. We wrote the definitions as a student draft and they still need review by specialists, so if you find a mistake, send it from the Report a problem page.','live','en'),
 (11,'How do I report a mistake or suggest something?','From the Report a problem or Contact us page, or by email at darsh.nassar.cr7@gmail.com or WhatsApp https://wa.me/201225728551','live','en'),
 (12,'Who runs the platform?','A student of Al-Azhar science, and you can learn more on the About page.','live','en');
+
+
+insert into site_content (key, value) values
+('seed.faq.ar', '2026-12-09'),
+('seed.faq.en', '2026-12-09')
+on conflict (key) do update set value = excluded.value, updated_at = now();
 
 commit;
