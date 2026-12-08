@@ -1563,5 +1563,6 @@ insert into academic_courses (faculty, dept, year, track, track_pos, term, pos, 
 ('girls-assiut','biology',4,'علوم البحار والأسماك / الكيمياء',9,2,4,'ك420','كيمياء عضوية (ب)'),
 ('girls-assiut','biology',4,'علوم البحار والأسماك / الكيمياء',9,2,5,'ك429','كيمياء فيزيائية'),
 ('girls-assiut','biology',4,'علوم البحار والأسماك / الكيمياء',9,2,6,'زع400','حاسب آلي')
+;
 
 commit;
