@@ -387,7 +387,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                     </span>
                     : <span className="azu-admin-row-title">{f.title}</span>}
                 <span className="azu-admin-row-meta">
-                    {kindName(f.kind)} · order {f.sort_order ?? 0} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
+                    {kindName(f.kind)} · {tr('adm.t.order_n', { n: f.sort_order ?? 0 })} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
                 </span>
             </div>
             <div className="azu-admin-row-actions">
