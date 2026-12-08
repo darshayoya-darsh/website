@@ -1219,9 +1219,9 @@ const FAQS = [
 function FaqPage() {
     const lang = useLang();
     const [open, setOpen] = React.useState<number | null>(0);
-    /* Panel FAQ rows carry a single language, so the Arabic build reads the built-in
-       Arabic list rather than mixing English rows into an Arabic page. */
-    const faqs = lang === 'ar' ? FAQ_AR : faqList(useSite(), FAQS);
+    /* Each panel row carries its language, so the page shows the rows written in the
+       language on screen and falls back to the built-in list for that language. */
+    const faqs = faqList(useSite(), lang === 'ar' ? FAQ_AR : FAQS, lang);
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.faq') }]} />
         <div className="azu-kicker">{pickLang('FAQ', FAQ_UI_AR.kicker)}</div>

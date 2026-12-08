@@ -1,5 +1,6 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
+import { useLang } from './i18n';
 
 /* Public news: items published from the admin panel (table `news`, public read of live rows).
    Built-in items live in App.tsx and are merged with these by date. */
@@ -37,23 +38,30 @@ export const rowToItem = (r: NewsRow): NewsItem => ({
     source: r.source_label && r.source_href ? { label: r.source_label, href: r.source_href } : undefined,
 });
 
-let cache: NewsItem[] | null = null;
-let inflight: Promise<NewsItem[]> | null = null;
-function load(): Promise<NewsItem[]> {
-    if (!inflight) {
-        inflight = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&order=news_date.desc,id.desc&limit=30`,
+/* One list per language: a row belongs to the language it was written in. */
+const cache: Record<string, NewsItem[]> = {};
+const inflight: Record<string, Promise<NewsItem[]> | null> = {};
+function load(lang: string): Promise<NewsItem[]> {
+    if (!inflight[lang]) {
+        inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&order=news_date.desc,id.desc&limit=30`,
             { headers: { apikey: SUPA_KEY } })
             .then((r) => (r.ok ? r.json() : []))
-            .then((rows: NewsRow[]) => { cache = Array.isArray(rows) ? rows.map(rowToItem) : []; return cache; })
-            .catch(() => { cache = []; return cache; });
+            .then((rows: NewsRow[]) => { cache[lang] = Array.isArray(rows) ? rows.map(rowToItem) : []; return cache[lang]; })
+            .catch(() => { cache[lang] = []; return cache[lang]; });
     }
-    return inflight;
+    return inflight[lang]!;
 }
 
-/* Items published from the panel. Empty on any failure, so the built-in news always shows. */
+/* Items published from the panel in the language on screen. Empty on any failure, so the built-in news always shows. */
 export function useLiveNews(): NewsItem[] {
-    const [items, setItems] = React.useState<NewsItem[]>(cache || []);
-    React.useEffect(() => { let live = true; load().then((v) => { if (live) setItems(v); }); return () => { live = false; }; }, []);
+    const lang = useLang();
+    const [items, setItems] = React.useState<NewsItem[]>(cache[lang] || []);
+    React.useEffect(() => {
+        let live = true;
+        setItems(cache[lang] || []);
+        load(lang).then((v) => { if (live) setItems(v); });
+        return () => { live = false; };
+    }, [lang]);
     return items;
 }
 

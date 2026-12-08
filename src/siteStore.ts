@@ -1,6 +1,7 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
 import { CONTACT_EMAIL } from './data';
+import type { Lang } from './i18n';
 import { RESOURCES, RESEARCH_INDEX, KIND_LABEL, discAr, type Resource } from './research';
 
 /* Site content edited from the admin panel (tables site_content, site_switches,
@@ -29,7 +30,7 @@ export type SiteState = {
     text: Record<string, string>;
     off: Record<string, boolean>;
     prog: Record<string, ProgCfg>;
-    faq: FaqItem[] | null;
+    faq: (FaqItem & { lang: string })[] | null;
     lab: LabSim[];
     res: ResRow[];
     dict: DictRow[];
@@ -76,7 +77,7 @@ function parse(rows: {
         about: string | null; highlight_title: string | null; highlight_text: string | null;
         why: string[] | null; careers: string[] | null; gains: string[] | null;
     }[];
-    faq: { q: string; a: string }[];
+    faq: { q: string; a: string; lang: string }[];
     lab: LabSim[];
     res: ResRow[];
     dict: DictRow[];
@@ -97,7 +98,8 @@ function parse(rows: {
             why: arr(r.why), careers: arr(r.careers), gains: arr(r.gains),
         };
     }
-    const faq = Array.isArray(rows.faq) && rows.faq.length ? rows.faq.map((f) => ({ q: f.q, a: f.a })) : null;
+    const faqRows = Array.isArray(rows.faq) ? rows.faq.filter((f) => f && typeof f.q === 'string' && typeof f.a === 'string') : [];
+    const faq = faqRows.length ? faqRows.map((f) => ({ q: f.q, a: f.a, lang: f.lang || 'ar' })) : null;
     const lab = (Array.isArray(rows.lab) ? rows.lab : []).filter((x) => x && typeof x.topic === 'string' && typeof x.label === 'string');
     const res = (Array.isArray(rows.res) ? rows.res : []).filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.disc) && x.disc.length > 0);
     /* research rows published from the panel join the built-in list, so every page that
@@ -129,7 +131,7 @@ export function loadSite(): Promise<SiteState> {
         get('site_content?select=key,value&limit=300'),
         get('site_switches?select=key,enabled&limit=50'),
         get('program_settings?select=program_id,is_open,hours,lang,duration,about,highlight_title,highlight_text,why,careers,gains&limit=300'),
-        get('site_faq?select=q,a&status=eq.live&order=pos.asc,id.asc&limit=200'),
+        get('site_faq?select=q,a,lang&status=eq.live&order=pos.asc,id.asc&limit=200'),
         get('lab_sims?select=id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source&status=eq.live&order=section_id.asc,pos.asc,id.asc&limit=300'),
         get('research_resources?select=id,pos,name,ar,url,kind,access,level,disc,about,uses,note&status=eq.live&order=pos.asc,id.asc&limit=300'),
         get('site_dict?select=id,pos,en,ar,def,subject,area&status=eq.live&order=pos.asc,id.asc&limit=600'),
@@ -174,7 +176,9 @@ export const switchOn = (s: SiteState, key: string): boolean => {
 
 export const progCfg = (s: SiteState, id: string): ProgCfg | undefined => s.prog[id];
 
-/* FAQ list: panel items when any are published, otherwise the built-in list. */
-export function faqList(s: SiteState, fixed: FaqItem[]): FaqItem[] {
-    return s.faq && s.faq.length ? s.faq : fixed;
+/* FAQ list for one language: panel items in that language when any are published,
+   otherwise the built-in list for that language. */
+export function faqList(s: SiteState, fixed: FaqItem[], lang: Lang = 'ar'): FaqItem[] {
+    const rows = s.faq ? s.faq.filter((f) => (f.lang || 'ar') === lang) : [];
+    return rows.length ? rows.map(({ q, a }) => ({ q, a })) : fixed;
 }
