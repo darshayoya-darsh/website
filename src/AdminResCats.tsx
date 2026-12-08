@@ -6,10 +6,10 @@ import { loadResCats } from './resStore';
 
 /* Icons the super admin can pick for a category (all exist in the Icon set). */
 const ICON_OPTIONS: [string, string][] = [
-    ['books', 'Books'], ['cap', 'Graduation'], ['target', 'Target'], ['landmark', 'Building'], ['journal', 'Notes'],
-    ['flask', 'Lab'], ['atom', 'Atom'], ['microscope', 'Microscope'], ['brain', 'Brain'], ['globe', 'Globe'],
-    ['download', 'Download'], ['briefcase', 'Briefcase'], ['clock', 'Clock'], ['calc', 'Calculator'], ['database', 'Database'],
-    ['leaf', 'Leaf'], ['rock', 'Rock'], ['planet', 'Planet'], ['dna', 'DNA'], ['paw', 'Animal'], ['sigma', 'Maths'], ['code', 'Code'], ['chip', 'Slide'], ['cloud', 'Cloud'],
+    ['books', 'كتب'], ['cap', 'تخرج'], ['target', 'هدف'], ['landmark', 'مبنى'], ['journal', 'ملاحظات'],
+    ['flask', 'معمل'], ['atom', 'ذرة'], ['microscope', 'ميكروسكوب'], ['brain', 'مخ'], ['globe', 'كرة أرضية'],
+    ['download', 'تنزيل'], ['briefcase', 'شنطة'], ['clock', 'ساعة'], ['calc', 'آلة حاسبة'], ['database', 'قاعدة بيانات'],
+    ['leaf', 'ورقة'], ['rock', 'صخر'], ['planet', 'كوكب'], ['dna', 'DNA'], ['paw', 'حيوان'], ['sigma', 'رياضيات'], ['code', 'كود'], ['chip', 'شريحة'], ['cloud', 'سحابة'],
 ];
 
 /* Super admin: manage the resource categories shown inside every course page. Site-wide, stored in the database. */
