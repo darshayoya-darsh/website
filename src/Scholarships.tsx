@@ -5,9 +5,9 @@ import { Icon } from './Icon';
 import { pickLang, pickList } from './labels';
 import { SCH_AR } from './scholarshipsAr';
 import { Reveal, Crumb } from './ui';
-import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, COUNTRY_EN, countriesOf, forSection, openToAll } from './scholarships';
+import { SCH_SECTIONS, LEVEL_AR, CHECKED, CHECKED_AR, COUNTRY_NOTES, COUNTRY_EN, countriesOf, forSection, openToAll } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
-import { useScholarships } from './schStore';
+import { useScholarships, schDataInfo } from './schStore';
 
 const lvlLabel = (l: string) => t('sch.lvl_' + l);
 
@@ -66,7 +66,12 @@ function pass(s: Scholarship, cty: string, lvl: string) {
 }
 
 function Note() {
-    return <p className="azu-sch-note" dir="auto">{t('sch.page_note', { date: t('sch.checked') })}</p>;
+    /* The date the list on screen was last changed: the newest row in the table, or the fallback's own check date. */
+    const info = schDataInfo();
+    const iso = info.fromTable && info.updatedAt ? info.updatedAt : CHECKED;
+    const d = new Date(iso);
+    const date = isNaN(d.getTime()) ? iso : d.toLocaleDateString(readLang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    return <p className="azu-sch-note" dir="auto">{t('sch.page_note', { date })}</p>;
 }
 
 export function ScholarshipsHub() {
