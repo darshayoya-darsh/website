@@ -6,7 +6,7 @@ import { loadAcad } from './acadStore';
 import { acadSearch, acadList, acadAdd, acadEdit, acadDelete, acadRenameTrack, acadDeleteTrack, acadSetTrackPos, acadSwapPos, type AcadAdminRow } from './admin';
 
 const DEPTS: { id: string; ar: string }[] = [
-    { id: 'physics-math', ar: 'Physics and Mathematics' }, { id: 'chemistry', ar: 'Chemistry' }, { id: 'geology', ar: 'Geology' }, { id: 'biology', ar: 'Biology' },
+    { id: 'physics-math', ar: 'الفيزياء والرياضيات' }, { id: 'chemistry', ar: 'الكيمياء' }, { id: 'geology', ar: 'الجيولوجيا' }, { id: 'biology', ar: 'الأحياء' },
 ].filter((d) => d.id in BYLAW);
 
 /* Bylaw course code: 1-4 Arabic letters + 3 digits, optionally dual like ك101/ك102. Empty allowed. */
@@ -101,7 +101,7 @@ export function AcadAdmin() {
                     </div>
                     : <><div className="azu-admin-row-main">
                         <span className="azu-admin-row-title">{c.name}</span>
-                        <span className="azu-admin-row-meta">{c.code || tr('adm.t.no_code')} · {FACULTIES.find((f) => f.id === c.faculty)?.ar || c.faculty} · {DEPTS.find((d) => d.id === c.dept)?.ar || c.dept} · {YEAR_NAMES[c.year] || c.year} · {c.track} · term {c.term}</span>
+                        <span className="azu-admin-row-meta">{c.code || tr('adm.t.no_code')} · {FACULTIES.find((f) => f.id === c.faculty)?.ar || c.faculty} · {DEPTS.find((d) => d.id === c.dept)?.ar || c.dept} · {YEAR_NAMES[c.year] || c.year} · {c.track} · {tr('adm.t.term')} {c.term}</span>
                     </div>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={sBusy} onClick={() => setSEdit({ id: c.id, code: c.code, name: c.name })}>{tr('adm.t.edit')}</button>
