@@ -6,6 +6,44 @@
 
 begin;
 
+-- Guard: refuse to run twice. If any of the 26 questions is already there, nothing is inserted.
+do $$
+declare dup int;
+begin
+    select count(*) into dup from public.site_faq
+     where lang in ('ar','en') and q in (
+    'إيه هي AZU Science؟',
+    'المنصة تابعة للجامعة أو الكلية؟',
+    'نتايج الحاسبة الأكاديمية رسمية؟',
+    'ليه ملفات المقررات مكتوب عليها «قريبًا»؟',
+    'ليه مقررات قسمي ممكن تكون مختلفة عن اللي على المنصة؟',
+    'أقدر أساعد في تطوير المنصة إزاي؟',
+    'الموقع مجاني؟ وفيه حد أقصى لكل طالب؟',
+    'أعمل حساب إزاي؟ والكود مجاش.',
+    'بياناتي محفوظة فين؟ ومين يقدر يشوفها؟',
+    'إيه حكاية سباق المذاكرة؟ لازم أشارك؟',
+    'أستخدم القاموس العلمي إزاي؟',
+    'أبلغ عن خطأ أو أقترح حاجة إزاي؟',
+    'مين اللي بيدير المنصة؟',
+    'What is AZU Science?',
+    'Is the platform affiliated with the university or the faculty?',
+    'Are the Academic Calculator results official?',
+    'Why do course files say Coming soon?',
+    'Why might my department''s courses differ from what is on the platform?',
+    'How can I help improve the platform?',
+    'Is the site free? Are there limits per student?',
+    'How do I create an account? The code did not arrive.',
+    'Where is my data stored? Who can see it?',
+    'What is the study race? Do I have to join?',
+    'How do I use the Scientific Dictionary?',
+    'How do I report a mistake or suggest something?',
+    'Who runs the platform?'
+     );
+    if dup > 0 then
+        raise exception 'FAQ already seeded: % of the 26 questions already exist in site_faq. Nothing was inserted.', dup;
+    end if;
+end $$;
+
 insert into site_faq (pos, q, a, status, lang) values
 (0,'إيه هي AZU Science؟','منصة طلابية مستقلة بتجمع لطالب العلوم في الأزهر كل اللي محتاجه في مكان واحد: المقررات وملفات الدراسة، وأدوات زي الحاسبة الأكاديمية ومكتبة البرامج العلمية، وكمان الفرص والأخبار.','live','ar'),
 (1,'المنصة تابعة للجامعة أو الكلية؟','لأ. AZU Science مبادرة طلابية مستقلة أسسها طالب من الكلية، ومش الموقع الرسمي لجامعة الأزهر ولا لكلية العلوم.','live','ar'),
@@ -33,7 +71,6 @@ insert into site_faq (pos, q, a, status, lang) values
 (10,'How do I use the Scientific Dictionary?','Open the dictionary from the tools, choose the field and search in Arabic or English. We wrote the definitions as a student draft and they still need review by specialists, so if you find a mistake, send it from the Report a problem page.','live','en'),
 (11,'How do I report a mistake or suggest something?','From the Report a problem or Contact us page, or by email at darsh.nassar.cr7@gmail.com or WhatsApp https://wa.me/201225728551','live','en'),
 (12,'Who runs the platform?','A student of Al-Azhar science, and you can learn more on the About page.','live','en');
-
 
 insert into site_content (key, value) values
 ('seed.faq.ar', '2026-12-09'),
