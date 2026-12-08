@@ -5,6 +5,7 @@ import { Icon } from './Icon';
 import { getAuth } from './auth';
 import { t } from './i18n';
 
+import { plainMath } from './plainMath';
 /* Study Helper: a lecture PDF -> summary, exam-style questions and flashcards.
    The file never leaves the student's device. pdfjs reads the text in the browser
    and only that text is sent to the Worker, which owns the model key.
@@ -161,7 +162,7 @@ function AskBox({ text }: { text: string }) {
         {!!list.length && <div className="azu-st-qa">
             {list.map((it, i) => <div className="azu-st-qa-item" key={i}>
                 <div className="azu-st-qa-q" dir="auto">{it.q}</div>
-                <p dir="auto">{it.a}</p>
+                <p dir="auto">{plainMath(it.a)}</p>
             </div>)}
         </div>}
     </div>;
