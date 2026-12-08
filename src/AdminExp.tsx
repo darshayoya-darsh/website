@@ -44,11 +44,11 @@ export function ExpAdmin() {
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setOpenId(openId === r.id ? null : r.id)}>{openId === r.id ? tr('adm.t.hide_text') : tr('adm.t.read')}</button>
-                {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), 'The experience was published.')}>{tr('adm.t.publish')}</button>}
-                {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'Rejected.')}>{tr('adm.t.reject')}</button>}
-                {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'Unpublished.')}>{tr('adm.t.unpublish')}</button>}
+                {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), tr('adm.t.the_experience_was_published'))}>{tr('adm.t.publish')}</button>}
+                {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), tr('adm.t.rejected'))}>{tr('adm.t.reject')}</button>}
+                {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), tr('adm.t.unpublished'))}>{tr('adm.t.unpublish')}</button>}
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => deleteExp(r.id), 'The experience was deleted.')}>{tr('adm.t.confirm_deletion')}</button>
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => deleteExp(r.id), tr('adm.t.the_experience_was_deleted'))}>{tr('adm.t.confirm_deletion')}</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{tr('adm.t.cancel')}</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{tr('adm.t.delete')}</button>}
             </div>

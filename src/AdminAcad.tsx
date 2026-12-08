@@ -67,9 +67,9 @@ export function AcadAdmin() {
     };
     const moveTrack = (i: number, d: number) => {
         const a = tracks[i], b = tracks[i + d]; if (!a || !b) return;
-        void run(async () => { await acadSetTrackPos(fac, dept, year, a.name, b.pos); await acadSetTrackPos(fac, dept, year, b.name, a.pos); }, 'The order was changed.');
+        void run(async () => { await acadSetTrackPos(fac, dept, year, a.name, b.pos); await acadSetTrackPos(fac, dept, year, b.name, a.pos); }, tr('adm.t.the_order_was_changed'));
     };
-    const moveCourse = (list: AcadAdminRow[], i: number, d: number) => { const a = list[i], b = list[i + d]; if (a && b) void run(() => acadSwapPos(a, b), 'The order was changed.'); };
+    const moveCourse = (list: AcadAdminRow[], i: number, d: number) => { const a = list[i], b = list[i + d]; if (a && b) void run(() => acadSwapPos(a, b), tr('adm.t.the_order_was_changed')); };
     const sel = (v: string | number, on: (v: string) => void, opts: [string | number, string][]) =>
         <select className="azu-input" value={v} onChange={(e) => on(e.target.value)}>{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
     return <div className="azu-admin-panel">
@@ -148,7 +148,7 @@ export function AcadAdmin() {
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || i === tracks.length - 1} onClick={() => moveTrack(i, 1)} aria-label={tr('adm.t.move_the_section_down')}>{tr('adm.t.down')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setRen({ from: t.name, to: t.name })}>{tr('adm.t.rename')}</button>
                 {confirm === 'T' + t.name
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDeleteTrack(fac, dept, year, t.name), 'The section was deleted.')}>{tr('adm.t.confirm_deleting_the_section_and_its_courses')}</button>
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDeleteTrack(fac, dept, year, t.name), tr('adm.t.the_section_was_deleted'))}>{tr('adm.t.confirm_deleting_the_section_and_its_courses')}</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{tr('adm.t.cancel')}</button></>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('T' + t.name)}>{tr('adm.t.delete_the_section')}</button>}
                 </div>
@@ -179,7 +179,7 @@ export function AcadAdmin() {
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === list.length - 1} onClick={() => moveCourse(list, ci, 1)} aria-label={tr('adm.t.move_the_course_down')}>{tr('adm.t.down')}</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: c.id, code: c.code, name: c.name })}>{tr('adm.t.edit')}</button>
                                 {confirm === 'C' + c.id
-                                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDelete(c.id), 'The course was deleted.')}>{tr('adm.t.confirm_deletion')}</button>
+                                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDelete(c.id), tr('adm.t.the_course_was_deleted'))}>{tr('adm.t.confirm_deletion')}</button>
                                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{tr('adm.t.cancel')}</button></>
                                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('C' + c.id)}>{tr('adm.t.delete')}</button>}
                             </div></>}

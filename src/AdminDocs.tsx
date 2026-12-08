@@ -53,7 +53,7 @@ export function AdminDocs() {
             setText(clean);
             if (!title.trim()) setTitle(file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120));
         } catch (ex: any) {
-            setErr(ex?.message || 'This file could not be read.');
+            setErr(ex?.message || tr('adm.t.this_file_could_not_be_read'));
         } finally { setReading(false); }
     };
 

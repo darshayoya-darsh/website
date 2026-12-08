@@ -14,7 +14,7 @@ export function ComAdmin() {
     React.useEffect(() => { load(); }, [load]);
     const remove = async (id: string) => {
         setBusy(true); setErr(''); setOk('');
-        try { const n = await adminRemoveUser(id); setOk(n > 0 ? 'The name was removed from the board.' : 'The name does not exist.'); setConfirm(null); load(); }
+        try { const n = await adminRemoveUser(id); setOk(n > 0 ? tr('adm.t.the_name_was_removed_from_the_board') : 'The name does not exist.'); setConfirm(null); load(); }
         catch { setErr(tr('adm.t.could_not_delete_try_again')); } finally { setBusy(false); }
     };
     const needle = q.trim().toLowerCase();

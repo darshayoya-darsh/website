@@ -31,7 +31,7 @@ function WeeklyNoticeCard() {
         setBusy(true);
         try {
             await weeklySave({ enabled: on, weekday: Number(day), at_time: time, title, body });
-            setMsg(on ? 'Saved. The weekly notification is ON.' : 'Saved. The weekly notification is OFF.');
+            setMsg(on ? tr('adm.t.saved_the_weekly_notification_is_on') : 'Saved. The weekly notification is OFF.');
         } catch { setErr(tr('adm.t.could_not_save_try_again')); }
         finally { setBusy(false); }
     };
@@ -121,7 +121,7 @@ export function NotifAdmin() {
         setSavingSet(true);
         try {
             await notifSettingsSave({ daily_cap: Math.round(n), digest_enabled: digest });
-            setSetMsg('The setting was saved.');
+            setSetMsg(tr('adm.t.the_setting_was_saved'));
         } catch (ex) {
             setErr(humanErr(ex, tr('adm.t.could_not_save')));
         } finally {

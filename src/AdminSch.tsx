@@ -58,7 +58,7 @@ export function SchAdmin() {
             extra_label: el || null, extra_url: eu || null, pub: v.pub,
         };
         setBusy(true);
-        try { await saveSch(isNew, payload); setOk(isNew ? 'The scholarship was added.' : 'The edit was saved.'); reset(); await load(); }
+        try { await saveSch(isNew, payload); setOk(isNew ? tr('adm.t.the_scholarship_was_added') : 'The edit was saved.'); reset(); await load(); }
         catch { setErr(tr('adm.t.could_not_save_check_the_data_the_id_may_be_a_duplicate_and_')); } finally { setBusy(false); }
     };
     const remove = async (r: SchRow) => {
