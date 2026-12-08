@@ -2,8 +2,6 @@ import React from 'react';
 import { t as tr } from './i18n';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
 import { humanErr } from './errs';
-const CAT_TXT: Record<SuggCategory, string> = { suggestion: tr('adm.t.cat_suggestion'), complaint: tr('adm.t.cat_complaint'), technical: tr('adm.t.cat_technical'), inquiry: tr('adm.t.cat_inquiry'), praise: tr('adm.t.cat_praise') };
-const ST_TXT: Record<SuggStatus, string> = { received: tr('adm.t.st_received'), reviewing: tr('adm.t.st_reviewing'), working: tr('adm.t.st_working'), done: tr('adm.t.st_done'), closed: tr('adm.t.st_closed') };
 
 /* لوحة Suggestion box — سوبر أدمن فقط (RLS يفرض ذلك أيضًا). */
 
@@ -15,6 +13,9 @@ function fmtDate(iso: string): string {
 }
 
 export function SuggAdmin() {
+    /* Built inside the component so a language switch re-renders the labels. */
+    const CAT_TXT: Record<SuggCategory, string> = { suggestion: tr('adm.t.cat_suggestion'), complaint: tr('adm.t.cat_complaint'), technical: tr('adm.t.cat_technical'), inquiry: tr('adm.t.cat_inquiry'), praise: tr('adm.t.cat_praise') };
+    const ST_TXT: Record<SuggStatus, string> = { received: tr('adm.t.st_received'), reviewing: tr('adm.t.st_reviewing'), working: tr('adm.t.st_working'), done: tr('adm.t.st_done'), closed: tr('adm.t.st_closed') };
     const [rows, setRows] = React.useState<SuggRow[] | null>(null);
     const [err, setErr] = React.useState('');
     const [ok, setOk] = React.useState('');
