@@ -1502,6 +1502,8 @@ function GuestApp() {
             <Routes>
                 <Route path="/" element={<Welcome />} />
                 <Route path="/signin" element={<Welcome />} />
+                {/* old /account links keep working before sign-in too */}
+                <Route path="/account" element={<Navigate to="/signin" replace />} />
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
                 <Route path="/report" element={<MessagePage kind="report" />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
