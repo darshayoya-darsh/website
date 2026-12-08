@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
+import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, savePendingProfileRemote } from './auth';
 import { bylawTracksFor } from './bylaw';
-import { AcademicFields, Acad, EMPTY_ACAD, acadError, savePending } from './AcademicFields';
+import { AcademicFields, Acad, EMPTY_ACAD, acadError, acadTracks, savePending } from './AcademicFields';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
@@ -456,6 +456,15 @@ export function AuthPage() {
             if (mode === 'in') { await signIn(email.trim(), pw); writeLock(null); setLock(null); }
             else {
                 savePending(email.trim(), acad);
+                /* the same data is kept against the email server-side, so it survives a
+                   cleared browser or a different device; it is only ever read back by the
+                   signed-in owner and never written into a profile without their save. */
+                void savePendingProfileRemote(email.trim(), {
+                    faculty: acad.faculty,
+                    department: acad.dept,
+                    year: Number(acad.year),
+                    track: acadTracks(acad).some((t) => t.track === acad.track) ? acad.track : null,
+                }).catch(() => { /* the local copy still carries it */ });
                 const r = await signUp(name.trim(), email.trim(), pw);
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') {

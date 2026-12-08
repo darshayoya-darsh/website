@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 
-import { useAuth, updateProfile, signOut } from './auth';
+import { useAuth, updateProfile, signOut, getPendingProfileRemote, clearPendingProfileRemote } from './auth';
 import { AcademicFields, Acad, EMPTY_ACAD, acadError, acadTracks, takePending, clearPending } from './AcademicFields';
 import { programsFor, CONTACT_EMAIL } from './data';
 import { useSite, siteText } from './siteStore';
@@ -41,21 +41,31 @@ export function CompleteProfile() {
             const tr = acadTracks(v).some((t) => t.track === v.track) ? v.track : null;
             await updateProfile({ faculty: v.faculty, department: v.dept, year: Number(v.year), track: tr });
             clearPending();
+            /* the row kept against the email is spent once the student confirms it */
+            void clearPendingProfileRemote().catch(() => { /* it expires on its own in 14 days */ });
             return true;
         } catch (ex) { setErr(humanErr(ex, 'Could not save. Try again.')); return false; }
         finally { setBusy(false); }
     }, []);
-    /* Data typed at sign-up is applied once, right after the email is confirmed. */
+    /* Data typed at sign-up only ever pre-fills this form: the student reads it and
+       presses save, so a planted row cannot land in an account without that step. */
     React.useEffect(() => {
         if (!u || tried.current) return;
         tried.current = true;
-        const p = takePending(u.email);
-        if (p) { setA(p); if (!acadError(p)) void save(p); }
-        else if (u.faculty) {
+        const local = takePending(u.email);
+        if (local) { setA(local); return; }
+        if (u.faculty) {
             const isProg = !!u.department && programsFor(u.faculty).some((x) => x.id === u.department);
             setA({ faculty: u.faculty, category: isProg ? 'special' : 'basic', dept: u.department || '', year: u.year ? String(u.year) : '', track: u.track || '' });
+            return;
         }
-    }, [u, save]);
+        /* nothing in this browser: ask the server what this email left behind */
+        getPendingProfileRemote().then((p) => {
+            if (!p || !p.faculty) return;
+            const isProg = programsFor(p.faculty).some((x) => x.id === p.department);
+            setA({ faculty: p.faculty, category: isProg ? 'special' : 'basic', dept: p.department, year: p.year ? String(p.year) : '', track: p.track || '' });
+        }).catch(() => { /* the form just stays empty */ });
+    }, [u]);
     if (!u) return null;
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">{t('gate.complete_kicker')}</div>

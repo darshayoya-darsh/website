@@ -501,3 +501,32 @@ export async function setNewPasswordWithToken(tk: { at: string; rt: string }, ne
     setSession({ access_token: token, refresh_token: tk.rt, user: u });
     return u;
 }
+
+/* ---- Pending academic data typed at sign-up -------------------------------
+   The row is keyed by the email and is only ever read back by the signed-in
+   owner of that address, so a planted row cannot land in someone's profile:
+   the front end pre-fills the form and the student presses save. */
+export interface PendingProfile { faculty: string; department: string; year: number; track: string | null; }
+
+export async function savePendingProfileRemote(email: string, a: PendingProfile): Promise<void> {
+    await api('/rest/v1/rpc/save_pending_profile', {
+        p_email: email,
+        p_faculty: a.faculty,
+        p_department: a.department,
+        p_year: a.year,
+        p_track: a.track,
+    });
+}
+
+export async function getPendingProfileRemote(): Promise<PendingProfile | null> {
+    if (!session) return null;
+    const rows = await api('/rest/v1/rpc/get_pending_profile', {}, session.access_token);
+    const r = (Array.isArray(rows) ? rows[0] : null) as { faculty?: string; department?: string; year?: number; track?: string | null } | null;
+    if (!r) return null;
+    return { faculty: r.faculty || '', department: r.department || '', year: Number(r.year) || 0, track: r.track || null };
+}
+
+export async function clearPendingProfileRemote(): Promise<void> {
+    if (!session) return;
+    await api('/rest/v1/rpc/clear_pending_profile', {}, session.access_token);
+}
