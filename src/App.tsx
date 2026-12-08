@@ -1460,7 +1460,8 @@ function MemberApp() {
                     <AboutComments />
                 </section>} />
                 <Route path="/signin" element={<AuthPage />} />
-                <Route path="/account" element={<AuthPage />} />
+                {/* one sign-in page: the old /account links keep working through a redirect */}
+                <Route path="/account" element={<Navigate to="/signin" replace />} />
                 <Route path="/admin" element={<AdminPage />} />
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/contact" element={<MessagePage kind="contact" />} />

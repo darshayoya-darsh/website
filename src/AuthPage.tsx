@@ -508,10 +508,13 @@ export function AuthPage() {
         <h1 className="azu-title">{mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('New account', ACC_AR.signUpTitle)}</h1>
         <div className="azu-auth-card" dir="auto">
             <div className="azu-auth-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected={mode === 'in'} className={`azu-auth-tab${mode === 'in' ? ' is-on' : ''}`} onClick={() => { setMode('in'); setErr(''); }}>{pickLang('Sign in', ACC_AR.signInTitle)}</button>
-                <button type="button" role="tab" aria-selected={mode === 'up'} className={`azu-auth-tab${mode === 'up' ? ' is-on' : ''}`} onClick={() => { setMode('up'); setErr(''); }}>{pickLang('New account', ACC_AR.signUpTitle)}</button>
+                <button type="button" role="tab" id="azu-tab-in" aria-controls="azu-auth-panel" aria-selected={mode === 'in'} className={`azu-auth-tab${mode === 'in' ? ' is-on' : ''}`} onClick={() => { setMode('in'); setErr(''); }}>{pickLang('Sign in', ACC_AR.signInTitle)}</button>
+                <button type="button" role="tab" id="azu-tab-up" aria-controls="azu-auth-panel" aria-selected={mode === 'up'} className={`azu-auth-tab${mode === 'up' ? ' is-on' : ''}`} onClick={() => { setMode('up'); setErr(''); }}>{pickLang('New account', ACC_AR.signUpTitle)}</button>
             </div>
-            <form className="azu-form" onSubmit={(e) => e.preventDefault()}>
+            {/* The File viewer iframe blocks form submission events, so the button stays
+                type=button and Enter is handled per field; the submit handler is the
+                fallback for a normal browser tab and for assistive technology. */}
+            <form className="azu-form" id="azu-auth-panel" role="tabpanel" aria-labelledby={mode === 'in' ? 'azu-tab-in' : 'azu-tab-up'} onSubmit={(e) => { e.preventDefault(); void submit(); }}>
                 {mode === 'up' && <label className="azu-field">{pickLang('Full name', ACC_AR.fullName)}
                     <input className="azu-input" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} placeholder={pickLang('e.g. Ahmed Mohamed Ali', ACC_AR.namePh)} required />
                 </label>}

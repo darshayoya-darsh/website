@@ -101,7 +101,8 @@ export function useAuth(): AuthSession | null {
 }
 export function getAuth(): AuthSession | null { return session; }
 
-async function api(path: string, body?: Record<string, unknown>, token?: string) {
+/* One attempt: a 15s timeout, and the server's own answer mapped through arError. */
+async function apiOnce(path: string, body?: Record<string, unknown>, token?: string) {
     let r: Response;
     const ctl = new AbortController();
     const timer = setTimeout(() => ctl.abort(), 15000);
@@ -117,7 +118,9 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
             body: body ? JSON.stringify(body) : undefined,
         });
     } catch {
-        throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
+        const err = new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline')) as Error & { code?: string };
+        err.code = '__net';
+        throw err;
     } finally { clearTimeout(timer); }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -128,6 +131,19 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
         throw err;
     }
     return data;
+}
+
+/* A timeout or a dropped connection gets one silent retry; anything the server
+   actually answered (wrong password, expired code) is never sent twice. The
+   sign-up call opts out: a second request could collide with the first. */
+async function api(path: string, body?: Record<string, unknown>, token?: string, opts?: { retry?: boolean }) {
+    try {
+        return await apiOnce(path, body, token);
+    } catch (ex) {
+        const code = (ex as Error & { code?: string }).code;
+        if (code !== '__net' || opts?.retry === false) throw ex;
+        return await apiOnce(path, body, token);
+    }
 }
 
 /* Every failure gets a specific, polite Arabic message. The site never shows
@@ -189,7 +205,7 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
 /* Returns 'in' when email confirmation is off (session issued right away),
    'confirm' when the project requires confirming the email first. */
 export async function signUp(fullName: string, email: string, password: string): Promise<'in' | 'confirm' | 'exists'> {
-    const data = await api(`/auth/v1/signup${REDIRECT_Q}`, { email, password, data: { full_name: fullName } });
+    const data = await api(`/auth/v1/signup${REDIRECT_Q}`, { email, password, data: { full_name: fullName } }, undefined, { retry: false });
     if (data.access_token) {
         const u = await loadProfile(data.access_token, data.user);
         setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
