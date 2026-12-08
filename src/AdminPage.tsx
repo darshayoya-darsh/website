@@ -1004,13 +1004,13 @@ function NewsAdmin() {
             <label className="azu-field">{tr('adm.t.title')}<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} />
             </label>
             <div className="azu-admin-row2">
-                <label className="azu-field">Type
+                <label className="azu-field">{tr('adm.t.type')}
                     <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{chipLabel(c)}</option>)}</select>
                 </label>
                 <label className="azu-field">{tr('adm.t.date')}
                     <input className="azu-input" type="date" value={v.news_date} onChange={(e) => setV({ ...v, news_date: e.target.value })} />
                 </label>
-                <label className="azu-field">Status
+                <label className="azu-field">{tr('adm.t.status')}
                     <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as 'live' | 'hidden' })}>
                         <option value="live">{tr('adm.t.published')}</option><option value="hidden">{tr('adm.t.hidden_draft')}</option>
                     </select>
