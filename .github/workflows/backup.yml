@@ -86,6 +86,12 @@ jobs:
             create role authenticated; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
             create role service_role; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
             create role supabase_auth_admin; exception when duplicate_object then null; end \$\$;"
+          # قاعدة الاسترجاع المؤقتة مش عندها schema auth، والجداول بتستخدم auth.uid() وFK على auth.users.
+          # بنعمل نسخة مصغّرة للغرض ده جوه قاعدة الاسترجاع المؤقتة بس، عشان نختبر الاسترجاع مش نشغّل التطبيق.
+          psql -h 127.0.0.1 -p 5433 -U postgres -d restored -q \
+            -c "create schema if not exists auth" \
+            -c "create or replace function auth.uid() returns uuid language sql stable as \$\$ select null::uuid \$\$" \
+            -c "create table if not exists auth.users (id uuid primary key)"
           pg_restore -h 127.0.0.1 -p 5433 -U postgres -d restored --no-owner --no-privileges /tmp/bk/public.dump
           q() { psql -h 127.0.0.1 -p 5433 -U postgres -d restored -tAc "$1"; }
           tables=$(q "select count(*) from information_schema.tables where table_schema='public'")
