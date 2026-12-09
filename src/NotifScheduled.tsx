@@ -100,18 +100,18 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
         setBusy(true);
         try {
             if (kind === 'now') {
-                const id = await notifSend({
+                await notifSend({
                     title: title.trim(), body: body.trim(), link: link.trim() || null,
                     faculty: faculty || null, department: department || null, year: year ? Number(year) : null,
                 });
-                setOk(L(`Sent now (notification ${id}).`, `اتبعت دلوقتي (إشعار ${id}).`));
+                setOk(L('Sent now. It is in the students\u2019 bell already.', 'اتبعت دلوقتي. الإشعار بقى في جرس الطلاب.'));
             } else {
-                const id = await schedCreate({
+                await schedCreate({
                     title: title.trim(), body: body.trim(), link: link.trim() || null,
                     faculty: faculty || null, department: department || null, year: year ? Number(year) : null,
                     send_at: sendAt!.toISOString(), tz,
                 });
-                setOk(L(`Scheduled (${id}). It goes out at the time below.`, `اتحجز (${id}). هيتبعت في الميعاد اللي تحت.`));
+                setOk(L('Scheduled. It goes out at the time below.', 'اتحجز. هيتبعت في الميعاد اللي تحت.'));
                 load();
             }
             setTitle(''); setBody(''); setLink('');
