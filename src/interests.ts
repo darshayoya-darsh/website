@@ -47,3 +47,26 @@ const TAG: Record<string, string> = {
 export function interestTag(label: string): string | null {
     return TAG[(label || '').trim()] || null;
 }
+
+/* الأسماء العربية للاهتمامات ومجموعاتها — بتظهر لما اللغة عربي، والقيمة الإنجليزية
+   تفضل هي المفتاح المحفوظ في ملف الطالب عشان مفيش هجرة بيانات. */
+export const GROUP_AR: Record<string, string> = {
+    chem: 'كيمياء', phys: 'فيزياء', math: 'رياضيات وحاسب', bio: 'أحياء وجيولوجيا', skills: 'مهارات ومهنة',
+};
+
+export const ITEM_AR: Record<string, string> = {
+    'Analytical chemistry': 'كيمياء تحليلية', 'Organic chemistry': 'كيمياء عضوية',
+    'Inorganic chemistry': 'كيمياء غير عضوية', 'Physical chemistry': 'كيمياء فيزيائية',
+    'Biochemistry': 'كيمياء حيوية', 'Polymers': 'بلمرات', 'Industrial chemistry': 'كيمياء صناعية',
+    'Nuclear physics': 'فيزياء نووية', 'Optics and spectroscopy': 'بصريات وطيف',
+    'Electronics': 'إلكترونيات', 'Renewable energy': 'طاقة متجددة', 'Mechanics': 'ميكانيكا',
+    'Astronomy and space': 'فلك وفضاء',
+    'Applied mathematics': 'رياضيات تطبيقية', 'Statistics': 'إحصاء', 'Programming': 'برمجة',
+    'Data analysis': 'تحليل بيانات', 'Artificial intelligence': 'ذكاء اصطناعي', 'Machine learning': 'تعلم آلي',
+    'Microbiology': 'أحياء دقيقة', 'Genetics': 'وراثة', 'Physiology': 'فسيولوجيا', 'Botany': 'نبات',
+    'Zoology': 'حيوان', 'Geology': 'جيولوجيا', 'Petroleum and geophysics': 'بترول وجيوفيزياء',
+    'Environmental science': 'علوم بيئة',
+    'Academic research': 'بحث أكاديمي', 'Scientific writing': 'كتابة علمية', 'Lab training': 'تدريب معملي',
+    'Teaching and volunteering': 'تدريس وتطوع', 'Entrepreneurship': 'ريادة أعمال',
+    'Scholarships and graduate studies': 'منح ودراسات عليا', 'Industry work': 'عمل في الصناعة',
+};

@@ -1,4 +1,5 @@
 import React from 'react';
+import { readLang, t } from './i18n';
 
 /* Supabase auth via plain REST (no SDK): the publishable key is public by
    design; all reads/writes are gated by Row Level Security server-side. */
@@ -67,12 +68,15 @@ refreshStoredSession();
 /* Every request to the Supabase REST API carries the signed-in user's token, so
    row-level security sees the student (not the anonymous role). Added once here,
    so each data call does not need to remember it. */
+/* Live and test Workers both need the student's token. */
+const WORKER_RE = /^https:\/\/azu-science-agent(-test)?\.darshayoya\.workers\.dev\//;
+
 if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boolean }).__azuFetch) {
     (window as unknown as { __azuFetch?: boolean }).__azuFetch = true;
     const orig = window.fetch.bind(window);
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-        if (session && (url.startsWith(`${SUPA_URL}/rest/v1/`) || url.startsWith('https://azu-science-agent.darshayoya.workers.dev/'))) {
+        if (session && (url.startsWith(`${SUPA_URL}/rest/v1/`) || WORKER_RE.test(url))) {
             const h = new Headers(init?.headers || (typeof input !== 'string' && !(input instanceof URL) ? input.headers : undefined));
             if (!h.has('Authorization') || h.get('Authorization') === `Bearer ${SUPA_KEY}`) {
                 let at = session.access_token;
@@ -113,7 +117,7 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
             body: body ? JSON.stringify(body) : undefined,
         });
     } catch {
-        throw new Error(ctl.signal.aborted ? 'The connection is slow and the server did not respond. Try again in a moment.' : 'Could not reach the server. Check your internet connection and try again.');
+        throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
     } finally { clearTimeout(timer); }
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -131,24 +135,24 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
 function arError(code: string, msg: string, status = 0): string {
     const m = `${code} ${msg}`.toLowerCase();
     const has = (...k: string[]) => k.some((x) => m.includes(x));
-    if (has('invalid login', 'invalid_credentials')) return 'The email or password is incorrect. Check them and try again.';
-    if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return 'This email is already registered. Try signing in, or use another email.';
-    if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return 'The email address is not valid. Check that it is typed correctly.';
-    if (has('known to be weak', 'pwned', 'easy to guess')) return 'The password is too easy or common. Choose a stronger one: at least 8 characters with letters and numbers.';
-    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return 'The password is weak. Use at least 8 characters.';
-    if (has('same_password')) return 'The new password must be different from the old one.';
-    if (has('email_not_confirmed', 'not confirmed')) return 'Your account is not confirmed yet. Enter the confirmation code sent to your email.';
-    if (has('otp_expired', 'token has expired', 'expired')) return 'The code is wrong or has expired. Check the digits, or ask for a new code.';
-    if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return 'The code is wrong. Check the digits and try again.';
-    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return 'Too many attempts in a short time. Wait a minute and try again.';
-    if (has('signup_disabled', 'signups not allowed')) return 'Sign-up is temporarily closed. Try again later.';
-    if (has('user_banned', 'banned')) return 'This account is suspended. Contact the platform team.';
-    if (has('user_not_found', 'user not found')) return 'There is no account with this email. Check it or create a new account.';
-    if (has('sending confirmation', 'sending email', 'smtp', 'error sending')) return 'Could not send the confirmation email right now. Try again shortly, or contact us from the Contact us page.';
-    if (status === 429) return 'Too many attempts in a short time. Wait a minute and try again.';
-    if (status >= 500) return 'The service is briefly busy. Try again in a moment. You will not lose your data.';
-    if (status === 401 || status === 403) return 'Your session expired. Sign in again.';
-    return 'Could not complete the request. Check your details and try again, and if it keeps happening, contact us from the Contact us page.';
+    if (has('invalid login', 'invalid_credentials')) return t('auth.err.credentials');
+    if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return t('auth.err.exists');
+    if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return t('auth.err.email_invalid');
+    if (has('known to be weak', 'pwned', 'easy to guess')) return t('auth.err.pw_common');
+    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return t('auth.err.pw_weak');
+    if (has('same_password')) return t('auth.err.pw_same');
+    if (has('email_not_confirmed', 'not confirmed')) return t('auth.err.unconfirmed');
+    if (has('otp_expired', 'token has expired', 'expired')) return t('auth.err.code_expired');
+    if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return t('auth.err.code_wrong');
+    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return t('auth.err.rate');
+    if (has('signup_disabled', 'signups not allowed')) return t('auth.err.signup_closed');
+    if (has('user_banned', 'banned')) return t('auth.err.banned');
+    if (has('user_not_found', 'user not found')) return t('auth.err.no_user');
+    if (has('sending confirmation', 'sending email', 'smtp', 'error sending')) return t('auth.err.mail_failed');
+    if (status === 429) return t('auth.err.rate');
+    if (status >= 500) return t('auth.err.server_busy');
+    if (status === 401 || status === 403) return t('auth.err.session_expired');
+    return t('auth.err.generic');
 }
 
 async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: { full_name?: string } }): Promise<AuthUser> {
@@ -177,6 +181,8 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
     const data = await api('/auth/v1/token?grant_type=password', { email, password });
     const u = await loadProfile(data.access_token, data.user);
     setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    /* The sign-in log is written by the database itself (trigger on auth.sessions),
+       so the frontend no longer reports sign-ins. */
     return u;
 }
 
@@ -273,14 +279,15 @@ export async function removeAvatar(): Promise<void> {
 
 async function saveAvatarPath(path: string | null): Promise<void> {
     if (!session) return;
-    const at = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1/profiles?id=eq.${session.user.id}`, {
-        method: 'PATCH',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ avatar_path: path }),
-    });
-    if (!r.ok) throw new Error('Could not save the photo to the profile.');
-    setSession({ ...session, user: { ...session.user, avatarPath: path } });
+    const row = path ? await profileSave({ p_avatar_path: path }) : await profileSave({}, ['avatar_path']);
+    if (!session) return;
+    setSession({ ...session, user: { ...session.user, avatarPath: row.avatar_path } });
+}
+
+/* The account language is a profile field like any other. */
+export async function saveProfileLang(lang: 'ar' | 'en'): Promise<void> {
+    if (!session) return;
+    await profileSave({ p_lang: lang });
 }
 
 const avatarCache = new Map<string, string>();
@@ -317,32 +324,83 @@ export async function verifyCode(email: string, code: string): Promise<AuthUser>
     return u;
 }
 
-/* Account page: save name and academic data on the student's own profile row. */
-export async function updateProfile(fields: { fullName?: string; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }): Promise<void> {
-    if (!session) throw new Error('Sign in first.');
-    const patch: Record<string, unknown> = {};
-    if (fields.fullName !== undefined) patch.full_name = fields.fullName;
-    if (fields.faculty !== undefined) patch.faculty = fields.faculty;
-    if (fields.department !== undefined) patch.department = fields.department;
-    if (fields.year !== undefined) patch.year = fields.year;
-    if (fields.track !== undefined) patch.track = fields.track;
+/* ---------- Profile writes ----------
+   Every student profile write goes through the database function public.profile_save.
+   Identity comes from the session inside the database, every field is validated there,
+   and the saved row comes back so the screen follows the database instead of guessing.
+   There is no direct PATCH fallback: if the function is missing, saving fails and says so. */
+export interface SavedProfile {
+    id: string; full_name: string | null; faculty: string | null; department: string | null;
+    year: number | null; track: string | null; lang: string | null; avatar_path: string | null;
+}
+
+const PROFILE_MSG: Record<string, [string, string]> = {
+    'سجّل دخولك أولًا': ['Your session expired. Sign in again.', 'جلستك انتهت. سجّل دخولك تاني.'],
+    'الحساب غير متاح': ['This account is not available right now. Contact the platform team.', 'الحساب ده مش متاح دلوقتي. كلّم فريق المنصة.'],
+    'الاسم غير مقبول': ['Enter your full name in 2 to 80 characters, without links or symbols.', 'اكتب اسمك الكامل من حرفين لـ80 حرف، بدون روابط أو رموز.'],
+    'بيانات الكلية غير مقبولة': ['The faculty value is not accepted. Choose it again from the list.', 'بيانات الكلية مش مقبولة. اختارها تاني من القايمة.'],
+    'بيانات القسم غير مقبولة': ['The department value is not accepted. Choose it again from the list.', 'بيانات القسم مش مقبولة. اختارها تاني من القايمة.'],
+    'بيانات الشعبة غير مقبولة': ['The track value is not accepted. Choose it again from the list.', 'بيانات الشعبة مش مقبولة. اختارها تاني من القايمة.'],
+    'اللغة غير مقبولة': ['That language is not supported.', 'اللغة دي مش مدعومة.'],
+    'السنة غير مقبولة': ['Choose the academic year from 1 to 4.', 'اختار السنة الدراسية من 1 لـ4.'],
+    'مسار الصورة غير مقبول': ['Could not save the photo. Try uploading it again.', 'مش قادرين نحفظ الصورة. جرّب ترفعها تاني.'],
+    'طلب غير صالح': ['Could not save. Refresh the page and try again.', 'مش قادرين نحفظ. اعمل تحديث للصفحة وجرّب تاني.'],
+};
+
+function profileErr(raw: string): string {
+    const ar = readLang() === 'ar';
+    const hit = PROFILE_MSG[raw.trim()];
+    if (hit) return ar ? hit[1] : hit[0];
+    return ar ? 'مش قادرين نحفظ بياناتك دلوقتي. جرّب تاني.' : 'Could not save your details right now. Try again.';
+}
+
+async function profileSave(args: Record<string, unknown>, clear: string[] = []): Promise<SavedProfile> {
+    if (!session) throw new Error(profileErr('سجّل دخولك أولًا'));
     const at = await ensureFreshToken();
     let r: Response;
     try {
-        r = await fetch(`${SUPA_URL}/rest/v1/profiles?id=eq.${session.user.id}`, {
-            method: 'PATCH',
-            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify(patch),
+        r = await fetch(`${SUPA_URL}/rest/v1/rpc/profile_save`, {
+            method: 'POST',
+            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...args, p_clear: clear }),
         });
-    } catch { throw new Error('Could not reach the server. Check your internet connection and try again.'); }
-    if (!r.ok) throw new Error('Could not save the data. Try again.');
-    const u = { ...session.user };
-    if (fields.fullName !== undefined) u.fullName = fields.fullName;
-    if (fields.faculty !== undefined) u.faculty = fields.faculty;
-    if (fields.department !== undefined) u.department = fields.department;
-    if (fields.year !== undefined) u.year = fields.year;
-    if (fields.track !== undefined) u.track = fields.track;
-    setSession({ ...session, user: u });
+    } catch {
+        throw new Error(readLang() === 'ar'
+            ? 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.'
+            : t('auth.err.offline'));
+    }
+    if (!r.ok) {
+        const body = await r.json().catch(() => ({} as Record<string, unknown>));
+        const msg = String((body as Record<string, unknown>).message || (body as Record<string, unknown>).details || (body as Record<string, unknown>).hint || '');
+        throw new Error(profileErr(msg));
+    }
+    return r.json();
+}
+
+/* Account page: save name and academic data on the student's own profile row. */
+export async function updateProfile(fields: { fullName?: string; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }): Promise<void> {
+    if (!session) throw new Error(profileErr('سجّل دخولك أولًا'));
+    const args: Record<string, unknown> = {};
+    const clear: string[] = [];
+    if (fields.fullName !== undefined) args.p_full_name = fields.fullName;
+    if (fields.faculty !== undefined) { if (fields.faculty === null) clear.push('faculty'); else args.p_faculty = fields.faculty; }
+    if (fields.department !== undefined) { if (fields.department === null) clear.push('department'); else args.p_department = fields.department; }
+    if (fields.year !== undefined) { if (fields.year === null) clear.push('year'); else args.p_year = fields.year; }
+    if (fields.track !== undefined) { if (fields.track === null) clear.push('track'); else args.p_track = fields.track; }
+    const row = await profileSave(args, clear);
+    if (!session) return;
+    setSession({
+        ...session,
+        user: {
+            ...session.user,
+            fullName: row.full_name || '',
+            faculty: row.faculty,
+            department: row.department,
+            year: row.year,
+            track: row.track,
+            avatarPath: row.avatar_path,
+        },
+    });
 }
 
 export async function changePassword(newPassword: string): Promise<void> {
@@ -355,7 +413,7 @@ export async function changePassword(newPassword: string): Promise<void> {
             headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({ password: newPassword }),
         });
-    } catch { throw new Error('Could not reach the server. Check your internet connection and try again.'); }
+    } catch { throw new Error(t('auth.err.offline')); }
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status));
@@ -407,7 +465,7 @@ export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: str
     if (i >= 0) qr = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr.slice(i));
     return { id: d.id, qr, secret: d.totp?.secret || '' };
 }
-export async function mfaVerify(factorId: string, code: string): Promise<void> {
+export async function mfaVerify(factorId: string, code: string, opts?: { signIn?: boolean }): Promise<void> {
     const s = session; if (!s) throw new Error('Sign in first.');
     const ch = await api(`/auth/v1/factors/${factorId}/challenge`, {}, s.access_token);
     let d: any;
@@ -435,7 +493,7 @@ export async function verifyResetCode(email: string, code: string): Promise<{ at
 export async function setNewPasswordWithToken(tk: { at: string; rt: string }, newPassword: string): Promise<AuthUser> {
     const token = tk.at;
     const data = await api('/auth/v1/user', undefined, token).then(async (u) => {
-        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error('Could not reach the server. Check your internet connection and try again.'); });
+        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error(t('auth.err.offline')); });
         if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status)); }
         return u;
     });

@@ -1,10 +1,11 @@
+import { yearLabel, termLabel } from './labels';
 /* AZU Science — real content from Mustafa's infographics & brochures (25 Nov 2026) */
 
 export type SpecDetail = { desc?: string; req?: string; study?: string[]; careers?: string[] };
 export type Track = { name: string; req?: string; desc?: string; careers?: string[] };
 export type Term = { title: string; courses: { name: string; note?: string }[] };
 export type ListSection = { title: string; items: string[] };
-export type Dept = {
+export type Dept = { introAr?: string;
     id: string; ar: string; en: string; icon: string; provisional?: boolean;
     onlyFaculties?: string[];
     years: Record<number, string[]>;
@@ -19,25 +20,25 @@ export type Dept = {
 };
 
 const PM_ASTRO: SpecDetail = {
-    desc: 'قسم الفلك والأرصاد قسم منفصل من السنة التانية.',
-    study: ['علم الفلك والفيزياء الفلكية — الميكانيكا السماوية', 'الأرصاد الجوية والمناخ — الاستشعار عن بعد — الأقمار الصناعية', 'تحليل بيانات الطقس والنمذجة العددية — البرمجة وتطبيقاتها'],
-    careers: ['هيئات ومراكز الأرصاد الجوية — المراصد الفلكية والمراكز البحثية', 'الاستشعار عن بعد وتحليل صور الأقمار الصناعية — الملاحة الجوية والبحرية', 'الجهات البيئية والتغيرات المناخية — الجامعات والبحث العلمي', 'شركات تحليل البيانات والنمذجة العلمية — استكمال الدراسات العليا'],
+    desc: 'Astronomy and Meteorology is a separate department from the second year.',
+    study: ['Astronomy and astrophysics — celestial mechanics', 'Meteorology and climate — remote sensing — satellites', 'Weather data analysis and numerical modelling — programming and its applications'],
+    careers: ['Meteorological authorities and centres — observatories and research centres', 'Remote sensing and satellite image analysis — air and sea navigation', 'Environmental bodies and climate change — universities and research', 'Data analysis and scientific modelling companies — postgraduate study'],
 };
 const PM_PHYS: SpecDetail = {
-    study: ['ميكانيكا الكم — الفيزياء النووية والذرية', 'الكهرومغناطيسية — الليزر والبصريات', 'فيزياء المواد والإلكترونيات'],
-    careers: ['المعامل والمراكز البحثية', 'شركات الإلكترونيات وأشباه الموصلات', 'محطات الطاقة والطاقة المتجددة', 'شركات الأجهزة الطبية والعلمية', 'التدريس والجامعات — الجودة والقياسات'],
+    study: ['Quantum mechanics — nuclear and atomic physics', 'Electromagnetism — lasers and optics', 'Materials physics and electronics'],
+    careers: ['Laboratories and research centres', 'Electronics and semiconductor companies', 'Power stations and renewable energy', 'Medical and scientific equipment companies', 'Teaching and universities — quality and measurements'],
 };
 const PM_BIOPHYS: SpecDetail = {
-    study: ['التصوير الطبي والإشعاع الطبي', 'الفيزياء الطبية — البيولوجيا الجزيئية', 'النمذجة والمحاكاة الحيوية'],
-    careers: ['المستشفيات ومراكز الأشعة والعلاج الإشعاعي', 'شركات الأجهزة الطبية (MRI — CT — Ultrasound)', 'مراكز الأبحاث والأدوية والتكنولوجيا الحيوية', 'الذكاء الاصطناعي في التطبيقات الطبية', 'Bioinformatics — Nanotechnology — Biotechnology'],
+    study: ['Medical imaging and medical radiation', 'Medical physics — molecular biology', 'Biological modelling and simulation'],
+    careers: ['Hospitals and radiology and radiotherapy centres', 'Medical equipment companies (MRI — CT — Ultrasound)', 'Research, pharmaceutical and biotechnology centres', 'Artificial intelligence in medical applications', 'Bioinformatics — Nanotechnology — Biotechnology'],
 };
 const PM_MATH: SpecDetail = {
-    study: ['الجبر — التحليل الرياضي — المعادلات التفاضلية', 'الإحصاء — بحوث العمليات', 'النمذجة الرياضية'],
-    careers: ['البنوك والقطاع المالي — شركات التأمين', 'مراكز الإحصاء وتحليل البيانات', 'التدريس والبحث العلمي', 'الجهات الحكومية — مجالات الذكاء الاصطناعي'],
+    study: ['Algebra — mathematical analysis — differential equations', 'Statistics — operations research', 'Mathematical modelling'],
+    careers: ['Banks and the financial sector — insurance companies', 'Statistics and data analysis centres', 'Teaching and research', 'Government bodies — artificial intelligence fields'],
 };
 const PM_MATHCS: SpecDetail = {
-    study: ['البرمجة — هياكل البيانات والخوارزميات', 'قواعد البيانات — الذكاء الاصطناعي', 'تحليل البيانات — الرياضيات التطبيقية'],
-    careers: ['تطوير البرمجيات — تحليل البيانات', 'الذكاء الاصطناعي وتعلم الآلة — الأمن السيبراني', 'تطوير الويب وتطبيقات الهاتف', 'شركات التكنولوجيا والبنوك والاتصالات', 'التدريس والبحث العلمي'],
+    study: ['Programming — data structures and algorithms', 'Databases — artificial intelligence', 'Data analysis — applied mathematics'],
+    careers: ['Software development — data analysis', 'Artificial intelligence and machine learning — cybersecurity', 'Web and mobile app development', 'Technology, banking and telecom companies', 'Teaching and research'],
 };
 
 const PHYS_MATH_34 = ['الفيزياء الخاصة', 'الفيزياء الحيوية', 'الرياضيات الخاصة', 'الرياضيات البحتة وعلوم الحاسب', 'الفلك الخاص', 'الأرصاد الجوية الخاصة'];
@@ -50,7 +51,7 @@ export const DEPARTMENTS: Dept[] = [
     {
         id: 'physics-math', ar: 'فيزياء ورياضيات', en: 'Physics & Mathematics', icon: 'sigma',
         years: { 1: ['الفيزياء والرياضيات'], 2: ['الفيزياء والرياضيات', 'الفلك والأرصاد الجوية'], 3: PHYS_MATH_34, 4: PHYS_MATH_34 },
-        intro: 'قسم الفيزياء ورياضيات بجامعة الأزهر بالقاهرة بيضم أربع تخصصات رئيسية، وبيجمع بين الدراسة النظرية والتطبيق العملي عشان يفتح آفاق واسعة في مجالات البحث والصناعة والخدمة المجتمعية.',
+        intro: 'The Physics and Mathematics department at Al-Azhar University in Cairo covers four main specialisations and combines theoretical study with practical work, opening wide prospects in research, industry and community service.', introAr: 'قسم الفيزياء والرياضيات بجامعة الأزهر بالقاهرة يغطي أربع شعب رئيسية، ويجمع بين الدراسة النظرية والعمل العملي، ويفتح آفاقًا واسعة في البحث العلمي والصناعة وخدمة المجتمع.',
         specDetails: {
             'الفلك والأرصاد الجوية': PM_ASTRO,
             'الفلك الخاص': PM_ASTRO,
@@ -62,23 +63,23 @@ export const DEPARTMENTS: Dept[] = [
             'الرياضيات البحتة وعلوم الحاسب': PM_MATHCS,
         },
         lists: [
-            { title: 'ليه قسم الفيزياء ورياضيات؟', items: ['عدد الخريجين أقل من الأقسام الأخرى', 'مجال العلوم والتكنولوجيا في تطور مستمر'] },
+            { title: 'Why the Physics and Mathematics department?', items: ['Fewer graduates than the other departments', 'Science and technology is constantly developing'] },
         ],
     },
     {
         id: 'chemistry', ar: 'كيمياء', en: 'Chemistry', icon: 'flask',
         years: { 1: ['الكيمياء'], 2: ['الكيمياء الخاصة والتطبيقية', 'الكيمياء الحيوية'], 3: CHEM_34, 4: CHEM_34 },
-        intro: 'قسم الكيمياء هو أعلى قسم في المجموع بسبب الإقبال الكبير عليه.',
+        intro: 'Chemistry is the highest department by entry grade because of the very high demand for it.', introAr: 'الكيمياء أعلى الأقسام في مجموع القبول بسبب الإقبال الشديد عليه.',
         terms: [
-            { title: 'الترم الأول', courses: [
+            { title: 'First term', courses: [
                 { name: 'كيميا عضوية' },
-                { name: 'كيميا عامة وفيزيائية', note: 'مادة ممتدة طول العام' },
+                { name: 'كيميا عامة وفيزيائية', note: 'A course that runs all year' },
                 { name: 'فيزياء عامة' },
                 { name: 'نبات وميكروبايولوجي' },
                 { name: 'تفاضل وتكامل' },
                 { name: 'فقه' },
             ] },
-            { title: 'الترم الثاني', courses: [
+            { title: 'Second term', courses: [
                 { name: 'كيميا عامة وفيزيائية' },
                 { name: 'فيزياء موجات وبصريات وديناميكا حرارية' },
                 { name: 'ميكانيكا' },
@@ -89,81 +90,81 @@ export const DEPARTMENTS: Dept[] = [
         ],
         tracks: {
             2: [
-                { name: 'قسم كيميا حيوي', req: 'بياخد أعلى 20 واحد في التقدير مقدمين على القسم', desc: 'ده بيعتبر المجال الطبي أكتر', careers: ['معامل المستشفيات', 'شركات الأدوية', 'المعامل الطبية'] },
-                { name: 'قسم كيميا خاصة وتطبيقية', req: 'الباقي بيخش القسم ده', desc: 'ده بيعتبر المجال الصناعي أكتر', careers: ['شركات الأدوية', 'كل أنواع المصانع', 'الشركات الصناعية'] },
+                { name: 'قسم كيميا حيوي', req: 'Takes the top 20 by grade among applicants to the department', desc: 'This is considered the more medical field', careers: ['Hospital laboratories', 'Pharmaceutical companies', 'Medical laboratories'] },
+                { name: 'قسم كيميا خاصة وتطبيقية', req: 'Everyone else joins this department', desc: 'This is considered the more industrial field', careers: ['Pharmaceutical companies', 'All kinds of factories', 'Industrial companies'] },
             ],
         },
         careers: [
-            { title: 'شركات الدواء', items: ['كيميائي متخصص في كل أقسام الشركة: QA وQC وR&D — في نفس المكان مع الصيدلي'] },
-            { title: 'شركات الأغذية', items: ['كيميائي أغذية متخصص في كل أقسام الشركة مع الطبيب البيطري والزراعيين'] },
-            { title: 'شركات البترول والغاز والحديد والصلب', items: ['كيميائي متخصص بكل أقسام الشركة في نفس المكان مع المهندس'] },
-            { title: 'المستشفيات', items: ['كيميائي متخصص بالتحاليل الطبية والجودة الطبية ومكافحة العدوى مع الأطباء وطاقم التمريض'] },
+            { title: 'Pharmaceutical companies', items: ['A chemist specialising across the company\'s departments: QA, QC and R&D, in the same place as the pharmacist'] },
+            { title: 'Food companies', items: ['A food chemist specialising across the company\'s departments alongside the vet and agronomists'] },
+            { title: 'Oil, gas, iron and steel companies', items: ['A chemist specialising across the company\'s departments in the same place as the engineer'] },
+            { title: 'Hospitals', items: ['A chemist specialising in medical analysis, medical quality and infection control alongside doctors and nursing staff'] },
         ],
     },
     {
         id: 'geology', ar: 'جيولوجيا', en: 'Geology', icon: 'rock',
         onlyFaculties: ['boys-cairo', 'boys-assiut'],
         years: { 1: ['الجيولوجيا'], 2: ['الجيولوجي', 'الجيولوجي / كيمياء'], 3: GEO_SPEC, 4: GEO_SPEC },
-        intro: 'قسم الجيولوجيا هو تخصص علوم الأرض: بيدرس كل ما يتعلق بالأرض والجبال والبحار والمحيطات وتاريخها، وبيهتم بالتحري عن أهم الموارد الطبيعية مثل النفط والمعادن والمياه والصخور والحفريات.',
+        intro: 'Geology is the Earth sciences specialisation: it studies everything about the Earth, its mountains, seas and oceans and their history, and looks for the most important natural resources such as oil, minerals, water, rocks and fossils.', introAr: 'الجيولوجيا هي تخصص علوم الأرض: تدرس كل ما يتعلق بالأرض وجبالها وبحارها ومحيطاتها وتاريخها، وتبحث عن أهم الثروات الطبيعية مثل البترول والمعادن والمياه والصخور والحفريات.',
         specDetails: {
-            'الجيوفيزياء': { desc: 'يهتم بالبحث والتنقيب عن البترول والمياه الجوفية والخامات المعدنية والآثار المدفونة، ودراسة التربة للأغراض الهندسية والبيئية.' },
-            'الجيوكيمياء': { desc: 'يدرس تكوين وهيكلية الأرض وتوزيع العناصر الكيميائية في الصخور والمعادن والتربة والمياه، ويحلل البيانات الكيميائية لفهم العمليات الجيولوجية والتوصية في البحث والصناعة والبيئة.' },
-            'الجيولوجيا الخاصة': { desc: 'يركز على دراسة علم الجيولوجيا بشكل متعمق مع دراسات مساندة في الفيزياء والكيمياء والإحصاء، ويدعم الطالب لمجالات البحث والتحليل الجيولوجي المتقدم.' },
-            'الجيولوجيا / الكيمياء': { desc: 'يدرس تخصصين معاً: الجيولوجيا والكيمياء، مما يتيح العمل في مجالات البترول والتكرير والحفر، شركات الأدوية، مصانع الحديد والصلب، التحاليل والمعامل، ودبلومات متخصصة مثل الكيمياء الحيوية.' },
+            'الجيوفيزياء': { desc: 'It covers exploration for oil, groundwater, mineral ores and buried antiquities, and soil studies for engineering and environmental purposes.' },
+            'الجيوكيمياء': { desc: 'It studies the formation and structure of the Earth and the distribution of chemical elements in rocks, minerals, soil and water, and analyses chemical data to understand geological processes and to advise research, industry and the environment.' },
+            'الجيولوجيا الخاصة': { desc: 'It focuses on studying geology in depth with supporting studies in physics, chemistry and statistics, preparing the student for advanced geological research and analysis.' },
+            'الجيولوجيا / الكيمياء': { desc: 'It studies two specialisations together, geology and chemistry, which opens work in oil, refining and drilling, pharmaceutical companies, iron and steel plants, analysis and laboratories, and specialised diplomas such as biochemistry.' },
         },
         compare: {
             aTitle: 'الجيوكيمياء', bTitle: 'الجيولوجيا / الكيمياء',
-            aPoints: ['شعبة تابعة لقسم الجيولوجيا', 'تدرس كيمياء الأرض والتربة والعمليات الجيولوجية', 'لا تُعد دبل كورس وليست تابعة لقسم الكيمياء'],
-            bPoints: ['يدرس مواد الجيولوجيا ومواد الكيمياء معاً', 'إمكانية دبلومة كيمياء حيوية وفتح معمل تحاليل'],
+            aPoints: ['A section within the Geology department', 'Studies the chemistry of the Earth, soil and geological processes', 'Not a double course and not part of the Chemistry department'],
+            bPoints: ['Studies geology courses and chemistry courses together', 'Allows a biochemistry diploma and opening an analysis lab'],
         },
         diplomas: ['دبلومة جيولوجيا البترول', 'دبلومة جيولوجيا التعدين', 'دبلومة جيولوجيا الآثار', 'دبلومة الجيولوجيا التطبيقية', 'دبلومة الجيولوجيا البيئية', 'دبلومة جيولوجيا الشواطئ وحمايتها', 'دبلوم الجيوفيزياء التطبيقية', 'دبلومة نظم المعلومات الجغرافية', 'دبلومة استكشاف وتقييم الخامات', 'دبلوم الزلازل', 'دبلومة الجيوفيزياء', 'دبلومة الاستشعار عن بعد', 'دبلومة جيولوجيا المياه', 'دبلومة جيولوجيا اقتصادية'],
         careers: [
-            { title: 'فرص عمل قسم الجيولوجيا', items: ['شركات البترول والحفر والتكرير', 'شركات التعدين والمعادن', 'المياه الجوفية والهيدرولوجيا', 'البيئة وحماية الطبيعة', 'رسم الخرائط الجيولوجية', 'الاستشعار عن بعد ونظم المعلومات', 'التدريس والبحث العلمي', 'الزلازل والفيزياء الأرضية', 'المساحة والهندسة الجيولوجية', 'شركات المقاولات والإنشاءات', 'مجالات أخرى متعددة في القطاعين الحكومي والخاص'] },
-            { title: 'مهام الجيولوجي', items: ['اكتشاف الموارد الطبيعية كالنفط والمعادن والمياه الجوفية', 'إجراء المسوحات الجيوفيزيائية (مغناطيسية — جاذبية — زلزالية)', 'المشاركة في المشاريع الهندسية (أنفاق — طرق — جسور)', 'إعداد دراسات بيئية وإعادة تأهيل المناطق الملوثة', 'إعداد التقارير والخرائط الجيولوجية وتحليل البيانات بالبرامج', 'دراسة الصخور والمعادن والحفريات وطبقات الأرض', 'دراسة التآكل والترسيب والزلازل والبراكين والمياه الجوفية', 'تحليل العينات الجيوكيميائية والتربة والطبقات الترسبية', 'استخدام أجهزة وتحاليل مخبرية متقدمة لفحص العينات', 'إعداد النماذج الجيولوجية لتوقع ما سيحدث'] },
-            { title: 'المهندس الجيولوجي', items: ['يجمع بين المعرفة الجيولوجية والهندسية لحل المشكلات الهندسية والبيئية', 'يعمل في الهندسة المدنية والتحريات الهندسية والاستشارات', 'الأنفاق والطرق والجسور — تحريات المواقع والتربة — السدود وخزانات المياه — المشاريع الإنشائية — الاستشارات الهندسية'] },
+            { title: 'Career opportunities in the Geology department', items: ['Oil, drilling and refining companies', 'Mining and minerals companies', 'Groundwater and hydrology', 'Environment and nature protection', 'Geological mapping', 'Remote sensing and information systems', 'Teaching and research', 'Earthquakes and geophysics', 'Surveying and geological engineering', 'Contracting and construction companies', 'Many other fields in the public and private sectors'] },
+            { title: 'What a geologist does', items: ['Discovering natural resources such as oil, minerals and groundwater', 'Carrying out geophysical surveys (magnetic — gravity — seismic)', 'Taking part in engineering projects (tunnels — roads — bridges)', 'Preparing environmental studies and rehabilitating contaminated areas', 'Preparing reports and geological maps and analysing data with software', 'Studying rocks, minerals, fossils and rock layers', 'Studying erosion, deposition, earthquakes, volcanoes and groundwater', 'Analysing geochemical, soil and sedimentary samples', 'Using advanced instruments and lab analyses to examine samples', 'Building geological models to predict what will happen'] },
+            { title: 'The engineering geologist', items: ['Combines geological and engineering knowledge to solve engineering and environmental problems', 'Works in civil engineering, site investigation and consultancy', 'Tunnels, roads and bridges — site and soil investigation — dams and water reservoirs — construction projects — engineering consultancy'] },
         ],
     },
     {
         id: 'biology', ar: 'بيولوجي', en: 'Biology', icon: 'leaf',
         years: { 1: ['البيولوجيا'], 2: ['البيولوجي', 'البيولوجي / كيمياء'], 3: [], 4: [] },
-        intro: 'البيولوجي يعني علم الأحياء بكل تفاصيله: خلايا، كائنات حية، إنسان، نبات، كيمياء وغيرها. قسم البيولوجي هو تاني أعلى قسم في الكلية بعد قسم الكيمياء.',
+        intro: 'Biology means the science of life in all its detail: cells, living organisms, humans, plants, chemistry and more. The Biology department is the second highest in the faculty after Chemistry.', introAr: 'علم الأحياء هو علم الحياة بتفاصيلها: الخلية والكائنات الحية والإنسان والنبات والكيمياء وغيرها. وقسم الأحياء هو الثاني في الكلية بعد الكيمياء من حيث مجموع القبول.',
         terms: [
-            { title: 'الترم الأول', courses: [
-                { name: 'علم الحيوان', note: 'سيتولوجي — باراسيتولوجي — تصنيف الممالك — هستولوجي' },
-                { name: 'علم النبات', note: 'تشريح داخلي ومورفولوجي، والعملي بيطبق المحاضرات' },
-                { name: 'كيمياء عامة وفيزيائية', note: 'مادة تقيلة محتاجة مذاكرة، والعملي سهل' },
-                { name: 'جيولوجيا', note: 'محتواها سهل لكن مصطلحاتها كتيرة' },
-                { name: 'الفقه', note: 'مادة سهلة' },
+            { title: 'First term', courses: [
+                { name: 'علم الحيوان', note: 'Cytology — parasitology — classification of kingdoms — histology' },
+                { name: 'علم النبات', note: 'Internal anatomy and morphology; the practical applies the lectures' },
+                { name: 'كيمياء عامة وفيزيائية', note: 'A heavy course that needs study; the practical is easy' },
+                { name: 'جيولوجيا', note: 'Its content is easy but it has a lot of terminology' },
+                { name: 'الفقه', note: 'An easy course' },
             ] },
-            { title: 'الترم الثاني', courses: [
-                { name: 'فيزياء عامة', note: 'أصعب مادة في الترم، والعملي تجارب بتحفظها' },
-                { name: 'رياضة', note: 'دكتور رائع وأسئلته سهلة' },
-                { name: 'فسيولوجي', note: 'هيماتولوجي — هضمي — دوري — تناسلي — إخراجي، والعملي تحاليل' },
-                { name: 'نبات', note: 'مملكة ميكروبية: بكتيريا وفطريات وطحالب وفيروسات وخمائر' },
-                { name: 'العقيدة', note: 'مادة سهلة' },
-                { name: 'القرآن الكريم', note: 'من أول جزء عم إلى الأحقاف' },
-                { name: 'الإنجليزي', note: 'مادة فرعية' },
+            { title: 'Second term', courses: [
+                { name: 'فيزياء عامة', note: 'The hardest course of the term; the practical is experiments you memorise' },
+                { name: 'رياضة', note: 'A great lecturer and easy questions' },
+                { name: 'فسيولوجي', note: 'Haematology — digestive — circulatory — reproductive — excretory; the practical is analyses' },
+                { name: 'نبات', note: 'The microbial kingdom: bacteria, fungi, algae, viruses and yeasts' },
+                { name: 'العقيدة', note: 'An easy course' },
+                { name: 'القرآن الكريم', note: 'From the start of Juz Amma to Al-Ahqaf' },
+                { name: 'الإنجليزي', note: 'A subsidiary course' },
             ] },
         ],
         tracks: {
             2: [
-                { name: 'بيولوجي خاص', desc: 'بتاخد مواد قسم البيولوجي فقط.' },
-                { name: 'بيولوجي كيمياء (مزدوج)', req: 'شرط القبول: من جيد مرتفع فأعلى', desc: '50% بيولوجي + 50% كيمياء.' },
+                { name: 'بيولوجي خاص', desc: 'You take only the Biology department courses.' },
+                { name: 'بيولوجي كيمياء (مزدوج)', req: 'Admission condition: high Good or above', desc: '50% biology + 50% chemistry.' },
             ],
         },
         yearGroups: {
             3: [
-                { title: 'أقسام البيولوجي (خاص)', items: BIO_SPECIAL },
-                { title: 'أقسام البيولوجي كيمياء (مزدوج)', items: BIO_DOUBLE },
+                { title: 'Biology sections (single)', items: BIO_SPECIAL },
+                { title: 'Biology and chemistry sections (double)', items: BIO_DOUBLE },
             ],
             4: [
-                { title: 'أقسام البيولوجي (خاص)', items: BIO_SPECIAL },
-                { title: 'أقسام البيولوجي كيمياء (مزدوج)', items: BIO_DOUBLE },
+                { title: 'Biology sections (single)', items: BIO_SPECIAL },
+                { title: 'Biology and chemistry sections (double)', items: BIO_DOUBLE },
             ],
         },
         careers: [
-            { title: 'القطاع الحكومي', items: ['المعامل المركزية بوزارة الصحة وهيئة الدواء', 'معهد الأمصال واللقاحات (فاكسيرا)', 'مراكز البحوث (الزراعية، البيطرية، المائية)', 'هيئة حماية البيئة وجهاز شؤون البيئة', 'المستشفيات الحكومية والمعامل الطبية', 'التدريس في المدارس والجامعات بعد الدراسات العليا'] },
-            { title: 'القطاع الخاص', items: ['شركات الأدوية والمستحضرات الحيوية', 'معامل التحاليل الطبية الخاصة', 'شركات الأغذية والمشروبات', 'شركات الزراعة والإنتاج الحيواني والداجني', 'شركات البيوتكنولوجيا والاستزراع المائي', 'شركات مكافحة الآفات والأعلاف والري وإدارة الجودة'] },
+            { title: 'Public sector', items: ['The central laboratories of the Ministry of Health and the drug authority', 'The serum and vaccine institute (VACSERA)', 'Research centres (agricultural, veterinary, aquatic)', 'The environmental protection authority', 'Government hospitals and medical laboratories', 'School and university teaching after postgraduate study'] },
+            { title: 'Private sector', items: ['Pharmaceutical and biological product companies', 'Private medical analysis laboratories', 'Food and beverage companies', 'Agriculture, livestock and poultry companies', 'Biotechnology and aquaculture companies', 'Pest control, feed, irrigation and quality management companies'] },
         ],
     },
 ];
@@ -179,80 +180,80 @@ export type Program = {
 export const PROGRAMS: Program[] = [
     {
         id: 'chem-biochem', ar: 'الكيمياء والكيمياء الحيوية', en: 'Chemistry & Biochemistry',
-        degree: 'بكالوريوس العلوم في الكيمياء والكيمياء الحيوية', hours: '138 ساعة معتمدة', lang: 'الإنجليزية', duration: 'أربع سنوات دراسية (أربعة مستويات) — 8 فصول دراسية',
-        about: 'الكيمياء والكيمياء الحيوية من التخصصات الأساسية في تطوير الأدوية والعلاجات والتشخيص الطبي، وتدخل في صناعات متعددة مثل الأغذية والمواد الكيميائية والبيئة. البرنامج يؤهلك لفهم وتطبيق التحليلات والتقنيات الحديثة المستخدمة في المجالات العلمية والصناعية والصحية.',
-        careers: ['مصانع الأدوية والصناعات الغذائية', 'مراقبة الجودة والتحاليل المعملية', 'التشخيص الطبي والمعامل الطبية', 'الصناعات الكيميائية والبتروكيماويات', 'البحث العلمي في الجامعات ومراكز البحوث', 'المجال البيئي ومعالجة الملوثات'],
-        gains: ['مهارات تحليلية وعملية باستخدام أحدث التقنيات', 'أساس قوي يؤهلك لمجالات متنوعة'],
+        degree: 'بكالوريوس العلوم في الكيمياء والكيمياء الحيوية', hours: '138 credit hours', lang: 'English', duration: 'Four academic years (four levels) — 8 semesters',
+        about: 'Chemistry and biochemistry are core specialisations in developing drugs, treatments and medical diagnosis, and feed into many industries such as food, chemicals and the environment. The programme prepares you to understand and apply the modern analyses and techniques used in scientific, industrial and health fields.',
+        careers: ['Pharmaceutical plants and food industries', 'Quality control and laboratory analysis', 'Medical diagnosis and medical laboratories', 'Chemical and petrochemical industries', 'Research in universities and research centres', 'Environmental work and pollutant treatment'],
+        gains: ['Analytical and practical skills using the latest techniques', 'A strong foundation that opens varied fields'],
     },
     {
         id: 'chem-industrial', ar: 'الكيمياء التطبيقية الصناعية', en: 'Industrial Applied Chemistry',
-        degree: 'بكالوريوس العلوم في الكيمياء التطبيقية الصناعية', hours: '138 ساعة معتمدة', lang: 'الإنجليزية', duration: 'أربع سنوات دراسية (أربعة مستويات) — 8 فصول دراسية',
-        about: 'الكيمياء التطبيقية الصناعية تدخل في العديد من الصناعات الحيوية مثل البترول والبتروكيماويات والأدوية والمواد المتقدمة، وهي من القطاعات الأساسية في الاقتصاد.',
-        careers: ['الصناعات البتروكيماوية والكيماويات الأساسية', 'الصناعات الدوائية والغذائية', 'الصناعات البلاستيكية والبوليمرات', 'صناعات الأسمنت والزجاج والدهانات والمواد الإنشائية', 'مراقبة الجودة وتحليل المنتجات', 'البحث والتطوير في القطاع الصناعي', 'الاستشارات الفنية والسلامة المهنية'],
-        gains: ['مهارات تحليلية وعملية في المجالات الصناعية', 'خبرة في استخدام التقنيات والأجهزة الحديثة'],
+        degree: 'بكالوريوس العلوم في الكيمياء التطبيقية الصناعية', hours: '138 credit hours', lang: 'English', duration: 'Four academic years (four levels) — 8 semesters',
+        about: 'Industrial applied chemistry feeds many vital industries such as oil, petrochemicals, pharmaceuticals and advanced materials, and is one of the core sectors of the economy.',
+        careers: ['Petrochemical industries and basic chemicals', 'Pharmaceutical and food industries', 'Plastics and polymers industries', 'Cement, glass, paints and construction materials', 'Quality control and product analysis', 'Research and development in industry', 'Technical consultancy and occupational safety'],
+        gains: ['Analytical and practical skills in industrial fields', 'Experience with modern techniques and instruments'],
     },
     {
         id: 'nuclear-physics', ar: 'الفيزياء النووية والمفاعلات', en: 'Nuclear Physics & Reactors',
-        degree: 'بكالوريوس العلوم في الفيزياء النووية والمفاعلات', hours: '138 ساعة معتمدة', lang: 'الإنجليزية', duration: 'أربع سنوات دراسية (أربعة مستويات) — 8 فصول دراسية',
-        about: 'مع توجه مصر نحو التوسع في الطاقة النووية ومشروع محطة الضبعة، يزداد الاهتمام بالكفاءات المتخصصة في الفيزياء النووية والمفاعلات. البرنامج يؤهلك لفهم وتطبيق علوم الطاقة النووية في مجالات حيوية مثل تشغيل المفاعلات والوقاية الإشعاعية والبحث العلمي، بما يدعم احتياجات الدولة والعالم في هذا القطاع.',
-        careers: ['محطات الطاقة النووية والمفاعلات', 'هيئات الرقابة والأمان النووي', 'تطبيقات الإشعاع في الطب والصناعة', 'البحث العلمي في الفيزياء النووية', 'الجامعات ومراكز البحوث', 'مجالات القياس والإشعاع والبيئة'],
-        gains: ['مهارات في تشغيل الأنظمة النووية وتحليل البيانات', 'المساهمة في مشروعات قومية تدعم أمن الطاقة والتنمية'],
+        degree: 'بكالوريوس العلوم في الفيزياء النووية والمفاعلات', hours: '138 credit hours', lang: 'English', duration: 'Four academic years (four levels) — 8 semesters',
+        about: 'With Egypt expanding into nuclear power and the El-Dabaa plant project, demand is growing for specialists in nuclear physics and reactors. The programme prepares you to understand and apply nuclear energy science in vital areas such as reactor operation, radiation protection and research, supporting national and international needs in this sector.',
+        careers: ['Nuclear power plants and reactors', 'Nuclear safety and regulatory bodies', 'Radiation applications in medicine and industry', 'Research in nuclear physics', 'Universities and research centres', 'Measurement, radiation and environment'],
+        gains: ['Skills in operating nuclear systems and analysing data', 'Contributing to national projects that support energy security and development'],
     },
     {
         id: 'rad-physics', ar: 'الفيزياء الإشعاعية والطبية', en: 'Radiation & Medical Physics',
-        degree: 'بكالوريوس العلوم في الفيزياء الإشعاعية والطبية', hours: '138 ساعة معتمدة', lang: 'الإنجليزية', duration: 'أربع سنوات دراسية (أربعة مستويات) — 8 فصول دراسية (وفصل صيفي إن وجد)',
-        about: 'برنامج يركز على توظيف مبادئ الفيزياء في التطبيقات الإشعاعية والطبية، ومنها التصوير الطبي والعلاج الإشعاعي والطب النووي وفيزياء الصحة. يجمع الدراسة العلمية بالتدريب التطبيقي على الأجهزة والقياسات وضبط الجودة والسلامة الإشعاعية.',
-        highlight: { title: 'الفيزياء في خدمة صحة الإنسان', text: 'يدرس البرنامج مبادئ الفيزياء وتطبيقاتها في التصوير الطبي والعلاج الإشعاعي والطب النووي، مع تدريب عملي على الأجهزة الحديثة، بما يساهم في دعم التشخيص والعلاج وضبط الجودة والسلامة الإشعاعية.' },
-        careers: ['المستشفيات وأقسام التصوير الطبي والعلاج الإشعاعي والطب النووي', 'مراكز الأورام', 'مراكز البحوث', 'صناعة الأجهزة والمبيعات والدعم الفني والصيانة والتدريب', 'السلطات الرقابية', 'الوقاية الإشعاعية وضبط الجودة', 'التعليم', 'التطبيقات المرتبطة بتعدين اليورانيوم'],
-        why: ['تركيز على السلامة الإشعاعية وجودة الأجهزة', 'تأهيل متخصص في التصوير الطبي والعلاج الإشعاعي والطب النووي', 'تدريب عملي داخل المعامل والمراكز الطبية', 'الاستفادة من التقنيات الحديثة في تحليل الصور الطبية'],
+        degree: 'بكالوريوس العلوم في الفيزياء الإشعاعية والطبية', hours: '138 credit hours', lang: 'English', duration: 'Four academic years (four levels) — 8 semesters (plus a summer term where applicable)',
+        about: 'A programme focused on applying the principles of physics to radiation and medical work, including medical imaging, radiotherapy, nuclear medicine and health physics. It combines scientific study with hands-on training on instruments, measurements, quality control and radiation safety.',
+        highlight: { title: 'Physics in the service of human health', text: 'The programme studies the principles of physics and their application in medical imaging, radiotherapy and nuclear medicine, with hands-on training on modern equipment, supporting diagnosis, treatment, quality control and radiation safety.' },
+        careers: ['Hospitals and medical imaging, radiotherapy and nuclear medicine departments', 'Oncology centres', 'Research centres', 'Equipment manufacturing, sales, technical support, maintenance and training', 'Regulatory authorities', 'Radiation protection and quality control', 'Teaching', 'Work linked to uranium mining'],
+        why: ['A focus on radiation safety and equipment quality', 'Specialist preparation in medical imaging, radiotherapy and nuclear medicine', 'Hands-on training inside laboratories and medical centres', 'Using modern techniques in medical image analysis'],
     },
     {
         id: 'biotech', ar: 'التكنولوجيا الحيوية والكيمياء الحيوية الجزيئية', en: 'Biotechnology & Molecular Biochemistry',
-        degree: 'بكالوريوس العلوم في التكنولوجيا الحيوية والكيمياء الحيوية الجزيئية', hours: '138 ساعة معتمدة', lang: 'الإنجليزية', duration: 'أربع سنوات دراسية (أربعة مستويات) — 8 فصول دراسية (وفصل صيفي إن وجد)',
-        about: 'برنامج يجمع التكنولوجيا الحيوية والكيمياء الحيوية الجزيئية في إطار نظري وعملي وبحثي، مع تدريب على تقنيات الحصول على الأحماض النووية والخلايا وزراعة الأنسجة والبروتينات. يستهدف إعداد خريجين قادرين على توظيف التقنيات الحيوية في المجالات الطبية والصيدلانية والبيئية والصناعية.',
-        highlight: { title: 'من الجزيء إلى حياة أفضل', text: 'يدرس البرنامج أساسيات وتقنيات التكنولوجيا الحيوية والكيمياء الحيوية الجزيئية، مع تطبيقات عملية في مجالات الطب والصناعة والبيئة، للمساهمة في تطوير حلول علمية للتحديات الصحية والغذائية والبيئية.' },
-        careers: ['شركات تصنيع الغذاء', 'محطات البحوث الزراعية', 'شركات المستحضرات الدوائية', 'المراكز البحثية', 'معامل وزارة الصحة', 'معامل التحاليل'],
-        why: ['يساهم في مجالات حيوية تخدم المجتمع والبيئة', 'يربط بين العلوم الأساسية والتطبيقات العملية', 'تدريب عملي وتقنيات حديثة في معامل متقدمة', 'مجال علمي متطور ومتعدد التطبيقات'],
+        degree: 'بكالوريوس العلوم في التكنولوجيا الحيوية والكيمياء الحيوية الجزيئية', hours: '138 credit hours', lang: 'English', duration: 'Four academic years (four levels) — 8 semesters (plus a summer term where applicable)',
+        about: 'A programme that brings biotechnology and molecular biochemistry together in a theoretical, practical and research framework, with training in nucleic acid, cell, tissue culture and protein techniques. It aims to prepare graduates able to apply biotechnology in medical, pharmaceutical, environmental and industrial work.',
+        highlight: { title: 'From the molecule to a better life', text: 'The programme studies the fundamentals and techniques of biotechnology and molecular biochemistry, with practical applications in medicine, industry and the environment, contributing scientific solutions to health, food and environmental challenges.' },
+        careers: ['Food manufacturing companies', 'Agricultural research stations', 'Pharmaceutical companies', 'Research centres', 'Ministry of Health laboratories', 'Analysis laboratories'],
+        why: ['Contributes to vital fields that serve society and the environment', 'Links basic science with practical application', 'Hands-on training and modern techniques in advanced laboratories', 'A developing scientific field with many applications'],
     },
     {
         id: 'micro-biochem', ar: 'الميكروبيولوجي والكيمياء الحيوية', en: 'Microbiology & Biochemistry',
-        degree: 'بكالوريوس العلوم في الميكروبيولوجي والكيمياء الحيوية', hours: '138 ساعة معتمدة', lang: 'الإنجليزية', duration: 'أربع سنوات دراسية (أربعة مستويات) — 8 فصول دراسية',
-        careers: ['المعامل الطبية والبيولوجية', 'الصناعات الدوائية واللقاحات', 'الصناعات الغذائية ومراقبة الجودة', 'المختبرات البحثية ومراكز التطوير', 'المجالات البيئية ومعالجة الملوثات', 'التعليم والتدريب'],
-        gains: ['مهارات عملية في التحليل المجهري والتقنيات الحديثة', 'معرفة في العلوم الأساسية والتطبيقية للمجال'],
+        degree: 'بكالوريوس العلوم في الميكروبيولوجي والكيمياء الحيوية', hours: '138 credit hours', lang: 'English', duration: 'Four academic years (four levels) — 8 semesters',
+        careers: ['Medical and biological laboratories', 'Pharmaceutical and vaccine industries', 'Food industries and quality control', 'Research laboratories and development centres', 'Environmental work and pollutant treatment', 'Teaching and training'],
+        gains: ['Practical skills in microscopic analysis and modern techniques', 'Knowledge of the basic and applied science of the field'],
     },
     {
         id: 'smart-computing', ar: 'بكالوريوس العلوم في الحوسبة الذكية', en: 'Intelligent Computing',
-        degree: 'بكالوريوس العلوم في الحوسبة الذكية', hours: '138 ساعة معتمدة', lang: 'الإنجليزية', duration: 'أربع سنوات دراسية (أربعة مستويات) — 8 فصول دراسية',
-        about: 'برنامج متعدد التخصصات يهدف إلى إعداد كوادر قادرة على تصميم وتطوير وتشغيل الأنظمة الذكية المعتمدة على الذكاء الاصطناعي وعلوم البيانات، والحوسبة السحابية وإنترنت الأشياء. يجمع بين علوم الحاسب والرياضيات التطبيقية والإحصاء والخوارزميات، مع تطبيقات عملية تدعم التحول الرقمي وخدمة المجتمع.',
-        highlight: { title: 'مستقبل أكثر ذكاءً يبدأ من هنا', text: 'حوّل شغفك بالتقنية إلى إنجاز وكن صانع المستقبل — برنامج أكاديمي لمستقبل ذكي.' },
-        careers: ['تطوير تطبيقات الذكاء الاصطناعي', 'تحليل البيانات وعلوم البيانات', 'الأمن السيبراني وحماية المعلومات', 'إنترنت الأشياء والأنظمة الذكية', 'تطوير البرمجيات والحلول التقنية', 'الشركات الناشئة التقنية (Startups)', 'مراكز الأبحاث والجامعات'],
-        why: ['مجال متطور ومتعدد التخصصات', 'يتيح مسارات في الذكاء الاصطناعي والتقنيات الحديثة', 'يساهم في حلول واقعية لتحديات العالم'],
+        degree: 'بكالوريوس العلوم في الحوسبة الذكية', hours: '138 credit hours', lang: 'English', duration: 'Four academic years (four levels) — 8 semesters',
+        about: 'A multidisciplinary programme that prepares graduates to design, develop and run intelligent systems built on artificial intelligence and data science, cloud computing and the Internet of Things. It combines computer science with applied mathematics, statistics and algorithms, with practical work that supports digital transformation and community service.',
+        highlight: { title: 'A smarter future starts here', text: 'Turn your passion for technology into achievement and help build the future, with an academic programme for a smart future.' },
+        careers: ['Building artificial intelligence applications', 'Data analysis and data science', 'Cybersecurity and information protection', 'The Internet of Things and smart systems', 'Software development and technical solutions', 'Technology startups', 'Research centres and universities'],
+        why: ['A developing, multidisciplinary field', 'Opens paths in artificial intelligence and modern technologies', 'Contributes practical solutions to real-world challenges'],
     },
     {
         id: 'bio-analysis', ar: 'التحاليل البيولوجية والكيمياء', en: 'Biological & Chemical Analysis',
-        hours: '138 ساعة معتمدة', duration: 'أربع مستويات — 8 فصول دراسية',
-        about: 'برنامج بيجهزك لمجالات التحاليل الطبية والبحثية والصناعية — من معامل التشخيص لشركات الأدوية والغذاء والطب الشرعي.',
-        careers: ['المختبرات الطبية', 'المختبرات البحثية', 'الصناعات الدوائية', 'شركات الأغذية والمشروبات', 'المعامل البيئية والحيوية', 'شركات التكنولوجيا الحيوية', 'المختبرات الجنائية والطب الشرعي', 'معامل الأخصاب والحقن المجهري', 'مراكز نقل وبنوك الدم', 'بنوك الأنسجة والخلايا الجذعية', 'تطوير اللقاحات الطبية الحيوية', 'إنتاج وتصنيع المستحضرات الحيوية', 'شركات الأجهزة والمستلزمات المخبرية', 'هيئات الرقابة والجودة', 'برامج الصحة العامة', 'مراكز مكافحة العدوى', 'الدراسات العليا والبحث العلمي', 'ريادة الأعمال', 'العمل الاستشاري', 'القطاع الصناعي', 'شركات التصنيع والتقنية'],
+        hours: '138 credit hours', duration: 'Four levels — 8 semesters',
+        about: 'A programme that prepares you for medical, research and industrial analysis, from diagnostic laboratories to pharmaceutical, food and forensic companies.',
+        careers: ['Medical laboratories', 'Research laboratories', 'Pharmaceutical industries', 'Food and beverage companies', 'Environmental and biological laboratories', 'Biotechnology companies', 'Forensic laboratories and forensic medicine', 'Fertility and IVF laboratories', 'Transfusion centres and blood banks', 'Tissue and stem cell banks', 'Biomedical vaccine development', 'Production and manufacture of biological products', 'Laboratory equipment and supplies companies', 'Regulatory and quality bodies', 'Public health programmes', 'Infection control centres', 'Postgraduate study and research', 'Entrepreneurship', 'Consultancy work', 'The industrial sector', 'Manufacturing and technology companies'],
     },
 ];
 
 export const COMPARE_PROGRAMS = [
     {
-        name: 'رياضيات وحاسب', tag: 'الأقوى والأعم — قسم أساسي',
-        study: 'رياضيات متقدمة + علوم حاسب: أساس رياضي قوي جداً مع برمجة وتحليل عميق.',
-        careers: ['مطور برمجيات', 'محلل بيانات', 'عالم بيانات', 'مهندس تعلم آلي', 'مختبر برمجيات (QA)', 'محلل نظم', 'الأمن السيبراني', 'التحليل الكمي (Quant)'],
-        verdict: 'أعلى تخصص في البرمجة والسوفتوير',
+        name: 'رياضيات وحاسب', tag: 'The broadest and strongest — a core department',
+        study: 'Advanced mathematics plus computer science: a very strong mathematical base with programming and deep analysis.',
+        careers: ['Software developer', 'Data analyst', 'Data scientist', 'Machine learning engineer', 'Software tester (QA)', 'Systems analyst', 'Cybersecurity', 'Quantitative analysis (quant)'],
+        verdict: 'The strongest specialisation in programming and software',
     },
     {
-        name: 'علوم حاسب', tag: 'برامج مميزة',
-        study: 'برمجة، خوارزميات، قواعد بيانات، شبكات، نظم تشغيل، هندسة برمجيات.',
-        careers: ['مطور برمجيات', 'مطور ويب وتطبيقات', 'محلل نظم', 'مهندس تعلم آلي', 'مختبر برمجيات (QA)', 'مسؤول قواعد بيانات', 'أمن سيبراني', 'ريادة أعمال تقنية'],
+        name: 'علوم حاسب', tag: 'Distinguished programmes',
+        study: 'Programming, algorithms, databases, networks, operating systems, software engineering.',
+        careers: ['Software developer', 'Web and app developer', 'Systems analyst', 'Machine learning engineer', 'Software tester (QA)', 'Database administrator', 'Cybersecurity', 'Technology entrepreneurship'],
     },
     {
-        name: 'ذكاء اصطناعي', tag: 'برامج مميزة — تخصص مستقبلي',
-        study: 'برمجة ورياضيات وتحليل بيانات، مع تركيز على تطوير الأنظمة والحلول الذكية: Machine Learning، Deep Learning، Data Science، رؤية حاسوبية، معالجة لغة طبيعية.',
-        careers: ['مهندس ذكاء اصطناعي', 'عالم بيانات', 'مهندس تعلم آلي', 'مهندس رؤية حاسوبية', 'محلل بيانات متقدم', 'باحث في الذكاء الاصطناعي'],
-        verdict: 'تخصص متقدم جداً وله طلب عالي في المستقبل',
+        name: 'ذكاء اصطناعي', tag: 'Distinguished programmes — a specialisation of the future',
+        study: 'Programming, mathematics and data analysis, focused on building intelligent systems and solutions: machine learning, deep learning, data science, computer vision and natural language processing.',
+        careers: ['AI engineer', 'Data scientist', 'Machine learning engineer', 'Computer vision engineer', 'Advanced data analyst', 'AI researcher'],
+        verdict: 'A very advanced specialisation with high future demand',
     },
 ];
 
@@ -263,17 +264,17 @@ export type Grade = { ar: string; letter: string; pts: number; min: number };
 // نظام التقديرات وفق النموذج المعتمد في لوائح الساعات المعتمدة لكليات العلوم المصرية
 // (لائحة كلية العلوم جامعة أسيوط بنظام الساعات المعتمدة وتعديلاتها — مادة 18)
 export const GRADES: Grade[] = [
-    { ar: 'ممتاز', letter: 'A', pts: 4.0, min: 90 },
-    { ar: 'ممتاز', letter: 'A-', pts: 3.7, min: 85 },
-    { ar: 'جيد جدًا', letter: 'B+', pts: 3.3, min: 80 },
-    { ar: 'جيد جدًا', letter: 'B', pts: 3.0, min: 75 },
-    { ar: 'جيد جدًا', letter: 'B-', pts: 2.7, min: 70 },
-    { ar: 'جيد', letter: 'C+', pts: 2.3, min: 65 },
-    { ar: 'جيد', letter: 'C', pts: 2.0, min: 60 },
-    { ar: 'مقبول', letter: 'C-', pts: 1.7, min: 57 },
-    { ar: 'مقبول', letter: 'D+', pts: 1.3, min: 55 },
-    { ar: 'مقبول', letter: 'D', pts: 1.0, min: 50 },
-    { ar: 'راسب', letter: 'F', pts: 0.0, min: 0 },
+    { en: 'Excellent', letter: 'A', pts: 4.0, min: 90 },
+    { en: 'Excellent', letter: 'A-', pts: 3.7, min: 85 },
+    { en: 'Very good', letter: 'B+', pts: 3.3, min: 80 },
+    { en: 'Very good', letter: 'B', pts: 3.0, min: 75 },
+    { en: 'Very good', letter: 'B-', pts: 2.7, min: 70 },
+    { en: 'Good', letter: 'C+', pts: 2.3, min: 65 },
+    { en: 'Good', letter: 'C', pts: 2.0, min: 60 },
+    { en: 'Pass', letter: 'C-', pts: 1.7, min: 57 },
+    { en: 'Pass', letter: 'D+', pts: 1.3, min: 55 },
+    { en: 'Pass', letter: 'D', pts: 1.0, min: 50 },
+    { en: 'Fail', letter: 'F', pts: 0.0, min: 0 },
 ];
 
 export function gradeFromPercent(pct: number): Grade {
@@ -282,21 +283,21 @@ export function gradeFromPercent(pct: number): Grade {
 }
 
 export function gradeFromGPA(gpa: number): string {
-    if (gpa >= 3.7) return 'ممتاز';
-    if (gpa >= 2.7) return 'جيد جدًا';
-    if (gpa >= 2.0) return 'جيد';
-    if (gpa >= 1.0) return 'مقبول';
-    return 'دون الحد الأدنى';
+    if (gpa >= 3.7) return 'Excellent';
+    if (gpa >= 2.7) return 'Very good';
+    if (gpa >= 2.0) return 'Good';
+    if (gpa >= 1.0) return 'Pass';
+    return 'Below the minimum';
 }
 
 export const MARK_SPLIT = [
-    { label: 'أعمال السنة', pct: '20%' },
-    { label: 'امتحان منتصف الفصل', pct: '20%' },
-    { label: 'الامتحان الشفوي', pct: '10%' },
-    { label: 'الامتحان النهائي', pct: '50%' },
+    { label: 'Coursework', pct: '20%' },
+    { label: 'Midterm exam', pct: '20%' },
+    { label: 'Oral exam', pct: '10%' },
+    { label: 'Final exam', pct: '50%' },
 ];
 
-export const CALC_NOTE = 'النتائج استرشادية وليست بديلًا عن النتائج الرسمية. الحاسبة مبنية على النموذج المعتمد في لوائح الساعات المعتمدة لكليات العلوم المصرية، وقد تختلف تفاصيل لائحة كليتك أو برنامجك — راجع الشئون الأكاديمية بالكلية للتأكد.';
+export const CALC_NOTE = 'Results are for guidance only and are no substitute for official results. The calculator follows the model used in the credit-hour regulations of Egyptian science faculties, and the details of your own faculty or programme regulation may differ. Check with the faculty academic affairs office to be sure.';
 
 /* ================= Student Tools: Scientific Software Hub ================= */
 
@@ -318,129 +319,129 @@ export const SOFTWARE_DISCIPLINES: { id: string; ar: string; icon: string }[] = 
 export const SOFTWARE: Software[] = [
     {
         id: 'matlab', name: 'MATLAB', disc: 'physics', icon: 'sigma',
-        about: 'بيئة حسابية وبرمجية للحوسبة العددية وتحليل البيانات والمحاكاة، من أوسع الأدوات استخدامًا في الفيزياء والهندسة والرياضيات التطبيقية.',
-        uses: ['الحسابات العددية وحل المعادلات', 'تحليل البيانات ورسم المنحنيات', 'محاكاة الأنظمة الفيزيائية', 'معالجة الإشارات والصور'],
+        about: 'A computing and programming environment for numerical work, data analysis and simulation, and one of the most widely used tools in physics, engineering and applied mathematics.',
+        uses: ['Numerical computation and solving equations', 'Data analysis and plotting curves', 'Simulating physical systems', 'Signal and image processing'],
         specs: ['الفيزياء', 'الرياضيات', 'فلك وأرصاد', 'البرامج المتميزة الفيزيائية'],
-        requirements: 'Windows / macOS / Linux — يُفضل 8GB ذاكرة أو أكثر ومساحة تخزين مناسبة للحزم. راجع الموقع الرسمي للمتطلبات الدقيقة لكل إصدار.',
+        requirements: 'Windows / macOS / Linux — 8GB of memory or more is preferred, plus storage for the packages. See the official site for the exact requirements of each release.',
         site: 'https://www.mathworks.com/products/matlab.html', siteLabel: 'mathworks.com',
-        learn: [{ label: 'MATLAB Academy — كورسات مجانية ذاتية', url: 'https://matlabacademy.mathworks.com' }],
+        learn: [{ label: 'MATLAB Academy — free self-paced courses', url: 'https://matlabacademy.mathworks.com' }],
     },
     {
         id: 'mathematica', name: 'Wolfram Mathematica', disc: 'physics', icon: 'sigma',
-        about: 'نظام حوسبة رمزية وعددية قوي يجمع الرياضيات الرمزية والرسوميات والبرمجة في بيئة واحدة، معتمد في البحث العلمي والتدريس.',
-        uses: ['الرياضيات الرمزية والاشتقاق والتكامل', 'حل المعادلات التفاضلية', 'الرسوميات العلمية المتقدمة', 'النمذجة والمحاكاة'],
+        about: 'A powerful symbolic and numerical computing system that combines symbolic mathematics, graphics and programming in one environment, used in research and teaching.',
+        uses: ['Symbolic mathematics, differentiation and integration', 'Solving differential equations', 'Advanced scientific graphics', 'Modelling and simulation'],
         specs: ['الفيزياء', 'الرياضيات', 'الفيزياء النظرية والرياضيات البحتة'],
-        requirements: 'Windows / macOS / Linux — ترخيص مدفوع (توجد نسخة مجانية مخففة Wolfram Engine للمطورين).',
+        requirements: 'Windows / macOS / Linux — a paid licence (a free, reduced Wolfram Engine is available for developers).',
         site: 'https://www.wolfram.com/mathematica/', siteLabel: 'wolfram.com',
-        learn: [{ label: 'Wolfram U — مسارات تعلم رسمية', url: 'https://www.wolfram.com/wolfram-u/' }],
+        learn: [{ label: 'Wolfram U — official learning paths', url: 'https://www.wolfram.com/wolfram-u/' }],
     },
     {
         id: 'comsol', name: 'COMSOL Multiphysics', disc: 'physics', icon: 'atom',
-        about: 'منصة محاكاة متعددة الفيزياء (Multiphysics) لنمذجة الظواهر الفيزيائية المترابطة بالعناصر المحدودة: حرارة، كهرومغناطيسية، ميكانيكا، موائع.',
-        uses: ['محاكاة الظواهر الفيزيائية المترابطة', 'النمذجة بالعناصر المحدودة (FEM)', 'تصميم واختبار النماذج قبل التنفيذ', 'أبحاث الفيزياء التطبيقية'],
+        about: 'A multiphysics simulation platform for modelling coupled physical phenomena with finite elements: heat, electromagnetics, mechanics and fluids.',
+        uses: ['Simulating coupled physical phenomena', 'Finite element modelling (FEM)', 'Designing and testing models before building', 'Applied physics research'],
         specs: ['الفيزياء', 'الفيزياء التطبيقية', 'البحث العلمي'],
-        requirements: 'Windows / macOS / Linux — ترخيص مدفوع؛ يتطلب جهازًا بمواصفات جيدة للنماذج الكبيرة.',
+        requirements: 'Windows / macOS / Linux — a paid licence; a well-specced machine is needed for large models.',
         site: 'https://www.comsol.com', siteLabel: 'comsol.com',
-        learn: [{ label: 'COMSOL Learning Center — مقالات وفيديوهات تعليمية', url: 'https://www.comsol.com/learning-center' }],
+        learn: [{ label: 'COMSOL Learning Center — articles and teaching videos', url: 'https://www.comsol.com/learning-center' }],
     },
     {
         id: 'stellarium', name: 'Stellarium', disc: 'astronomy', icon: 'globe',
-        about: 'قبة سماوية افتراضية مفتوحة المصدر تعرض سماء واقعية ثلاثية الأبعاد كما تراها بالعين المجردة أو المنظار أو التلسكوب، من أي مكان وزمان.',
-        uses: ['استكشاف النجوم والكوكبات والكواكب', 'محاكاة السماء في أي تاريخ وموقع', 'التخطيط للرصد الفلكي', 'التعلم الذاتي للفلك العملي'],
+        about: 'An open-source virtual planetarium that shows a realistic three-dimensional sky as seen with the naked eye, binoculars or a telescope, from any place and time.',
+        uses: ['Exploring stars, constellations and planets', 'Simulating the sky at any date and place', 'Planning observing sessions', 'Self-study of practical astronomy'],
         specs: ['فلك وأرصاد', 'الفيزياء', 'أندية الفلك الطلابية'],
-        requirements: 'Windows / macOS / Linux — مجاني ومفتوح المصدر، وخفيف نسبيًا؛ توجد نسخة ويب للتجربة السريعة.',
+        requirements: 'Windows / macOS / Linux — free and open source, and fairly light; a web version is available for a quick try.',
         site: 'https://stellarium.org/', siteLabel: 'stellarium.org',
-        learn: [{ label: 'الموقع الرسمي — التحميل ودليل الاستخدام', url: 'https://stellarium.org/' }],
+        learn: [{ label: 'Official site — download and user guide', url: 'https://stellarium.org/' }],
     },
     {
         id: 'ds9', name: 'SAOImage DS9', disc: 'astronomy', icon: 'globe',
-        about: 'الأداة القياسية في الفلك الاحترافي لعرض وتحليل الصور الفلكية بصيغة FITS، من مركز هارفارد-سميثسونيان للفيزياء الفلكية.',
-        uses: ['عرض وتحليل صور FITS الفلكية', 'القياسات الضوئية (Photometry)', 'تحليل بيانات التلسكوبات والمسوح الفلكية', 'معالجة البيانات الرصدية'],
+        about: 'The standard tool in professional astronomy for viewing and analysing astronomical images in FITS format, from the Harvard-Smithsonian Center for Astrophysics.',
+        uses: ['Viewing and analysing FITS astronomical images', 'Photometry', 'Analysing telescope and survey data', 'Processing observational data'],
         specs: ['فلك وأرصاد', 'البحث الفلكي', 'تحليل البيانات الرصدية'],
-        requirements: 'Windows / macOS / Linux — مجاني ومفتوح المصدر.',
+        requirements: 'Windows / macOS / Linux — free and open source.',
         site: 'https://ds9.si.edu', siteLabel: 'ds9.si.edu',
-        learn: [{ label: 'الموقع الرسمي — التحميل والتوثيق', url: 'https://ds9.si.edu' }],
+        learn: [{ label: 'Official site — download and documentation', url: 'https://ds9.si.edu' }],
     },
     {
         id: 'geogebra', name: 'GeoGebra', disc: 'math-cs', icon: 'sigma',
-        about: 'منصة رياضيات ديناميكية مجانية تجمع الهندسة والجبر والجداول والتفاضل والإحصاء في بيئة تفاعلية واحدة، مثالية للفهم والتدريس.',
-        uses: ['الهندسة التفاعلية والرسم البياني', 'استكشاف الدوال والتفاضل والتكامل', 'بناء نماذج ومحاكاة رياضية', 'إنشاء أنشطة تعليمية تفاعلية'],
+        about: 'A free dynamic mathematics platform that brings geometry, algebra, spreadsheets, calculus and statistics into one interactive environment, ideal for understanding and teaching.',
+        uses: ['Interactive geometry and graphing', 'Exploring functions, differentiation and integration', 'Building models and mathematical simulations', 'Creating interactive teaching activities'],
         specs: ['الرياضيات', 'الإعداد للتدريس', 'كل تخصص يدرس رياضيات'],
-        requirements: 'يعمل من المتصفح مباشرة، وتوجد تطبيقات لكل الأنظمة — مجاني تمامًا.',
+        requirements: 'Runs straight in the browser, with apps for every system — completely free.',
         site: 'https://www.geogebra.org/', siteLabel: 'geogebra.org',
-        learn: [{ label: 'الموقع الرسمي — الأدوات والموارد الجاهزة', url: 'https://www.geogebra.org/' }],
+        learn: [{ label: 'Official site — tools and ready-made resources', url: 'https://www.geogebra.org/' }],
     },
     {
         id: 'python', name: 'Python', disc: 'math-cs', icon: 'code',
-        about: 'لغة البرمجة الأولى في العلوم: سهلة التعلم وبمكتبات ضخمة للحوسبة العلمية وتحليل البيانات والذكاء الاصطناعي (NumPy, SciPy, pandas, Matplotlib).',
-        uses: ['الحوسبة العلمية وتحليل البيانات', 'أتمتة المعامل والتجارب', 'التعلم الآلي والذكاء الاصطناعي', 'الرسوميات العلمية'],
+        about: 'The first programming language in science: easy to learn, with huge libraries for scientific computing, data analysis and artificial intelligence (NumPy, SciPy, pandas, Matplotlib).',
+        uses: ['Scientific computing and data analysis', 'Automating laboratories and experiments', 'Machine learning and artificial intelligence', 'Scientific graphics'],
         specs: ['علوم الحاسب', 'الرياضيات', 'كل التخصصات البحثية', 'البرامج المتميزة'],
-        requirements: 'Windows / macOS / Linux — مجاني ومفتوح المصدر؛ يُنصح بتوزيعة مثل Anaconda للعلوم.',
+        requirements: 'Windows / macOS / Linux — free and open source; a distribution such as Anaconda is recommended for science work.',
         site: 'https://www.python.org/', siteLabel: 'python.org',
-        learn: [{ label: 'الجولة الرسمية في بايثون (The Python Tutorial)', url: 'https://docs.python.org/3/tutorial/' }],
+        learn: [{ label: 'The official Python tutorial', url: 'https://docs.python.org/3/tutorial/' }],
     },
     {
         id: 'r-lang', name: 'R', disc: 'math-cs', icon: 'sigma',
-        about: 'لغة وبيئة متخصصة في الحوسبة الإحصائية والرسوميات، المعيار في تحليل البيانات الإحصائية والبحث العلمي الكمي.',
-        uses: ['التحليل الإحصائي للبيانات', 'بناء النماذج الإحصائية', 'الرسوميات العلمية (ggplot2)', 'تحليل بيانات التجارب'],
+        about: 'A language and environment built for statistical computing and graphics, the standard for statistical data analysis and quantitative research.',
+        uses: ['Statistical analysis of data', 'Building statistical models', 'Scientific graphics (ggplot2)', 'Analysing experimental data'],
         specs: ['الرياضيات (إحصاء)', 'البيولوجي (إحصاء حيوي)', 'تحليل البيانات البحثية'],
-        requirements: 'Windows / macOS / Linux — مجاني ومفتوح المصدر؛ يُستخدم عادة مع بيئة RStudio/Posit.',
+        requirements: 'Windows / macOS / Linux — free and open source; usually used with the RStudio/Posit environment.',
         site: 'https://www.r-project.org/', siteLabel: 'r-project.org',
-        learn: [{ label: 'الأدلة الرسمية (R Manuals)', url: 'https://cran.r-project.org/manuals.html' }],
+        learn: [{ label: 'The official R manuals', url: 'https://cran.r-project.org/manuals.html' }],
     },
     {
         id: 'avogadro', name: 'Avogadro', disc: 'chemistry', icon: 'flask',
-        about: 'محرر جزيئات مجاني ومفتوح المصدر لبناء وعرض الجزيئات ثلاثية الأبعاد وتحسين بنيتها، مدخل سهل للكيمياء الحاسوبية.',
-        uses: ['بناء وعرض الجزيئات ثلاثية الأبعاد', 'تحسين البنية الجزيئية (Optimization)', 'تجهيز مدخلات برامج الكيمياء الكمية', 'التعلم البصري للتراكيب الكيميائية'],
+        about: 'A free open-source molecule editor for building and viewing three-dimensional molecules and optimising their structure, an easy entry into computational chemistry.',
+        uses: ['Building and viewing 3D molecules', 'Structural optimisation', 'Preparing input for quantum chemistry programs', 'Visual learning of chemical structures'],
         specs: ['الكيمياء', 'الكيمياء الحيوية', 'برامج الكيمياء المتميزة'],
-        requirements: 'Windows / macOS / Linux — مجاني ومفتوح المصدر.',
+        requirements: 'Windows / macOS / Linux — free and open source.',
         site: 'https://avogadro.cc/', siteLabel: 'avogadro.cc',
-        learn: [{ label: 'توثيق Avogadro الرسمي', url: 'https://avogadro.cc' }],
+        learn: [{ label: 'Official Avogadro documentation', url: 'https://avogadro.cc' }],
     },
     {
         id: 'chemdraw', name: 'ChemDraw', disc: 'chemistry', icon: 'flask',
-        about: 'الأداة القياسية في الكيمياء لرسم التراكيب الجزيئية ومعادلات التفاعلات برسومات احترافية جاهزة للنشر العلمي.',
-        uses: ['رسم التراكيب الجزيئية بدقة نشر', 'رسم معادلات وميكانيزمات التفاعلات', 'تسمية المركبات تلقائيًا', 'تجهيز الرسومات للأبحاث والتقارير'],
+        about: 'The standard chemistry tool for drawing molecular structures and reaction equations with professional artwork ready for publication.',
+        uses: ['Drawing publication-quality molecular structures', 'Drawing reaction equations and mechanisms', 'Automatic naming of compounds', 'Preparing figures for research and reports'],
         specs: ['الكيمياء', 'الكيمياء العضوية والحيوية', 'كتابة الأبحاث الكيميائية'],
-        requirements: 'Windows / macOS — ترخيص مدفوع (تتوفر خصومات وتراخيص طلابية عبر بعض الجامعات).',
+        requirements: 'Windows / macOS — a paid licence (discounts and student licences are available through some universities).',
         site: 'https://revvitysignals.com/products/research/chemdraw', siteLabel: 'revvitysignals.com',
-        learn: [{ label: 'الموقع الرسمي — المنتج والتجربة المجانية', url: 'https://revvitysignals.com/products/research/chemdraw' }],
+        learn: [{ label: 'Official site — the product and the free trial', url: 'https://revvitysignals.com/products/research/chemdraw' }],
     },
     {
         id: 'qgis', name: 'QGIS', disc: 'geology', icon: 'rock',
-        about: 'نظام معلومات جغرافية (GIS) احترافي مجاني ومفتوح المصدر لإنتاج الخرائط وتحليل البيانات المكانية والجيولوجية.',
-        uses: ['إنتاج الخرائط الجيولوجية والطبوغرافية', 'تحليل البيانات المكانية والاستشعار عن بعد', 'إدارة طبقات البيانات الجغرافية', 'مشروعات التخرج الميدانية'],
+        about: 'A professional free and open-source geographic information system (GIS) for producing maps and analysing spatial and geological data.',
+        uses: ['Producing geological and topographic maps', 'Spatial analysis and remote sensing', 'Managing geographic data layers', 'Field graduation projects'],
         specs: ['الجيولوجيا', 'فلك وأرصاد (التحليل المكاني)', 'الدراسات البيئية'],
-        requirements: 'Windows / macOS / Linux — مجاني ومفتوح المصدر.',
+        requirements: 'Windows / macOS / Linux — free and open source.',
         site: 'https://qgis.org/', siteLabel: 'qgis.org',
-        learn: [{ label: 'QGIS Training Manual — دليل تدريبي رسمي خطوة بخطوة', url: 'https://www.qgis.org/en/site/forusers/trainingmaterial/index.html' }],
+        learn: [{ label: 'QGIS Training Manual — an official step-by-step guide', url: 'https://www.qgis.org/en/site/forusers/trainingmaterial/index.html' }],
     },
     {
         id: 'google-earth', name: 'Google Earth', disc: 'geology', icon: 'globe',
-        about: 'استكشاف الأرض بصور الأقمار الصناعية والتضاريس ثلاثية الأبعاد — أداة أساسية للمعاينة الميدانية الأولية ودراسة التضاريس والتراكيب السطحية.',
-        uses: ['المعاينة الميدانية الأولية للمواقع', 'دراسة التضاريس والتراكيب السطحية', 'القياسات المكانية البسيطة', 'توثيق مواقع العينات'],
+        about: 'Explore the Earth with satellite imagery and three-dimensional terrain, a basic tool for first field reconnaissance and for studying landforms and surface structures.',
+        uses: ['First field reconnaissance of sites', 'Studying landforms and surface structures', 'Simple spatial measurements', 'Documenting sample locations'],
         specs: ['الجيولوجيا', 'الدراسات الميدانية', 'البيئة'],
-        requirements: 'يعمل من المتصفح، وتوجد نسخة احترافية للحاسوب — مجاني.',
+        requirements: 'Runs in the browser, with a professional desktop version — free.',
         site: 'https://earth.google.com/', siteLabel: 'earth.google.com',
-        learn: [{ label: 'مركز مساعدة Google Earth الرسمي', url: 'https://support.google.com/earth' }],
+        learn: [{ label: 'The official Google Earth help centre', url: 'https://support.google.com/earth' }],
     },
     {
         id: 'blast', name: 'BLAST', disc: 'biology', icon: 'leaf',
-        about: 'أداة المرجعية العالمية من NCBI لمقارنة تسلسلات الأحماض النووية والبروتينات وإيجاد التشابهات عبر قواعد البيانات الحيوية.',
-        uses: ['مقارنة التسلسلات الجينية والبروتينية', 'البحث عن التشابهات في قواعد البيانات', 'تحليل التطور الجزيئي', 'أبحاث الميكروبيولوجي والتكنولوجيا الحيوية'],
+        about: 'The reference tool from NCBI for comparing nucleic acid and protein sequences and finding similarities across biological databases.',
+        uses: ['Comparing genetic and protein sequences', 'Finding similarities in databases', 'Analysing molecular evolution', 'Microbiology and biotechnology research'],
         specs: ['البيولوجي', 'ميكروبيولوجي', 'التكنولوجيا الحيوية', 'التحاليل البيولوجية'],
-        requirements: 'يعمل بالكامل من المتصفح عبر موقع NCBI — مجاني، بلا تحميل.',
+        requirements: 'Runs entirely in the browser through the NCBI site — free, no download.',
         site: 'https://blast.ncbi.nlm.nih.gov/Blast.cgi', siteLabel: 'blast.ncbi.nlm.nih.gov',
-        learn: [{ label: 'دليل مساعدة BLAST الرسمي', url: 'https://blast.ncbi.nlm.nih.gov/doc/blast-help' }],
+        learn: [{ label: 'The official BLAST help guide', url: 'https://blast.ncbi.nlm.nih.gov/doc/blast-help' }],
     },
     {
         id: 'imagej', name: 'ImageJ', disc: 'biology', icon: 'microscope',
-        about: 'برنامج معالجة وتحليل الصور العلمية الأشهر في الأحياء: قياسات المجهر، عد الخلايا، تحليل الرقائق (Gels) — مجاني ومفتوح المصدر.',
-        uses: ['تحليل صور المجهر والأنسجة', 'عد الخلايا وقياس المساحات', 'تحليل رقائق الفصل (Gels/Blots)', 'معالجة الصور العلمية كميًا'],
+        about: 'The best-known program for processing and analysing scientific images in biology: microscope measurements, cell counting and gel analysis — free and open source.',
+        uses: ['Analysing microscope and tissue images', 'Counting cells and measuring areas', 'Analysing gels and blots', 'Quantitative processing of scientific images'],
         specs: ['البيولوجي', 'ميكروبيولوجي', 'الأنسجة والهستولوجي', 'معامل الأبحاث'],
-        requirements: 'Windows / macOS / Linux — مجاني ومفتوح المصدر؛ توجد توزيعة Fiji المحملة بالإضافات.',
+        requirements: 'Windows / macOS / Linux — free and open source; a Fiji distribution comes loaded with plugins.',
         site: 'https://imagej.net/', siteLabel: 'imagej.net',
-        learn: [{ label: 'ImageJ Learn — شروحات رسمية بالأمثلة', url: 'https://imagej.net/learn/' }],
+        learn: [{ label: 'ImageJ Learn — official walkthroughs with examples', url: 'https://imagej.net/learn/' }],
     },
 ];
 
@@ -450,14 +451,24 @@ export const SOFTWARE: Software[] = [
 export type Faculty = { id: string; ar: string; en: string; city: string };
 
 export const FACULTIES: Faculty[] = [
-    { id: 'boys-cairo', ar: 'علوم بنين', en: 'Science — Boys', city: 'القاهرة' },
-    { id: 'girls-cairo', ar: 'علوم بنات', en: 'Science — Girls', city: 'القاهرة' },
-    { id: 'boys-assiut', ar: 'علوم بنين', en: 'Science — Boys', city: 'أسيوط' },
-    { id: 'girls-assiut', ar: 'علوم بنات', en: 'Science — Girls', city: 'أسيوط' },
+    { id: 'boys-cairo', ar: 'علوم بنين', en: 'Science — Boys', city: 'Cairo' },
+    { id: 'girls-cairo', ar: 'علوم بنات', en: 'Science — Girls', city: 'Cairo' },
+    { id: 'boys-assiut', ar: 'علوم بنين', en: 'Science — Boys', city: 'Assiut' },
+    { id: 'girls-assiut', ar: 'علوم بنات', en: 'Science — Girls', city: 'Assiut' },
 ];
 
-export const YEAR_NAMES: Record<number, string> = { 1: 'First year', 2: 'Second year', 3: 'Third year', 4: 'Fourth year' };
-export const TERM_NAMES: Record<number, string> = { 1: 'First semester', 2: 'Second semester' };
+/* Read through the translation layer at render time, so every place that
+   prints a year name follows the selected language. */
+export const YEAR_NAMES: Record<number, string> = {
+    get 1() { return yearLabel(1); },
+    get 2() { return yearLabel(2); },
+    get 3() { return yearLabel(3); },
+    get 4() { return yearLabel(4); },
+};
+export const TERM_NAMES: Record<number, string> = {
+    get 1() { return termLabel(1); },
+    get 2() { return termLabel(2); },
+};
 
 /* Destination for Contact / Report messages; empty until an official address is set. */
 export const CONTACT_EMAIL: string = 'darsh.nassar.cr7@gmail.com';

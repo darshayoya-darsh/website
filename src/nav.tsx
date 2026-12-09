@@ -6,6 +6,7 @@ import { useAuth } from './auth';
 import { useAcad } from './acadStore';
 import { Avatar } from './Avatar';
 import { useSite, switchOn } from './siteStore';
+import { t, useLang } from './i18n';
 
 /* Native <dialog> modals: they live in the browser top layer, so they stay
    pinned to the screen even inside the full-height File viewer iframe. */
@@ -27,23 +28,23 @@ function useModal(onClose: () => void) {
     return ref;
 }
 
-const NAV_ITEMS: { to: string; label: string; end?: boolean }[] = [
-    { to: '/', label: 'Home', end: true },
-    { to: '/academic', label: 'Academic' },
-    { to: '/tools', label: 'Tools' },
-    { to: '/research', label: 'Research' },
-    { to: '/scholarships', label: 'Scholarships' },
-    { to: '/experiences', label: 'Experiences' },
-    { to: '/opportunities', label: 'Opportunities' },
-    { to: '/news', label: 'News' },
-    { to: '/community', label: 'Community' },
-    { to: '/about', label: 'About' },
+const NAV_ITEMS: { to: string; k: string; end?: boolean }[] = [
+    { to: '/', k: 'nav.home', end: true },
+    { to: '/academic', k: 'nav.academic' },
+    { to: '/tools', k: 'nav.tools' },
+    { to: '/research', k: 'nav.research' },
+    { to: '/scholarships', k: 'nav.scholarships' },
+    { to: '/experiences', k: 'nav.experiences' },
+    { to: '/opportunities', k: 'nav.opportunities' },
+    { to: '/news', k: 'nav.news' },
+    { to: '/community', k: 'nav.community' },
+    { to: '/about', k: 'nav.about' },
 ];
 
 export function SignInLink({ className = 'azu-signin', onNavigate }: { className?: string; onNavigate?: () => void }) {
     const session = useAuth();
-    return <Link to="/signin" className={className} onClick={onNavigate} aria-label={session ? (session.user.fullName || 'My account') : 'Sign in'}>
-        {session ? <Avatar size={22} /> : <Icon name="user" size={16} />} <span className="azu-signin-label">{session ? (session.user.fullName || 'My account') : 'Sign In'}</span>
+    return <Link to="/signin" className={className} onClick={onNavigate} aria-label={session ? (session.user.fullName || t('header.account')) : t('header.signin')}>
+        {session ? <Avatar size={22} /> : <Icon name="user" size={16} />} <span className="azu-signin-label">{session ? (session.user.fullName || t('header.account')) : 'Sign In'}</span>
     </Link>;
 }
 
@@ -52,24 +53,28 @@ const SWITCH_OF: Record<string, string> = { '/community': 'community', '/opportu
 
 export function TopNavLinks({ onNavigate }: { onNavigate?: () => void }) {
     const site = useSite();
+    useLang();
     return <>{NAV_ITEMS.filter(n => { const k = SWITCH_OF[n.to]; return !k || switchOn(site, k); })
-        .map(n => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{n.label}</NavLink>)}</>;
+        .map(n => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{t(n.k)}</NavLink>)}</>;
 }
 
-export function MobileNav({ onClose }: { onClose: () => void }) {
+export function MobileNav({ onClose, onSearch }: { onClose: () => void; onSearch?: () => void }) {
     const ref = useModal(onClose);
-    return <dialog ref={ref} className="azu-drawer" aria-label="Menu">
+    return <dialog ref={ref} className="azu-drawer" aria-label={t('header.menu')}>
         <div className="azu-drawer-head">
             <span className="azu-drawer-title">AZU Science</span>
-            <button type="button" className="azu-iconbtn" aria-label="Close menu" onClick={onClose}><Icon name="close" size={18} /></button>
+            <button type="button" className="azu-iconbtn" aria-label={t('header.close_menu')} onClick={onClose}><Icon name="close" size={18} /></button>
         </div>
-        <nav className="azu-drawer-nav" aria-label="Main">
+        {onSearch && <button type="button" className="azu-drawer-search" onClick={() => { onClose(); onSearch(); }}>
+            <Icon name="search" size={17} /><span>{t('header.search')}</span>
+        </button>}
+        <nav className="azu-drawer-nav" aria-label={t('nav.home')}>
             <TopNavLinks onNavigate={onClose} />
         </nav>
         <div className="azu-drawer-support">
-            <Link to="/faq" onClick={onClose}>FAQ</Link>
-            <Link to="/contact" onClick={onClose}>Contact Us</Link>
-            <Link to="/report" onClick={onClose}>Report an Issue</Link>
+            <Link to="/faq" onClick={onClose}>{t('nav.faq')}</Link>
+            <Link to="/contact" onClick={onClose}>{t('nav.contact')}</Link>
+            <Link to="/report" onClick={onClose}>{t('nav.report')}</Link>
         </div>
         <SignInLink className="azu-signin azu-drawer-signin" onNavigate={onClose} />
     </dialog>;
@@ -85,17 +90,17 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
     const results = searchAll(q, acadVer, me?.user.faculty);
     const byGroup: Record<string, typeof results> = {};
     for (const r of results) (byGroup[r.g] ??= []).push(r);
-    return <dialog ref={ref} className="azu-searchdlg" aria-label="Search everything" onClick={(e) => { if (e.target === ref.current) onClose(); }}>
+    return <dialog ref={ref} className="azu-searchdlg" aria-label={t('header.search')} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
         <div className="azu-search-panel">
             <div className="azu-search-bar">
                 <Icon name="search" size={18} />
                 <input ref={inputRef} className="azu-search-input" dir="auto"
-                    placeholder="Search for a course, department or program…"
+                    placeholder={t('search.placeholder')}
                     value={q} onChange={(e) => setQ(e.target.value)} />
-                <button type="button" className="azu-iconbtn" aria-label="Close search" onClick={onClose}><Icon name="close" size={17} /></button>
+                <button type="button" className="azu-iconbtn" aria-label={t('search.close')} onClick={onClose}><Icon name="close" size={17} /></button>
             </div>
             <div className="azu-search-results">
-                {q.trim() !== '' && results.length === 0 && <div className="azu-search-empty" dir="auto">No matching results.</div>}
+                {q.trim() !== '' && results.length === 0 && <div className="azu-search-empty" dir="auto">{t('search.empty')}</div>}
                 {SEARCH_GROUP_ORDER.filter(g => byGroup[g]?.length).map(g => <div key={g} className="azu-search-group">
                     <div className="azu-search-group-name" dir="auto">{g}</div>
                     {byGroup[g].slice(0, 8).map((r, i) => <Link key={`${r.to}-${i}`} to={r.to} className="azu-search-item" onClick={onClose} dir="auto">

@@ -4,6 +4,9 @@ import { SECTIONS, SOURCES } from './labData';
 import { useSite, type LabSim } from './siteStore';
 import { Mechanisms } from './Mechanisms';
 import type { Chip } from './labData';
+import { t } from './i18n';
+import { pickLang } from './labels';
+import { SEC_AR, SUB_AR, MISSING_AR, ROW_AR } from './labAr';
 
 /* "المعمل": experiments grouped by specialty. Embeddable simulations run in one viewer
    (loaded from the owner's own server); everything else opens at its owner in a new tab. */
@@ -30,9 +33,9 @@ function activeFor(c: Chip, lang: 'ar' | 'en'): Active | null {
 }
 
 const CREDIT: Record<Active['kind'], React.ReactNode> = {
-    phet: <>Simulation by <a href="https://phet.colorado.edu" target="_blank" rel="noopener noreferrer">PhET Interactive Simulations</a>, University of Colorado Boulder, licensed under <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>. Free, non-commercial educational use.</>,
-    fendt: <>Apps on Physics by <a href="https://www.walter-fendt.de/html5/phen/" target="_blank" rel="noopener noreferrer">Walter Fendt</a> (walter-fendt.de), shown from the author's own site. Free for non-commercial use.</>,
-    ray: <>Ray Optics Simulation, <a href="https://phydemo.app/ray-optics/" target="_blank" rel="noopener noreferrer">phydemo.app/ray-optics</a>, Apache 2.0 license.</>,
+    phet: <>{t('lab.cr_phet_1')}<a href="https://phet.colorado.edu" target="_blank" rel="noopener noreferrer">PhET Interactive Simulations</a>{t('lab.cr_phet_2')}<a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener noreferrer">CC BY-NC 4.0</a>{t('lab.cr_phet_3')}</>,
+    fendt: <>{t('lab.cr_fendt_1')}<a href="https://www.walter-fendt.de/html5/phen/" target="_blank" rel="noopener noreferrer">Walter Fendt</a>{t('lab.cr_fendt_2')}</>,
+    ray: <>{t('lab.cr_ray_1')}<a href="https://phydemo.app/ray-optics/" target="_blank" rel="noopener noreferrer">phydemo.app/ray-optics</a>{t('lab.cr_ray_2')}</>,
 };
 
 /* A simulation added from the admin panel, in the same shape the page already renders. */
@@ -84,25 +87,25 @@ export function LabPage() {
     const src = active && active.kind === 'phet' ? active.src.replace(/_(ar|en)\.html$/, `_${active.ar ? lang : 'en'}.html`) : active?.src;
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Lab' }]} />
-        <div className="azu-kicker">VIRTUAL LAB</div>
-        <h1 className="azu-title">المعمل</h1>
-        <p className="azu-lead" dir="auto">تجارب محاكاة مجانية من مصادر مختلفة مجمعة في مكان واحد، مقسمة حسب التخصص. اختار التجربة وشغّل المحاكاة هنا في الصفحة، أو افتح الرابط عند صاحبه. معظم المحتوى بالإنجليزية، وPhET بالعربي لمعظم محاكاته. المحاكاة بتساعدك على الفهم وما بتغنيش عن المعمل الحقيقي.</p>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('lab.crumb') }]} />
+        <div className="azu-kicker">{t('lab.kicker')}</div>
+        <h1 className="azu-title">{t('lab.title')}</h1>
+        <p className="azu-lead" dir="auto">{t('lab.lead')}</p>
         <div className="azu-lab-tabs" role="tablist" dir="auto">
-            {SECTIONS.map((t) => <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className={`azu-admin-tab${tab === t.id ? ' is-on' : ''}`} onClick={() => { setTab(t.id); setSubId(''); setQ(''); }}>{t.ar}</button>)}
+            {SECTIONS.map((sc) => <button key={sc.id} type="button" role="tab" aria-selected={tab === sc.id} className={`azu-admin-tab${tab === sc.id ? ' is-on' : ''}`} onClick={() => { setTab(sc.id); setSubId(''); setQ(''); }}>{pickLang(sc.ar, SEC_AR[sc.id] || sc.ar)}</button>)}
         </div>
 
         {sec.subs.length > 1 && <div className="azu-lab-tabs azu-lab-subs" role="tablist" dir="auto">
-            {sec.subs.map((x) => <button key={x.id} type="button" role="tab" aria-selected={sub.id === x.id && !nq} className={`azu-admin-tab${sub.id === x.id && !nq ? ' is-on' : ''}`} onClick={() => { setSubId(x.id); setQ(''); }}>{x.ar}</button>)}
+            {sec.subs.map((x) => <button key={x.id} type="button" role="tab" aria-selected={sub.id === x.id && !nq} className={`azu-admin-tab${sub.id === x.id && !nq ? ' is-on' : ''}`} onClick={() => { setSubId(x.id); setQ(''); }}>{pickLang(x.ar, SUB_AR[`${sec.id}.${x.id}`]?.name || x.ar)}</button>)}
         </div>}
 
         <Mechanisms />
         {active && src && <div className="azu-admin-card" dir="auto" ref={viewerRef}>
             <div className="azu-lab-bar">
                 <strong>{active.title}</strong>
-                {active.kind === 'phet' && active.ar && <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'عربي'}</button>}
-                <a className="azu-btn azu-btn-outline azu-lab-lang" href={src} target="_blank" rel="noopener noreferrer">فتح بملء الشاشة</a>
-                <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setActive(null)}>إغلاق</button>
+                {active.kind === 'phet' && active.ar && <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? t('lab.lang_en') : t('lab.lang_ar')}</button>}
+                <a className="azu-btn azu-btn-outline azu-lab-lang" href={src} target="_blank" rel="noopener noreferrer">{t('lab.full')}</a>
+                <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setActive(null)}>{t('lab.close')}</button>
             </div>
             <div className="azu-lab-frame">
                 <iframe key={src} title={active.title} loading="lazy" allowFullScreen src={src} />
@@ -111,34 +114,34 @@ export function LabPage() {
         </div>}
 
         <div dir="auto">
-            <label className="azu-field">ابحث عن تجربة
-                <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="مثال: بندول، معايرة، دوبلر" />
+            <label className="azu-field">{t('lab.search')}
+                <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('lab.ph')} />
             </label>
-            <p className="azu-admin-note">{rows.length} تجربة في {nq ? sec.ar : sub.ar}. {!nq && sec.subs.length > 1 && <>المواد في اللائحة: {sub.courses}. </>} زر "تشغيل" يشغّل المحاكاة هنا، وزر "فتح" يفتح الموقع الأصلي في تاب جديد.</p>
+            <p className="azu-admin-note">{t('lab.count', { n: rows.length, s: pickLang(nq ? sec.ar : sub.ar, nq ? (SEC_AR[sec.id] || sec.ar) : (SUB_AR[`${sec.id}.${sub.id}`]?.name || sub.ar)) })}{!nq && sec.subs.length > 1 && <>{t('lab.bylaw', { c: pickLang(sub.courses, SUB_AR[`${sec.id}.${sub.id}`]?.courses || sub.courses) })}</>}{t('lab.hint')}</p>
         </div>
         <div className="azu-lab-list" dir="auto">
-            {rows.length === 0 && <p className="azu-sched-empty">مفيش تجربة بالاسم ده.</p>}
+            {rows.length === 0 && <p className="azu-sched-empty">{t('lab.none')}</p>}
             {rows.map((r) => <div key={r.t} className="azu-lab-row">
-                <div className="azu-lab-rowt">{r.t}</div>
+                <div className="azu-lab-rowt">{pickLang(r.t, ROW_AR[r.t] || r.t)}</div>
                 <div className="azu-lab-chips">
                     {r.chips.map((c, i) => c.k === 'link'
-                        ? <a key={chipKey(c, i)} className="azu-lab-chip is-link" href={c.u} target="_blank" rel="noopener noreferrer" title={`${c.s}`}>فتح: <bdi dir="ltr">{c.l}</bdi></a>
-                        : <button key={chipKey(c, i)} type="button" className={`azu-lab-chip${active?.title === (c.k === 'ray' ? 'Ray Optics Simulation' : c.l) ? ' is-on' : ''}`} onClick={() => play(c)}>تشغيل: <bdi dir="ltr">{c.l}</bdi></button>)}
+                        ? <a key={chipKey(c, i)} className="azu-lab-chip is-link" href={c.u} target="_blank" rel="noopener noreferrer" title={`${c.s}`}>{t('lab.open')}<bdi dir="ltr">{c.l}</bdi></a>
+                        : <button key={chipKey(c, i)} type="button" className={`azu-lab-chip${active?.title === (c.k === 'ray' ? 'Ray Optics Simulation' : c.l) ? ' is-on' : ''}`} onClick={() => play(c)}>{t('lab.run')}<bdi dir="ltr">{c.l}</bdi></button>)}
                 </div>
             </div>)}
         </div>
 
         <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">تجارب مالهاش محاكاة مجانية</h3>
-            <p>{nq ? sec.missing : (sub.missing ? sub.missing : sec.missing)}</p>
-            {!nq && sub.missing && <p className="azu-admin-note">{sec.missing}</p>}
+            <h3 className="azu-admin-h">{t('lab.missing_h')}</h3>
+            <p>{pickLang(nq ? sec.missing : (sub.missing ? sub.missing : sec.missing), MISSING_AR[nq ? sec.id : (sub.missing ? `${sec.id}.${sub.id}` : sec.id)] || (nq ? sec.missing : (sub.missing ? sub.missing : sec.missing)))}</p>
+            {!nq && sub.missing && <p className="azu-admin-note">{pickLang(sec.missing, MISSING_AR[sec.id] || sec.missing)}</p>}
         </div>
         <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">المصادر والتراخيص</h3>
+            <h3 className="azu-admin-h">{t('lab.sources_h')}</h3>
             <ul className="azu-ticks">
                 {SOURCES.map((s) => <li key={s.key}>{s.url ? <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a> : s.name} · {s.license} · {s.mode}</li>)}
             </ul>
-            <p className="azu-admin-note">الاستخدام هنا تعليمي مجاني بدون إعلانات. بعض المواقع بتحجب الفحص الآلي، فلو رابط ما اتفتحش جرب من المتصفح أو بعدين.</p>
+            <p className="azu-admin-note">{t('lab.lic_note')}</p>
         </div>
     </section>;
 }

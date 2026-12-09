@@ -1,0 +1,783 @@
+[
+  {
+    "id": "fulbright-ma",
+    "country": "United States",
+    "coverage": [
+      "Fully funded for up to two years",
+      "Monthly stipend, tuition, health insurance and a travel ticket"
+    ],
+    "eligibility": [
+      "An Egyptian citizen resident in Egypt",
+      "In the sciences, at least a very good grade average",
+      "English: TOEFL iBT 80, IELTS 6.5, ITP 550 or Duolingo 105 at minimum"
+    ],
+    "conditions": [
+      "Apply through the Fulbright Egypt website"
+    ],
+    "deadline": "The 2028-2029 call opens in February 2027 (exact dates are not stated on the page)",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "fulbright-js",
+    "country": "United States",
+    "coverage": [
+      "Fully funded (see the programme page for the allowance details)"
+    ],
+    "eligibility": [
+      "A student enrolled in a PhD programme at an Egyptian university",
+      "A co-supervisor at a US university"
+    ],
+    "conditions": [
+      "A research stay in the US for a set period, then a return to finish the PhD in Egypt"
+    ],
+    "deadline": "",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "gates-cambridge",
+    "country": "United Kingdom",
+    "coverage": [
+      "Covers the full cost of study at Cambridge",
+      "Living allowance, plus optional extra funding (conference attendance, children's allowance)"
+    ],
+    "eligibility": [
+      "A citizen of any country outside the UK",
+      "Study at the University of Cambridge: PhD, MLitt or a one-year master's"
+    ],
+    "conditions": [
+      "Does not cover lab and equipment fees (the department covers those)"
+    ],
+    "deadline": "",
+    "status_note": null,
+    "extra_label": "Application conditions"
+  },
+  {
+    "id": "chevening",
+    "country": "United Kingdom",
+    "coverage": [
+      "Tuition fees",
+      "Monthly stipend",
+      "An economy return ticket, arrival and departure allowance and the visa cost"
+    ],
+    "eligibility": [
+      "A one-year master's",
+      "Two years of work experience (2,800 hours)",
+      "Return to your country for two years after the scholarship"
+    ],
+    "conditions": [
+      "The Egypt page lists country-specific conditions and dates"
+    ],
+    "deadline": "",
+    "status_note": "The 2027-2028 application round is currently closed",
+    "extra_label": "What the scholarship covers"
+  },
+  {
+    "id": "swiss-esks",
+    "country": "Switzerland",
+    "coverage": [
+      "CHF 2,450 per month",
+      "PhD up to 36 months, or research up to 12 months"
+    ],
+    "eligibility": [
+      "Hold a master's degree",
+      "Aged 35 or under",
+      "Egypt is among the participating countries"
+    ],
+    "conditions": [
+      "There are no master's scholarships under this programme for Egypt",
+      "Deadlines vary by country (see the embassy page)"
+    ],
+    "deadline": "",
+    "status_note": null,
+    "extra_label": "Swiss embassy page in Egypt"
+  },
+  {
+    "id": "eiffel",
+    "country": "France",
+    "coverage": [
+      "A French government scholarship (amounts are in the official programme schedule)"
+    ],
+    "eligibility": [
+      "Master's: aged 29 or under",
+      "PhD: aged 35 or under"
+    ],
+    "conditions": [
+      "The student does not apply: nomination comes from the French institution that admitted you"
+    ],
+    "deadline": "Institutions' nomination deadline for the 2027 round: 6 January 2027",
+    "status_note": null,
+    "extra_label": "2027 programme schedule (PDF)"
+  },
+  {
+    "id": "si-global",
+    "country": "Sweden",
+    "coverage": [
+      "Fully funded: full tuition fees",
+      "SEK 12,000 per month",
+      "SEK 15,000 for travel"
+    ],
+    "eligibility": [
+      "Egypt is among the eligible countries",
+      "A master's in fields including STEM",
+      "3,000 hours of work experience before February 2027"
+    ],
+    "conditions": [
+      "Two steps: apply to the university first, then the Swedish Institute portal"
+    ],
+    "deadline": "University application: 16 October 2026 to 15 January 2027. Institute portal: 8 to 24 February 2027 (14:59 CET). Results 22 April 2027",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "stipendium-hungaricum",
+    "country": "Hungary",
+    "coverage": [
+      "Tuition-free study",
+      "Master's: HUF 43,700 per month",
+      "Free accommodation or HUF 40,000 per month, and health insurance"
+    ],
+    "eligibility": [
+      "Egypt is among the sending countries in the 2026/27 call"
+    ],
+    "conditions": [
+      "The official site announced on 26 November 2026 that the 2027/28 application will open soon (no date). The amounts above are from the 2026/27 call",
+      "PhD has a separate call"
+    ],
+    "deadline": "",
+    "status_note": null,
+    "extra_label": "PhD call 2026/27 (PDF)"
+  },
+  {
+    "id": "turkiye",
+    "country": "Turkiye",
+    "coverage": [
+      "Placement at a university and department",
+      "Tuition, accommodation and health insurance",
+      "One year of Turkish language, and a travel ticket once at the start and once at graduation",
+      "Monthly stipend: master's TRY 9,500, PhD TRY 13,000 (amounts per the page)"
+    ],
+    "eligibility": [
+      "Grade and language conditions vary by programme (see the official page)"
+    ],
+    "conditions": [
+      "Apply through the TBBS system"
+    ],
+    "deadline": "The annual application window: 10 January to 20 February (per the page)",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "daad-stem",
+    "country": "Germany",
+    "coverage": [
+      "EUR 992 per month",
+      "Health, accident and liability insurance",
+      "A travel allowance (on request)",
+      "A yearly study allowance of EUR 460",
+      "Does not cover tuition: the master's programme must be fee-free"
+    ],
+    "eligibility": [
+      "High-achieving students from developing and emerging countries (Egypt's presence on the list is not documented here, see the page)",
+      "A full-time master's in mathematics, computer science, natural sciences or engineering at a German state university",
+      "Last degree no more than about 6 years ago",
+      "Not open to applicants who already hold a master's"
+    ],
+    "conditions": [
+      "Funding runs 10 to 24 months depending on programme length",
+      "The student is responsible for applying for admission to the German university",
+      "Apply through the DAAD portal"
+    ],
+    "deadline": "Updated yearly. Check the scholarship database for the current round's date",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "daad-master",
+    "country": "Germany",
+    "coverage": [
+      "EUR 992 per month",
+      "Health insurance, travel allowance and German language support"
+    ],
+    "eligibility": [
+      "You must have finished your bachelor's before the funding starts",
+      "DAAD's general page says master's scholarships are aimed mainly at citizens of industrialised countries, so Egyptian eligibility is unconfirmed and needs checking in the scholarship database"
+    ],
+    "conditions": [
+      "The current round funds from October 2027 for 10 to 24 months"
+    ],
+    "deadline": "",
+    "status_note": "The 2027 round deadline was 30 October 2026 and has passed. The next round is set yearly",
+    "extra_label": null
+  },
+  {
+    "id": "daad-phd",
+    "country": "Germany",
+    "coverage": [
+      "EUR 1,400 per month",
+      "Health, accident and liability insurance",
+      "A travel allowance (on request)",
+      "A yearly research allowance of EUR 460"
+    ],
+    "eligibility": [
+      "A master's with an above-average grade (or a bachelor's in exceptional cases)",
+      "Last degree no more than about 6 years ago",
+      "Not resident in Germany for more than 15 months at the deadline"
+    ],
+    "conditions": [
+      "Up to 4 years (3 years first, then a possible extension)",
+      "A doctoral project under supervision, or a structured doctoral programme",
+      "DAAD's general page says full doctoral scholarships are offered to most countries, especially developing and emerging ones"
+    ],
+    "deadline": "Applications from 1 June until the deadline stated in the scholarship database (updated yearly)",
+    "status_note": null,
+    "extra_label": "DAAD scholarships overview"
+  },
+  {
+    "id": "daad-research",
+    "country": "Germany",
+    "coverage": [
+      "EUR 1,400 per month",
+      "Health insurance and a travel allowance (on request if the stay is over 6 months)"
+    ],
+    "eligibility": [
+      "A doctoral student outside Germany, or a PhD holder from the last 4 years or less",
+      "A research project agreed with an academic supervisor in Germany"
+    ],
+    "conditions": [
+      "Doctoral students: 2 to 12 months. Postdocs: 2 to 6 months",
+      "Not for those doing the whole PhD at a German university"
+    ],
+    "deadline": "Updated yearly. Check the scholarship database",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "ernst-mach",
+    "country": "Austria",
+    "coverage": [
+      "A research grant of 1 to 9 months at an Austrian university (the amount is not stated on the page we read, see the official page)",
+      "The FAQ warns the grant may not cover all costs"
+    ],
+    "eligibility": [
+      "Doctoral students, graduates and postdocs from universities outside Austria, in all disciplines",
+      "Aged up to 35",
+      "Not for regular students at Austrian universities"
+    ],
+    "conditions": [
+      "No extensions",
+      "A separate supplementary programme for universities of applied sciences for students from outside Europe (deadline 1 February 2027)"
+    ],
+    "deadline": "1 December 2026 at 23:59 CET (for stays in the 2027/28 academic year)",
+    "status_note": null,
+    "extra_label": "OeAD announcement for 2027/28 scholarships"
+  },
+  {
+    "id": "gks",
+    "country": "South Korea",
+    "coverage": [
+      "A flight ticket",
+      "Korean language training",
+      "Tuition fees",
+      "A monthly stipend"
+    ],
+    "eligibility": [
+      "Aged under 40",
+      "A bachelor's or a master's",
+      "An average of at least 80% in the last stage of study"
+    ],
+    "conditions": [
+      "A two-year master's and a three-year PhD, after one year of language",
+      "Apply through the embassy track or the university track (see the page)",
+      "Egypt's participation in the embassy track and its details are not documented here"
+    ],
+    "deadline": "The official page states the application window in months only (February to March) without an exact date",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "mext",
+    "country": "Japan",
+    "coverage": [
+      "JPY 143,000 to 145,000 per month",
+      "A tuition waiver",
+      "A return flight ticket",
+      "Up to 6 months of Japanese language training where needed"
+    ],
+    "eligibility": [
+      "Aged under 35",
+      "Eligible for admission to a master's or PhD at a Japanese university",
+      "Qualifying exams in Japanese and English when nominated through the embassy"
+    ],
+    "conditions": [
+      "Nomination through the Japanese embassy in your country or through the university",
+      "Application details and dates are set by the Japanese embassy in Cairo (not documented here)"
+    ],
+    "deadline": "",
+    "status_note": null,
+    "extra_label": "2027 application guide for research students (PDF)"
+  },
+  {
+    "id": "kaust",
+    "country": "Saudi Arabia",
+    "coverage": [
+      "Full tuition fees",
+      "An annual stipend of USD 20,000 for the master's and 25,000 to 30,000 for the PhD",
+      "Basic housing, health insurance and relocation costs"
+    ],
+    "eligibility": [
+      "A bachelor's in a related field for the master's, and a master's for the PhD",
+      "A GPA of at least 3.0 out of 4",
+      "Proof of English",
+      "Aged at least 18"
+    ],
+    "conditions": [
+      "Every admitted student receives the fellowship automatically (may not include those with external funding)",
+      "Available specialisations are on the university site"
+    ],
+    "deadline": "Fall 2027 (MS, MS/PhD and PhD): 3 January 2027 (the schedule is approximate and may change)",
+    "status_note": null,
+    "extra_label": "Admission timelines"
+  },
+  {
+    "id": "australia-awards",
+    "country": "Australia",
+    "coverage": [
+      "Full tuition fees",
+      "A contribution to living costs",
+      "A preparatory academic programme",
+      "Overseas student health cover for the whole scholarship"
+    ],
+    "eligibility": [
+      "Egypt is among the eligible African countries",
+      "Aged at least 25 on 1 February 2027",
+      "At least 5 years of work experience after graduation in the field of study, and employed at the time of application",
+      "Not holding a master's"
+    ],
+    "conditions": [
+      "A master's by study at an Australian university",
+      "Priority fields: agriculture and food security, climate change, foreign policy, gender and disability, mining and energy"
+    ],
+    "deadline": "",
+    "status_note": "The 2027 intake call closed on 30 April 2026. The official page refers 2027 dates to the local contact",
+    "extra_label": "Eligible countries"
+  },
+  {
+    "id": "nl-scholarship",
+    "country": "Netherlands",
+    "coverage": [
+      "EUR 5,000 in the first year. Not a full fee scholarship (partial support)"
+    ],
+    "eligibility": [
+      "A nationality outside the European Economic Area",
+      "Applying for a full-time master's (or bachelor's) at a participating Dutch university",
+      "Not holding a degree from a Dutch institution",
+      "The university's own conditions"
+    ],
+    "conditions": [
+      "Funded by the Dutch Ministry of Education and participating universities"
+    ],
+    "deadline": "The 2027-2028 application round is open. The date is set by each university (not stated on the page)",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "malaysia-mis",
+    "country": "Malaysia",
+    "coverage": [
+      "Tuition fees paid directly to the university",
+      "A monthly stipend of MYR 1,500",
+      "Travel and accommodation are not covered"
+    ],
+    "eligibility": [
+      "Egypt is among the eligible countries for 2026/2027",
+      "Aged up to 40 for the master's and 45 for the PhD",
+      "Master's: a GPA of 3.0 or a 2nd Class Upper in the bachelor's. PhD: a GPA of 3.0 or excellent results in the master's",
+      "IELTS 6.0 or above (or equivalent per the guidelines)"
+    ],
+    "conditions": [
+      "Full-time study only, any accredited programme, with priority for fields named in the guidelines",
+      "No obligation to work in Malaysia after graduation"
+    ],
+    "deadline": "",
+    "status_note": "The 2026/2027 application window ran from 4 March to 3 April 2026 and has closed. The next round's date is not announced yet",
+    "extra_label": "2026 scholarship guidelines (PDF)"
+  },
+  {
+    "id": "ireland-goi-ies",
+    "country": "Ireland",
+    "coverage": [
+      "EUR 10,000 for one academic year as a contribution to costs and living",
+      "A fee waiver at the host university (per the call text)",
+      "Partial support, not a full scholarship"
+    ],
+    "eligibility": [
+      "Normally resident outside the EU, Switzerland and the UK",
+      "You must already hold an offer of a place on a full-time master's, postgraduate diploma or PhD at an eligible Irish institution"
+    ],
+    "conditions": [
+      "Applying for admission is separate from applying for the scholarship",
+      "No extension beyond one year (the university may extend the fee waiver)"
+    ],
+    "deadline": "",
+    "status_note": "The 2026 call closed on 12 March 2026. The 2027 call date is not stated on the page",
+    "extra_label": "2026 call document (PDF)"
+  },
+  {
+    "id": "ictp-step",
+    "country": "Italy (Trieste)",
+    "coverage": [
+      "A fellowship funding a 3-month visit each year for up to 3 consecutive years, with the PhD awarded by your home university (the amount is not stated on the page)"
+    ],
+    "eligibility": [
+      "A doctoral student registered at a university in a developing country (Egypt's inclusion is not documented here)",
+      "A thesis project proposed by the student and their supervisor at home",
+      "IAEA funding requires your country to be a member and an official endorsement from it",
+      "ICTP fields: condensed matter and statistical physics, high energy and cosmology, mathematics, Earth system physics"
+    ],
+    "conditions": [
+      "Apply online, then the supervisor completes the second part",
+      "An English language certificate is required"
+    ],
+    "deadline": "",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "eso-studentship",
+    "country": "Germany and Chile",
+    "coverage": [
+      "A training period of one to two years at the observatory site in Germany or Chile. The page says these are not three-year funded PhD positions (the stipend amount is not stated on the page)"
+    ],
+    "eligibility": [
+      "Enrolled in a PhD programme at a university",
+      "Priority for students from observatory member states, but not required"
+    ],
+    "conditions": [
+      "You apply to a specific advertised project"
+    ],
+    "deadline": "Two deadlines a year: 20 April and 20 October",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "twas-fellowship",
+    "country": "Another developing country, not your own",
+    "coverage": [
+      "An economy travel ticket and a living contribution of at most USD 300 per month. TWAS does not cover other costs"
+    ],
+    "eligibility": [
+      "At least a master's in any natural science",
+      "A citizen of a developing country employed at a research institution in a developing country (Egypt's inclusion is not documented here)",
+      "No age limit, with priority for early-career researchers"
+    ],
+    "conditions": [
+      "3 to 12 months at a research institution in another developing country",
+      "Chinese Academy of Sciences institutes are not eligible as hosts"
+    ],
+    "deadline": "",
+    "status_note": "Applications are currently closed per the page. The yearly deadline stated in the conditions: early October",
+    "extra_label": null
+  },
+  {
+    "id": "each",
+    "country": "Estonia, Sweden, France and Finland",
+    "coverage": [
+      "Erasmus Mundus scholarships, fee-waiver places and fee-paying places (details on the programme's scholarships and fees page)"
+    ],
+    "eligibility": [
+      "A two-year joint master's taught in English (detailed admission conditions are on the programme's admission page and I have not verified them)"
+    ],
+    "conditions": [
+      "Universities: Tartu, Uppsala, Lyon 1, Abo Akademi"
+    ],
+    "deadline": "5 November 2026 to 5 January 2027",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "sucat",
+    "country": "Europe",
+    "coverage": [
+      "An Erasmus Mundus scholarship (the amount is not stated on the application page)"
+    ],
+    "eligibility": [
+      "A bachelor's of at least 180 credits in chemistry, biochemistry, biotechnology, chemical engineering, pharmaceutical sciences or applied chemistry",
+      "Good English"
+    ],
+    "conditions": [
+      "The page notes the competition is very high"
+    ],
+    "deadline": "Until 19 February 2027",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "groundwatch",
+    "country": "Netherlands and Europe",
+    "coverage": [
+      "Full coverage of participation costs and insurance",
+      "EUR 1,400 per month for living, travel and setup across two years",
+      "Around 15 scholarships a year"
+    ],
+    "eligibility": [
+      "A two-year joint master's (detailed bachelor's conditions are on the admission page and I have not verified them)",
+      "Anyone who has already held an Erasmus Mundus master's scholarship cannot apply for another"
+    ],
+    "conditions": [
+      "There is no separate scholarship application: you select the Erasmus Mundus scholarship in the form"
+    ],
+    "deadline": "For non-European applicants: 3 January 2027",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "membiomed",
+    "country": "France and Europe",
+    "coverage": [
+      "Erasmus Mundus scholarships available to all nationalities (the amount is not stated on the application page)"
+    ],
+    "eligibility": [
+      "A science bachelor's in biology or life sciences with advanced courses in cell biology, biochemistry, genetics and molecular biology, at least 180 credits",
+      "Graduated in 2023 or later",
+      "A cumulative average of at least 65% of the maximum grade",
+      "An official English language certificate"
+    ],
+    "conditions": [
+      "CV in Europass format only",
+      "Documents after the deadline are not accepted"
+    ],
+    "deadline": "For non-European countries: 28 February 2027",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "murcs",
+    "country": "Europe",
+    "coverage": [
+      "An Erasmus Mundus scholarship (the amount is not stated on the conditions page)"
+    ],
+    "eligibility": [
+      "A bachelor's in a field related to urban climate or sustainability",
+      "Two years of full-time work experience after the degree",
+      "IELTS 6.5, TOEFL or C1"
+    ],
+    "conditions": [
+      "Close to atmospheric science, but more planning and sustainability than pure meteorology"
+    ],
+    "deadline": "15 January 2027",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "csc",
+    "country": "China",
+    "coverage": [
+      "Details are in the official conditions file on campuschina.org"
+    ],
+    "eligibility": [
+      "Apply online through campuschina.org",
+      "A preliminary acceptance letter from at least one Chinese university",
+      "Master's and PhD taught in Chinese require HSK-4"
+    ],
+    "conditions": [
+      "Check Egypt's application dates with the Chinese embassy"
+    ],
+    "deadline": "",
+    "status_note": "Egypt's deadline is not documented. The attached official announcement comes from the Chinese embassy in the Maldives for the 2027/2028 round and is a reference for the general procedure",
+    "extra_label": null
+  },
+  {
+    "id": "ictp-pgd",
+    "country": "Italy (Trieste)",
+    "coverage": [
+      "Tuition-free study",
+      "Around 10 scholarships per field covering travel and living costs"
+    ],
+    "eligibility": [
+      "A master's or equivalent, or an outstanding bachelor's",
+      "Usually aged under 28"
+    ],
+    "conditions": [
+      "One year",
+      "Fields: high energy and cosmology, condensed matter, Earth system physics, mathematics, quantitative life sciences"
+    ],
+    "deadline": "28 February 2027",
+    "status_note": null,
+    "extra_label": "Call for applications announcement"
+  },
+  {
+    "id": "psi",
+    "country": "Canada",
+    "coverage": [
+      "An MSc in Physics from the University of Waterloo",
+      "Full scholarships: tuition, housing, meals, stipend, insurance and travel"
+    ],
+    "eligibility": [
+      "A physics degree is not a strict requirement per the FAQ"
+    ],
+    "conditions": [
+      "Scholarships cover up to all admitted students"
+    ],
+    "deadline": "24 January 2027",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "nucphys",
+    "country": "Spain and France",
+    "coverage": [
+      "A two-year programme (120 credits)",
+      "Participation cost EUR 18,000 for the whole programme, and the scholarship amount is not stated on the page (see the official page)"
+    ],
+    "eligibility": [
+      "See the admission conditions on the application page"
+    ],
+    "conditions": [
+      "The 2027-2029 intake is the eleventh"
+    ],
+    "deadline": "Per the FAQ: the call opens in autumn 2026 and closes at the end of the year",
+    "status_note": null,
+    "extra_label": "Fees and funding"
+  },
+  {
+    "id": "intermaths",
+    "country": "Italy and Europe",
+    "coverage": [
+      "18 full scholarships",
+      "EUR 1,400 per month",
+      "Participation cost EUR 33,600"
+    ],
+    "eligibility": [
+      "A bachelor's in mathematics, applied mathematics, physics, engineering or similar with a strong mathematical background",
+      "One application covers three master's programmes"
+    ],
+    "conditions": [
+      "Anyone who has previously held an Erasmus Mundus master's scholarship cannot apply for a second one"
+    ],
+    "deadline": "17 February 2027 at 1 pm CET",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "mathsdisc",
+    "country": "Europe",
+    "coverage": [
+      "Around 15 Erasmus Mundus scholarships and 4 for target regions each year",
+      "EUR 1,400 per month for 24 months",
+      "No fees, with full insurance"
+    ],
+    "eligibility": [
+      "A bachelor's of at least 180 credits in mathematics or a nearby field (physics, engineering, computing, economics, statistics) with a strong mathematical background"
+    ],
+    "conditions": [
+      "Scholarships are awarded in order of admission, with geographic and gender balance in mind"
+    ],
+    "deadline": "Opens 16 December 2026 and closes 26 February 2027 at 17:00 CET",
+    "status_note": null,
+    "extra_label": "How to apply"
+  },
+  {
+    "id": "aims",
+    "country": "Africa (AIMS centres)",
+    "coverage": [
+      "Full scholarships for African students: travel, housing and stipend, with no tuition fees"
+    ],
+    "eligibility": [
+      "A four-year degree in mathematics or a science with substantial mathematical content",
+      "Egyptian eligibility specifically is not documented, see the page"
+    ],
+    "conditions": [
+      "August intake: apply by 31 March. January intake: by 31 October. Applications open on 1 December"
+    ],
+    "deadline": "",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "tccm",
+    "country": "Europe",
+    "coverage": [
+      "15 fully funded scholarships a year",
+      "Registration fees, health insurance and a living allowance of EUR 1,400 per month"
+    ],
+    "eligibility": [
+      "A bachelor's, or a final-year student, in chemistry, physics or materials science",
+      "Other specialisations are accepted with bridging courses",
+      "A language certificate: IELTS 6.5 or equivalent; a degree taught in English is exempt"
+    ],
+    "conditions": [
+      "Anyone who has previously held an Erasmus Mundus master's scholarship is not eligible"
+    ],
+    "deadline": "The application window runs from November to February (the exact closing date is not stated on the page)",
+    "status_note": null,
+    "extra_label": "Erasmus Mundus scholarship conditions"
+  },
+  {
+    "id": "mass",
+    "country": "Europe",
+    "coverage": [
+      "An Erasmus Mundus scholarship: participation costs, insurance and EUR 1,400 per month"
+    ],
+    "eligibility": [
+      "See the official page"
+    ],
+    "conditions": [
+      "A new call for funding is planned in 2027"
+    ],
+    "deadline": "",
+    "status_note": "Not accepting applications at the moment because of a funding shortfall",
+    "extra_label": null
+  },
+  {
+    "id": "emerald",
+    "country": "Belgium and Europe",
+    "coverage": [
+      "An Erasmus Mundus scholarship (its value is not confirmed on the FAQ page)"
+    ],
+    "eligibility": [
+      "An engineering bachelor's with geology basics (3 years or 180 credits), or mining, chemical, geological or minerals engineering, or a master's in geology",
+      "At least 22.5 credits of university mathematics is required"
+    ],
+    "conditions": [
+      "The programme awards an engineering diploma"
+    ],
+    "deadline": "Scholarship: 28 February 2027. Non-EU self-funded: 30 April 2027",
+    "status_note": null,
+    "extra_label": null
+  },
+  {
+    "id": "emabg",
+    "country": "Europe",
+    "coverage": [
+      "Erasmus Mundus scholarships (see the scholarships page for their value and structure)"
+    ],
+    "eligibility": [
+      "A bachelor's of at least 180 credits in animal science",
+      "IELTS Academic 7 (6.5 in speaking) or TOEFL iBT 92 (23 in speaking)"
+    ],
+    "conditions": [
+      "The third intake"
+    ],
+    "deadline": "15 September 2026 to 15 January 2027",
+    "status_note": null,
+    "extra_label": "Scholarships page"
+  },
+  {
+    "id": "planthealth",
+    "country": "Spain and Europe",
+    "coverage": [
+      "Erasmus Mundus scholarships are available (the value is not stated on the announcement page)"
+    ],
+    "eligibility": [
+      "See the official page"
+    ],
+    "conditions": [
+      "Intake 12 (2027-2029)"
+    ],
+    "deadline": "1 October 2026 to 31 December 2026",
+    "status_note": null,
+    "extra_label": null
+  }
+]

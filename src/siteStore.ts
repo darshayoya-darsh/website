@@ -1,6 +1,7 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
 import { CONTACT_EMAIL } from './data';
+import type { Lang } from './i18n';
 import { RESOURCES, RESEARCH_INDEX, KIND_LABEL, discAr, type Resource } from './research';
 
 /* Site content edited from the admin panel (tables site_content, site_switches,
@@ -29,7 +30,9 @@ export type SiteState = {
     text: Record<string, string>;
     off: Record<string, boolean>;
     prog: Record<string, ProgCfg>;
-    faq: FaqItem[] | null;
+    faq: (FaqItem & { lang: string })[] | null;
+    /* true when the site_faq read itself failed, so "no rows" and "could not read" stay apart */
+    faqErr: boolean;
     lab: LabSim[];
     res: ResRow[];
     dict: DictRow[];
@@ -42,26 +45,26 @@ export type TextDef = { key: string; label: string; def: string; max: number; mu
 /* Editable site text. Keep these keys in sync with the panel and the DB regex
    ^[a-z0-9_]{2,40}(\.[a-z0-9_]{1,40}){0,3}$ */
 export const SITE_TEXT: TextDef[] = [
-    { key: 'contact.email', label: 'بريد التواصل', def: CONTACT_EMAIL, max: 120, hint: 'الإيميل اللي بيوصل عليه رسائل صفحة تواصل معنا.' },
-    { key: 'contact.whatsapp', label: 'رقم واتساب', def: '201225728551', max: 20, hint: 'أرقام فقط بالصيغة الدولية، مثال 201225728551. سيب الخانة فاضية لو عايز تخفي السطر.' },
-    { key: 'contact.whatsapp_label', label: 'شكل ظهور رقم واتساب', def: '+20 122 572 8551', max: 40 },
-    { key: 'contact.facebook', label: 'رابط صفحة فيسبوك', def: 'https://www.facebook.com/share/199wGysPX5/', max: 300, url: true },
-    { key: 'contact.facebook_label', label: 'شكل ظهور رابط فيسبوك', def: 'facebook.com/share/199wGysPX5', max: 80 },
-    { key: 'contact.note', label: 'ملاحظة أسفل صفحة التواصل', def: '', max: 500, multi: true, hint: 'اختياري. بتظهر تحت بيانات التواصل، مثلًا مواعيد الرد.' },
-    { key: 'footer.rights', label: 'سطر الحقوق في التذييل', def: '© 2026 AZU Science Team', max: 120 },
+    { key: 'contact.email', label: 'Contact email', def: CONTACT_EMAIL, max: 120, hint: 'The address that messages from the Contact us page are sent to.' },
+    { key: 'contact.whatsapp', label: 'WhatsApp number', def: '201225728551', max: 20, hint: 'Digits only in international format, for example 201225728551. Leave it empty to hide the line.' },
+    { key: 'contact.whatsapp_label', label: 'WhatsApp number as displayed', def: '+20 122 572 8551', max: 40 },
+    { key: 'contact.facebook', label: 'Facebook page link', def: 'https://www.facebook.com/da.r.sh.415963/', max: 300, url: true },
+    { key: 'contact.facebook_label', label: 'Facebook link as displayed', def: 'facebook.com/da.r.sh.415963', max: 80 },
+    { key: 'contact.note', label: 'Note at the bottom of the Contact page', def: '', max: 500, multi: true, hint: 'Optional. It appears under the contact details, for example reply times.' },
+    { key: 'footer.rights', label: 'Copyright line in the footer', def: '© 2026 AZU Science Team', max: 120 },
 ];
 
 export type SwitchDef = { key: string; label: string; def: boolean; where: string };
 export const SITE_SWITCHES: SwitchDef[] = [
-    { key: 'community', label: 'المجتمع', def: true, where: 'صفحة /community ولينك المجتمع في القائمة' },
-    { key: 'opportunities', label: 'الفرص', def: true, where: 'صفحة /opportunities ولينك الفرص' },
-    { key: 'experiences', label: 'التجارب', def: true, where: 'صفحة /experiences ولينك التجارب' },
-    { key: 'lab', label: 'المعمل الافتراضي', def: true, where: 'صفحة /tools/lab' },
+    { key: 'community', label: 'Community', def: true, where: 'the /community page and the Community link in the menu' },
+    { key: 'opportunities', label: 'Opportunities', def: true, where: 'the /opportunities page and the Opportunities link' },
+    { key: 'experiences', label: 'Experiences', def: true, where: 'the /experiences page and the Experiences link' },
+    { key: 'lab', label: 'Virtual lab', def: true, where: 'the /tools/lab page' },
 ];
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };
 
-const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, lab: [], res: [], dict: [], eln: {}, ready: true };
+const EMPTY: SiteState = { text: {}, off: {}, prog: {}, faq: null, faqErr: false, lab: [], res: [], dict: [], eln: {}, ready: true };
 
 let cache: SiteState = EMPTY;
 let loaded = false;
@@ -76,7 +79,8 @@ function parse(rows: {
         about: string | null; highlight_title: string | null; highlight_text: string | null;
         why: string[] | null; careers: string[] | null; gains: string[] | null;
     }[];
-    faq: { q: string; a: string }[];
+    faq: { q: string; a: string; lang: string }[];
+    faqErr?: boolean;
     lab: LabSim[];
     res: ResRow[];
     dict: DictRow[];
@@ -97,7 +101,8 @@ function parse(rows: {
             why: arr(r.why), careers: arr(r.careers), gains: arr(r.gains),
         };
     }
-    const faq = Array.isArray(rows.faq) && rows.faq.length ? rows.faq.map((f) => ({ q: f.q, a: f.a })) : null;
+    const faqRows = Array.isArray(rows.faq) ? rows.faq.filter((f) => f && typeof f.q === 'string' && typeof f.a === 'string') : [];
+    const faq = faqRows.length ? faqRows.map((f) => ({ q: f.q, a: f.a, lang: f.lang || 'ar' })) : null;
     const lab = (Array.isArray(rows.lab) ? rows.lab : []).filter((x) => x && typeof x.topic === 'string' && typeof x.label === 'string');
     const res = (Array.isArray(rows.res) ? rows.res : []).filter((x) => x && typeof x.id === 'string' && typeof x.name === 'string' && Array.isArray(x.disc) && x.disc.length > 0);
     /* research rows published from the panel join the built-in list, so every page that
@@ -111,31 +116,32 @@ function parse(rows: {
         RESEARCH_INDEX.push({
             id: `res-${r.id}`, title: r.name,
             sub: [r.ar, KIND_LABEL[r.kind]?.ar || '', r.disc.map(discAr).join(' · ')].filter(Boolean).join(' — '),
-            to: `/research/discipline/${r.disc[0]}`, kind: 'مصدر علمي',
+            to: `/research/discipline/${r.disc[0]}`, kind: 'Scientific resource',
         });
     }
     const dict = (Array.isArray(rows.dict) ? rows.dict : []).filter((x) => x && typeof x.en === 'string' && typeof x.def === 'string');
     const eln: Record<number, string> = {};
     for (const r of Array.isArray(rows.eln) ? rows.eln : []) if (r && typeof r.z === 'number' && typeof r.ar === 'string' && r.ar.trim()) eln[r.z] = r.ar;
-    return { text, off, prog, faq, lab, res, dict, eln, ready: true };
+    return { text, off, prog, faq, faqErr: !!rows.faqErr, lab, res, dict, eln, ready: true };
 }
 
 export function loadSite(): Promise<SiteState> {
     if (inflight) return inflight;
+    const bad = new Set<string>();
     const get = (path: string) => fetch(`${SUPA_URL}/rest/v1/${path}`, { headers: { apikey: SUPA_KEY } })
-        .then((r) => (r.ok ? r.json() : []))
-        .catch(() => []);
+        .then((r) => (r.ok ? r.json() : (bad.add(path.split('?')[0]), [])))
+        .catch(() => (bad.add(path.split('?')[0]), []));
     inflight = Promise.all([
         get('site_content?select=key,value&limit=300'),
         get('site_switches?select=key,enabled&limit=50'),
         get('program_settings?select=program_id,is_open,hours,lang,duration,about,highlight_title,highlight_text,why,careers,gains&limit=300'),
-        get('site_faq?select=q,a&status=eq.live&order=pos.asc,id.asc&limit=200'),
+        get('site_faq?select=q,a,lang&status=eq.live&order=pos.asc,id.asc&limit=200'),
         get('lab_sims?select=id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source&status=eq.live&order=section_id.asc,pos.asc,id.asc&limit=300'),
         get('research_resources?select=id,pos,name,ar,url,kind,access,level,disc,about,uses,note&status=eq.live&order=pos.asc,id.asc&limit=300'),
         get('site_dict?select=id,pos,en,ar,def,subject,area&status=eq.live&order=pos.asc,id.asc&limit=600'),
         get('el_names?select=z,ar&status=eq.live&limit=200'),
     ]).then(([text, sw, prog, faq, lab, res, dict, eln]) => {
-        cache = parse({ text, sw, prog, faq, lab, res, dict, eln });
+        cache = parse({ text, sw, prog, faq, faqErr: bad.has('site_faq'), lab, res, dict, eln });
         loaded = true;
         listeners.forEach((fn) => fn(cache));
         return cache;
@@ -174,7 +180,27 @@ export const switchOn = (s: SiteState, key: string): boolean => {
 
 export const progCfg = (s: SiteState, id: string): ProgCfg | undefined => s.prog[id];
 
-/* FAQ list: panel items when any are published, otherwise the built-in list. */
-export function faqList(s: SiteState, fixed: FaqItem[]): FaqItem[] {
-    return s.faq && s.faq.length ? s.faq : fixed;
+/* Per-language seed marker written by the migration that fills a table:
+   seed.news.<lang> and seed.faq.<lang> hold the date that language was seeded.
+   Before the marker exists the built-in content is the source; once it exists the
+   table is the only source, so content withdrawn there never comes back from code. */
+const seedMark = (s: SiteState, table: 'news' | 'faq', lang: string): boolean =>
+    !!(s.text[`seed.${table}.${lang}`] || '').trim();
+
+export const newsSeeded = (s: SiteState, lang: string): boolean => seedMark(s, 'news', lang);
+export const faqSeeded = (s: SiteState, lang: string): boolean => seedMark(s, 'faq', lang);
+
+export type FaqView = { items: FaqItem[]; state: 'builtin' | 'live' | 'empty' | 'error' };
+
+/* FAQ list for one language.
+   - not seeded yet: the built-in list for that language (panel rows for it, if any)
+   - seeded: the panel rows are the only source; none published means the questions
+     were withdrawn, and a failed read says so instead of showing withdrawn ones. */
+export function faqView(s: SiteState, fixed: FaqItem[], lang: Lang = 'ar'): FaqView {
+    const rows = (s.faq || []).filter((f) => (f.lang || 'ar') === lang).map(({ q, a }) => ({ q, a }));
+    if (!faqSeeded(s, lang)) return { items: rows.length ? rows : fixed, state: 'builtin' };
+    if (s.faqErr) return { items: [], state: 'error' };
+    return rows.length ? { items: rows, state: 'live' } : { items: [], state: 'empty' };
 }
+
+export const faqList = (s: SiteState, fixed: FaqItem[], lang: Lang = 'ar'): FaqItem[] => faqView(s, fixed, lang).items;

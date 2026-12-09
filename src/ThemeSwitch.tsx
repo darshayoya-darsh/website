@@ -1,17 +1,19 @@
 import React from 'react';
-import { applyTheme, readTheme, THEME_LABELS, type ThemeMode } from './theme';
+import { applyTheme, readTheme, type ThemeMode } from './theme';
+import { t, useLang } from './i18n';
 
 /* Always visible in the header on every page. Three short buttons, same shape as the
    other header controls, no icons. */
 export function ThemeSwitch() {
     const [mode, setMode] = React.useState<ThemeMode>(() => readTheme());
+    useLang();
     React.useEffect(() => { applyTheme(mode); }, [mode]);
-    return <div className="azu-themes" role="group" aria-label="Colour mode">
+    return <div className="azu-themes azu-theme-switch" role="group" aria-label={t('theme.group')}>
         {(['old', 'mid', 'new'] as ThemeMode[]).map((m) => (
             <button key={m} type="button" aria-pressed={mode === m}
                 className={`azu-theme-btn${mode === m ? ' is-on' : ''}`}
-                title={`Colour mode: ${THEME_LABELS[m]}`}
-                onClick={() => setMode(m)}>{THEME_LABELS[m]}</button>
+                title={`${t('theme.group')}: ${t('theme.' + m)}`}
+                onClick={() => setMode(m)}><i className="azu-theme-dot" aria-hidden="true" /><span className="azu-theme-lbl">{t('theme.' + m)}</span></button>
         ))}
     </div>;
 }

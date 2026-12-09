@@ -6,6 +6,7 @@ import { SOFTWARE, DEPARTMENTS } from './data';
 import { RESEARCH_DISCIPLINES } from './research';
 import { SECTIONS } from './labData';
 import { interestTag } from './interests';
+import { pickLang } from './labels';
 
 export interface Rec { id: string; title: string; why: string; to: string; score: number }
 export interface RecGroup { key: string; ar: string; icon: string; items: Rec[] }
@@ -48,50 +49,50 @@ export function recommend(opts: { dept: string | null; year: number | null; inte
     const score = (title: string, text: string, tags: string[]): { n: number; why: string[] } => {
         let n = 0; const why: string[] = [];
         const deptHit = tags.find((t) => disc.includes(t));
-        if (deptHit) { n += 3; why.push(`Your department: ${deptAr}`); }
+        if (deptHit) { n += 3; why.push(pickLang(`Your department: ${deptAr}`, `قسمك: ${deptAr}`)); }
         for (const it of interests) {
             const tagOfInterest = interestTag(it) || Object.keys(KEYWORDS).find((k) => KEYWORDS[k].some((w) => norm(it).includes(norm(w))));
-            if (tagOfInterest && tags.includes(tagOfInterest)) { n += 2; why.push(`Your interest: ${it}`); continue; }
-            if (hit(it, [text])) { n += 1; why.push(`Your interest: ${it}`); }
+            if (tagOfInterest && tags.includes(tagOfInterest)) { n += 2; why.push(pickLang(`Your interest: ${it}`, `اهتمامك: ${it}`)); continue; }
+            if (hit(it, [text])) { n += 1; why.push(pickLang(`Your interest: ${it}`, `اهتمامك: ${it}`)); }
         }
-        if (goal && hit(goal, [text])) { n += 1; why.push('Close to your goal'); }
+        if (goal && hit(goal, [text])) { n += 1; why.push(pickLang('Close to your goal', 'قريب من هدفك')); }
         const wordMatch = (c: string) => c.split(/\s+/).some((w) => w.length >= 5 && hit(title, [w]));
         const remainHit = (opts.remaining || []).find(wordMatch);
-        if (remainHit) { n += 3; why.push(`From the courses you still have: ${remainHit}`); }
+        if (remainHit) { n += 3; why.push(pickLang(`From the courses you still have: ${remainHit}`, `من المقررات اللي لسه عندك: ${remainHit}`)); }
         else {
             const courseHit = (opts.courses || []).find(wordMatch);
-            if (courseHit) { n += 1; why.push(`From your year's courses: ${courseHit}`); }
+            if (courseHit) { n += 1; why.push(pickLang(`From your year's courses: ${courseHit}`, `من مقررات سنتك: ${courseHit}`)); }
         }
         return { n, why };
     };
 
     const software: Rec[] = SOFTWARE.map((s) => {
         const r = score(s.name, `${s.name} ${s.about} ${(s.specs || []).join(' ')}`, [s.disc]);
-        return { id: `sw-${s.id}`, title: s.name, why: r.why.join(' · ') || 'From the Scientific Software Hub', to: `/tools/software/${s.id}`, score: r.n };
+        return { id: `sw-${s.id}`, title: s.name, why: r.why.join(' · ') || pickLang('From the Scientific Software Hub', 'من مركز البرامج العلمية'), to: `/tools/software/${s.id}`, score: r.n };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 4);
 
     const research: Rec[] = RESEARCH_DISCIPLINES.map((d) => {
         const r = score(d.ar, `${d.ar} ${d.blurb}`, [d.id]);
         const bonus = opts.hasResearch && r.n > 0 ? 1 : 0;
-        return { id: `rs-${d.id}`, title: d.ar, why: r.why.join(' · ') || 'From the research tools', to: '/research/resources', score: r.n + bonus };
+        return { id: `rs-${d.id}`, title: d.ar, why: r.why.join(' · ') || pickLang('From the research tools', 'من أدوات البحث'), to: '/research/resources', score: r.n + bonus };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
 
     const lab: Rec[] = SECTIONS.map((s) => {
         const r = score(s.ar, s.ar, [s.id]);
-        return { id: `lab-${s.id}`, title: s.ar, why: r.why.join(' · ') || 'Experiments available in the lab', to: '/tools/lab', score: r.n };
+        return { id: `lab-${s.id}`, title: s.ar, why: r.why.join(' · ') || pickLang('Experiments available in the lab', 'تجارب متاحة في المعمل'), to: '/tools/lab', score: r.n };
     }).filter((x) => x.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
 
     const steps: Rec[] = [
-        { id: 'st-roadmap', title: 'Your year roadmap', why: 'Your year and track courses from the official bylaws', to: '/tools/roadmap', score: 1 },
+        { id: 'st-roadmap', title: pickLang('Your year roadmap', 'خريطة سنتك'), why: pickLang('Your year and track courses from the official bylaws', 'مقررات سنتك وشعبتك من اللوائح الرسمية'), to: '/tools/roadmap', score: 1 },
     ];
-    if ((opts.year || 1) >= 3) steps.push({ id: 'st-sch', title: 'Scholarships', why: 'The final years are the time to apply for scholarships', to: '/scholarships', score: 1 });
-    if (interests.length || goal) steps.push({ id: 'st-port', title: 'Complete your portfolio', why: 'Everything you add improves the recommendations and the CV', to: '/tools/portfolio', score: 1 });
+    if ((opts.year || 1) >= 3) steps.push({ id: 'st-sch', title: pickLang('Scholarships', 'المنح'), why: pickLang('The final years are the time to apply for scholarships', 'السنين الأخيرة هي وقت التقديم على المنح'), to: '/scholarships', score: 1 });
+    if (interests.length || goal) steps.push({ id: 'st-port', title: pickLang('Complete your portfolio', 'كمّل ملفك العلمي'), why: pickLang('Everything you add improves the recommendations and the CV', 'كل حاجة بتضيفها بتحسّن التوصيات والسيرة الذاتية'), to: '/tools/portfolio', score: 1 });
 
     const groups: RecGroup[] = [
-        { key: 'software', ar: 'Software that helps you', icon: 'code', items: software },
-        { key: 'research', ar: 'Research areas close to you', icon: 'microscope', items: research },
-        { key: 'lab', ar: 'Lab experiments that suit you', icon: 'flask', items: lab },
-        { key: 'steps', ar: 'Next steps', icon: 'arrow', items: steps },
+        { key: 'software', ar: pickLang('Software that helps you', 'برامج تساعدك'), icon: 'code', items: software },
+        { key: 'research', ar: pickLang('Research areas close to you', 'مجالات بحثية قريبة منك'), icon: 'microscope', items: research },
+        { key: 'lab', ar: pickLang('Lab experiments that suit you', 'تجارب معملية تناسبك'), icon: 'flask', items: lab },
+        { key: 'steps', ar: pickLang('Next steps', 'الخطوة الجاية'), icon: 'arrow', items: steps },
     ].filter((g) => g.items.length > 0);
 
     return { groups, hasInputs };

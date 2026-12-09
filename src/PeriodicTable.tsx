@@ -2,22 +2,24 @@ import React from 'react';
 import { Crumb } from './ui';
 import { useSite } from './siteStore';
 import type { El } from './elementsData';
+import { readLang, t } from './i18n';
+import { pickLang } from './labels';
 
 /* Interactive periodic table. Data: NIH PubChem periodic table dataset (loaded lazily).
    "Color by" has three modes: category, physical state at a chosen temperature
    (derived from the dataset's melting and boiling points), and electronegativity. */
 
-const CAT: Record<string, { ar: string; en: string; c: string }> = {
-    'Alkali metal': { ar: 'فلزات قلوية', en: 'Alkali metal', c: 'ak' },
-    'Alkaline earth metal': { ar: 'فلزات قلوية ترابية', en: 'Alkaline earth metal', c: 'ae' },
-    'Transition metal': { ar: 'فلزات انتقالية', en: 'Transition metal', c: 'tm' },
-    'Post-transition metal': { ar: 'فلزات ما بعد الانتقالية', en: 'Post-transition metal', c: 'pt' },
-    'Metalloid': { ar: 'أشباه فلزات', en: 'Metalloid', c: 'ml' },
-    'Nonmetal': { ar: 'لافلزات', en: 'Nonmetal', c: 'nm' },
-    'Halogen': { ar: 'هالوجينات', en: 'Halogen', c: 'hl' },
-    'Noble gas': { ar: 'غازات نبيلة', en: 'Noble gas', c: 'ng' },
-    'Lanthanide': { ar: 'لانثانيدات', en: 'Lanthanide', c: 'la' },
-    'Actinide': { ar: 'أكتينيدات', en: 'Actinide', c: 'ac' },
+const CAT: Record<string, { ar: string; en: string; arn: string; c: string }> = {
+    'Alkali metal': { ar: 'Alkali metals', en: 'Alkali metal', arn: 'الفلزات القلوية', c: 'ak' },
+    'Alkaline earth metal': { ar: 'Alkaline earth metals', en: 'Alkaline earth metal', arn: 'الفلزات القلوية الأرضية', c: 'ae' },
+    'Transition metal': { ar: 'Transition metals', en: 'Transition metal', arn: 'الفلزات الانتقالية', c: 'tm' },
+    'Post-transition metal': { ar: 'Post-transition metals', en: 'Post-transition metal', arn: 'الفلزات بعد الانتقالية', c: 'pt' },
+    'Metalloid': { ar: 'Metalloids', en: 'Metalloid', arn: 'أشباه الفلزات', c: 'ml' },
+    'Nonmetal': { ar: 'Nonmetals', en: 'Nonmetal', arn: 'اللافلزات', c: 'nm' },
+    'Halogen': { ar: 'Halogens', en: 'Halogen', arn: 'الهالوجينات', c: 'hl' },
+    'Noble gas': { ar: 'Noble gases', en: 'Noble gas', arn: 'الغازات النبيلة', c: 'ng' },
+    'Lanthanide': { ar: 'Lanthanides', en: 'Lanthanide', arn: 'اللانثانيدات', c: 'la' },
+    'Actinide': { ar: 'Actinides', en: 'Actinide', arn: 'الأكتينيدات', c: 'ac' },
 };
 
 type Mode = 'cat' | 'state' | 'en';
@@ -29,10 +31,10 @@ function stateAt(e: El, T: number): 'solid' | 'liquid' | 'gas' | 'unk' {
     return 'gas';
 }
 
-const STATE_AR = { solid: 'صلب', liquid: 'سائل', gas: 'غاز', unk: 'غير معروف' };
+const STATE_AR = { solid: 'pt.solid', liquid: 'pt.liquid', gas: 'pt.gas', unk: 'pt.unk' } as const;
 
 function fmt(v: number | null, unit = '') {
-    return v == null ? 'غير متاح' : `${v}${unit ? ' ' + unit : ''}`;
+    return v == null ? t('pt.na') : `${v}${unit ? ' ' + unit : ''}`;
 }
 
 export function PeriodicTablePage() {
@@ -52,7 +54,7 @@ export function PeriodicTablePage() {
             const ov = ovRef.current;
             return Object.keys(ov).length ? list.map((e) => (ov[e.z] ? { ...e, ar: ov[e.z] } : e)) : list;
         };
-        import('./elementsData').then((m) => { const l = withNames(m.ELEMENTS); setEls(l); setSel(l[0]); }).catch(() => setErr('تعذر تحميل البيانات. أعد المحاولة.'));
+        import('./elementsData').then((m) => { const l = withNames(m.ELEMENTS); setEls(l); setSel(l[0]); }).catch(() => setErr(t('pt.load_err')));
     }, []);
     React.useEffect(() => {
         if (!els || !Object.keys(site.eln).length) return;
@@ -86,45 +88,49 @@ export function PeriodicTablePage() {
     };
 
     if (err) return <section className="azu-section azu-flow"><p className="azu-lead" role="alert">{err}</p></section>;
-    if (!els) return <section className="azu-section azu-flow"><p className="azu-lead">جارٍ التحميل...</p></section>;
+    if (!els) return <section className="azu-section azu-flow"><p className="azu-lead">{t('pt.loading')}</p></section>;
 
+    /* Arabic cells carry the symbol only: an Arabic element name does not fit a cell
+       at 390 without shrinking the type, and no English name appears in Arabic mode.
+       The full Arabic name is in the detail panel and the button's accessible name. */
+    const ar = readLang() === 'ar';
     const cell = (e: El) => <button type="button" key={e.z} className={cls(e)} style={{ gridRow: e.r, gridColumn: e.c, ...tint(e) }}
-        onClick={() => setSel(e)} aria-label={`${e.en} ${e.ar} ${e.z}`} aria-pressed={sel?.z === e.z}>
+        onClick={() => setSel(e)} aria-label={`${ar ? e.ar : e.en} ${e.z}`} title={ar ? e.ar : e.en} aria-pressed={sel?.z === e.z}>
         <span className="azu-pt-z">{e.z}</span>
         <span className="azu-pt-s">{e.s}</span>
-        <span className="azu-pt-n">{e.en}</span>
+        {!ar && <span className="azu-pt-n">{e.en}</span>}
     </button>;
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Periodic Table' }]} />
-        <div className="azu-kicker">PERIODIC TABLE</div>
-        <h1 className="azu-title">الجدول الدوري التفاعلي</h1>
-        <p className="azu-lead">اضغط على أي عنصر لتشوف خصائصه. غيّر التلوين لتشوف الفئات، أو الحالة الفيزيائية عند أي درجة حرارة، أو السالبية الكهربية.</p>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('pt.crumb') }]} />
+        <div className="azu-kicker">{t('pt.kicker')}</div>
+        <h1 className="azu-title">{t('pt.title')}</h1>
+        <p className="azu-lead">{t('pt.lead')}</p>
 
         <div className="azu-pt-controls" dir="auto">
-            <input className="azu-pt-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث بالاسم أو الرمز أو العدد الذري" aria-label="بحث عن عنصر" />
-            <div className="azu-pt-modes" role="group" aria-label="التلوين">
-                {([['cat', 'الفئات'], ['state', 'الحالة الفيزيائية'], ['en', 'السالبية الكهربية']] as [Mode, string][]).map(([k, l]) =>
+            <input className="azu-pt-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('pt.search_ph')} aria-label={t('pt.search_aria')} />
+            <div className="azu-pt-modes" role="group" aria-label={t('pt.colouring')}>
+                {([['cat', t('pt.mode_cat')], ['state', t('pt.mode_state')], ['en', t('pt.mode_en')]] as [Mode, string][]).map(([k, l]) =>
                     <button key={k} type="button" className={'azu-pt-mode' + (mode === k ? ' is-on' : '')} onClick={() => setMode(k)} aria-pressed={mode === k}>{l}</button>)}
             </div>
         </div>
 
         {mode === 'state' && <div className="azu-pt-temp" dir="auto">
-            <label htmlFor="pt-t">درجة الحرارة: <b dir="ltr">{T} K</b> <span dir="ltr">({Math.round((T - 273.15) * 10) / 10} °C)</span></label>
+            <label htmlFor="pt-t">{t('pt.temp')} <b dir="ltr">{T} K</b> <span dir="ltr">({Math.round((T - 273.15) * 10) / 10} °C)</span></label>
             <input id="pt-t" type="range" min={0} max={6000} step={1} value={T} onChange={(e) => setT(Number(e.target.value))} />
             <div className="azu-pt-legend">
-                <span><i className="pts-solid" /> صلب</span><span><i className="pts-liquid" /> سائل</span><span><i className="pts-gas" /> غاز</span><span><i className="pts-unk" /> غير معروف (لا توجد بيانات)</span>
+                <span><i className="pts-solid" /> {t('pt.solid')}</span><span><i className="pts-liquid" /> {t('pt.liquid')}</span><span><i className="pts-gas" /> {t('pt.gas')}</span><span><i className="pts-unk" /> {t('pt.unk')}</span>
             </div>
         </div>}
 
         {mode === 'cat' && <div className="azu-pt-legend" dir="auto">
             {Object.entries(CAT).map(([k, v]) => <button key={k} type="button" className={'azu-pt-leg' + (cat === k ? ' is-on' : '')} onClick={() => setCat(cat === k ? '' : k)} aria-pressed={cat === k}>
-                <i className={'pt-' + v.c} /> {v.ar}</button>)}
+                <i className={'pt-' + v.c} /> {pickLang(v.ar, v.arn)}</button>)}
         </div>}
 
-        {mode === 'en' && <p className="azu-pt-note" dir="auto">اللون الأزرق للسالبية الأقل، والأحمر للأعلى (مقياس باولنج). الرمادي: لا توجد بيانات.</p>}
+        {mode === 'en' && <p className="azu-pt-note" dir="auto">{t('pt.en_note')}</p>}
 
-        <p className="azu-pt-hint azu-pt-note" dir="auto">اسحب الجدول يمينًا ويسارًا لعرض كل العناصر.</p>
+        <p className="azu-pt-hint azu-pt-note" dir="auto">{t('pt.hint')}</p>
         <div className="azu-pt-scroll" dir="ltr">
             <div className="azu-pt-grid">
                 {els.map(cell)}
@@ -137,27 +143,27 @@ export function PeriodicTablePage() {
             <header>
                 <span className={'azu-pt-bigsym' + (mode === 'cat' ? ' pt-' + CAT[sel.cat].c : '')}>{sel.s}</span>
                 <div>
-                    <h3>{sel.ar} <span dir="ltr">({sel.en})</span></h3>
-                    <p>العدد الذري {sel.z} · {CAT[sel.cat].ar}</p>
+                    <h3>{pickLang(sel.en, sel.ar || sel.en)} <span dir="ltr">({sel.s})</span></h3>
+                    <p>{t('pt.atomic_n', { z: sel.z, c: pickLang(CAT[sel.cat].en, CAT[sel.cat].arn) })}</p>
                 </div>
             </header>
             <dl>
-                <div><dt>الكتلة الذرية</dt><dd>{fmt(sel.m, 'u')}</dd></div>
-                <div><dt>التوزيع الإلكتروني</dt><dd dir="ltr">{sel.cfg || 'غير متاح'}</dd></div>
-                <div><dt>السالبية الكهربية (باولنج)</dt><dd>{fmt(sel.x)}</dd></div>
-                <div><dt>نصف القطر الذري</dt><dd>{fmt(sel.rad, 'pm')}</dd></div>
-                <div><dt>طاقة التأين الأولى</dt><dd>{fmt(sel.ie, 'eV')}</dd></div>
-                <div><dt>الألفة الإلكترونية</dt><dd>{fmt(sel.ea, 'eV')}</dd></div>
-                <div><dt>أعداد التأكسد</dt><dd dir="ltr">{sel.ox || 'غير متاح'}</dd></div>
-                <div><dt>الحالة القياسية</dt><dd>{sel.st === 'Solid' ? 'صلب' : sel.st === 'Liquid' ? 'سائل' : sel.st === 'Gas' ? 'غاز' : 'متوقعة (لم تُقَس)'}</dd></div>
-                <div><dt>درجة الانصهار</dt><dd>{fmt(sel.mp, 'K')}</dd></div>
-                <div><dt>درجة الغليان</dt><dd>{fmt(sel.bp, 'K')}</dd></div>
-                <div><dt>الكثافة</dt><dd>{fmt(sel.d, 'g/cm³')}</dd></div>
-                <div><dt>سنة الاكتشاف</dt><dd>{sel.yr === 'Ancient' ? 'قديم (معروف منذ القدم)' : sel.yr || 'غير متاح'}</dd></div>
-                {mode === 'state' && <div><dt>الحالة عند {T} K</dt><dd>{STATE_AR[stateAt(sel, T)]}</dd></div>}
+                <div><dt>{t('pt.mass')}</dt><dd>{fmt(sel.m, 'u')}</dd></div>
+                <div><dt>{t('pt.cfg')}</dt><dd dir="ltr">{sel.cfg || t('pt.na')}</dd></div>
+                <div><dt>{t('pt.eneg')}</dt><dd>{fmt(sel.x)}</dd></div>
+                <div><dt>{t('pt.radius')}</dt><dd>{fmt(sel.rad, 'pm')}</dd></div>
+                <div><dt>{t('pt.ie')}</dt><dd>{fmt(sel.ie, 'eV')}</dd></div>
+                <div><dt>{t('pt.ea')}</dt><dd>{fmt(sel.ea, 'eV')}</dd></div>
+                <div><dt>{t('pt.ox')}</dt><dd dir="ltr">{sel.ox || t('pt.na')}</dd></div>
+                <div><dt>{t('pt.std')}</dt><dd>{sel.st === 'Solid' ? t('pt.solid') : sel.st === 'Liquid' ? t('pt.liquid') : sel.st === 'Gas' ? t('pt.gas') : t('pt.pred')}</dd></div>
+                <div><dt>{t('pt.mp')}</dt><dd>{fmt(sel.mp, 'K')}</dd></div>
+                <div><dt>{t('pt.bp')}</dt><dd>{fmt(sel.bp, 'K')}</dd></div>
+                <div><dt>{t('pt.density')}</dt><dd>{fmt(sel.d, 'g/cm³')}</dd></div>
+                <div><dt>{t('pt.year')}</dt><dd>{sel.yr === 'Ancient' ? t('pt.ancient') : sel.yr || t('pt.na')}</dd></div>
+                {mode === 'state' && <div><dt>{t('pt.state_at', { t: T })}</dt><dd>{t(STATE_AR[stateAt(sel, T)])}</dd></div>}
             </dl>
         </article>}
 
-        <p className="azu-pt-note" dir="auto">المصدر: مجموعة بيانات الجدول الدوري في PubChem (المكتبة الوطنية الأمريكية للطب NIH). "غير متاح" تعني أن المصدر لا يحتوي القيمة. الأسماء العربية هي الصيغ الشائعة ولم تُراجع بواسطة متخصص. الحالة عند درجة حرارة معينة محسوبة من درجتي الانصهار والغليان وتفترض الضغط الجوي القياسي.</p>
+        <p className="azu-pt-note" dir="auto">{t('pt.src')}</p>
     </section>;
 }

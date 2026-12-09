@@ -1,5 +1,6 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
+import { useLang } from './i18n';
 
 /* Public news: items published from the admin panel (table `news`, public read of live rows).
    Built-in items live in App.tsx and are merged with these by date. */
@@ -8,12 +9,16 @@ const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
 
 export type NewsItem = {
     chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string;
-    points?: string[]; source?: { label: string; href: string }; iso?: string;
+    points?: string[]; source?: { label: string; href: string }; iso?: string; subtitle?: string;
+    /* Arabic variants of the built-in items. Rows published from the admin
+       panel stay in whatever language the author wrote them. */
+    titleAr?: string; textAr?: string; chipAr?: string; dateAr?: string;
+    pointsAr?: string[]; sourceAr?: string;
 };
 
 export const newsImageUrl = (key: string) => `${WORKER}/news-image?key=${encodeURIComponent(key)}`;
 
-const MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 export const fmtNewsDate = (iso: string) => {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
     return m ? `${Number(m[3])} ${MONTHS[Number(m[2]) - 1]} ${m[1]}` : '';
@@ -33,25 +38,57 @@ export const rowToItem = (r: NewsRow): NewsItem => ({
     source: r.source_label && r.source_href ? { label: r.source_label, href: r.source_href } : undefined,
 });
 
-let cache: NewsItem[] | null = null;
-let inflight: Promise<NewsItem[]> | null = null;
-function load(): Promise<NewsItem[]> {
-    if (!inflight) {
-        inflight = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&order=news_date.desc,id.desc&limit=30`,
+/* One list per language: a row belongs to the language it was written in.
+   cache[lang] === null means the read failed, which is not the same as a
+   successful read that returned no rows (cache[lang] === []). */
+const cache: Record<string, NewsItem[] | null> = {};
+const inflight: Record<string, Promise<NewsItem[] | null> | null> = {};
+function load(lang: string): Promise<NewsItem[] | null> {
+    if (!inflight[lang]) {
+        inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&order=news_date.desc,id.desc&limit=30`,
             { headers: { apikey: SUPA_KEY } })
-            .then((r) => (r.ok ? r.json() : []))
-            .then((rows: NewsRow[]) => { cache = Array.isArray(rows) ? rows.map(rowToItem) : []; return cache; })
-            .catch(() => { cache = []; return cache; });
+            .then((r) => (r.ok ? r.json() : null))
+            .then((rows: NewsRow[] | null) => {
+                if (!Array.isArray(rows)) { inflight[lang] = null; cache[lang] = null; return null; }
+                cache[lang] = rows.map(rowToItem);
+                return cache[lang];
+            })
+            .catch(() => { inflight[lang] = null; cache[lang] = null; return null; });
     }
-    return inflight;
+    return inflight[lang]!;
 }
 
-/* Items published from the panel. Empty on any failure, so the built-in news always shows. */
-export function useLiveNews(): NewsItem[] {
-    const [items, setItems] = React.useState<NewsItem[]>(cache || []);
-    React.useEffect(() => { let live = true; load().then((v) => { if (live) setItems(v); }); return () => { live = false; }; }, []);
-    return items;
+export type LiveNews = { items: NewsItem[]; state: 'loading' | 'ok' | 'failed' };
+
+/* Rows published from the panel in the language on screen, with the read state kept
+   apart: a failed read is reported as failed, never as an empty list. */
+export function useLiveNews(): LiveNews {
+    const lang = useLang();
+    const start = (l: string): LiveNews => (cache[l] ? { items: cache[l]!, state: 'ok' } : { items: [], state: 'loading' });
+    const [live, setLive] = React.useState<LiveNews>(() => start(lang));
+    React.useEffect(() => {
+        let alive = true;
+        setLive(start(lang));
+        load(lang).then((v) => { if (alive) setLive(v ? { items: v, state: 'ok' } : { items: [], state: 'failed' }); });
+        return () => { alive = false; };
+    }, [lang]);
+    return live;
 }
 
 export const mergeNews = (live: NewsItem[], fixed: NewsItem[]): NewsItem[] =>
     [...live, ...fixed].map((n, i) => ({ n, i })).sort((a, b) => (b.n.iso || '').localeCompare(a.n.iso || '') || a.i - b.i).map((x) => x.n);
+
+export type NewsView = { items: NewsItem[]; state: 'builtin' | 'live' | 'empty' | 'error' | 'loading' };
+
+/* What the pages show for one language.
+   - seeded === false (the migration for this language has not run): the built-in
+     items are the source, with any panel rows merged in.
+   - seeded === true: the table is the only source. No published rows means the
+     content was withdrawn, so nothing from the code comes back; a failed read is
+     reported as an error rather than as withdrawn content. */
+export function newsView(live: LiveNews, fixed: NewsItem[], seeded: boolean): NewsView {
+    if (!seeded) return { items: mergeNews(live.items, fixed), state: 'builtin' };
+    if (live.state === 'loading') return { items: [], state: 'loading' };
+    if (live.state === 'failed') return { items: [], state: 'error' };
+    return live.items.length ? { items: live.items, state: 'live' } : { items: [], state: 'empty' };
+}

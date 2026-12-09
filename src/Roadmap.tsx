@@ -4,6 +4,9 @@ import { bylawTracksFor, type BylawTrack, type BylawCourse } from './bylaw';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { Icon } from './Icon';
 import { OfficialName } from './Official';
+import { humanErr } from './errs';
+import { t } from './i18n';
+import { cityLabel } from './labels';
 
 /* الخريطة الدراسية + متابعة التقدم.
    الخريطة بتتبني حرفيًا من اللائحة الداخلية المعتمدة الموجودة في المنصة، والافتراضي سنة الطالب وشعبته.
@@ -20,7 +23,7 @@ async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise
     });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : 'Something went wrong. Try again.');
+        throw new Error(typeof d.message === 'string' ? d.message : t('common.try_again'));
     }
     return r.json();
 }
@@ -64,7 +67,7 @@ export function useProgress() {
         if (!session) return;
         rpc<{ keys: string[] }>('cp_list')
             .then((d) => setDone(new Set(d.keys || [])))
-            .catch((e) => setErr(e instanceof Error ? e.message : 'Could not load progress.'));
+            .catch((e) => setErr(humanErr(e, t('rm.err_load'))));
     }, [session]);
 
     const toggle = React.useCallback(async (key: string, on: boolean) => {
@@ -72,7 +75,7 @@ export function useProgress() {
         try { await rpc('cp_toggle', { p_key: key, p_done: on }); }
         catch (e) {
             setDone((prev) => { const n = new Set(prev); if (on) n.delete(key); else n.add(key); return n; });
-            setErr(e instanceof Error ? e.message : 'Could not save progress.');
+            setErr(humanErr(e, t('rm.err_save')));
         }
     }, []);
 
@@ -81,26 +84,26 @@ export function useProgress() {
 
 function Bar({ n, total }: { n: number; total: number }) {
     const pct = total ? Math.round((n / total) * 100) : 0;
-    return <div className="azu-rm-bar" aria-label={`Progress ${pct}%`}>
+    return <div className="azu-rm-bar" aria-label={t('rm.progress_aria', { p: pct })}>
         <div className="azu-rm-bar-track"><div className="azu-rm-bar-fill" style={{ width: `${pct}%` }} /></div>
-        <span className="azu-rm-bar-txt">{n} of {total} · {pct}%</span>
+        <span className="azu-rm-bar-txt">{t('rm.of', { n, t: total, p: pct })}</span>
     </div>;
 }
 
-function TrackBlock({ t, mine, year, done, onToggle }: { t: BylawTrack; mine: boolean; year: number; done: Set<string>; onToggle: (k: string, on: boolean) => void }) {
+function TrackBlock({ tr, mine, year, done, onToggle }: { tr: BylawTrack; mine: boolean; year: number; done: Set<string>; onToggle: (k: string, on: boolean) => void }) {
     const [open, setOpen] = React.useState(true);
-    const all = trackCourses(t);
+    const all = trackCourses(tr);
     const nDone = all.filter((x) => done.has(courseKey(year, x.term, x.c))).length;
     return <div className={`azu-rm-track${mine ? ' mine' : ''}`}>
         <button type="button" className="azu-rm-trackhead" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-            <span className="azu-rm-trackname"><Icon name="books" size={16} /> {t.track}</span>
-            <span className="azu-rm-trackmeta">{all.length} courses{mine ? ' · your track' : ''} · {nDone} done</span>
+            <span className="azu-rm-trackname"><Icon name="books" size={16} /> {tr.track}</span>
+            <span className="azu-rm-trackmeta">{t('rm.courses', { n: all.length })}{mine ? ` · ${t('rm.your_track')}` : ''} · {t('rm.done_n', { n: nDone })}</span>
         </button>
         {open && <>
             <div className="azu-rm-progress"><Bar n={nDone} total={all.length} /></div>
             <div className="azu-rm-terms">
                 {[1, 2].map((term) => {
-                    const list: BylawCourse[] = term === 1 ? t.t1 : t.t2;
+                    const list: BylawCourse[] = term === 1 ? tr.t1 : tr.t2;
                     const tDone = list.filter((c) => done.has(courseKey(year, term, c))).length;
                     return <div className="azu-rm-term" key={term}>
                         <h3>{TERM_NAMES[term]} <span>{tDone} / {list.length}</span></h3>
@@ -111,7 +114,7 @@ function TrackBlock({ t, mine, year, done, onToggle }: { t: BylawTrack; mine: bo
                                 return <li key={`${c[0]}-${c[1]}-${i}`} className={isDone ? 'done' : ''}>
                                     <label className="azu-rm-check">
                                         <input type="checkbox" checked={isDone} onChange={(e) => onToggle(k, e.target.checked)} />
-                                        <span className="sr-only">Done: {c[1]}</span>
+                                        <span className="sr-only">{t('rm.done_sr', { c: c[1] })}</span>
                                     </label>
                                     {c[0] ? <span className="azu-rm-code">{c[0]}</span> : <span className="azu-rm-code azu-rm-nocode">—</span>}
                                     <span className="azu-rm-name">{c[1]}</span>
@@ -142,39 +145,39 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
     }, [tracks, u?.track]);
 
     if (!u?.faculty || !u?.department) {
-        return <p className="azu-admin-note" dir="auto">Complete your faculty and department from your account page so we can show your roadmap.</p>;
+        return <p className="azu-admin-note" dir="auto">{t('rm.need_profile')}</p>;
     }
     if (!tracks.length) {
         return <p className="azu-admin-note" dir="auto">
-            The bylaws for this year/faculty are not available to us yet, so we do not show courses of our own. If you have the official bylaws, send them and we will add them.
+            {t('rm.no_bylaw')}
         </p>;
     }
 
-    const myTrack = sorted.find((t) => t.track === u.track) || sorted[0];
+    const myTrack = sorted.find((x) => x.track === u.track) || sorted[0];
     const mineAll = trackCourses(myTrack);
     const mineDone = mineAll.filter((x) => p.done.has(courseKey(year, x.term, x.c))).length;
 
     return <>
         <div className="azu-rm-current" dir="auto">
             <span className="azu-rm-badge">{YEAR_NAMES[year]}</span>
-            <span className="azu-rm-note">{year === myYear ? 'Your current year' : 'Another year to preview'}</span>
+            <span className="azu-rm-note">{year === myYear ? t('rm.current') : t('rm.other')}</span>
             {withOtherYears && <button type="button" className="azu-rm-peek" onClick={() => setPeek((v) => !v)}>
-                {peek ? 'Hide other years' : 'See other years'}
+                {peek ? t('rm.hide_years') : t('rm.see_years')}
             </button>}
         </div>
         {year === myYear && <div className="azu-rm-overall" dir="auto">
-            <b>Your progress this year</b>
+            <b>{t('rm.progress')}</b>
             <Bar n={mineDone} total={mineAll.length} />
-            <span className="azu-admin-note">Mark the courses you finished. Progress is saved to your account.</span>
+            <span className="azu-admin-note">{t('rm.mark_note')}</span>
         </div>}
         {p.err && <p className="azu-admin-err" role="alert" dir="auto">{p.err}</p>}
         {peek && <div className="azu-rm-years" dir="auto">
             {YEARS.map((y) => <button key={y} type="button" className={`azu-rm-year${y === year ? ' on' : ''}`}
                 aria-pressed={y === year} onClick={() => setYear(y)}>
-                {YEAR_NAMES[y]}{y === myYear && <span className="azu-rm-mine">Your year</span>}
+                {YEAR_NAMES[y]}{y === myYear && <span className="azu-rm-mine">{t('rm.your_year')}</span>}
             </button>)}
         </div>}
-        {sorted.map((t) => <TrackBlock key={t.track} t={t} mine={t.track === u.track} year={year} done={p.done} onToggle={p.toggle} />)}
+        {sorted.map((tr) => <TrackBlock key={tr.track} tr={tr} mine={tr.track === u.track} year={year} done={p.done} onToggle={p.toggle} />)}
     </>;
 }
 
@@ -183,18 +186,18 @@ export function RoadmapPage() {
     const faculty = FACULTIES.find((f) => f.id === u?.faculty);
     const dept = DEPARTMENTS.find((d) => d.id === u?.department);
     return <section className="azu-section azu-flow">
-        <div className="azu-kicker">STUDY ROADMAP</div>
-        <h1 className="azu-title">Study Roadmap</h1>
+        <div className="azu-kicker">{t('rm.kicker')}</div>
+        <h1 className="azu-title">{t('rm.title')}</h1>
         <p className="azu-pf-lead" dir="auto">
-            Your year's courses, from the approved internal bylaws, split across the two semesters. You can mark the ones you finished.
+            {t('rm.lead')}
         </p>
         <div className="azu-offnames">
-            <OfficialName label="Department" ar={dept?.ar} />
-            <OfficialName label="Faculty" ar={faculty ? `${faculty.ar} — ${faculty.city}` : ''} />
+            <OfficialName label={t('rm.dept')} ar={dept?.ar} />
+            <OfficialName label={t('rm.fac')} ar={faculty ? `${faculty.ar} — ${cityLabel(faculty.city)}` : ''} />
         </div>
         <RoadmapBlock />
         <p className="azu-admin-note" dir="auto">
-            Source: the internal bylaws of the Faculty of Science, the same data shown on the department and course pages. The "done" mark comes from the student, and it is not a grade or a rating. Credit hours and prerequisites are not shown until they are available from the official bylaws.
+            {t('rm.src_note')}
         </p>
     </section>;
 }

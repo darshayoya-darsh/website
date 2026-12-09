@@ -15,4 +15,8 @@ B2_BUCKET_ID = "e69baea92d961b41af2b021d"
 B2_BUCKET_NAME = "azu-science-files"
 
 
+[[kv_namespaces]]
+binding = "AZU_CACHE"
+id = "c5dd8a036aaa490d91e1b67c1d3cb41f"
+
 # مجدولات مجانية: كل دقيقتين لإشعارات الموبايل، والأحد 5ص UTC للملخص الأسبوعي.

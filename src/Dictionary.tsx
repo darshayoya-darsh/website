@@ -9,8 +9,14 @@ import { bylawTracksFor } from './bylaw';
 import { useAcad } from './acadStore';
 import { areasForCourses } from './dictCourses';
 import type { Term, Subject } from './dictData';
+import { humanErr } from './errs';
+import { t } from './i18n';
+import { pickLang } from './labels';
 
-/* "القاموس العلمي": bilingual term cards. Built-in terms are written for this site.
+const SUB_EN: Record<string, string> = { physics: 'Physics', chemistry: 'Chemistry', astromet: 'Astronomy and meteorology', botany: 'Botany', micro: 'Microbiology', math: 'Mathematics', cs: 'Computer science', geology: 'Geology', zoology: 'Zoology' };
+const subName = (id: string, ar?: string) => pickLang(SUB_EN[id] || id, ar || id);
+
+/* "Science dictionary": bilingual term cards. Built-in terms are written for this site.
    Student suggestions are reviewed before they appear (table term_suggestions). */
 
 type Row = { id: number; subject: Subject; area: string; en: string; ar: string; def: string; status: 'pending' | 'accepted' | 'rejected' };
@@ -23,58 +29,58 @@ async function call(path: string, init: RequestInit = {}, authed = false): Promi
     const r = await fetch(`${SUPA_URL}/rest/v1${path}`, { ...init, headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(r.status === 403 || d.code === '42501' ? 'ليس لديك صلاحية لهذا الإجراء.' : (d.message || 'حدث خطأ. أعد المحاولة.'));
+        throw new Error(r.status === 403 || d.code === '42501' ? t('dict.perm') : (d.message || t('common.try_again')));
     }
     return r;
 }
 
-function Card({ t, all, onRel, tag, signedIn }: { t: Term; all: Term[]; onRel: (en: string) => void; tag?: string; signedIn: boolean }) {
+function Card({ term, all, onRel, tag, signedIn }: { term: Term; all: Term[]; onRel: (en: string) => void; tag?: string; signedIn: boolean }) {
     const [open, setOpen] = React.useState(false);
     const [note, setNote] = React.useState('');
     const [msg, setMsg] = React.useState('');
     const [busy, setBusy] = React.useState(false);
-    const v = verifyFor(t);
+    const v = verifyFor(term);
     const report = async () => {
         setMsg('');
-        if (note.trim().length < 5) { setMsg('اكتب وصفا للخطأ (5 حروف على الأقل).'); return; }
+        if (note.trim().length < 5) { setMsg(t('dict.note_short')); return; }
         setBusy(true);
         try {
-            await call('/term_reports', { method: 'POST', body: JSON.stringify({ subject: t.subject, en: t.en, note: note.trim() }), headers: { Prefer: 'return=minimal' } }, true);
-            setMsg('وصل البلاغ، شكرا. هيتراجع.'); setNote(''); setOpen(false);
-        } catch (e) { setMsg(e instanceof Error ? e.message : 'حدث خطأ.'); }
+            await call('/term_reports', { method: 'POST', body: JSON.stringify({ subject: term.subject, en: term.en, note: note.trim() }), headers: { Prefer: 'return=minimal' } }, true);
+            setMsg(t('dict.report_ok')); setNote(''); setOpen(false);
+        } catch (e) { setMsg(humanErr(e, t('dict.something'))); }
         setBusy(false);
     };
     return <article className="azu-dict-card">
         <div className="azu-dict-head">
-            <bdi dir="ltr" className="azu-dict-en">{t.en}</bdi>
-            <span className="azu-dict-ar">{t.ar}</span>
+            <bdi dir="ltr" className="azu-dict-en">{term.en}</bdi>
+            <span className="azu-dict-ar">{term.ar}</span>
         </div>
-        {t.lat && <div className="azu-dict-lat"><span>الاسم العلمي: </span><bdi dir="ltr"><i>{t.lat}</i></bdi></div>}
-        <p className="azu-dict-def">{t.def}</p>
-        {t.ex && <p className="azu-dict-ex"><strong>مثال: </strong>{t.ex}</p>}
+        {term.lat && <div className="azu-dict-lat"><span>{t('dict.sci_name')} </span><bdi dir="ltr"><i>{term.lat}</i></bdi></div>}
+        <p className="azu-dict-def">{term.def}</p>
+        {term.ex && <p className="azu-dict-ex"><strong>{t('dict.example')} </strong>{term.ex}</p>}
         <div className="azu-dict-meta">
-            <span className="azu-tag">{SUBJECTS.find((s) => s.id === t.subject)?.ar}</span>
-            <span className="azu-tag">{t.area}</span>
+            <span className="azu-tag">{subName(term.subject, SUBJECTS.find((s) => s.id === term.subject)?.ar)}</span>
+            <span className="azu-tag">{term.area}</span>
             {tag && <span className="azu-tag">{tag}</span>}
         </div>
-        {t.rel && t.rel.length > 0 && <div className="azu-dict-rel">
-            <span>مصطلحات قريبة:</span>
-            {t.rel.map((r) => all.some((x) => x.en === r)
+        {term.rel && term.rel.length > 0 && <div className="azu-dict-rel">
+            <span>{t('dict.related')}</span>
+            {term.rel.map((r) => all.some((x) => x.en === r)
                 ? <button key={r} type="button" className="azu-dict-relbtn" onClick={() => onRel(r)}><bdi dir="ltr">{r}</bdi></button>
                 : <bdi key={r} dir="ltr" className="azu-dict-relplain">{r}</bdi>)}
         </div>}
         <div className="azu-dict-src">
-            <span>المصدر: {tag === 'من اللوحة' ? 'مضاف من لوحة التحكم' : tag ? 'اقتراح طالب راجعه أدمن' : 'كُتب للموقع، لم يراجعه متخصص بعد'}.</span>
-            {v && <span> للتحقق: <a href={v.url} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{v.name}</bdi></a></span>}
+            <span>{t('dict.source')} {tag === t('dict.tag_panel') ? t('dict.src_panel') : tag ? t('dict.src_student') : t('dict.src_site')}.</span>
+            {v && <span> {t('dict.verify')} <a href={v.url} target="_blank" rel="noopener noreferrer"><bdi dir="ltr">{v.name}</bdi></a></span>}
         </div>
         <div className="azu-dict-actions">
             {signedIn
-                ? <button type="button" className="azu-dict-reportbtn" aria-expanded={open} onClick={() => setOpen(!open)}>أبلغ عن خطأ</button>
-                : <Link to="/signin" className="azu-dict-reportbtn">سجّل دخولك للإبلاغ عن خطأ</Link>}
+                ? <button type="button" className="azu-dict-reportbtn" aria-expanded={open} onClick={() => setOpen(!open)}>{t('dict.report_err')}</button>
+                : <Link to="/signin" className="azu-dict-reportbtn">{t('dict.report_signin')}</Link>}
         </div>
         {open && <div>
-            <label className="azu-field">وصف الخطأ<textarea className="azu-input" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={report}>إرسال البلاغ</button></p>
+            <label className="azu-field">{t('dict.err_desc')}<textarea className="azu-input" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={report}>{t('dict.send_report')}</button></p>
         </div>}
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
     </article>;
@@ -91,36 +97,36 @@ function Suggest({ onDone }: { onDone: () => void }) {
     const [ok, setOk] = React.useState('');
     const send = async () => {
         setErr(''); setOk('');
-        if (en.trim().length < 2 || ar.trim().length < 2) { setErr('اكتب المصطلح بالإنجليزي والعربي.'); return; }
-        if (def.trim().length < 10) { setErr('اكتب تعريفا لا يقل عن 10 حروف.'); return; }
+        if (en.trim().length < 2 || ar.trim().length < 2) { setErr(t('dict.sg_err_terms')); return; }
+        if (def.trim().length < 10) { setErr(t('dict.sg_err_def')); return; }
         setBusy(true);
         try {
             await call('/term_suggestions', { method: 'POST', body: JSON.stringify({ subject, area, en: en.trim(), ar: ar.trim(), def: def.trim() }), headers: { Prefer: 'return=minimal' } }, true);
-            setOk('وصل اقتراحك. هيتراجع قبل ما يظهر في القاموس.');
+            setOk(t('dict.sg_ok'));
             setEn(''); setAr(''); setDef(''); onDone();
-        } catch (e) { setErr(e instanceof Error ? e.message : 'حدث خطأ.'); }
+        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
         setBusy(false);
     };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">اقترح مصطلح</h3>
+        <h3 className="azu-admin-h">{t('dict.sg_h')}</h3>
         <div className="azu-admin-grid">
-            <label className="azu-field">التخصص
+            <label className="azu-field">{t('dict.sg_specialty')}
                 <select className="azu-input" value={subject} onChange={(e) => { const s = e.target.value as Subject; setSubject(s); setArea(AREAS[s][0]); }}>
-                    {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}
+                    {SUBJECTS.map((s) => <option key={s.id} value={s.id}>{subName(s.id, s.ar)}</option>)}
                 </select>
             </label>
-            <label className="azu-field">المجال
+            <label className="azu-field">{t('dict.sg_field')}
                 <select className="azu-input" value={area} onChange={(e) => setArea(e.target.value)}>{AREAS[subject].map((a) => <option key={a} value={a}>{a}</option>)}</select>
             </label>
-            <label className="azu-field">المصطلح بالإنجليزي<input className="azu-input" dir="ltr" maxLength={80} value={en} onChange={(e) => setEn(e.target.value)} /></label>
-            <label className="azu-field">المصطلح بالعربي<input className="azu-input" maxLength={80} value={ar} onChange={(e) => setAr(e.target.value)} /></label>
+            <label className="azu-field">{t('dict.sg_en')}<input className="azu-input" dir="ltr" maxLength={80} value={en} onChange={(e) => setEn(e.target.value)} /></label>
+            <label className="azu-field">{t('dict.sg_ar')}<input className="azu-input" maxLength={80} value={ar} onChange={(e) => setAr(e.target.value)} /></label>
         </div>
-        <label className="azu-field">التعريف بالعربي (بكلماتك أنت، مش منسوخ من كتاب أو موقع)
+        <label className="azu-field">{t('dict.sg_def')}
             <textarea className="azu-input" rows={3} maxLength={600} value={def} onChange={(e) => setDef(e.target.value)} />
         </label>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
-        <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={send}>إرسال للمراجعة</button></p>
+        <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={send}>{t('dict.sg_send')}</button></p>
     </div>;
 }
 
@@ -129,7 +135,7 @@ function Review({ onChange }: { onChange: () => void }) {
     const [msg, setMsg] = React.useState('');
     const load = React.useCallback(async () => {
         try { const r = await call('/term_suggestions?select=id,subject,area,en,ar,def,status&status=eq.pending&order=created_at.asc&limit=100', {}, true); setRows(await r.json()); }
-        catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر التحميل.'); }
+        catch (e) { setMsg(humanErr(e, 'Could not load.')); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
     const edit = (id: number, k: 'en' | 'ar' | 'def', v: string) => setRows((rs) => rs.map((r) => r.id === id ? { ...r, [k]: v } : r));
@@ -138,22 +144,22 @@ function Review({ onChange }: { onChange: () => void }) {
         try {
             if (accept) await call(`/term_suggestions?id=eq.${r.id}`, { method: 'PATCH', body: JSON.stringify({ en: r.en.trim(), ar: r.ar.trim(), def: r.def.trim(), status: 'accepted', reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, true);
             else await call(`/term_suggestions?id=eq.${r.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'rejected', reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, true);
-            setMsg(accept ? 'اتنشر المصطلح.' : 'اتم الرفض.'); await load(); onChange();
-        } catch (e) { setMsg(e instanceof Error ? e.message : 'حدث خطأ.'); }
+            setMsg(accept ? 'The term was published.' : 'It was rejected.'); await load(); onChange();
+        } catch (e) { setMsg(humanErr(e, t('dict.something'))); }
     };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">مراجعة الاقتراحات ({rows.length})</h3>
-        <p className="azu-admin-note">راجع التعريف علميا وعدّله لو لزم قبل النشر. الموافقة بتنشره فورا لكل الزوار.</p>
+        <h3 className="azu-admin-h">Review suggestions ({rows.length})</h3>
+        <p className="azu-admin-note">Check the definition scientifically and edit it if needed before publishing. Approving publishes it to every visitor at once.</p>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
-        {rows.length === 0 && <p className="azu-sched-empty">مفيش اقتراحات معلقة.</p>}
+        {rows.length === 0 && <p className="azu-sched-empty">No pending suggestions.</p>}
         {rows.map((r) => <div key={r.id} className="azu-dict-review">
             <div className="azu-admin-grid">
                 <label className="azu-field">English<input className="azu-input" dir="ltr" value={r.en} onChange={(e) => edit(r.id, 'en', e.target.value)} /></label>
-                <label className="azu-field">عربي<input className="azu-input" value={r.ar} onChange={(e) => edit(r.id, 'ar', e.target.value)} /></label>
+                <label className="azu-field">Arabic<input className="azu-input" value={r.ar} onChange={(e) => edit(r.id, 'ar', e.target.value)} /></label>
             </div>
-            <label className="azu-field">التعريف<textarea className="azu-input" rows={3} value={r.def} onChange={(e) => edit(r.id, 'def', e.target.value)} /></label>
+            <label className="azu-field">Definition<textarea className="azu-input" rows={3} value={r.def} onChange={(e) => edit(r.id, 'def', e.target.value)} /></label>
             <p className="azu-admin-note">{SUBJECTS.find((s) => s.id === r.subject)?.ar} · {r.area}</p>
-            <p><button type="button" className="azu-btn azu-btn-primary" onClick={() => act(r, true)}>موافقة ونشر</button> <button type="button" className="azu-btn azu-btn-outline" onClick={() => act(r, false)}>رفض</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" onClick={() => act(r, true)}>Approve and publish</button> <button type="button" className="azu-btn azu-btn-outline" onClick={() => act(r, false)}>Reject</button></p>
         </div>)}
     </div>;
 }
@@ -166,24 +172,24 @@ function Inbox() {
         try {
             const a = await call('/term_reports?select=id,subject,en,note&status=eq.open&order=created_at.asc&limit=100', {}, true); setReports(await a.json());
             const b = await call('/term_misses?select=q,n&order=n.desc,last_at.desc&limit=40', {}, true); setMisses(await b.json());
-        } catch (e) { setMsg(e instanceof Error ? e.message : 'تعذر التحميل.'); }
+        } catch (e) { setMsg(humanErr(e, 'Could not load.')); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
-    const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'خطأ'); } };
-    const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(e instanceof Error ? e.message : 'خطأ'); } };
+    const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(humanErr(e, 'Something went wrong')); } };
+    const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(humanErr(e, 'Something went wrong')); } };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">بلاغات الأخطاء ({reports.length})</h3>
+        <h3 className="azu-admin-h">Error reports ({reports.length})</h3>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
-        {reports.length === 0 && <p className="azu-sched-empty">مفيش بلاغات مفتوحة.</p>}
+        {reports.length === 0 && <p className="azu-sched-empty">No open reports.</p>}
         {reports.map((r) => <div key={r.id} className="azu-dict-review">
             <p><bdi dir="ltr"><strong>{r.en}</strong></bdi> · {SUBJECTS.find((s) => s.id === r.subject)?.ar}</p>
             <p>{r.note}</p>
-            <p><button type="button" className="azu-btn azu-btn-outline" onClick={() => done(r.id)}>تمت المعالجة</button></p>
+            <p><button type="button" className="azu-btn azu-btn-outline" onClick={() => done(r.id)}>Handled</button></p>
         </div>)}
-        <h3 className="azu-admin-h">بحث الطلبة عن مصطلحات مش موجودة</h3>
-        {misses.length === 0 && <p className="azu-sched-empty">لسه مفيش بحث فاشل.</p>}
+        <h3 className="azu-admin-h">Searches for terms that do not exist</h3>
+        {misses.length === 0 && <p className="azu-sched-empty">No failed searches yet.</p>}
         <ul className="azu-ticks">
-            {misses.map((m) => <li key={m.q}><bdi>{m.q}</bdi> · {m.n} مرة <button type="button" className="azu-dict-relbtn" onClick={() => drop(m.q)}>حذف</button></li>)}
+            {misses.map((m) => <li key={m.q}><bdi>{m.q}</bdi> · {m.n} times <button type="button" className="azu-dict-relbtn" onClick={() => drop(m.q)}>Delete</button></li>)}
         </ul>
     </div>;
 }
@@ -267,51 +273,51 @@ export function DictionaryPage() {
         <button key={key} type="button" className={`azu-admin-tab${on ? ' is-on' : ''}`} onClick={onClick}>{label}</button>;
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'Dictionary' }]} />
-        <div className="azu-kicker">SCIENTIFIC DICTIONARY</div>
-        <h1 className="azu-title">القاموس العلمي</h1>
-        <p className="azu-lead" dir="auto">مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر. التعريفات مكتوبة خصيصا للموقع وبتتراجع، ومش بديل عن الكتاب الجامعي والمحاضرة. بتغطي الفيزياء والكيمياء والفلك والأرصاد والنبات والميكروبيولوجي والرياضيات وعلوم الحاسب والجيولوجيا والحيوان.</p>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('dict.crumb') }]} />
+        <div className="azu-kicker">{t('dict.kicker')}</div>
+        <h1 className="azu-title">{t('dict.title')}</h1>
+        <p className="azu-lead" dir="auto">{t('dict.lead')}</p>
 
         <div dir="auto">
-            <label className="azu-field">ابحث بالعربي أو الإنجليزي
-                <input className="azu-input" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder="مثال: entropy أو إنتروبي أو مكثف" />
+            <label className="azu-field">{t('dict.search_label')}
+                <input className="azu-input" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder={t('dict.search_ph')} />
             </label>
             <div className="azu-lab-tabs" role="tablist">
-                {chip(mineOn, 'مقرراتي', () => { setMine(!mine); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-mine')}
-                {chip(subject === 'all' && !mineOn, 'الكل', () => { setMine(false); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-all')}
-                {SUBJECTS.map((s) => chip(subject === s.id, s.ar, () => { setSubject(s.id); setArea('all'); setLetter('all'); setLimit(PAGE); }, s.id))}
+                {chip(mineOn, t('dict.my_courses'), () => { setMine(!mine); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-mine')}
+                {chip(subject === 'all' && !mineOn, t('dict.all'), () => { setMine(false); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-all')}
+                {SUBJECTS.map((s) => chip(subject === s.id, subName(s.id, s.ar), () => { setSubject(s.id); setArea('all'); setLetter('all'); setLimit(PAGE); }, s.id))}
             </div>
-            {mineOn && <p className="azu-admin-note" role="status">بتشوف مصطلحات المقررات اللي في لائحتك بس. لو مقرر مش ظاهر، اختار «الكل» أو ابحث بالاسم.</p>}
+            {mineOn && <p className="azu-admin-note" role="status">{t('dict.mine_note')}</p>}
             {areas.length > 0 && <div className="azu-lab-tabs azu-lab-subs">
-                {chip(area === 'all', 'كل المجالات', () => { setArea('all'); setLimit(PAGE); }, 'a-all')}
+                {chip(area === 'all', t('dict.all_fields'), () => { setArea('all'); setLimit(PAGE); }, 'a-all')}
                 {areas.map((a) => chip(area === a, a, () => { setArea(a); setLimit(PAGE); }, a))}
             </div>}
-            <div className="azu-dict-letters" dir="ltr" aria-label="الحروف">
-                <button type="button" className={`azu-dict-letter${letter === 'all' ? ' is-on' : ''}`} onClick={() => { setLetter('all'); setLimit(PAGE); }}>All</button>
+            <div className="azu-dict-letters" dir="ltr" aria-label={t('dict.letters')}>
+                <button type="button" className={`azu-dict-letter${letter === 'all' ? ' is-on' : ''}`} onClick={() => { setLetter('all'); setLimit(PAGE); }}>{t('dict.all')}</button>
                 {letters.map((l) => <button key={l} type="button" className={`azu-dict-letter${letter === l ? ' is-on' : ''}`} onClick={() => { setLetter(l); setLimit(PAGE); }}>{l}</button>)}
             </div>
-            <p className="azu-admin-note" role="status">{loading ? 'جاري تحميل المصطلحات...' : loadErr ? 'تعذر تحميل المصطلحات. اضغط حاول تاني.' : `${list.length} مصطلح من ${all.length}.`} لو بحثت عن مصطلح مش موجود، بيتسجل نص البحث بس (بدون أي بيانات عنك) عشان نعرف نضيف إيه.</p>
-            {!loading && (loadErr || partial) && <div className="azu-pl-ctl"><p className="azu-admin-note">{partial ? 'بعض الأقسام لم تتحمل.' : ''}</p><button type="button" className="azu-pl-btn" onClick={() => setAttempt((n) => n + 1)}>حاول تاني</button></div>}
+            <p className="azu-admin-note" role="status">{loading ? t('dict.loading') : loadErr ? t('dict.load_err') : t('dict.count', { n: list.length, m: all.length })}{t('dict.miss_note')}</p>
+            {!loading && (loadErr || partial) && <div className="azu-pl-ctl"><p className="azu-admin-note">{partial ? t('dict.partial') : ''}</p><button type="button" className="azu-pl-btn" onClick={() => setAttempt((n) => n + 1)}>{t('dict.retry')}</button></div>}
         </div>
 
         <div className="azu-dict-list" dir="auto">
-            {!loading && !loadErr && list.length === 0 && <p className="azu-sched-empty">مفيش مصطلح بالاسم ده. تقدر تقترحه تحت.</p>}
-            {list.slice(0, limit).map((t) => <Card key={t.subject + t.en} t={t} all={all} signedIn={!!session} tag={panelEn.has(t.en) ? 'من اللوحة' : extraEn.has(t.en) ? 'مقترح ومراجَع' : undefined}
+            {!loading && !loadErr && list.length === 0 && <p className="azu-sched-empty">{t('dict.empty')}</p>}
+            {list.slice(0, limit).map((t) => <Card key={t.subject + t.en} term={t} all={all} signedIn={!!session} tag={panelEn.has(t.en) ? t('dict.tag_panel') : extraEn.has(t.en) ? t('dict.tag_reviewed') : undefined}
                 onRel={(en) => { setQ(en); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
         </div>
-        {list.length > limit && <p dir="auto"><button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + PAGE)}>عرض المزيد</button></p>}
+        {list.length > limit && <p dir="auto"><button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + PAGE)}>{t('dict.show_more')}</button></p>}
 
         <div dir="auto">
             {session
-                ? <p><button type="button" className="azu-btn azu-btn-outline" aria-expanded={showSuggest} onClick={() => setShowSuggest(!showSuggest)}>{showSuggest ? 'إخفاء اقتراح مصطلح' : 'اقترح مصطلح'}</button></p>
-                : <p><Link to="/signin" className="azu-btn azu-btn-outline">سجّل دخولك عشان تقترح مصطلح</Link></p>}
+                ? <p><button type="button" className="azu-btn azu-btn-outline" aria-expanded={showSuggest} onClick={() => setShowSuggest(!showSuggest)}>{showSuggest ? t('dict.suggest_hide') : t('dict.suggest_open')}</button></p>
+                : <p><Link to="/signin" className="azu-btn azu-btn-outline">{t('dict.suggest_signin')}</Link></p>}
         </div>
         {session && showSuggest && <Suggest onDone={() => { /* pending items are not public */ }} />}
         {reviewer && <Review onChange={loadExtra} />}
         {reviewer && <Inbox />}
         <div className="azu-admin-card" dir="auto">
-            <h3 className="azu-admin-h">عن المحتوى</h3>
-            <p className="azu-admin-note">التعريفات اتكتبت من الصفر للموقع (مفيش قاموس منسوخ). المصطلحات العربية حسب الشائع في الكتب الجامعية، وممكن تختلف التسمية من كتاب لكتاب. لو لقيت خطأ علمي ابعتلنا من صفحة "الإبلاغ عن مشكلة".</p>
+            <h3 className="azu-admin-h">{t('dict.about_h')}</h3>
+            <p className="azu-admin-note">{t('dict.about_note')}</p>
         </div>
     </section>;
 }

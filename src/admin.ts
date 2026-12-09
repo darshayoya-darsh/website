@@ -37,19 +37,19 @@ export interface FileRow {
 }
 
 export const FILE_KINDS: { id: string; ar: string }[] = [
-    { id: 'exam', ar: 'امتحان سابق' },
-    { id: 'lecture', ar: 'محاضرة' },
-    { id: 'slides', ar: 'سلايدات الدكتور' },
-    { id: 'book', ar: 'كتاب الكلية' },
-    { id: 'other', ar: 'أخرى' },
+    { id: 'exam', ar: 'Past exam' },
+    { id: 'lecture', ar: 'Lecture' },
+    { id: 'slides', ar: "Doctor's slides" },
+    { id: 'book', ar: 'Faculty book' },
+    { id: 'other', ar: 'Other' },
 ];
 
 /* The four buttons inside every course page; file kind ids map to them. */
 export const COURSE_BUTTONS: { kind: string; res: string; ar: string }[] = [
-    { kind: 'exam', res: 'exams', ar: 'امتحانات سابقة' },
-    { kind: 'lecture', res: 'lectures', ar: 'المحاضرات' },
-    { kind: 'slides', res: 'slides', ar: 'سلايدات الدكتور' },
-    { kind: 'book', res: 'book', ar: 'كتاب الكلية' },
+    { kind: 'exam', res: 'exams', ar: 'Past exams' },
+    { kind: 'lecture', res: 'lectures', ar: 'Lectures' },
+    { kind: 'slides', res: 'slides', ar: "Doctor's slides" },
+    { kind: 'book', res: 'book', ar: 'Faculty book' },
 ];
 
 export const courseLabel = (c: [string, string]) => (c[0] ? `${c[0]} ${c[1]}` : c[1]);
@@ -77,7 +77,7 @@ async function rest(path: string, init?: RequestInit): Promise<Response> {
     if (r.status === 401) r = await attempt(); // one retry with a renewed token
     if (!r.ok) {
         const data = await r.json().catch(() => ({}));
-        throw new Error(data.message || 'حدث خطأ غير متوقع. أعد المحاولة.');
+        throw new Error(data.message || 'Something unexpected went wrong. Try again.');
     }
     return r;
 }
@@ -199,10 +199,10 @@ export interface UploadMeta {
 }
 
 export function validateUpload(file: File): string {
-    if (file.size > 25 * 1024 * 1024) return 'الملف أكبر من 25 ميجابايت. صغّره أو قسّمه وأعد المحاولة.';
-    if (file.size === 0) return 'الملف فاضي.';
+    if (file.size > 25 * 1024 * 1024) return 'The file is larger than 25 MB. Make it smaller or split it, then try again.';
+    if (file.size === 0) return 'The file is empty.';
     if (file.type && !/^(application\/(pdf|msword|vnd\.|)|image\/(jpeg|png|webp))/.test(file.type) && !ACCEPT_EXT.test(file.name)) {
-        return 'نوع الملف غير مدعوم. PDF أو ملفات Office أو صور فقط.';
+        return 'That file type is not supported. PDF, Office files or images only.';
     }
     return '';
 }
@@ -225,7 +225,7 @@ export async function uploadCourseFile(meta: UploadMeta, file: File): Promise<Fi
         body: form,
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'تعذر رفع الملف. أعد المحاولة.');
+    if (!r.ok) throw new Error(data.error || 'Could not upload the file. Try again.');
     return data.file;
 }
 
@@ -237,7 +237,7 @@ export async function deleteFile(id: number): Promise<void> {
         body: JSON.stringify({ id }),
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'تعذر حذف الملف. أعد المحاولة.');
+    if (!r.ok) throw new Error(data.error || 'The file could not be deleted. Try again.');
 }
 
 export async function fileUrl(id: number): Promise<string> {
@@ -246,14 +246,14 @@ export async function fileUrl(id: number): Promise<string> {
         headers: { Authorization: `Bearer ${at}` },
     });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'تعذر فتح الملف. أعد المحاولة.');
+    if (!r.ok) throw new Error(data.error || 'The file could not be opened. Try again.');
     return data.url;
 }
 
 export function fmtSize(bytes: number): string {
-    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} ميجا`;
-    if (bytes >= 1024) return `${Math.round(bytes / 1024)} كيلو`;
-    return `${bytes} بايت`;
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${bytes} bytes`;
 }
 
 /* Root (original) super admin only. The database enforces it. */
@@ -290,9 +290,28 @@ export async function listAudit(limit = 300): Promise<AuditRow[]> {
     return r.json();
 }
 
+/* Admin sign-in log. Rows live in admin_audit with action = 'sign_in'; the database
+   lets only the super admin read that table, so this is read-only by construction. */
+export interface SignInRow { id: number; ts: string; actor_email: string | null; detail: Record<string, any> }
+export async function listSignIns(limit = 300): Promise<SignInRow[]> {
+    const r = await rest(`/admin_audit?select=id,ts,actor_email,detail&action=eq.sign_in&order=ts.desc&limit=${limit}`);
+    return r.json();
+}
+
 /* ---------- News (super admin only; enforced by RLS and the worker) ---------- */
 import type { NewsRow } from './news';
-export const NEWS_CHIPS = ['خبر', 'فرصة تمويل بحثي', 'منحة', 'إعلان', 'فعالية', 'تنبيه أكاديمي'];
+export const NEWS_CHIPS = ['خبر', 'فرصة تمويل بحثي', 'scholarship', 'إعلان', 'فعالية', 'تنبيه أكاديمي'];
+/* The stored values above stay as they are until the English copy is applied to the database
+   (db/2026-12-06-news-chips-en.sql). Until then the interface shows the English label. */
+export const NEWS_CHIP_EN: Record<string, string> = {
+    'خبر': 'News',
+    'فرصة تمويل بحثي': 'Research funding opportunity',
+    'scholarship': 'Scholarship',
+    'إعلان': 'Announcement',
+    'فعالية': 'Event',
+    'تنبيه أكاديمي': 'Academic notice',
+};
+export const chipLabel = (c: string) => NEWS_CHIP_EN[c] || c;
 export type NewsInput = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>;
 const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status';
 
@@ -309,9 +328,9 @@ export async function deleteNews(id: number): Promise<void> {
 }
 export const NEWS_IMG_MAX = 3 * 1024 * 1024;
 export function validateNewsImage(f: File): string {
-    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || !/\.(jpe?g|png|webp)$/i.test(f.name)) return 'الصورة لازم تكون JPG أو PNG أو WebP.';
-    if (f.size > NEWS_IMG_MAX) return 'الصورة أكبر من 3 ميجابايت. صغّرها وأعد المحاولة.';
-    if (f.size === 0) return 'الملف فاضي.';
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || !/\.(jpe?g|png|webp)$/i.test(f.name)) return 'The image must be a JPG, PNG or WebP.';
+    if (f.size > NEWS_IMG_MAX) return 'The image is larger than 3 MB. Make it smaller and try again.';
+    if (f.size === 0) return 'The file is empty.';
     return '';
 }
 export async function uploadNewsImage(f: File): Promise<string> {
@@ -319,7 +338,7 @@ export async function uploadNewsImage(f: File): Promise<string> {
     const at = await ensureFreshToken();
     const r = await fetch(`${WORKER}/news-image-upload`, { method: 'POST', headers: { Authorization: `Bearer ${at}` }, body: form });
     const data = await r.json().catch(() => ({}));
-    if (!r.ok || !data.key) throw new Error(data.error || 'تعذر رفع الصورة. أعد المحاولة.');
+    if (!r.ok || !data.key) throw new Error(data.error || 'The image could not be uploaded. Try again.');
     return data.key as string;
 }
 export async function deleteNewsImage(key: string): Promise<void> {
@@ -416,6 +435,27 @@ async function acadWrite(path: string, method: string, body?: unknown): Promise<
     const r = await rest(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { Prefer: 'return=minimal' } });
     if (!r.ok) throw new Error('acad-write');
 }
+/* Flat search across every faculty, department and year. Super admin only screen. */
+export async function acadSearch(q: string, limit = 200): Promise<AcadAdminRow[]> {
+    const t = q.trim().replace(/[*,()]/g, ' ');
+    if (t.length < 2) return [];
+    const enc = encodeURIComponent(t);
+    const r = await rest(`/academic_courses?select=id,faculty,dept,year,track,track_pos,term,pos,code,name&or=(name.ilike.*${enc}*,code.ilike.*${enc}*)&order=faculty.asc,dept.asc,year.asc,track_pos.asc,term.asc,pos.asc&limit=${limit}`);
+    return r.json();
+}
+
+/* Is the sign-in logging function deployed? Read from the API description, so it
+   never writes anything. */
+export async function loginLogReady(): Promise<boolean> {
+    try {
+        const at = await ensureFreshToken();
+        const r = await fetch(`${SUPA_URL}/rest/v1/`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}` } });
+        if (!r.ok) return false;
+        const spec = await r.json();
+        return !!(spec && spec.paths && spec.paths['/rpc/log_login']);
+    } catch { return false; }
+}
+
 export const acadAdd = (v: Omit<AcadAdminRow, 'id'>) => acadWrite('/academic_courses', 'POST', v);
 export const acadEdit = (id: number, v: { code: string; name: string }) => acadWrite(`/academic_courses?id=eq.${id}`, 'PATCH', v);
 export const acadDelete = (id: number) => acadWrite(`/academic_courses?id=eq.${id}`, 'DELETE');
@@ -435,7 +475,7 @@ export async function acadSwapPos(a: AcadAdminRow, b: AcadAdminRow): Promise<voi
 export async function patchFile(id: number, patch: { title?: string; sort_order?: number }): Promise<void> {
     const r = await rest(`/files?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=representation' } });
     const rows = await r.json().catch(() => []);
-    if (!Array.isArray(rows) || rows.length === 0) throw new Error('ما اتعدّلش. تأكد من صلاحياتك.');
+    if (!Array.isArray(rows) || rows.length === 0) throw new Error('Nothing was changed. Check your permissions.');
 }
 
 /* ---------- Site content editor (M1) ---------- */
@@ -586,4 +626,22 @@ export async function elList(): Promise<ElNameRow[]> {
 export async function elSave(z: number, ar: string | null): Promise<void> {
     if (ar === null) { await rest(`/el_names?z=eq.${z}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return; }
     await rest('/el_names', { method: 'POST', body: JSON.stringify({ z, ar, status: 'live' }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+}
+
+/* ---------- Assistant documents (super admin) ----------
+   The assistant already answers from public.knowledge_docs, so an uploaded
+   document is one row there: the text in body, the name in title. */
+export type KnowledgeRow = { id: number; slug: string; title: string; body: string; source_url: string | null; updated_at: string };
+
+export async function listKnowledge(): Promise<KnowledgeRow[]> {
+    const r = await rest('/knowledge_docs?select=id,slug,title,body,source_url,updated_at&order=updated_at.desc&limit=200');
+    return r.json();
+}
+
+export async function saveKnowledge(row: { slug: string; title: string; body: string; source_url: string | null }): Promise<void> {
+    await rest('/knowledge_docs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+}
+
+export async function deleteKnowledge(id: number): Promise<void> {
+    await rest(`/knowledge_docs?id=eq.${id}`, { method: 'DELETE' });
 }

@@ -13,6 +13,13 @@ import type { SlotRow, SchedType } from './schedule';
 import { deleteFile } from './admin';
 import { loadBatchLinks, saveBatchLinks, extractUrl, checkWhatsapp, checkTelegram } from './batchLinks';
 import type { FileRow } from './admin';
+import { humanErr } from './errs';
+import { t } from './i18n';
+import { pickLang } from './labels';
+
+const dayName = (d: number) => pickLang(DAY_AR[d], t('sch.day_' + d));
+const kindName = (k: string) => pickLang(KIND_AR[k], t('sch.k_' + k));
+const schedName = (x: SchedType) => pickLang(SCHED_AR[x], t('sch.t_' + x));
 
 const EMPTY_TEXT = 'The schedule has not been added yet';
 
@@ -37,24 +44,24 @@ export function CohortPicker({ value, onChange, yearFilter }: {
         : [];
     const years = [1, 2, 3, 4].filter((y) => !yearFilter || !v.faculty || !v.department || yearFilter(v.faculty, v.department, y));
     return <div className="azu-admin-grid" dir="auto">
-        <Field label="Faculty" value={v.faculty} onChange={(x) => onChange({ ...v, faculty: x, department: '', year: '', track: '' })}>
-            <option value="">Choose faculty…</option>
+        <Field label={t('sch.faculty')} value={v.faculty} onChange={(x) => onChange({ ...v, faculty: x, department: '', year: '', track: '' })}>
+            <option value="">{t('sch.choose_faculty')}</option>
             {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
         </Field>
-        <Field label="Type" value={v.category} onChange={(x) => onChange({ ...v, category: x as 'basic' | 'special', department: '', year: '', track: '' })}>
-            <option value="basic">Core department</option>
-            <option value="special">Distinguished program</option>
+        <Field label={t('sch.type')} value={v.category} onChange={(x) => onChange({ ...v, category: x as 'basic' | 'special', department: '', year: '', track: '' })}>
+            <option value="basic">{t('sch.core')}</option>
+            <option value="special">{t('sch.special')}</option>
         </Field>
-        <Field label={v.category === 'special' ? 'Program' : 'Department'} value={v.department} onChange={(x) => onChange({ ...v, department: x, year: '', track: '' })}>
-            <option value="">Choose…</option>
+        <Field label={v.category === 'special' ? t('sch.program') : t('sch.dept')} value={v.department} onChange={(x) => onChange({ ...v, department: x, year: '', track: '' })}>
+            <option value="">{t('sch.choose')}</option>
             {list.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
         </Field>
-        <Field label="Year" value={v.year} onChange={(x) => onChange({ ...v, year: x, track: '' })}>
-            <option value="">Choose year…</option>
+        <Field label={t('sch.year')} value={v.year} onChange={(x) => onChange({ ...v, year: x, track: '' })}>
+            <option value="">{t('sch.choose_year')}</option>
             {years.map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
         </Field>
-        {sections.length > 1 && <Field label="Track" value={v.track} onChange={(x) => onChange({ ...v, track: x })}>
-            <option value="">Choose track…</option>
+        {sections.length > 1 && <Field label={t('sch.track')} value={v.track} onChange={(x) => onChange({ ...v, track: x })}>
+            <option value="">{t('sch.choose_track')}</option>
             {sections.map((t) => <option key={t} value={t}>{t}</option>)}
         </Field>}
     </div>;
@@ -100,23 +107,23 @@ export function ScheduleTool() {
         const c = { faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year) };
         loadSchedule(c)
             .then((r) => { if (live) setRows(r.filter((x) => !x.track || x.track === pick.track)); })
-            .catch(() => { if (live) { setRows([]); setErr('Could not load the schedule. Try again.'); } });
+            .catch(() => { if (live) { setRows([]); setErr(t('sch.err_load')); } });
         loadScheduleFiles(c, stype, pick.track).then((f) => { if (live) setFiles(f); }).catch(() => { if (live) setFiles([]); });
         return () => { live = false; };
     }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready, stype]);
 
     const openFile = async (id: number) => {
         setErr('');
-        if (!session) { setErr('Sign in to open the schedule file.'); return; }
-        try { window.open(await fileUrl(id), '_blank', 'noopener'); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not open the file.'); }
+        if (!session) { setErr(t('sch.err_open_signin')); return; }
+        try { window.open(await fileUrl(id), '_blank', 'noopener'); } catch (ex) { setErr(humanErr(ex, t('sch.err_open'))); }
     };
 
     const save = async () => {
         setBusy(true); setErr(''); setMsg('');
         try {
             await saveCohort({ faculty: pick.faculty, category: pick.category, department: pick.department, year: Number(pick.year), track: pick.track || null });
-            setMsg('Your schedule was saved to your account. It will be ready every time you open the page.');
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not save.'); } finally { setBusy(false); }
+            setMsg(t('sch.saved'));
+        } catch (ex) { setErr(humanErr(ex, t('sch.err_save'))); } finally { setBusy(false); }
     };
     const download = () => {
         if (!rows || rows.length === 0) return;
@@ -125,7 +132,7 @@ export function ScheduleTool() {
         const a = document.createElement('a');
         a.href = url; a.download = 'azu-schedule.ics'; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 2000);
-        setMsg('The file was downloaded. Open it on your phone and it will be added to Google Calendar as weekly repeating lectures.');
+        setMsg(t('sch.downloaded'));
     };
 
     const typed = (rows || []).filter((r) => r.sched_type === stype);
@@ -133,32 +140,32 @@ export function ScheduleTool() {
     const examDates = [...new Set(typed.map((r) => r.exam_date || ''))].filter(Boolean).sort();
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: 'Home', to: '/' }, { label: 'Tools', to: '/tools' }, { label: 'My Schedule' }]} />
-        <div className="azu-kicker">MY SCHEDULE</div>
-        <h1 className="azu-title">My Schedule</h1>
-        <p className="azu-lead" dir="auto">Choose your faculty, department, year and track, and see your batch schedule. Save it to your account or download it to Google Calendar.</p>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('sch.crumb') }]} />
+        <div className="azu-kicker">{t('sch.kicker')}</div>
+        <h1 className="azu-title">{t('sch.title')}</h1>
+        <p className="azu-lead" dir="auto">{t('sch.lead')}</p>
         <div className="azu-admin-card" dir="auto">
             <CohortPicker value={pick} onChange={setPick} />
         </div>
         {ready && rows !== null && <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">{cohortTitle(pick)}</h3>
             <div className="azu-lab-tabs" role="tablist" dir="auto">
-                {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{SCHED_AR[t]}</button>)}
+                {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{schedName(t)}</button>)}
             </div>
             {files.length > 0 && <div className="azu-sched-files">
-                {files.map((f) => <button key={f.id} type="button" className="azu-btn azu-btn-outline" onClick={() => openFile(f.id)}>Open file: {f.title}</button>)}
+                {files.map((f) => <button key={f.id} type="button" className="azu-btn azu-btn-outline" onClick={() => openFile(f.id)}>{t('sch.open_file', { t: f.title })}</button>)}
             </div>}
-            {typed.length === 0 && files.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : stype === 'lecture' ? <div className="azu-sched">
+            {typed.length === 0 && files.length === 0 ? <p className="azu-sched-empty">{t('sch.empty')}</p> : stype === 'lecture' ? <div className="azu-sched">
                 {byDay.map(({ d, items }) => <div key={d} className="azu-sched-day">
-                    <div className="azu-sched-dayname">{DAY_AR[d]}</div>
+                    <div className="azu-sched-dayname">{dayName(d)}</div>
                     {items.map((s) => <div key={s.id} className="azu-sched-slot">
                         <span className="azu-sched-time" dir="ltr">{fmtTime(s.start_time)} - {fmtTime(s.end_time)}</span>
-                        <span className="azu-sched-course">{s.course}<small> {KIND_AR[s.kind]}{s.room ? ` · ${s.room}` : ''}{s.instructor ? ` · ${s.instructor}` : ''}</small></span>
+                        <span className="azu-sched-course">{s.course}<small> {kindName(s.kind)}{s.room ? ` · ${s.room}` : ''}{s.instructor ? ` · ${s.instructor}` : ''}</small></span>
                     </div>)}
                 </div>)}
             </div> : <div className="azu-sched">
                 {examDates.map((d) => <div key={d} className="azu-sched-day">
-                    <div className="azu-sched-dayname">{DAY_AR[isoDay(d)]} <bdi dir="ltr">{d}</bdi></div>
+                    <div className="azu-sched-dayname">{dayName(isoDay(d))} <bdi dir="ltr">{d}</bdi></div>
                     {typed.filter((r) => r.exam_date === d).map((s) => <div key={s.id} className="azu-sched-slot">
                         <span className="azu-sched-time" dir="ltr">{fmtTime(s.start_time)} - {fmtTime(s.end_time)}</span>
                         <span className="azu-sched-course">{s.course}<small>{s.room ? ` · ${s.room}` : ''}</small></span>
@@ -167,10 +174,10 @@ export function ScheduleTool() {
             </div>}
             <div className="azu-sched-actions">
                 {session
-                    ? <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>Save to my account</button>
-                    : <Link to="/signin" className="azu-btn azu-btn-outline">Sign in to save your schedule</Link>}
+                    ? <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>{t('sch.save')}</button>
+                    : <Link to="/signin" className="azu-btn azu-btn-outline">{t('sch.save_signin')}</Link>}
                 <button type="button" className="azu-btn azu-btn-outline" disabled={rows.length === 0} onClick={download}>
-                    <Icon name="clock" size={16} /> Download for Google Calendar (.ics)
+                    <Icon name="clock" size={16} /> {t('sch.download')}
                 </button>
             </div>
             {msg && <p className="azu-sched-ok" role="status">{msg}</p>}
@@ -226,12 +233,12 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
         try {
             await uploadScheduleFile(cohort, stype, pick.track, label.trim(), file);
             setOk('The schedule was uploaded and will be shown to students.'); setFile(null); setLabel(''); if (fileRef.current) fileRef.current.value = ''; reload();
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not upload.'); } finally { setBusy(false); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not upload.')); } finally { setBusy(false); }
     };
     const [confirmDel, setConfirmDel] = React.useState('');
     const delFile = async (id: number) => {
         setErr(''); setOk(''); setConfirmDel('');
-        try { await deleteFile(id); setFiles(files.filter((f) => f.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not delete.'); }
+        try { await deleteFile(id); setFiles(files.filter((f) => f.id !== id)); } catch (ex) { setErr(humanErr(ex, 'Could not delete.')); }
     };
     const add = async () => {
         setErr(''); setOk('');
@@ -247,11 +254,11 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 sched_type: stype, exam_date: stype === 'exam' ? date : null,
             });
             setOk('Added.'); setCourse(''); setRoom(''); setInst(''); reload();
-        } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not add.'); } finally { setBusy(false); }
+        } catch (ex) { setErr(humanErr(ex, 'Could not add.')); } finally { setBusy(false); }
     };
     const del = async (id: number) => {
         setErr(''); setOk(''); setConfirmDel('');
-        try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not delete.'); }
+        try { await deleteSlot(id); setRows(rows.filter((r) => r.id !== id)); } catch (ex) { setErr(humanErr(ex, 'Could not delete.')); }
     };
     const typed = rows.filter((r) => r.sched_type === stype);
 
@@ -260,7 +267,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
         <p className="azu-admin-note">Choose the batch within your permissions and the schedule type, and upload a file (PDF or image) and/or add the sessions one by one. The exam schedule stays empty until it is uploaded, then it shows for every student in the batch. If the batch has tracks and you do not choose one, the schedule shows for all tracks.</p>
         <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
         <div className="azu-lab-tabs" role="tablist">
-            {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{SCHED_AR[t]}</button>)}
+            {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{schedName(t)}</button>)}
         </div>
         {ready && <>
             <div className="azu-minihead">Upload file: {SCHED_AR[stype]}</div>
@@ -274,7 +281,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
             {files.length > 0 && <div className="azu-sched">
                 {files.map((f) => <div key={f.id} className="azu-sched-slot">
                     <span className="azu-sched-course">{f.title}<small> {f.course_code.includes(':') ? `· ${f.course_code.split(':')[1]}` : ''}</small></span>
-                    {confirmDel === `f${f.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => delFile(f.id)}>Confirm delete</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>إلغاء</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`f${f.id}`)}>حذف</button>}
+                    {confirmDel === `f${f.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => delFile(f.id)}>Confirm delete</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>Cancel</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`f${f.id}`)}>حذف</button>}
                 </div>)}
             </div>}
 
@@ -302,7 +309,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 {typed.map((s) => <div key={s.id} className="azu-sched-slot">
                     <span className="azu-sched-time">{stype === 'exam' ? <bdi dir="ltr">{s.exam_date}</bdi> : DAY_AR[s.day]} <bdi dir="ltr">{fmtTime(s.start_time)}-{fmtTime(s.end_time)}</bdi></span>
                     <span className="azu-sched-course">{s.course}<small> {stype === 'lecture' ? KIND_AR[s.kind] : ''}{s.track ? ` · ${s.track}` : ''}{s.room ? ` · ${s.room}` : ''}</small></span>
-                    {confirmDel === `s${s.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => del(s.id)}>Confirm delete</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>إلغاء</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`s${s.id}`)}>حذف</button>}
+                    {confirmDel === `s${s.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => del(s.id)}>Confirm delete</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>Cancel</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`s${s.id}`)}>حذف</button>}
                 </div>)}
             </div>}
         </>}
@@ -339,7 +346,7 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
         if (problems.length) { setErr(problems.join(' ')); return; }
         setWa(w); setTg(g); setBusy(true);
         try { await saveBatchLinks(key, { whatsapp_url: w, telegram_url: g }); setOk(w || g ? 'Saved.' : 'Links cleared.'); }
-        catch (ex) { setErr(ex instanceof Error ? ex.message : 'Could not save.'); } finally { setBusy(false); }
+        catch (ex) { setErr(humanErr(ex, 'Could not save.')); } finally { setBusy(false); }
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Batch community links</h3>

@@ -24,7 +24,7 @@ function Digestion({ step }: P) {
     const organ = ['mouth', 'eso', 'stomach', 'si', 'acc', 'li', 'rectum'][step] || 'mouth';
     const on = (k: string) => (organ === k ? HOT : DIM);
     const dot: [number, number] = ([[170, 26], [170, 58], [152, 86], [150, 118], [205, 100], [122, 140], [170, 165]][step] || [170, 26]) as [number, number];
-    return <Svg vb="86 4 172 180" label="مسار الطعام في الجهاز الهضمي">
+    return <Svg vb="86 4 172 180" label="The path of food through the digestive tract">
         {/* الجسم */}
         <path d="M120 12 q50 -8 100 0 l0 168 q-50 8 -100 0 z" fill="#fbf8f0" stroke="#e6dfcc" />
         {/* الفم */}
@@ -49,7 +49,7 @@ function Digestion({ step }: P) {
 function Heart({ step }: P) {
     const on = (k: number) => (step === k ? HOT : DIM);
     const lowO2 = step < 2;
-    return <Svg vb="18 34 304 152" label="دوران الدم في القلب">
+    return <Svg vb="18 34 304 152" label="Blood flow through the heart">
         {/* الرئتين */}
         <ellipse cx="52" cy="95" rx="26" ry="38" fill="#eef2ee" stroke="#cfe0d5" />
         <ellipse cx="288" cy="95" rx="26" ry="38" fill="#eef2ee" stroke="#cfe0d5" />
@@ -73,14 +73,14 @@ function Heart({ step }: P) {
         <path d="M254 54 q22 10 4 34" fill="none" stroke={ACCENT} strokeWidth="3" strokeDasharray="6 5" className="azu-art-flow" />
         <path d="M220 60 q-16 14 -16 26" fill="none" stroke={ACCENT} strokeWidth="3" strokeDasharray="6 5" className="azu-art-flow" />
         <path d="M222 140 q40 -6 44 -40" fill="none" stroke={ACCENT} strokeWidth="3" strokeDasharray="6 5" className="azu-art-flow" />
-        <text x="150" y="176" textAnchor="middle" fontSize="11" fill="#5b6779">{lowO2 ? 'دم قليل الأكسجين (أزرق)' : 'دم مؤكسج (أحمر)'}</text>
+        <text x="150" y="176" textAnchor="middle" fontSize="11" fill="#5b6779">{lowO2 ? 'Oxygen-poor blood (blue)' : 'Oxygenated blood (red)'}</text>
     </Svg>;
 }
 
 /* ---------- التنفس ---------- */
 function Breathing({ step }: P) {
     const on = (k: number) => (step === k ? HOT : DIM);
-    return <Svg vb="80 4 182 182" label="الممرات الهوائية وتبادل الغازات">
+    return <Svg vb="80 4 182 182" label="Airways and gas exchange">
         {/* الأنف والفم */}
         <path d="M162 16 q8 -8 16 0 l0 8 l-16 0 z" fill={on(0)} />
         {/* القصبة الهوائية */}
@@ -104,7 +104,7 @@ function Breathing({ step }: P) {
         </>}
         {step === 5 && <>
             <path d="M170 50 q-14 -20 -6 -30" fill="none" stroke={ACCENT} strokeWidth="3" strokeDasharray="5 4" className="azu-art-flow" />
-            <text x="170" y="176" textAnchor="middle" fontSize="11" fill="#5b6779">الهوا الخارج فيه ثاني أكسيد الكربون</text>
+            <text x="170" y="176" textAnchor="middle" fontSize="11" fill="#5b6779">Air out, carrying carbon dioxide</text>
         </>}
     </Svg>;
 }
@@ -112,7 +112,7 @@ function Breathing({ step }: P) {
 /* ---------- الكلى ---------- */
 function Kidney({ step }: P) {
     const on = (k: number) => (step === k ? HOT : DIM);
-    return <Svg vb="20 8 202 182" label="تنقية الدم في الكلية">
+    return <Svg vb="20 8 202 182" label="Cleaning the blood in the kidney">
         {/* الكلية */}
         <path d="M150 26 q60 -14 60 52 q0 66 -60 52 q-30 -6 -30 -30 q0 -16 14 -22 q-14 -6 -14 -22 q0 -24 30 -30 z"
             fill="#f4efe4" stroke="#e0d6bd" />
@@ -128,7 +128,7 @@ function Kidney({ step }: P) {
         <ellipse cx="196" cy="172" rx="18" ry="12" fill={on(4)} />
         {step === 3 && <circle cx="150" cy="140" r="5" fill={ACCENT} className="azu-art-dot" />}
         {step === 2 && <circle cx="128" cy="104" r="4" fill={COLD} className="azu-art-dot" />}
-        <text x="60" y="150" fontSize="11" fill="#5b6779">دم داخل</text>
+        <text x="60" y="150" fontSize="11" fill="#5b6779">Blood in</text>
     </Svg>;
 }
 
@@ -136,10 +136,10 @@ function Kidney({ step }: P) {
 /* ---------- الانشطار النووي ---------- */
 function Fission({ step }: P) {
     const on = (k: number) => (step === k ? HOT : DIM);
-    return <Svg vb="10 6 320 178" label="الانشطار النووي وتحويل الحرارة لكهرباء">
+    return <Svg vb="10 6 320 178" label="Nuclear fission and turning heat into electricity">
         {/* قلب المفاعل */}
         <rect x="16" y="34" width="150" height="120" rx="10" fill="#f7f4ea" stroke="#e0d6bd" />
-        <text x="91" y="26" textAnchor="middle" fontSize="11" fill="#5b6779">قلب المفاعل</text>
+        <text x="91" y="26" textAnchor="middle" fontSize="11" fill="#5b6779">Reactor core</text>
         {/* نواة اليورانيوم */}
         <circle cx="70" cy="86" r="15" fill={on(0)} />
         {step === 0 && <circle cx="34" cy="86" r="5" fill={ACCENT} className="azu-art-dot" />}
@@ -155,13 +155,13 @@ function Fission({ step }: P) {
         </>}
         {step === 3 && <>
             <path d="M176 70 q10 -12 0 -24 M186 82 q12 -14 0 -28 M196 70 q10 -12 0 -24" fill="none" stroke={ACCENT} strokeWidth="3" className="azu-art-flow" />
-            <text x="200" y="120" textAnchor="middle" fontSize="11" fill="#5b6779">حرارة</text>
+            <text x="200" y="120" textAnchor="middle" fontSize="11" fill="#5b6779">Heat</text>
         </>}
         {/* التوربينة والمولد */}
         <circle cx="262" cy="72" r="20" fill={step === 4 ? HOT : DIM} />
         <path d="M262 52 v40 M242 72 h40" stroke="#fff" strokeWidth="3" />
         <rect x="238" y="106" width="48" height="26" rx="6" fill={step === 4 ? '#9fb8ab' : DIM} />
-        <text x="262" y="152" textAnchor="middle" fontSize="11" fill="#5b6779">توربينة + مولد</text>
+        <text x="262" y="152" textAnchor="middle" fontSize="11" fill="#5b6779">Turbine + generator</text>
         {step === 4 && <path d="M170 86 q30 -10 56 -6" fill="none" stroke={ACCENT} strokeWidth="3" strokeDasharray="6 4" className="azu-art-flow" />}
         <path d="M292 119 h22 M292 128 h22" stroke={step === 4 ? ACCENT : DIM} strokeWidth="3" />
     </Svg>;
@@ -170,20 +170,20 @@ function Fission({ step }: P) {
 /* ---------- التحليل الكهربي ---------- */
 function Electrolysis({ step }: P) {
     const on = (k: number) => (step === k ? HOT : DIM);
-    return <Svg vb="28 6 294 196" label="التحليل الكهربي للماء">
+    return <Svg vb="28 6 294 196" label="Electrolysis of water">
         {/* البطارية والأسلاك */}
         <rect x="140" y="16" width="60" height="20" rx="4" fill={step === 0 ? HOT : DIM} />
         <path d="M140 26 H96 V70" fill="none" stroke={step === 0 ? ACCENT : '#c9b8b6'} strokeWidth="3" />
         <path d="M200 26 H244 V70" fill="none" stroke={step === 0 ? COLD : '#c9b8b6'} strokeWidth="3" />
-        <text x="170" y="52" textAnchor="middle" fontSize="10" fill="#5b6779">تيار مستمر</text>
+        <text x="170" y="52" textAnchor="middle" fontSize="10" fill="#5b6779">Direct current</text>
         {/* الخلية والماء */}
         <rect x="56" y="66" width="228" height="104" rx="8" fill="#eaf1f4" stroke="#cfe0e6" />
         <line x1="170" y1="66" x2="170" y2="170" stroke="#9fb8ab" strokeWidth="2" strokeDasharray="5 5" />
         {/* الأقطاب */}
         <rect x="90" y="70" width="10" height="80" rx="4" fill={on(1)} />
         <rect x="240" y="70" width="10" height="80" rx="4" fill={on(3)} />
-        <text x="95" y="184" textAnchor="middle" fontSize="10" fill="#5b6779">أنود</text>
-        <text x="245" y="184" textAnchor="middle" fontSize="10" fill="#5b6779">كاثود</text>
+        <text x="95" y="184" textAnchor="middle" fontSize="10" fill="#5b6779">Anode</text>
+        <text x="245" y="184" textAnchor="middle" fontSize="10" fill="#5b6779">Cathode</text>
         {step === 1 && <>
             <circle cx="118" cy="100" r="4" fill={ACCENT} className="azu-art-dot" />
             <circle cx="130" cy="120" r="4" fill={ACCENT} className="azu-art-dot" />
@@ -199,8 +199,8 @@ function Electrolysis({ step }: P) {
         </>}
         {step === 4 && <>
             <circle cx="126" cy="92" r="6" fill="#9fb8ab" /><circle cx="214" cy="92" r="6" fill="#9fb8ab" />
-            <text x="126" y="80" textAnchor="middle" fontSize="10" fill="#5b6779">أكسجين</text>
-            <text x="214" y="80" textAnchor="middle" fontSize="10" fill="#5b6779">هيدروجين</text>
+            <text x="126" y="80" textAnchor="middle" fontSize="10" fill="#5b6779">Oxygen</text>
+            <text x="214" y="80" textAnchor="middle" fontSize="10" fill="#5b6779">Hydrogen</text>
         </>}
     </Svg>;
 }
@@ -211,7 +211,7 @@ function Induction({ step }: P) {
     const coil = (cx: number, color: string, key: string) => <g key={key}>
         {[0, 1, 2, 3, 4].map((k) => <ellipse key={k} cx={cx + k * 11} cy={92} rx="7" ry="30" fill="none" stroke={color} strokeWidth="4" />)}
     </g>;
-    return <Svg vb="28 6 294 196" label="الحث الكهرومغناطيسي: مغناطيس وملف">
+    return <Svg vb="28 6 294 196" label="Electromagnetic induction: magnet and coil">
         {/* المغناطيس وخطوط المجال (مش في خطوة المحول) */}
         {step <= 4 && <>
             <rect x="46" y="74" width="34" height="36" rx="4" fill={step <= 1 ? ACCENT : '#d9c9c8'} />
@@ -224,26 +224,26 @@ function Induction({ step }: P) {
         {/* حركة المغناطيس */}
         {step === 0 && <>
             <path d="M60 132 H136" fill="none" stroke={ACCENT} strokeWidth="2.5" markerEnd="url(#arw)" />
-            <text x="98" y="150" textAnchor="middle" fontSize="10" fill="#5b6779">حركة المغناطيس</text>
+            <text x="98" y="150" textAnchor="middle" fontSize="10" fill="#5b6779">Magnet movement</text>
         </>}
         <defs><marker id="arw" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill={ACCENT} /></marker></defs>
         {/* اتجاه التيار */}
         {(step === 2 || step === 3) && <>
             <path d="M186 58 q14 -12 28 0" fill="none" stroke={ACCENT} strokeWidth="2.5" markerEnd="url(#arw)" />
-            <text x="228" y="62" fontSize="10" fill="#5b6779">{step === 2 ? 'تيار مستحث' : 'يعاكس التغير'}</text>
+            <text x="228" y="62" fontSize="10" fill="#5b6779">{step === 2 ? 'Induced current' : 'Opposes the change'}</text>
         </>}
         {/* الدوران */}
         {step === 4 && <>
             <path d="M176 34 a22 10 0 1 1 44 0" fill="none" stroke={COLD} strokeWidth="2.5" markerEnd="url(#arw)" />
-            <text x="240" y="40" fontSize="10" fill="#5b6779">دوران الملف</text>
+            <text x="240" y="40" fontSize="10" fill="#5b6779">Coil turning</text>
         </>}
         {/* المحول */}
         {step === 5 && <>
             <rect x="138" y="58" width="132" height="68" rx="4" fill="#eef2ee" stroke="#cdd8d0" />
             {coil(146, '#7f8f86', 'c1p')}
             {coil(212, HOT, 'c1s')}
-            <text x="172" y="142" textAnchor="middle" fontSize="10" fill="#5b6779">ابتدائي</text>
-            <text x="238" y="142" textAnchor="middle" fontSize="10" fill="#5b6779">ثانوي</text>
+            <text x="172" y="142" textAnchor="middle" fontSize="10" fill="#5b6779">Primary</text>
+            <text x="238" y="142" textAnchor="middle" fontSize="10" fill="#5b6779">Secondary</text>
         </>}
     </Svg>;
 }
@@ -252,7 +252,7 @@ function Induction({ step }: P) {
 function RockCycle({ step }: P) {
     const on = (k: number) => (step === k ? HOT : DIM);
     const arw = step === 5 ? ACCENT : '#c9b8b6';
-    return <Svg vb="30 8 290 190" label="دورة الصخور: صهارة وصخور نارية ورسوبية ومتحولة">
+    return <Svg vb="30 8 290 190" label="The rock cycle: magma, igneous, sedimentary and metamorphic rock">
         {/* السماء والأرض */}
         <rect x="34" y="26" width="282" height="50" fill="#f2f6f4" />
         <rect x="34" y="76" width="282" height="116" fill="#efe7d6" />
@@ -277,10 +277,10 @@ function RockCycle({ step }: P) {
         {step === 5 && <path d="M252 148 C 216 178, 160 182, 126 168" fill="none" stroke={arw} strokeWidth="2.5" markerEnd="url(#arw2)" />}
         <defs><marker id="arw2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6 z" fill={step === 5 ? ACCENT : '#c9b8b6'} /></marker></defs>
         {/* لافتات */}
-        <text x="100" y="20" textAnchor="middle" fontSize="9" fill="#5b6779">سطح الأرض</text>
-        <text x="254" y="84" textAnchor="middle" fontSize="9" fill="#5b6779">رواسب</text>
-        <text x="164" y="130" textAnchor="middle" fontSize="9" fill="#5b6779">ناري جوفي</text>
-        <text x="94" y="134" textAnchor="middle" fontSize="9" fill="#5b6779">صهارة</text>
+        <text x="100" y="20" textAnchor="middle" fontSize="9" fill="#5b6779">Earth surface</text>
+        <text x="254" y="84" textAnchor="middle" fontSize="9" fill="#5b6779">Sediment</text>
+        <text x="164" y="130" textAnchor="middle" fontSize="9" fill="#5b6779">Intrusive igneous</text>
+        <text x="94" y="134" textAnchor="middle" fontSize="9" fill="#5b6779">Magma</text>
     </Svg>;
 }
 

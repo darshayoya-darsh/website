@@ -27,7 +27,7 @@ export async function compressPdf(file: File, onProgress?: (p: number) => void):
         const bytes = new Uint8Array(await file.arrayBuffer());
         let doc;
         try { doc = await PDFDocument.load(bytes, { ignoreEncryption: false, updateMetadata: false }); }
-        catch { return same('الملف محمي أو غير قياسي فاتحمّل كما هو.'); }
+        catch { return same('The file is protected or non-standard, so it was downloaded as it is.'); }
 
         const ctx = doc.context;
         const targets: { ref: any; stream: any }[] = [];
@@ -78,11 +78,11 @@ export async function compressPdf(file: File, onProgress?: (p: number) => void):
         }
 
         const saved = await doc.save({ useObjectStreams: true, addDefaultPage: false });
-        if (saved.length >= before * 0.95) return { ...same('الضغط ماوفّرش أكتر من 5٪ فاتحمّل الملف الأصلي.'), images: shrunk };
-        try { await PDFDocument.load(saved); } catch { return same('نتيجة الضغط ماعدّتش فحص الفتح فاتحمّل الملف الأصلي.'); }
+        if (saved.length >= before * 0.95) return { ...same('Compression saved less than 5%, so the original file was used.'), images: shrunk };
+        try { await PDFDocument.load(saved); } catch { return same('The compressed file failed the open check, so the original file was used.'); }
         const out = new File([saved as any], file.name, { type: 'application/pdf', lastModified: Date.now() });
         return { file: out, before, after: saved.length, changed: true, images: shrunk };
     } catch {
-        return same('تعذر ضغط الملف فاتحمّل كما هو.');
+        return same('The file could not be compressed, so it was used as it is.');
     }
 }

@@ -1040,6 +1040,175 @@ async function handleAgent(request, env, ctx) {
     }, 200);
 }
 
+/* ---------- Study Helper: lecture text -> summary, questions, flashcards ----------
+   The PDF never leaves the student's device: the browser extracts the text and
+   sends only text here. Two modes, so the page can show real progress:
+     { mode: 'notes', text }  -> { notes }      one chunk -> factual notes
+     { mode: 'pack',  notes } -> { overview, keyPoints, questions, flashcards }
+   Everything must come from the material itself; the model is told to invent
+   nothing and to answer in English. Errors reach the page as plain English. */
+
+const STUDY_CHUNK_MAX = 9000;    // chars accepted in one 'notes' call
+const STUDY_NOTES_MAX = 60000;   // chars accepted in the final 'pack' call
+const STUDY_SYS = [
+    'You are a study assistant for university science students.',
+    'Use ONLY the material given in the user message. Never add facts from outside it, never guess, and never invent numbers, names, references or sources.',
+    'If the material is unclear or incomplete, say less instead of guessing.',
+    'Write in English only, even when the material is in another language; keep official names, units and symbols as they appear.',
+].join(' ');
+
+const STUDY_UNAVAILABLE = 'The Study Helper is not available right now. Please try again in a few minutes.';
+const STUDY_NOT_ON = 'The Study Helper is not switched on yet.';
+
+/* One Groq chat call with model fallback; returns { text, status }. */
+async function groqChat(env, system, user, { maxTokens = 1200, json = false, timeout = 30000 } = {}) {
+    if (!env.GROQ_API_KEY) return { text: '', status: 0 };
+    const models = (env.MODELS || 'openai/gpt-oss-120b,qwen/qwen3.8-27b').split(',').map((m) => m.trim()).filter(Boolean);
+    let last = 0;
+    for (const model of models) {
+        const body = {
+            model,
+            messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+            max_tokens: maxTokens,
+            temperature: 0.2,
+        };
+        if (json) body.response_format = { type: 'json_object' };
+        if (model.startsWith('openai/gpt-oss')) body.reasoning_effort = 'low';
+        try {
+            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${env.GROQ_API_KEY}` },
+                body: JSON.stringify(body),
+                signal: AbortSignal.timeout(timeout),
+            });
+            last = res.status;
+            if (!res.ok) continue;
+            const data = await res.json();
+            const text = (data.choices?.[0]?.message?.content || '').trim();
+            if (text) return { text, status: res.status };
+        } catch { last = 0; }
+    }
+    return { text: '', status: last };
+}
+
+/* Parses the model's JSON, tolerating code fences and stray prose around it. */
+function parseJsonLoose(s) {
+    const raw = String(s || '').replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+    try { return JSON.parse(raw); } catch { /* try the outermost braces */ }
+    const a = raw.indexOf('{'), b = raw.lastIndexOf('}');
+    if (a >= 0 && b > a) { try { return JSON.parse(raw.slice(a, b + 1)); } catch { /* give up */ } }
+    return null;
+}
+
+/* Keeps the pack usable whatever the model returned: strings trimmed and capped,
+   empty rows dropped, counts limited so the page stays readable. */
+function normalisePack(o) {
+    const s = (v, max) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '');
+    const list = (v, max, cap) => (Array.isArray(v) ? v.map((x) => s(x, max)).filter(Boolean).slice(0, cap) : []);
+    const pairs = (v, kf, kv, cap) => (Array.isArray(v) ? v.map((x) => ({ [kf]: s(x?.[kf], 400), [kv]: s(x?.[kv], 1200) })).filter((x) => x[kf] && x[kv]).slice(0, cap) : []);
+    return {
+        overview: typeof o?.overview === 'string' ? o.overview.replace(/\s+/g, ' ').trim().slice(0, 2500) : '',
+        keyPoints: list(o?.keyPoints, 400, 12),
+        questions: pairs(o?.questions, 'q', 'a', 15),
+        problems: pairs(o?.problems, 'q', 'a', 8),
+        flashcards: pairs(o?.flashcards, 'front', 'back', 20),
+    };
+}
+
+/* Soft per-user cap that works without RL_SECRET: the KV counter is approximate
+   (KV is eventually consistent) but it guarantees a ceiling on the test Worker,
+   where the database rate_hit function may refuse the call. */
+async function kvLimit(env, key, cap, windowSec) {
+    if (!env.AZU_CACHE) return false;
+    const k = `rl:${key}:${Math.floor(Date.now() / (windowSec * 1000))}`;
+    let n = 0;
+    try { n = Number(await env.AZU_CACHE.get(k)) || 0; } catch { return false; }
+    if (n >= cap) return true;
+    try { await env.AZU_CACHE.put(k, String(n + 1), { expirationTtl: windowSec }); } catch { /* soft cap only */ }
+    return false;
+}
+
+async function handleStudy(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const token = bearer(request);
+    if (!token) return json({ error: 'Sign in to use the Study Helper.' }, 401);
+    const user = await verifyUser(env, token);
+    if (!user?.id) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
+    if (!env.GROQ_API_KEY) return json({ error: STUDY_NOT_ON }, 503);
+    /* A long lecture is a few calls; the cap keeps one account from draining the free quota. */
+    /* The live Worker caps per user through the database (rate_hit + RL_SECRET).
+       The test Worker may not have that secret, so the KV counter backs it up. */
+    if (await userRateLimited(env, `${user.id}:study`, 60, 3_600_000, token)
+        || await kvLimit(env, `${user.id}:study`, 60, 3600)
+        || await kvLimit(env, `${user.id}:study:day`, 200, 86400)) {
+        return json({ error: 'You have reached the limit for this hour. Try again a little later.' }, 429);
+    }
+
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'That request could not be read. Please try again.' }, 400); }
+    const mode = body?.mode === 'pack' ? 'pack' : (body?.mode === 'ask' ? 'ask' : 'notes');
+    let text = String(body?.text || '').replace(/\u0000/g, ' ').replace(/[ \t\u00a0]+/g, ' ').trim();
+
+    /* Free question about the student's own file. Same cap as the pack above:
+       one counter for the whole Study Helper. */
+    if (mode === 'ask') {
+        const q = String(body?.question || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+        if (q.length < 4) return json({ error: 'Write a question first.' }, 400);
+        if (text.length < 80) return json({ error: 'This file has no readable text to answer from.' }, 400);
+        if (text.length > STUDY_NOTES_MAX) text = text.slice(0, STUDY_NOTES_MAX);
+        const r = await groqChat(env,
+            STUDY_SYS + ' When a question needs a calculation, show the working step by step and give the final answer with its unit.',
+            'The lecture material:\n---\n' + text + '\n---\n\nStudent question: ' + q
+            + '\n\nAnswer only from the material above, in the language the question was asked in, briefly and directly.'
+            + ' If the material does not answer it, say so in one short sentence.',
+            { maxTokens: 900, timeout: 30000 });
+        if (!r.text) {
+            await logError(env, request, new Error(`study ask failed (${r.status})`), 503, '/study');
+            return json({ error: STUDY_UNAVAILABLE }, 503);
+        }
+        return json({ answer: r.text.slice(0, 4000) });
+    }
+
+    if (mode === 'notes') {
+        if (text.length < 80) return json({ error: 'This part of the file has no readable text.' }, 400);
+        if (text.length > STUDY_CHUNK_MAX) return json({ error: 'That part of the file is too long.' }, 400);
+        const r = await groqChat(env, STUDY_SYS,
+            'From the lecture material below, write short factual study notes: what is defined, what the key relations are, and what a student must remember. '
+            + 'Use only this material. No introduction, no conclusion, no opinions, no outside facts. One fact per line, at most 20 lines.\n\n---\n'
+            + text + '\n---',
+            { maxTokens: 900, timeout: 25000 });
+        if (!r.text) {
+            await logError(env, request, new Error(`study notes failed (${r.status})`), 503, '/study');
+            return json({ error: STUDY_UNAVAILABLE }, 503);
+        }
+        return json({ notes: r.text.slice(0, 4000) });
+    }
+
+    if (text.length < 120) return json({ error: 'There is not enough text to build a study pack.' }, 400);
+    if (text.length > STUDY_NOTES_MAX) text = text.slice(0, STUDY_NOTES_MAX);
+    const r = await groqChat(env, STUDY_SYS,
+        'Below are notes taken from one lecture. Build a study pack from them only.\n'
+        + 'Reply with one JSON object and nothing else, with exactly these keys:\n'
+        + '{"overview": "3-6 sentences saying what the material covers and its main ideas",'
+        + ' "keyPoints": ["6-10 short points a student must know"],'
+        + ' "questions": [{"q": "exam-style question", "a": "the answer, taken from the material"}],'
+        + ' "problems": [{"q": "a numerical problem that uses the numbers, formulas or units in the material", "a": "the full working step by step, then the final answer with its unit"}],'
+        + ' "flashcards": [{"front": "term or question", "back": "short answer"}]}\n'
+        + 'Give 8-12 questions, 10-16 flashcards, and 3-5 problems. The problems must be real calculations built only from numbers, formulas or units that appear in the material: never invent a number. If the material has no numbers at all, return an empty problems list. Every answer must be supported by the material; if the material does not support an item, leave it out. '
+        + 'Plain text inside the JSON: no markdown, no code fences, no extra keys.\n\n---\n' + text + '\n---',
+        { maxTokens: 2200, json: true, timeout: 40000 });
+    if (!r.text) {
+        await logError(env, request, new Error(`study pack failed (${r.status})`), 503, '/study');
+        return json({ error: STUDY_UNAVAILABLE }, 503);
+    }
+    const pack = normalisePack(parseJsonLoose(r.text));
+    if (!pack.overview && !pack.keyPoints.length && !pack.questions.length) {
+        await logError(env, request, new Error('study pack unparseable'), 502, '/study');
+        return json({ error: 'The study pack could not be built from this file. Please try again, or try a shorter file.' }, 502);
+    }
+    return json(pack);
+}
+
 export default {
     async scheduled(event, env, ctx) {
         /* كل دقيقتين: إرسال إشعارات الموبايل. الأحد 5ص UTC: الملخص الأسبوعي. */
@@ -1070,6 +1239,7 @@ export default {
                 catch (e) { await logError(env, request, e, 500, '/push-tick'); return json({ error: 'خطأ داخلي.' }, 500); }
             }
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
+            if (url.pathname === '/study') return await handleStudy(request, env);
             if (url.pathname === '/message') return await handleMessage(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env, ctx);
         } catch (e) {
