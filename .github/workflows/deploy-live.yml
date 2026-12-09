@@ -5,6 +5,11 @@ on:
   push:
     branches: [live]
   workflow_dispatch:
+    inputs:
+      force_publish:
+        description: 'انشر حتى لو مفيش أي تغيير (لاختبار مسار الدفع نفسه)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,6 +45,7 @@ jobs:
       - name: نشر جذر gh-pages مع الحفاظ على test/
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          FORCE_PUBLISH: ${{ inputs.force_publish }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
@@ -48,6 +54,15 @@ jobs:
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name test -exec rm -rf {} +
           cp -a "$GITHUB_WORKSPACE/web/dist/." .
           git add -A
-          if git diff --cached --quiet; then echo "no changes to publish"; exit 0; fi
-          git -c user.name="github-actions" -c user.email="actions@github.com" commit -m "deploy: live build from ${GITHUB_SHA:0:8}"
+          if git diff --cached --quiet; then
+            if [ "${FORCE_PUBLISH}" = "true" ]; then
+              echo "no file changes; publishing an empty deploy commit to prove the push path"
+              git -c user.name="github-actions" -c user.email="actions@github.com" commit --allow-empty -m "deploy: no-op publish check from ${GITHUB_SHA:0:8}"
+            else
+              echo "no changes to publish"
+              exit 0
+            fi
+          else
+            git -c user.name="github-actions" -c user.email="actions@github.com" commit -m "deploy: live build from ${GITHUB_SHA:0:8}"
+          fi
           git push origin HEAD:gh-pages
