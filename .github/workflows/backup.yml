@@ -68,11 +68,16 @@ jobs:
           echo "SKIPPED_TABLES=${skipped:-none}" >> "$GITHUB_ENV"
           # النسخة بقت schema كامل مرة واحدة، مش جدول جدول: النسخ بالجدول كان بياخد الـtriggers
           # والـpolicies من غير الدوال اللي بينادوها، فالاسترجاع كان بيفشل.
-          pg_dump "$BACKUP_DB_URL" -Fc --no-owner --no-privileges --schema=public -f /tmp/bk/public.dump
+          # dump عادي (plain) مش -Fc: عشان نقدر نشيل سطر CREATE SCHEMA public، لأن Postgres 15+
+          # بيعمل public لوحده في أي قاعدة جديدة، والسطر ده كان بيوقف الاسترجاع.
+          pg_dump "$BACKUP_DB_URL" --no-owner --no-privileges --schema=public -f /tmp/bk/public.sql
+          sed -i -E '/^CREATE SCHEMA (IF NOT EXISTS )?public;$/d' /tmp/bk/public.sql
+          if grep -Eq '^CREATE SCHEMA (IF NOT EXISTS )?public;' /tmp/bk/public.sql; then echo "::error::CREATE SCHEMA public is still in the dump"; exit 1; fi
+          echo "public.sql lines=$(wc -l < /tmp/bk/public.sql) create_schema_lines=$(grep -c '^CREATE SCHEMA' /tmp/bk/public.sql || true)"
           # ٢) جداول الدخول من خلال الدالتين المخصصتين
           psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "\copy (select * from public.bk_auth_users()) to '/tmp/bk/auth_users.csv' with csv header"
           psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "\copy (select * from public.bk_auth_identities()) to '/tmp/bk/auth_identities.csv' with csv header"
-          for f in public.dump auth_users.csv auth_identities.csv; do
+          for f in public.sql auth_users.csv auth_identities.csv; do
             s=$(stat -c%s "/tmp/bk/$f"); echo "$f=$s bytes"
             if [ "$s" -lt 1000 ]; then echo "::error::$f is empty or too small ($s bytes)"; exit 1; fi
             echo "${f//[.-]/_}_BYTES=$s" >> "$GITHUB_ENV"
@@ -88,18 +93,22 @@ jobs:
             create role authenticated; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
             create role service_role; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
             create role supabase_auth_admin; exception when duplicate_object then null; end \$\$;"
-          # النسخة الكاملة بقت فيها CREATE SCHEMA public، فقاعدة الاسترجاع لازم تبدأ فاضية تمامًا.
+          # الـdump بقى plain وبنسطّر منه سطر CREATE SCHEMA public، فقاعدة الاسترجاع تبدأ فاضية
+          # وPostgres بيعمل public لوحده.
           psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -q \
             -c "drop database if exists restored with (force)" \
             -c "create database restored"
-          # قاعدة الاسترجاع المؤقتة مش عندها schema auth، والجداول بتستخدم auth.uid() وFK على auth.users.
-          # بنعمل نسخة مصغّرة للغرض ده جوه قاعدة الاسترجاع المؤقتة بس، عشان نختبر الاسترجاع مش نشغّل التطبيق.
-          psql -h 127.0.0.1 -p 5433 -U postgres -d restored -q \
-            -c "create schema if not exists auth" \
-            -c "create or replace function auth.uid() returns uuid language sql stable as \$\$ select null::uuid \$\$" \
-            -c "create table if not exists auth.users (id uuid primary key)"
-          PGOPTIONS="-c check_function_bodies=false" pg_restore -h 127.0.0.1 -p 5433 -U postgres -d restored \
-            --no-owner --no-privileges --exit-on-error /tmp/bk/public.dump
+          # قاعدة الاسترجاع المؤقتة مش عندها schema auth، والجداول بتستخدم auth.uid()/auth.jwt()
+          # وفيها FK على auth.users. بنعمل نسخة مصغّرة للغرض ده جوه قاعدة الاسترجاع المؤقتة بس.
+          psql -h 127.0.0.1 -p 5433 -U postgres -d restored -q -v ON_ERROR_STOP=1 \
+            -f db/test/auth-stub-for-restore.sql
+          # الجداول العامة فيها FK على auth.users، فالاسترجاع لازم يلاقي نفس الصفوف هناك،
+          # وإلا إنشاء الـFK يفشل. بنحمّل الـCSV في الجدول المصغّر قبل الاسترجاع.
+          psql -h 127.0.0.1 -p 5433 -U postgres -d restored -q -v ON_ERROR_STOP=1 \
+            -c "\copy auth.users from '/tmp/bk/auth_users.csv' with csv header"
+          # psql --single-transaction: أي خطأ يرجّع كل حاجة، والفشل يبان فورًا (ON_ERROR_STOP).
+          PGOPTIONS="-c check_function_bodies=false" psql -h 127.0.0.1 -p 5433 -U postgres -d restored \
+            --single-transaction -v ON_ERROR_STOP=1 -q -f /tmp/bk/public.sql
           q() { psql -h 127.0.0.1 -p 5433 -U postgres -d restored -tAc "$1"; }
           tables=$(q "select count(*) from information_schema.tables where table_schema='public'")
           profiles=$(q "select count(*) from public.profiles")
@@ -131,7 +140,7 @@ jobs:
           sz=$(stat -c%s "/tmp/$name"); echo "archive_bytes=$sz"
           if [ "$sz" -lt 2000 ]; then echo "::error::archive is too small ($sz bytes)"; exit 1; fi
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" \
-              --decrypt "/tmp/$name" | tar -tzf - | grep -q 'public.dump' || { echo "::error::archive does not decrypt"; exit 1; }
+              --decrypt "/tmp/$name" | tar -tzf - | grep -q 'public.sql' || { echo "::error::archive does not decrypt"; exit 1; }
           echo "ARCHIVE_BYTES=$sz" >> "$GITHUB_ENV"
           echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
 
@@ -175,8 +184,15 @@ jobs:
             create role authenticated; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
             create role service_role; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
             create role supabase_auth_admin; exception when duplicate_object then null; end \$\$;"
+          psql -h 127.0.0.1 -p 5433 -U postgres -d readback -q -v ON_ERROR_STOP=1 \
+            -f db/test/auth-stub-for-restore.sql
+          # الجداول العامة فيها FK على auth.users، فالاسترجاع لازم يلاقي نفس الصفوف هناك،
+          # وإلا إنشاء الـFK يفشل. بنحمّل الـCSV في الجدول المصغّر قبل الاسترجاع.
+          psql -h 127.0.0.1 -p 5433 -U postgres -d readback -q -v ON_ERROR_STOP=1 \
+            -c "\copy auth.users from '/tmp/readback/auth_users.csv' with csv header"
 
-          pg_restore -h 127.0.0.1 -p 5433 -U postgres -d readback --no-owner --no-privileges /tmp/readback/public.dump
+          PGOPTIONS="-c check_function_bodies=false" psql -h 127.0.0.1 -p 5433 -U postgres -d readback \
+            --single-transaction -v ON_ERROR_STOP=1 -q -f /tmp/readback/public.sql
           r() { psql -h 127.0.0.1 -p 5433 -U postgres -d readback -tAc "$1"; }
           p2=$(r "select count(*) from public.profiles"); c2=$(r "select count(*) from public.academic_courses")
           u2=$(($(wc -l < /tmp/readback/auth_users.csv) - 1))
@@ -195,8 +211,8 @@ jobs:
           - المكان: مستودع خاص darshayoya-darsh/azu-science-backups (مش المستودع العام)
           - اختبار الاسترجاع: $RESTORE_SUMMARY
           - قراءة رجوعًا من المستودع الخاص: $READBACK_SUMMARY
-          - المحتوى: public.dump (كل الجداول العامة) + auth_users.csv + auth_identities.csv
-          - طريقة الفك: gpg --decrypt <file> | tar -xzf - ثم pg_restore -d <db> public.dump
+          - المحتوى: public.sql (كل الجداول العامة) + auth_users.csv + auth_identities.csv
+          - طريقة الفك: gpg --decrypt <file> | tar -xzf - ثم psql -v ON_ERROR_STOP=1 -f public.sql
           - المفتاح: في الخزنة، اسم "AZU weekly backup passphrase"
           EOF
           git config user.name "AZU Science"
