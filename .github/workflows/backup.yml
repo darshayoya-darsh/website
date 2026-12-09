@@ -1,8 +1,9 @@
 name: backup
 # نسخة احتياطية أسبوعية مشفرة (بند 7 في docs/SECURITY.md):
 # السبت 01:17 UTC، بحساب قراءة فقط backup_ro، مشفرة بـ GPG، مع اختبار استرجاع حقيقي.
-# الأسرار المطلوبة في المستودع: BACKUP_DB_URL (سلسلة اتصال backup_ro) و BACKUP_GPG_PASSPHRASE.
-# المفتاح الخاص للفك موجود في الخزنة فقط، مش هنا ومش في المستودع.
+# الأرشيف نفسه بيروح لمستودع خاص (azu-science-backups)، مش للمستودع العام ده.
+# الأسرار المطلوبة: BACKUP_DB_URL، BACKUP_GPG_PASSPHRASE، BACKUP_REPO_TOKEN.
+# المفتاح الخاص للفك في الخزنة فقط.
 on:
   schedule:
     - cron: '17 1 * * SAT'
@@ -32,10 +33,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: تجهيز أدوات القاعدة
+      - name: تجهيز الأدوات
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-15 gnupg
+          sudo apt-get install -y -qq postgresql-client-15 gnupg git
           psql --version
 
       - name: أخذ النسخة (تفشل لو فاضية)
@@ -80,18 +81,52 @@ jobs:
           gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/pass \
               --symmetric --cipher-algo AES256 -o "/tmp/$name" /tmp/azu.dump
           rm -f /tmp/pass /tmp/azu.dump
-          # فحص أن الملف المشفر بيتفك بالكلمة نفسها قبل الرفع
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" \
               --decrypt "/tmp/$name" | head -c 5 | grep -q 'PGDMP' || { echo "::error::archive does not decrypt"; exit 1; }
           echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
 
-      - name: رفع النسخة
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ env.BACKUP_FILE }}
-          path: /tmp/${{ env.BACKUP_FILE }}
-          retention-days: 90
-          if-no-files-found: error
+      - name: دفع النسخة للمستودع الخاص
+        env:
+          BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKUP_REPO_TOKEN:-}" ]; then echo "::error::BACKUP_REPO_TOKEN is not set"; exit 1; fi
+          cd /tmp
+          git clone --depth 1 "https://x-access-token:${BACKUP_REPO_TOKEN}@github.com/darshayoya-darsh/azu-science-backups.git" bk
+          cp "/tmp/$BACKUP_FILE" bk/
+          cd bk
+          git config user.name "AZU Science"
+          git config user.email "darsh.nassar.cr7@gmail.com"
+          git add "$BACKUP_FILE"
+          git commit -q -m "backup: $BACKUP_FILE ($DUMP_BYTES bytes)"
+          # الاحتفاظ بآخر ١٢ نسخة فقط
+          keep=$(ls -1t azu-*.dump.gpg | head -12)
+          for f in azu-*.dump.gpg; do
+            echo "$keep" | grep -qx "$f" || git rm -q "$f"
+          done
+          git diff --cached --quiet || git commit -q -m "prune: keep newest 12 archives"
+          git push -q origin HEAD:main
+          echo "pushed $BACKUP_FILE"
+
+      - name: قراءة النسخة رجوعًا من المستودع الخاص والتحقق منها
+        env:
+          BACKUP_REPO_TOKEN: ${{ secrets.BACKUP_REPO_TOKEN }}
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          export PGPASSWORD=restoreonly
+          rm -rf /tmp/readback
+          git clone --depth 1 "https://x-access-token:${BACKUP_REPO_TOKEN}@github.com/darshayoya-darsh/azu-science-backups.git" /tmp/readback
+          f=$(ls -1t /tmp/readback/azu-*.dump.gpg | head -1)
+          echo "reading back: $(basename "$f")"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" --decrypt "$f" > /tmp/readback.dump
+          psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c 'create database readback' >/dev/null
+          pg_restore -h 127.0.0.1 -p 5433 -U postgres -d readback --no-owner --no-privileges /tmp/readback.dump
+          r() { psql -h 127.0.0.1 -p 5433 -U postgres -d readback -tAc "$1"; }
+          p2=$(r "select count(*) from public.profiles"); u2=$(r "select count(*) from auth.users")
+          echo "readback: profiles=$p2 auth_users=$u2"
+          if [ "$p2" -lt 1 ] || [ "$u2" -lt 1 ]; then echo "::error::readback archive is empty"; exit 1; fi
+          echo "READBACK_SUMMARY=profiles=$p2 auth_users=$u2" >> "$GITHUB_ENV"
 
       - name: تسجيل تاريخ آخر نسخة وآخر استرجاع
         run: |
@@ -100,10 +135,12 @@ jobs:
           cat > docs/BACKUP-STATE.md <<EOF
           # حالة النسخ الاحتياطي
 
-          - آخر نسخة: $(date -u +%Y-%m-%dT%H:%MZ) (UTC) — حجم الملف المشفر: $(stat -c%s "/tmp/$BACKUP_FILE") بايت
-          - الملف: $BACKUP_FILE
-          - آخر استرجاع ناجح: نفس التشغيلة، ${RESTORE_SUMMARY}
-          - طريقة الفك: gpg --decrypt "$BACKUP_FILE" > azu.dump، ثم pg_restore -Fc
+          - آخر نسخة: $(date -u +%Y-%m-%dT%H:%MZ) (UTC) — $(basename "$BACKUP_FILE") — حجم الـdump: $DUMP_BYTES بايت
+          - المكان: مستودع خاص darshayoya-darsh/azu-science-backups (مش المستودع العام)
+          - اختبار الاسترجاع: $RESTORE_SUMMARY
+          - قراءة رجوعًا من المستودع الخاص: $READBACK_SUMMARY
+          - طريقة الفك: gpg --decrypt <file> > azu.dump ثم pg_restore -Fc -d <db> azu.dump
+          - المفتاح: في الخزنة، اسم "AZU weekly backup passphrase"
           EOF
           git config user.name "AZU Science"
           git config user.email "darsh.nassar.cr7@gmail.com"
