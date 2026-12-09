@@ -95,15 +95,48 @@ export async function notifSettingsSave(p: Partial<NotifSettings>): Promise<void
     await rest('/notify_settings?id=eq.true', { method: 'PATCH', body: JSON.stringify(p), headers: { Prefer: 'return=minimal' } });
 }
 
-export interface WeeklyNotice { enabled: boolean; weekday: number; at_time: string; title: string; body: string; first_at: string }
+export interface WeeklyNotice { enabled: boolean; weekday: number; at_time: string; tz: string; title: string; body: string; first_at: string }
 export async function weeklyGet(): Promise<WeeklyNotice> {
-    const r = await rest('/weekly_notice?id=eq.true&select=enabled,weekday,at_time,title,body,first_at');
+    const r = await rest('/weekly_notice?id=eq.true&select=enabled,weekday,at_time,tz,title,body,first_at');
     const rows = await r.json();
     if (!rows[0]) throw new Error('Not set up.');
     return rows[0];
 }
 export async function weeklySave(p: Partial<WeeklyNotice>): Promise<void> {
     await rest('/weekly_notice?id=eq.true', { method: 'PATCH', body: JSON.stringify(p), headers: { Prefer: 'return=minimal' } });
+}
+
+/* ---------- إشعارات مجدولة (مرة واحدة، بجمهور ووقت ومنطقة زمنية) ---------- */
+export interface ScheduledNotif {
+    id: number; created_at: string; title: string; body: string; link: string | null;
+    faculty: string | null; department: string | null; year: number | null;
+    send_at: string; tz: string; status: 'pending' | 'sent' | 'canceled'; sent_at: string | null;
+}
+export interface ScheduledInput {
+    title: string; body: string; link: string | null;
+    faculty: string | null; department: string | null; year: number | null;
+    send_at: string; tz: string;
+}
+export async function schedList(): Promise<ScheduledNotif[]> {
+    const r = await rest('/scheduled_notifications?select=id,created_at,title,body,link,faculty,department,year,send_at,tz,status,sent_at&order=send_at.desc&limit=50');
+    return r.json();
+}
+export async function schedCreate(p: ScheduledInput): Promise<number> {
+    const r = await rest('/scheduled_notifications', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(p) });
+    const rows = await r.json();
+    return rows[0] ? rows[0].id : 0;
+}
+/* الإلغاء مسموح قبل الإرسال فقط؛ الصف المُرسل يبقى سجل. */
+export async function schedCancel(id: number): Promise<void> {
+    await rest(`/scheduled_notifications?id=eq.${id}&status=eq.pending`, { method: 'PATCH', body: JSON.stringify({ status: 'canceled' }), headers: { Prefer: 'return=minimal' } });
+}
+/* آخر مرة اتبعت فيها رسالة الأسبوع الثابتة. */
+export async function weeklyLastSent(): Promise<string | null> {
+    try {
+        const r = await rest('/notifications?event_key=eq.weekly.fixed&status=eq.live&select=created_at&order=created_at.desc&limit=1');
+        const rows = await r.json();
+        return rows[0] ? rows[0].created_at : null;
+    } catch { return null; }
 }
 
 /* ---------- إشعارات الموبايل (Web Push) ---------- */

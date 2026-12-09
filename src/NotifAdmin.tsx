@@ -1,9 +1,11 @@
 import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
-import { notifSend, notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave } from './notif';
+import { notifSend, notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave, weeklyLastSent } from './notif';
 import { ConfirmDialog } from './ConfirmDialog';
 import { humanErr } from './errs';
+import { NotifScheduled } from './NotifScheduled';
+import { useLang } from './i18n';
 
 /* تبويب الإشعارات في لوحة المشرفين: إرسال يدوي فوري + إعداد الحد اليومي.
    الإرسال مسموح للسوبر أدمن فقط، وقاعدة البيانات تفرض ذلك أيضًا. */
@@ -15,11 +17,13 @@ function WeeklyNoticeCard() {
     const [title, setTitle] = React.useState('');
     const [body, setBody] = React.useState('');
     const [first, setFirst] = React.useState('');
+    const [lastSent, setLastSent] = React.useState<string | null>(null);
     const [ready, setReady] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
     const [msg, setMsg] = React.useState('');
     const [err, setErr] = React.useState('');
     React.useEffect(() => {
+        weeklyLastSent().then(setLastSent).catch(() => { /* يسيبها فاضية */ });
         weeklyGet().then((w) => { setOn(w.enabled); setDay(String(w.weekday)); setTime(w.at_time.slice(0, 5)); setTitle(w.title); setBody(w.body); setFirst(w.first_at); setReady(true); })
             .catch(() => setErr('Could not load the weekly notification.'));
     }, []);
@@ -56,6 +60,7 @@ function WeeklyNoticeCard() {
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
             </label>
             <p className="azu-admin-note" dir="ltr">First possible send: {new Date(first).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
+            <p className="azu-admin-note" dir="ltr">Last sent: {lastSent ? new Date(lastSent).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : 'never'} (Cairo)</p>
             {err && <div className="azu-admin-err" dir="auto">{err}</div>}
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
             <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
@@ -65,6 +70,7 @@ function WeeklyNoticeCard() {
 }
 
 export function NotifAdmin() {
+    const lang = useLang();
     const [title, setTitle] = React.useState('');
     const [body, setBody] = React.useState('');
     const [link, setLink] = React.useState('');
@@ -131,6 +137,7 @@ export function NotifAdmin() {
     const scope = [faculty ? FACULTIES.find((f) => f.id === faculty)?.ar : 'All faculties', department ? DEPARTMENTS.find((d) => d.id === department)?.ar : 'All departments', year ? YEAR_NAMES[Number(year)] : 'All years'].join(' — ');
 
     return <div className="azu-admin-grid">
+        <NotifScheduled lang={lang} />
         <div className="azu-admin-card">
             <div className="azu-admin-h"><Icon name="bell" size={18} /> Manual notification</div>
             <p className="azu-admin-note" dir="auto">Delivered immediately to the target students, and shown in the notification bell and on the notifications page.</p>

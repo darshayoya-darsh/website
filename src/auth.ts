@@ -4,8 +4,11 @@ import { readLang, t } from './i18n';
 /* Supabase auth via plain REST (no SDK): the publishable key is public by
    design; all reads/writes are gated by Row Level Security server-side. */
 
-export const SUPA_URL = 'https://nhufspxzwbtvmamukpoa.supabase.co';
-export const SUPA_KEY = 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
+/* The live project is the default. A local build can point somewhere else (for screenshots
+   and dry runs) with VITE_SUPA_URL and VITE_SUPA_KEY, which CI never sets. */
+const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+export const SUPA_URL = ENV.VITE_SUPA_URL || 'https://nhufspxzwbtvmamukpoa.supabase.co';
+export const SUPA_KEY = ENV.VITE_SUPA_KEY || 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
 
 /* Confirmation emails must return to a live site. The File viewer renders the
    app in a cross-origin iframe that can never receive the token hash, so the
