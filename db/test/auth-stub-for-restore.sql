@@ -18,3 +18,15 @@ create table if not exists auth.users (
   email_change_confirm_status smallint, banned_until timestamptz, reauthentication_token varchar(255),
   reauthentication_sent_at timestamptz, is_sso_user boolean, deleted_at timestamptz, is_anonymous boolean
 );
+-- bk_auth_identities() بيرجّع SETOF auth.identities، فلازم النوع ده موجود قبل الاسترجاع.
+create table if not exists auth.identities (
+  id uuid primary key default gen_random_uuid(),
+  provider_id text,
+  user_id uuid references auth.users(id) on delete cascade,
+  identity_data jsonb,
+  provider text,
+  last_sign_in_at timestamptz,
+  created_at timestamptz,
+  updated_at timestamptz,
+  email text
+);
