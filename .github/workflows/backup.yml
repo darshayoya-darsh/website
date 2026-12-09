@@ -66,7 +66,9 @@ jobs:
           if [ -n "$missing" ]; then echo "::error::backup_ro cannot read critical tables:$missing"; exit 1; fi
           echo "skipped (no grant):$skipped"
           echo "SKIPPED_TABLES=${skipped:-none}" >> "$GITHUB_ENV"
-          pg_dump "$BACKUP_DB_URL" -Fc --no-owner --no-privileges $args -f /tmp/bk/public.dump
+          # النسخة بقت schema كامل مرة واحدة، مش جدول جدول: النسخ بالجدول كان بياخد الـtriggers
+          # والـpolicies من غير الدوال اللي بينادوها، فالاسترجاع كان بيفشل.
+          pg_dump "$BACKUP_DB_URL" -Fc --no-owner --no-privileges --schema=public -f /tmp/bk/public.dump
           # ٢) جداول الدخول من خلال الدالتين المخصصتين
           psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "\copy (select * from public.bk_auth_users()) to '/tmp/bk/auth_users.csv' with csv header"
           psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "\copy (select * from public.bk_auth_identities()) to '/tmp/bk/auth_identities.csv' with csv header"
@@ -92,7 +94,8 @@ jobs:
             -c "create schema if not exists auth" \
             -c "create or replace function auth.uid() returns uuid language sql stable as \$\$ select null::uuid \$\$" \
             -c "create table if not exists auth.users (id uuid primary key)"
-          pg_restore -h 127.0.0.1 -p 5433 -U postgres -d restored --no-owner --no-privileges /tmp/bk/public.dump
+          PGOPTIONS="-c check_function_bodies=false" pg_restore -h 127.0.0.1 -p 5433 -U postgres -d restored \
+            --no-owner --no-privileges --exit-on-error /tmp/bk/public.dump
           q() { psql -h 127.0.0.1 -p 5433 -U postgres -d restored -tAc "$1"; }
           tables=$(q "select count(*) from information_schema.tables where table_schema='public'")
           profiles=$(q "select count(*) from public.profiles")
