@@ -104,24 +104,35 @@ export function useAuth(): AuthSession | null {
 }
 export function getAuth(): AuthSession | null { return session; }
 
+/* A dropped connection or a slow answer is retried once, so a student on a weak
+   mobile connection is not sent away with an error on the first hiccup. Retrying is
+   limited to reads and to the sign-in grant, which can safely be sent twice; anything
+   that creates something (sign-up, a code, a password change) is never repeated here. */
 async function api(path: string, body?: Record<string, unknown>, token?: string) {
-    let r: Response;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 15000);
-    try {
-        r = await fetch(`${SUPA_URL}${path}`, {
-            signal: ctl.signal,
-            method: body ? 'POST' : 'GET',
-            headers: {
-                apikey: SUPA_KEY,
-                'Content-Type': 'application/json',
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: body ? JSON.stringify(body) : undefined,
-        });
-    } catch {
-        throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
-    } finally { clearTimeout(timer); }
+    const tries = !body || path.startsWith('/auth/v1/token') ? 2 : 1;
+    let r: Response | null = null;
+    for (let attempt = 1; attempt <= tries; attempt++) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 15000);
+        try {
+            r = await fetch(`${SUPA_URL}${path}`, {
+                signal: ctl.signal,
+                method: body ? 'POST' : 'GET',
+                headers: {
+                    apikey: SUPA_KEY,
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: body ? JSON.stringify(body) : undefined,
+            });
+        } catch {
+            const last = attempt === tries;
+            if (last) throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
+            await new Promise((res) => setTimeout(res, 700));
+        } finally { clearTimeout(timer); }
+        if (r) break;
+    }
+    if (!r) throw new Error(t('auth.err.offline'));
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
         const code = (data.error_code || data.error || '') as string;

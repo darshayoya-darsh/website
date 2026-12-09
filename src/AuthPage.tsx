@@ -262,6 +262,22 @@ const FORGOT_ENABLED = true;
 const RESET_KEY = 'azu_pwreset_v1';
 const PW_CHANGED_KEY = 'azu_pw_changed_v1';
 const RESET_TTL = 3600 * 1000;
+/* Repeated wrong passwords on one device are counted, so the person sees why sign-in
+   stopped working instead of the same error again and again. Five wrong tries inside a
+   quarter of an hour pause the form for a minute; a correct sign-in clears the count. */
+const SIGNIN_TRIES_KEY = 'azu_signin_tries_v1';
+const SIGNIN_TRIES_MAX = 5;
+const SIGNIN_TRIES_WINDOW = 15 * 60 * 1000;
+function bumpSigninTries(email: string): number {
+    const now = Date.now();
+    let prev: { email: string; n: number; ts: number } | null = null;
+    try { prev = JSON.parse(localStorage.getItem(SIGNIN_TRIES_KEY) || 'null'); } catch { prev = null; }
+    const same = prev && prev.email === email && now - prev.ts < SIGNIN_TRIES_WINDOW;
+    const next = { email, n: (same ? prev!.n : 0) + 1, ts: now };
+    try { localStorage.setItem(SIGNIN_TRIES_KEY, JSON.stringify(next)); } catch { /* private mode */ }
+    return next.n;
+}
+function clearSigninTries() { try { localStorage.removeItem(SIGNIN_TRIES_KEY); } catch { /* private mode */ } }
 type PendingReset = { email: string; at: string; rt: string; ts: number };
 function savePendingReset(v: { email: string; at: string; rt: string }) {
     try { localStorage.setItem(RESET_KEY, JSON.stringify({ ...v, ts: Date.now() })); } catch { /* private mode */ }
@@ -297,6 +313,13 @@ export function AuthPage() {
     /* Supabase allows one code per account every 60 seconds, so the resend button waits too. */
     const [wait, setWait] = React.useState(0);
     React.useEffect(() => { if (wait <= 0) return; const t = setTimeout(() => setWait((w) => w - 1), 1000); return () => clearTimeout(t); }, [wait]);
+    /* Set when the mail service answers that a code already went out a moment ago.
+       It is a "wait a minute", not an error the student caused, so it gets its own wording. */
+    const [rateHold, setRateHold] = React.useState(false);
+    React.useEffect(() => { if (wait <= 0) setRateHold(false); }, [wait]);
+    /* Seconds left on a sign-in pause after too many wrong passwords. */
+    const [lock, setLock] = React.useState(0);
+    React.useEffect(() => { if (lock <= 0) return; const t = setTimeout(() => setLock((n) => n - 1), 1000); return () => clearTimeout(t); }, [lock]);
     React.useEffect(() => { if (confirmSent) setWait(60); }, [confirmSent]);
     /* Forgot password: 'email' -> 'code' -> 'new'. */
     const [reset, setReset] = React.useState<null | 'email' | 'code' | 'new'>(null);
@@ -340,9 +363,16 @@ export function AuthPage() {
             setBusy(true);
             try {
                 await requestPasswordReset(email.trim());
-                setWait(60); setReset('code');
+                setRateHold(false); setWait(60); setReset('code');
                 setCodeMsg(first ? pickLang('If this email is registered with us, a code will reach you within a minute. Check your Spam folder too.', ACC_AR.codeIfRegistered) : pickLang('If this email is registered with us, a new code will reach you. Check your Spam folder too.', ACC_AR.codeIfRegisteredNew));
-            } catch (ex) { setWait(60); setErr(humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); }
+            } catch (ex) {
+                const e = ex as Error & { code?: string };
+                setWait(60);
+                /* Supabase allows one email per account every 60 seconds. When that is what
+                   happened, nothing was blocked and nothing was wrong: say so plainly. */
+                if (/over_email_send_rate_limit|email rate limit|too many attempts/i.test(`${e.code || ''} ${e.message || ''}`)) { setRateHold(true); setErr(''); }
+                else { setRateHold(false); setErr(humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); }
+            }
             finally { setBusy(false); }
         };
         const checkCode = async () => {
@@ -388,6 +418,7 @@ export function AuthPage() {
                         <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCode(true); } }} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} />
                     </label>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                    {rateHold && wait > 0 && <p className="azu-auth-note" role="status">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => sendCode(true)}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}</button>
                 </>}
                 {!resetDone && reset === 'code' && <>
@@ -398,6 +429,7 @@ export function AuthPage() {
                     <div className="azu-code-hint" aria-live="polite"><span>{pickLang(`The code is ${CODE_LEN} digits.`, ACC_AR.codeLen.replace('{n}', String(CODE_LEN)))}</span><b>{code.length}/{CODE_LEN}</b></div>
                     <p className="azu-auth-note">{pickLang('The code works once. If you leave this page, ask for a new code.', ACC_AR.codeOneUse)}</p>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                    {rateHold && wait > 0 && <p className="azu-auth-note" role="status">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
                     {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={checkCode}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Confirm code', ACC_AR.confirmCode)}</button>
                     <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={() => sendCode(false)}>{wait > 0 ? pickLang(`Send a new code in ${wait} s`, ACC_AR.sendNewCodeIn.replace('{n}', String(wait))) : pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
@@ -463,6 +495,7 @@ export function AuthPage() {
         setErr('');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
         if (!pw) { setErr(pickLang('Enter your password.', ACC_AR.errPwEmpty)); return; }
+        if (mode === 'in' && lock > 0) { setErr(pickLang(`Too many wrong attempts. Wait ${lock} seconds, then try again.`, `عدد المحاولات الغلط كبير. استنى ${lock} ثانية وجرّب تاني.`)); return; }
         if (mode === 'up') {
             if (name.trim().length < 3) { setErr(pickLang('Enter your full name.', ACC_AR.errNameEmpty)); return; }
             if (!pwOk(pw)) { setErr(pickLang(`Use at least ${PW_MIN} characters with a letter and a number.`, ACC_AR.errPwPolicy)); return; }
@@ -472,7 +505,7 @@ export function AuthPage() {
         }
         setBusy(true);
         try {
-            if (mode === 'in') await signIn(email.trim(), pw);
+            if (mode === 'in') { await signIn(email.trim(), pw); clearSigninTries(); }
             else {
                 savePending(email.trim(), acad);
                 const r = await signUp(name.trim(), email.trim(), pw);
@@ -487,6 +520,13 @@ export function AuthPage() {
         } catch (ex) {
             const e = ex as Error & { code?: string };
             setErr(humanErr(e, pickLang('Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.', ACC_AR.errGeneric)));
+            if (mode === 'in' && /invalid_credentials|invalid login/i.test(e.code || '')) {
+                const n = bumpSigninTries(email.trim().toLowerCase());
+                if (n >= SIGNIN_TRIES_MAX) {
+                    setLock(60);
+                    setErr(pickLang('Too many wrong attempts. Wait a minute, then try again. If you forgot the password, use "Forgot password?".', 'عدد المحاولات الغلط كبير. استنى دقيقة وجرّب تاني. ولو نسيت كلمة السر استخدم "نسيت كلمة السر؟".'));
+                }
+            }
             const notConfirmed = (e.code || '').includes('email_not_confirmed');
             setUnconfirmed(notConfirmed);
             if (notConfirmed && mode === 'in') { setErr(''); setCodeMsg(pickLang('Your account is not confirmed yet. Enter the code sent to your email, or press "New code".', ACC_AR.notConfirmed)); setConfirmSent(true); }
@@ -526,8 +566,9 @@ export function AuthPage() {
                     onClick={async () => { setBusy(true); setErr(''); try { await resendConfirmation(email.trim()); setExistsMail(false); setConfirmSent(true); setCode(''); setCodeMsg(pickLang('We sent a new confirmation code to your email. Check your Spam folder too.', ACC_AR.resendNew)); } catch (ex) { setErr(humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); } finally { setBusy(false); } }}>
                     {pickLang('Send me a new confirmation code', ACC_AR.existsSendCode)}
                 </button>}
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>
-                    {busy ? pickLang('One moment…', ACC_AR.oneMoment) : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (mode === 'in' && lock > 0)} onClick={submit}>
+                    {mode === 'in' && lock > 0 ? pickLang(`Wait ${lock} s`, `استنى ${lock} ثانية`)
+                        : busy ? pickLang('One moment…', ACC_AR.oneMoment) : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}
                 </button>
                 {FORGOT_ENABLED && mode === 'in' && <button type="button" className="azu-auth-link" onClick={() => { setErr(''); setCodeMsg(''); setCode(''); setReset('email'); }}>{pickLang('Forgot password?', ACC_AR.forgot)}</button>}
             </form>
