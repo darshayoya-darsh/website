@@ -1,0 +1,89 @@
+name: watch
+# بند 10 + مساعد الإصلاح الذاتي (النسخة المحدودة المتفق عليها):
+# كل 15 دقيقة بيفحص الموقع الحي. التنبيه والرجوع التلقائي بيحصلوا بس بعد 3 إخفاقات متتالية،
+# وبس لو فيه علامة "آخر نسخة سليمة" (docs/last-good.txt). غير كده بيسجل وخلاص.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  actions: read
+
+concurrency:
+  group: watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: تجهيز المتصفح
+        working-directory: tests
+        run: |
+          npm install --no-save puppeteer-core@23
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/chrome"
+
+      - name: فحص الموقع الحي
+        id: smoke
+        continue-on-error: true
+        run: |
+          export CHROME_BIN="$(find "$HOME/chrome" -type f -name chrome | head -1)"
+          node tests/smoke.mjs https://darshayoya-darsh.github.io/website/
+
+      - name: حساب عدد الإخفاقات المتتالية
+        id: judge
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            let streak = 0;
+            if (process.env.SMOKE_FAILED === 'true') streak = 1;
+            const res = await github.rest.actions.listWorkflowRuns({
+              owner: context.repo.owner, repo: context.repo.repo,
+              workflow_id: 'watch.yml', per_page: 10, status: 'completed',
+            });
+            for (const r of res.data.workflow_runs) {
+              if (r.id === context.runId) continue;
+              if (r.conclusion === 'failure') streak++; else break;
+            }
+            core.setOutput('streak', String(streak));
+            core.setOutput('act', streak >= 3 ? 'yes' : 'no');
+            core.info('consecutive failures: ' + streak);
+        env:
+          SMOKE_FAILED: ${{ steps.smoke.outcome == 'failure' }}
+
+      - name: تسجيل التنبيه
+        if: steps.smoke.outcome == 'failure' && steps.judge.outputs.act == 'yes'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              title: 'الموقع الحي وقع — محتاج مراجعة',
+              body: 'الفحص التلقائي فشل ' + '${{ steps.judge.outputs.streak }}' + ' مرات متتالية.\nآخر تشغيل: ' + context.serverUrl + '/' + context.repo.owner + '/' + context.repo.repo + '/actions/runs/' + context.runId,
+            });
+
+      - name: الرجوع لآخر نسخة سليمة
+        if: steps.smoke.outcome == 'failure' && steps.judge.outputs.act == 'yes'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ ! -f docs/last-good.txt ]; then echo "مفيش علامة آخر نسخة سليمة — مفيش رجوع تلقائي."; exit 0; fi
+          SHA=$(tr -d '[:space:]' < docs/last-good.txt)
+          case "$SHA" in ''|*[!0-9a-f]*) echo "العلامة مش SHA صالح — مفيش رجوع."; exit 0;; esac
+          git fetch --quiet origin gh-pages
+          if ! git cat-file -e "$SHA^{commit}" 2>/dev/null; then echo "النسخة $SHA مش موجودة — مفيش رجوع."; exit 0; fi
+          CUR=$(git rev-parse origin/gh-pages)
+          if [ "$CUR" = "$SHA" ]; then echo "الحي بالفعل على آخر نسخة سليمة — مفيش رجوع."; exit 0; fi
+          git push --force origin "$SHA:refs/heads/gh-pages"
+          echo "تم الرجوع للنسخة $SHA (كان $CUR)"
