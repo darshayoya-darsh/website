@@ -51,6 +51,13 @@ export function CompleteProfile() {
         tried.current = true;
         const p = takePending(u.email);
         if (p) { setA(p); if (!acadError(p)) void save(p); }
+        else if (!u.faculty && u.signupAcad) {
+            /* The email was confirmed on a device that never saw the sign-up form: the choice
+               travelled with the account, so it is applied here instead of asking again. */
+            const isProg = programsFor(u.signupAcad.faculty).some((x) => x.id === u.signupAcad!.dept);
+            const m: Acad = { faculty: u.signupAcad.faculty, category: isProg ? 'special' : 'basic', dept: u.signupAcad.dept, year: u.signupAcad.year, track: u.signupAcad.track };
+            setA(m); if (!acadError(m)) void save(m);
+        }
         else if (u.faculty) {
             const isProg = !!u.department && programsFor(u.faculty).some((x) => x.id === u.department);
             setA({ faculty: u.faculty, category: isProg ? 'special' : 'basic', dept: u.department || '', year: u.year ? String(u.year) : '', track: u.track || '' });

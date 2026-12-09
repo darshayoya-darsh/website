@@ -18,7 +18,11 @@ const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
 const LS_KEY = 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = 'azu_has_account';
 
-export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; }
+export interface SignupAcad { faculty: string; dept: string; year: string; track: string; }
+export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string;
+    /* What the student picked at sign-up, carried on the account itself so it is still there
+       when the email is confirmed on another device. */
+    signupAcad?: SignupAcad | null; }
 export interface AuthSession { access_token: string; refresh_token: string; user: AuthUser; justConfirmed?: boolean; }
 
 let session: AuthSession | null = null;
@@ -169,9 +173,14 @@ function arError(code: string, msg: string, status = 0): string {
     return t('auth.err.generic');
 }
 
-async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: { full_name?: string } }): Promise<AuthUser> {
+async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): Promise<AuthUser> {
+    const meta = (user?.user_metadata || {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === 'string' ? v : '');
+    const signupAcad = str(meta.acad_faculty) && str(meta.acad_dept) && str(meta.acad_year)
+        ? { faculty: str(meta.acad_faculty), dept: str(meta.acad_dept), year: str(meta.acad_year), track: str(meta.acad_track) }
+        : null;
     let role = 'student';
-    let fullName = user?.user_metadata?.full_name || '';
+    let fullName = str(meta.full_name);
     let avatarPath: string | null = null;
     let faculty: string | null = null, department: string | null = null, year: number | null = null, track: string | null = null;
     let status = 'active';
@@ -188,7 +197,7 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
             faculty = rows[0].faculty || null; department = rows[0].department || null; year = rows[0].year || null; track = rows[0].track || null;
         }
     } catch { /* profile row may lag the signup trigger by a beat */ }
-    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status };
+    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, signupAcad };
 }
 
 export async function signIn(email: string, password: string): Promise<AuthUser> {
@@ -202,8 +211,14 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
 
 /* Returns 'in' when email confirmation is off (session issued right away),
    'confirm' when the project requires confirming the email first. */
-export async function signUp(fullName: string, email: string, password: string): Promise<'in' | 'confirm' | 'exists'> {
-    const data = await api(`/auth/v1/signup${REDIRECT_Q}`, { email, password, data: { full_name: fullName } });
+export async function signUp(fullName: string, email: string, password: string, acad?: SignupAcad): Promise<'in' | 'confirm' | 'exists'> {
+    const data = await api(`/auth/v1/signup${REDIRECT_Q}`, {
+        email, password,
+        data: {
+            full_name: fullName,
+            ...(acad ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
+        },
+    });
     if (data.access_token) {
         const u = await loadProfile(data.access_token, data.user);
         setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
