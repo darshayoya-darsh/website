@@ -1,11 +1,10 @@
 import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
-import { notifSend, notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave, weeklyLastSent } from './notif';
-import { ConfirmDialog } from './ConfirmDialog';
-import { humanErr } from './errs';
+import { notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave, weeklyLastSent } from './notif';
 import { NotifScheduled } from './NotifScheduled';
 import { useLang } from './i18n';
+import { pickLang } from './labels';
 
 /* تبويب الإشعارات في لوحة المشرفين: إرسال يدوي فوري + إعداد الحد اليومي.
    الإرسال مسموح للسوبر أدمن فقط، وقاعدة البيانات تفرض ذلك أيضًا. */
@@ -25,7 +24,7 @@ function WeeklyNoticeCard() {
     React.useEffect(() => {
         weeklyLastSent().then(setLastSent).catch(() => { /* يسيبها فاضية */ });
         weeklyGet().then((w) => { setOn(w.enabled); setDay(String(w.weekday)); setTime(w.at_time.slice(0, 5)); setTitle(w.title); setBody(w.body); setFirst(w.first_at); setReady(true); })
-            .catch(() => setErr('Could not load the weekly notification.'));
+            .catch((ex) => { console.error('[notifications] weekly load failed', ex); setErr(pickLang('Could not load the weekly notification. Reload the page and try again.', 'مش قادرين نحمل إشعار الأسبوع. حدّث الصفحة وجرّب تاني.')); });
     }, []);
     const save = async () => {
         setErr(''); setMsg('');
@@ -65,131 +64,42 @@ function WeeklyNoticeCard() {
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
             <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
         </div>}
-        {ready && err && <div className="azu-admin-err" dir="auto">{err}</div>}
+        {err && <div className="azu-admin-err" dir="auto">{err}</div>}
     </div>;
 }
 
 export function NotifAdmin() {
     const lang = useLang();
-    const [title, setTitle] = React.useState('');
-    const [body, setBody] = React.useState('');
-    const [link, setLink] = React.useState('');
-    const [faculty, setFaculty] = React.useState('');
-    const [department, setDepartment] = React.useState('');
-    const [year, setYear] = React.useState('');
-    const [busy, setBusy] = React.useState(false);
-    const [err, setErr] = React.useState('');
-    const [ok, setOk] = React.useState('');
     const [cap, setCap] = React.useState('5');
     const [digest, setDigest] = React.useState(true);
     const [savingSet, setSavingSet] = React.useState(false);
     const [setMsg, setSetMsg] = React.useState('');
-    const [askSend, setAskSend] = React.useState(false);
+    const [setErr, setSetErr] = React.useState('');
 
     React.useEffect(() => {
         notifSettingsGet().then((s) => { setCap(String(s.daily_cap)); setDigest(!!s.digest_enabled); }).catch(() => { /* الافتراضي 5 */ });
     }, []);
 
-    const askNow = (e: React.FormEvent) => {
-        e.preventDefault();
-        setErr(''); setOk('');
-        if (!title.trim()) { setErr('A title is required.'); return; }
-        setAskSend(true);
-    };
-    const send = async () => {
-        setAskSend(false);
-        setErr(''); setOk('');
-        if (!title.trim()) { setErr('A title is required.'); return; }
-        setBusy(true);
-        try {
-            const id = await notifSend({
-                title: title.trim(),
-                body: body.trim(),
-                link: link.trim() || null,
-                faculty: faculty || null,
-                department: department || null,
-                year: year ? Number(year) : null,
-            });
-            setOk(`Sent immediately (notification ID ${id}).`);
-            setTitle(''); setBody(''); setLink('');
-        } catch (ex) {
-            setErr(humanErr(ex, 'Could not send.'));
-        } finally {
-            setBusy(false);
-        }
-    };
-
     const saveSet = async () => {
-        setSetMsg(''); setErr('');
+        setSetMsg(''); setSetErr('');
         const n = Number(cap);
-        if (!Number.isFinite(n) || n < 1 || n > 50) { setErr('The daily limit must be a number from 1 to 50.'); return; }
+        if (!Number.isFinite(n) || n < 1 || n > 50) { setSetErr(pickLang('The daily limit must be a number from 1 to 50.', 'الحد اليومي لازم يكون رقم من 1 لـ50.')); return; }
         setSavingSet(true);
         try {
             await notifSettingsSave({ daily_cap: Math.round(n), digest_enabled: digest });
-            setSetMsg('The setting was saved.');
+            setSetMsg(pickLang('The setting was saved.', 'الإعداد اتحفظ.'));
         } catch (ex) {
-            setErr(humanErr(ex, 'Could not save.'));
+            console.error('[notifications] save settings failed', ex);
+            setSetErr(pickLang('Could not save the setting. Try again.', 'مش قادرين نحفظ الإعداد. جرّب تاني.'));
         } finally {
             setSavingSet(false);
         }
     };
 
-    const scope = [faculty ? FACULTIES.find((f) => f.id === faculty)?.ar : 'All faculties', department ? DEPARTMENTS.find((d) => d.id === department)?.ar : 'All departments', year ? YEAR_NAMES[Number(year)] : 'All years'].join(' — ');
-
+    /* الإرسال الفوري والمجدول بقوا في كارت واحد فوق؛ الكارت القديم اتشال عشان مفيش مكانين لنفس الحاجة. */
     return <div className="azu-admin-grid">
         <NotifScheduled lang={lang} />
-        <div className="azu-admin-card">
-            <div className="azu-admin-h"><Icon name="bell" size={18} /> Manual notification</div>
-            <p className="azu-admin-note" dir="auto">Delivered immediately to the target students, and shown in the notification bell and on the notifications page.</p>
-            <form onSubmit={askNow} className="azu-admin-newsform" dir="auto">
-                <label className="azu-field"><span>Title</span>
-                    <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Example: course registration is open" />
-                </label>
-                <label className="azu-field"><span>Text (optional)</span>
-                    <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} placeholder="Short details" />
-                </label>
-                <label className="azu-field"><span>Link (optional)</span>
-                    <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="/academic or https://…" />
-                </label>
-                <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
-                    <label className="azu-field"><span>Faculty</span>
-                        <select value={faculty} onChange={(e) => { setFaculty(e.target.value); setDepartment(''); setYear(''); }}>
-                            <option value="">All faculties</option>
-                            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
-                        </select>
-                    </label>
-                    <label className="azu-field"><span>Department</span>
-                        <select value={department} onChange={(e) => setDepartment(e.target.value)}>
-                            <option value="">All departments</option>
-                            {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
-                        </select>
-                    </label>
-                    <label className="azu-field"><span>Year</span>
-                        <select value={year} onChange={(e) => setYear(e.target.value)}>
-                            <option value="">All years</option>
-                            {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
-                        </select>
-                    </label>
-                </div>
-                <div className="azu-admin-note" dir="auto">Recipients: {scope}</div>
-                {err && <div className="azu-admin-err" dir="auto">{err}</div>}
-                {ok && <div className="azu-admin-ok" dir="auto">{ok}</div>}
-                <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>{busy ? 'Sending…' : 'Send now'}</button>
-            </form>
-            {askSend && <ConfirmDialog
-                title="Send this notification now"
-                text="It goes out immediately to the students below and cannot be recalled after sending."
-                items={[
-                    `Title: ${title.trim()}`,
-                    ...(body.trim() ? [`Text: ${body.trim().length > 90 ? `${body.trim().slice(0, 87)}…` : body.trim()}`] : []),
-                    `Recipients: ${scope}`,
-                    ...(link.trim() ? [`Link: ${link.trim()}`] : []),
-                ]}
-                confirmLabel="Send now" busy={busy} onConfirm={() => void send()} onCancel={() => setAskSend(false)} />}
-        </div>
-
         <WeeklyNoticeCard />
-
         <div className="azu-admin-card">
             <div className="azu-admin-h"><Icon name="clock" size={18} /> Notification settings</div>
             <div className="azu-admin-newsform" dir="auto">
@@ -201,6 +111,7 @@ export function NotifAdmin() {
                 </label>
                 <p className="azu-admin-note" dir="auto">The limit prevents repeat noise: once the number is reached, extra automatic notifications are collected into the weekly digest.</p>
                 {setMsg && <div className="azu-admin-ok" dir="auto">{setMsg}</div>}
+                {setErr && <div className="azu-admin-err" dir="auto">{setErr}</div>}
                 <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? 'Saving…' : 'Save setting'}</button>
             </div>
         </div>

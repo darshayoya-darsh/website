@@ -3,7 +3,6 @@ import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
 import { notifSend, schedCreate, schedList, schedCancel, type ScheduledNotif } from './notif';
 import { ConfirmDialog } from './ConfirmDialog';
-import { humanErr } from './errs';
 import { pickLang } from './labels';
 
 /* تبويب الإشعارات: مُرسِل واحد واضح يفصل بين الإرسال الفوري والإرسال المجدول،
@@ -117,14 +116,18 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
             }
             setTitle(''); setBody(''); setLink('');
         } catch (ex) {
-            setErr(humanErr(ex, L('Could not send. Try again.', 'مش قادرين نبعت. جرّب تاني.')));
+            /* الخطأ الحقيقي في الكونسول بس؛ الشاشة بتقول جملة بسيطة. */
+            console.error('[notifications] send failed', ex);
+            setErr(kind === 'now'
+                ? L('The notification was not sent. Try again.', 'الإشعار ما اتبعتش. جرّب تاني.')
+                : L('The scheduled notification was not saved. Try again.', 'الإشعار المجدول ما اتحفظش. جرّب تاني.'));
         } finally { setBusy(false); }
     };
 
     const cancel = async (id: number) => {
         setErr(''); setOk('');
         try { await schedCancel(id); setOk(L('The scheduled message was canceled.', 'الإشعار المجدول اتلغى.')); load(); }
-        catch (ex) { setErr(humanErr(ex, L('Could not cancel. Try again.', 'مش قادرين نلغي. جرّب تاني.'))); }
+        catch (ex) { console.error('[notifications] cancel failed', ex); setErr(L('The scheduled notification was not canceled. Try again.', 'الإلغاء ما تمش. جرّب تاني.')); }
     };
 
     const cardStyle: React.CSSProperties = { border: '1px solid var(--azu-line, #d8dde3)', borderRadius: 12, padding: '10px 12px', background: 'var(--azu-soft, #f7f9fa)' };

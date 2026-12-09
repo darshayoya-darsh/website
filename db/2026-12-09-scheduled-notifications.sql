@@ -26,7 +26,9 @@ create index if not exists scheduled_notifications_created_idx on public.schedul
 
 alter table public.scheduled_notifications enable row level security;
 revoke all on public.scheduled_notifications from anon, public;
-grant select (id, created_at, title, body, link, faculty, department, year, send_at, tz, status, sent_at) on public.scheduled_notifications to authenticated;
+/* Table-level select is needed because the client asks for the created row back
+   (Prefer: return=representation); RLS still decides which rows are visible. */
+grant select on public.scheduled_notifications to authenticated;
 grant insert (title, body, link, faculty, department, year, send_at, tz) on public.scheduled_notifications to authenticated;
 grant update (title, body, link, faculty, department, year, send_at, tz, status) on public.scheduled_notifications to authenticated;
 grant delete on public.scheduled_notifications to authenticated;
