@@ -5,7 +5,11 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
+/* A local build can point at another project (VITE_SUPA_URL); its host must be allowed too,
+   otherwise every request is blocked and the app looks offline. CI sets neither, so the
+   published lanes keep exactly this list. */
 const SUPABASE = 'https://nhufspxzwbtvmamukpoa.supabase.co';
+const EXTRA_SUPA = (process.env.VITE_SUPA_URL || '').replace(/\/+$/, '');
 const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
 /* The test lane talks to its own Worker; the live lane never allows it. */
 const WORKER_TEST = 'https://azu-science-agent-test.darshayoya.workers.dev';
@@ -24,7 +28,7 @@ for (const f of walk('dist')) {
         `font-src 'self' data: https://fonts.gstatic.com`,
         `img-src 'self' data: blob: https:`,
         `media-src 'self' blob: https:`,
-        `connect-src 'self' ${SUPABASE} ${WORKER}${TEST_LANE ? ' ' + WORKER_TEST : ''} https://files.rcsb.org`,
+        `connect-src 'self' ${SUPABASE} ${WORKER}${TEST_LANE ? ' ' + WORKER_TEST : ''}${EXTRA_SUPA && EXTRA_SUPA !== SUPABASE ? ' ' + EXTRA_SUPA : ''} https://files.rcsb.org`,
         `frame-src https:`,
         `object-src 'none'`,
         `base-uri 'self'`,
