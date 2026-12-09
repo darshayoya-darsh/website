@@ -3,8 +3,19 @@ import React from 'react';
 /* Supabase auth via plain REST (no SDK): the publishable key is public by
    design; all reads/writes are gated by Row Level Security server-side. */
 
-export const SUPA_URL = 'https://nhufspxzwbtvmamukpoa.supabase.co';
-export const SUPA_KEY = 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
+/* Build-time lane. 'live' is the default, so a build that sets nothing behaves exactly as before.
+   The test lane must never fall back to the live project: if the lane is 'test' and no override was
+   supplied, the lane is broken on purpose rather than quietly reading production. */
+declare const __AZU_LANE__: string;
+declare const __AZU_SUPA_URL__: string;
+declare const __AZU_SUPA_KEY__: string;
+const _lane = typeof __AZU_LANE__ === 'string' ? __AZU_LANE__ : 'live';
+const _url = typeof __AZU_SUPA_URL__ === 'string' ? __AZU_SUPA_URL__ : '';
+const _key = typeof __AZU_SUPA_KEY__ === 'string' ? __AZU_SUPA_KEY__ : '';
+export const LANE: 'live' | 'test' = _lane === 'test' ? 'test' : 'live';
+export const LANE_READY = LANE === 'live' || (!!_url && !!_key);
+export const SUPA_URL = LANE === 'test' ? _url : 'https://nhufspxzwbtvmamukpoa.supabase.co';
+export const SUPA_KEY = LANE === 'test' ? _key : 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
 
 /* Confirmation emails must return to a live site. The File viewer renders the
    app in a cross-origin iframe that can never receive the token hash, so the

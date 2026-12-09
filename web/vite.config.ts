@@ -14,5 +14,10 @@ export default defineConfig({
             '@app/router': fileURLToPath(new URL('./src/router-shim.tsx', import.meta.url)),
         },
     },
+    define: {
+        __AZU_LANE__: JSON.stringify(process.env.AZU_LANE || 'live'),
+        __AZU_SUPA_URL__: JSON.stringify(process.env.AZU_SUPA_URL || ''),
+        __AZU_SUPA_KEY__: JSON.stringify(process.env.AZU_SUPA_KEY || ''),
+    },
     build: { outDir: 'dist' },
 });
