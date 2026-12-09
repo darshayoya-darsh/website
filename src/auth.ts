@@ -6,15 +6,25 @@ import { readLang, t } from './i18n';
 
    The project URL and publishable key come from build-time configuration, so the
    test lane can point at its own project. The defaults are the live project, so a
-   build with no variables set behaves exactly as before. Set both or neither:
-   VITE_SUPA_URL and VITE_SUPA_KEY. */
+   build with no variables set behaves exactly as before.
 
+   Build-time lane: 'live' is the default. The test lane must never fall back to the
+   live project: if the lane is 'test' and no override was supplied, the lane stays
+   broken on purpose rather than quietly reading production. */
+
+declare const __AZU_LANE__: string;
+declare const __AZU_SUPA_URL__: string;
+declare const __AZU_SUPA_KEY__: string;
 const BUILD_ENV = ((import.meta as unknown as { env?: Record<string, string | undefined> }).env) || {};
 const LIVE_SUPA_URL = 'https://nhufspxzwbtvmamukpoa.supabase.co';
 const LIVE_SUPA_KEY = 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
-
-export const SUPA_URL = BUILD_ENV.VITE_SUPA_URL || LIVE_SUPA_URL;
-export const SUPA_KEY = BUILD_ENV.VITE_SUPA_KEY || LIVE_SUPA_KEY;
+const _lane = typeof __AZU_LANE__ === 'string' ? __AZU_LANE__ : 'live';
+const _url = (typeof __AZU_SUPA_URL__ === 'string' && __AZU_SUPA_URL__) ? __AZU_SUPA_URL__ : (BUILD_ENV.VITE_SUPA_URL || '');
+const _key = (typeof __AZU_SUPA_KEY__ === 'string' && __AZU_SUPA_KEY__) ? __AZU_SUPA_KEY__ : (BUILD_ENV.VITE_SUPA_KEY || '');
+export const LANE: 'live' | 'test' = _lane === 'test' ? 'test' : 'live';
+export const LANE_READY = LANE === 'live' || (!!_url && !!_key);
+export const SUPA_URL = LANE === 'test' ? _url : (BUILD_ENV.VITE_SUPA_URL || LIVE_SUPA_URL);
+export const SUPA_KEY = LANE === 'test' ? _key : (BUILD_ENV.VITE_SUPA_KEY || LIVE_SUPA_KEY);
 
 /* Confirmation emails must return to a live site. The File viewer renders the
    app in a cross-origin iframe that can never receive the token hash, so the
