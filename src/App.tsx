@@ -1329,6 +1329,31 @@ function ConfirmedBanner() {
     </div>;
 }
 
+/* A password change signs the visitor in and leaves the reset screen, so its confirmation is
+   carried to the signed-in shell and shown on whatever page renders next. */
+const PW_CHANGED_KEY = 'azu_pw_changed_v1';
+function peekPwChanged(): 'ok' | 'fail' | null {
+    try { const v = sessionStorage.getItem(PW_CHANGED_KEY); return v === 'ok' || v === 'fail' ? v : null; } catch { return null; }
+}
+function clearPwChanged() { try { sessionStorage.removeItem(PW_CHANGED_KEY); } catch { /* private mode */ } }
+function PwChangedBanner() {
+    const [v, setV] = React.useState<'ok' | 'fail' | null>(() => peekPwChanged());
+    React.useEffect(() => {
+        if (v) clearPwChanged();
+        const on = () => { const x = peekPwChanged(); if (x) { clearPwChanged(); setV(x); } };
+        window.addEventListener('azu-pw-changed', on);
+        return () => window.removeEventListener('azu-pw-changed', on);
+    }, [v]);
+    if (!v) return null;
+    return <div className="azu-confirmed" dir="auto" role="status">
+        <Icon name="check" size={16} />
+        <span>{v === 'ok'
+            ? pickLang('Your password has been changed. Every other device signed in to this account has been signed out.', 'تم تغيير كلمة السر. وقفلنا الجلسات على أي جهاز تاني كان فاتح حسابك.')
+            : pickLang('Your password has been changed. We could not sign out the other devices, so sign out there if the old password still works.', 'تم تغيير كلمة السر. بس مش قادرين نقفل الأجهزة التانية، فاعمل خروج منها لو الباسورد القديم لسه شغال.')}</span>
+        <button type="button" className="azu-iconbtn" aria-label={pickLang('Close', ACC_AR.close)} onClick={() => setV(null)}><Icon name="close" size={15} /></button>
+    </div>;
+}
+
 /* Each page gets its own tab title, taken from the page's h1 (R6). */
 const SITE_TITLE = 'AZU Science';
 function useRouteTitle() {
@@ -1398,6 +1423,7 @@ function MemberApp() {
         <div className="azu-page">
             <TopBar />
             <ConfirmedBanner />
+            <PwChangedBanner />
             <TrackNotice />
             <MfaGate />
             <Routes>

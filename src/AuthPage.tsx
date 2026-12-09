@@ -260,6 +260,7 @@ const FORGOT_ENABLED = true;
    short-lived recovery token, and it is cleared as soon as the password is saved or the
    visitor leaves the flow. */
 const RESET_KEY = 'azu_pwreset_v1';
+const PW_CHANGED_KEY = 'azu_pw_changed_v1';
 const RESET_TTL = 3600 * 1000;
 type PendingReset = { email: string; at: string; rt: string; ts: number };
 function savePendingReset(v: { email: string; at: string; rt: string }) {
@@ -361,7 +362,11 @@ export function AuthPage() {
             try {
                 await setNewPasswordWithToken(rTok, pw);
                 clearPendingReset();
-                setOtherSessions((await signOutOtherDevices(rTok.at)) ? 'ok' : 'fail');
+                const others = (await signOutOtherDevices(rTok.at)) ? 'ok' : 'fail';
+                setOtherSessions(others);
+                /* Saving signs the visitor in and the app leaves this screen, so the confirmation is
+                   handed to the signed-in shell instead of being lost with the reset screen. */
+                try { sessionStorage.setItem(PW_CHANGED_KEY, others); window.dispatchEvent(new Event('azu-pw-changed')); } catch { /* private mode */ }
                 setPw(''); setPw2(''); setCode(''); setResetDone(true);
             }
             catch (ex) { setErr(humanErr(ex, pickLang('Could not save the password. Try again.', ACC_AR.errSavePw))); }
