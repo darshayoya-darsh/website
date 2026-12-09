@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://darshayoya-darsh.github.io/website/" />
-    <script>(function(){var p=location.pathname.replace(/^\/website\/?/,'');if(p&&!location.hash)location.replace('/website/#/'+p+location.search);})();</script>
+    <script>(function(){var m=location.pathname.match(/^\/(website\/test|website)\/?/);var base=m?'/'+m[1]+'/':'/';var p=location.pathname.slice(base.length);if(p&&!location.hash)location.replace(base+'#/'+p+location.search);})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="AZU Science: a student platform for the Faculties of Science at Al-Azhar University. Sign in to reach the content of your faculty and department." />
     <link rel="icon" type="image/jpeg" href="/website/favicon.jpg" />

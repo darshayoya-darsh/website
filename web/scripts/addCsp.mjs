@@ -5,8 +5,9 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 
-const SUPABASE = 'https://nhufspxzwbtvmamukpoa.supabase.co';
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+// Defaults are the live origins, so a build that sets nothing is unchanged.
+const SUPABASE = process.env.AZU_SUPA_URL || 'https://nhufspxzwbtvmamukpoa.supabase.co';
+const WORKER = process.env.AZU_WORKER_URL || 'https://azu-science-agent.darshayoya.workers.dev';
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.html') ? [p] : []; });
 
 let n = 0;
