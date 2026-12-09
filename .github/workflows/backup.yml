@@ -88,6 +88,10 @@ jobs:
             create role authenticated; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
             create role service_role; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
             create role supabase_auth_admin; exception when duplicate_object then null; end \$\$;"
+          # النسخة الكاملة بقت فيها CREATE SCHEMA public، فقاعدة الاسترجاع لازم تبدأ فاضية تمامًا.
+          psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -q \
+            -c "drop database if exists restored with (force)" \
+            -c "create database restored"
           # قاعدة الاسترجاع المؤقتة مش عندها schema auth، والجداول بتستخدم auth.uid() وFK على auth.users.
           # بنعمل نسخة مصغّرة للغرض ده جوه قاعدة الاسترجاع المؤقتة بس، عشان نختبر الاسترجاع مش نشغّل التطبيق.
           psql -h 127.0.0.1 -p 5433 -U postgres -d restored -q \
