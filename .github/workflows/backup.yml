@@ -1,0 +1,112 @@
+name: backup
+# نسخة احتياطية أسبوعية مشفرة (بند 7 في docs/SECURITY.md):
+# السبت 01:17 UTC، بحساب قراءة فقط backup_ro، مشفرة بـ GPG، مع اختبار استرجاع حقيقي.
+# الأسرار المطلوبة في المستودع: BACKUP_DB_URL (سلسلة اتصال backup_ro) و BACKUP_GPG_PASSPHRASE.
+# المفتاح الخاص للفك موجود في الخزنة فقط، مش هنا ومش في المستودع.
+on:
+  schedule:
+    - cron: '17 1 * * SAT'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    services:
+      restore:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: restoreonly
+          POSTGRES_DB: restored
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: تجهيز أدوات القاعدة
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-15 gnupg
+          psql --version
+
+      - name: أخذ النسخة (تفشل لو فاضية)
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKUP_DB_URL:-}" ]; then echo "::error::BACKUP_DB_URL is not set"; exit 1; fi
+          pg_dump "$BACKUP_DB_URL" -Fc --no-owner --no-privileges -f /tmp/azu.dump
+          size=$(stat -c%s /tmp/azu.dump)
+          echo "dump_bytes=$size"
+          if [ "$size" -lt 10000 ]; then echo "::error::dump is empty or too small ($size bytes)"; exit 1; fi
+          echo "DUMP_BYTES=$size" >> "$GITHUB_ENV"
+
+      - name: اختبار استرجاع حقيقي على قاعدة مؤقتة
+        run: |
+          set -euo pipefail
+          export PGPASSWORD=restoreonly
+          pg_restore -h 127.0.0.1 -p 5433 -U postgres -d restored --no-owner --no-privileges /tmp/azu.dump
+          q() { psql -h 127.0.0.1 -p 5433 -U postgres -d restored -tAc "$1"; }
+          tables=$(q "select count(*) from information_schema.tables where table_schema='public'")
+          profiles=$(q "select count(*) from public.profiles")
+          users=$(q "select count(*) from auth.users")
+          courses=$(q "select count(*) from public.academic_courses")
+          faq=$(q "select count(*) from public.site_faq")
+          echo "restored: tables=$tables profiles=$profiles auth_users=$users courses=$courses faq=$faq"
+          if [ "$tables" -lt 50 ]; then echo "::error::restore produced $tables tables"; exit 1; fi
+          for v in profiles users courses faq; do
+            eval "n=\$$v"
+            if [ "$n" -lt 1 ]; then echo "::error::restore has zero rows in $v"; exit 1; fi
+          done
+          echo "RESTORE_SUMMARY=tables=$tables profiles=$profiles auth_users=$users courses=$courses faq=$faq" >> "$GITHUB_ENV"
+
+      - name: تشفير النسخة
+        env:
+          BACKUP_GPG_PASSPHRASE: ${{ secrets.BACKUP_GPG_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKUP_GPG_PASSPHRASE:-}" ]; then echo "::error::BACKUP_GPG_PASSPHRASE is not set"; exit 1; fi
+          printf '%s' "$BACKUP_GPG_PASSPHRASE" > /tmp/pass
+          name="azu-$(date -u +%Y-%m-%dT%H%MZ).dump.gpg"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/pass \
+              --symmetric --cipher-algo AES256 -o "/tmp/$name" /tmp/azu.dump
+          rm -f /tmp/pass /tmp/azu.dump
+          # فحص أن الملف المشفر بيتفك بالكلمة نفسها قبل الرفع
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" \
+              --decrypt "/tmp/$name" | head -c 5 | grep -q 'PGDMP' || { echo "::error::archive does not decrypt"; exit 1; }
+          echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
+
+      - name: رفع النسخة
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_FILE }}
+          path: /tmp/${{ env.BACKUP_FILE }}
+          retention-days: 90
+          if-no-files-found: error
+
+      - name: تسجيل تاريخ آخر نسخة وآخر استرجاع
+        run: |
+          set -euo pipefail
+          mkdir -p docs
+          cat > docs/BACKUP-STATE.md <<EOF
+          # حالة النسخ الاحتياطي
+
+          - آخر نسخة: $(date -u +%Y-%m-%dT%H:%MZ) (UTC) — حجم الملف المشفر: $(stat -c%s "/tmp/$BACKUP_FILE") بايت
+          - الملف: $BACKUP_FILE
+          - آخر استرجاع ناجح: نفس التشغيلة، ${RESTORE_SUMMARY}
+          - طريقة الفك: gpg --decrypt "$BACKUP_FILE" > azu.dump، ثم pg_restore -Fc
+          EOF
+          git config user.name "AZU Science"
+          git config user.email "darsh.nassar.cr7@gmail.com"
+          git add docs/BACKUP-STATE.md
+          git commit -m "backup: $BACKUP_FILE ($RESTORE_SUMMARY)" || echo "no change"
+          git push
