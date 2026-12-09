@@ -1,0 +1,46 @@
+name: ci
+# بند 9: فحص تلقائي مع كل رفع. مجاني على المستودع العام.
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: فحص صيغة كود الـWorker
+        run: node --check worker/src/index.js
+
+      - name: تثبيت مكتبات الواجهة
+        working-directory: web
+        run: npm ci
+
+      - name: بناء نسخة الاختبار والتأكد من منع الأرشفة
+        working-directory: web
+        env:
+          AZU_BASE: /website/test/
+        run: |
+          npm run build
+          grep -q 'noindex' dist/index.html
+
+      - name: بناء النسخة العادية
+        working-directory: web
+        run: npm run build
+
+      - name: تجهيز المتصفح والفحص
+        working-directory: tests
+        run: |
+          npm install --no-save puppeteer-core@23
+          npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/chrome"
+
+      - name: فحص الصفحات على سيرفر محلي
+        run: |
+          mkdir -p /tmp/srv/website && cp -r web/dist/* /tmp/srv/website/
+          (cd /tmp/srv && python3 -m http.server 8099 >/dev/null 2>&1 &) ; sleep 2
+          export CHROME_BIN="$(find "$HOME/chrome" -type f -name chrome | head -1)"
+          node tests/smoke.mjs http://127.0.0.1:8099/website/
