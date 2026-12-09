@@ -1,5 +1,6 @@
 import React from 'react';
 import { YearTransfer } from './YearTransfer';
+import { ProfileChangeAdmin } from './ProfileChange';
 import { AboutCommentsAdmin } from './AboutComments';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
@@ -20,6 +21,7 @@ import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow,
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { ConfirmDialog } from './ConfirmDialog';
 import { t as tr, useLang } from './i18n';
+import { pickLang } from './labels';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
 import { SuggAdmin } from './AdminSugg';
@@ -1425,7 +1427,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs';
+type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
 
 export function AdminPage() {
     useLang();
@@ -1507,6 +1509,7 @@ export function AdminPage() {
             { id: 'team' as Tab, ar: tr('adm.tab.team'), icon: 'users' },
         ] }, { ar: tr('adm.group.requests'), tabs: [
             { id: 'approvals' as Tab, ar: isSuper ? tr('adm.tab.approvals') : tr('adm.tab.my_requests'), icon: 'shield', badge: isSuper ? pending : 0 },
+            { id: 'changes' as Tab, ar: pickLang('Academic change requests', 'طلبات تغيير البيانات'), icon: 'cap' },
         ] }] : []),
         ...(isSuper ? [{ ar: tr('adm.group.system'), tabs: [
             { id: 'content' as Tab, ar: tr('adm.tab.content'), icon: 'journal' },
@@ -1556,6 +1559,7 @@ export function AdminPage() {
                 {cur === 'admins' && isFacultyAdmin && <FacultyAdminsPanel grants={g} facultyIds={facultyIds} requests={requests} reloadAll={reload} />}
                 {cur === 'team' && teamTiers.length > 0 && <TeamPanel tiers={teamTiers} grants={g} requests={requests} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reload} />}
                 {cur === 'approvals' && (isSuper || isFacultyAdmin || isDeptAdmin) && <RequestsPanel requests={requests} isSuper={!!isSuper} reloadAll={reload} />}
+                {cur === 'changes' && mgr && <ProfileChangeAdmin />}
                 {cur === 'accounts' && isSuper && <AccountsSection grants={g} />}
                 {cur === 'feedback' && isSuper && <FeedbackPanel />}
                 {cur === 'audit' && isSuper && <AuditPanel />}

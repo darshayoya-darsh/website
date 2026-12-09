@@ -10,6 +10,7 @@ import { Avatar, downscaleAvatar } from './Avatar';
 import { humanErr } from './errs';
 import { useLang } from './i18n';
 import { pickLang } from './labels';
+import { MyAcademicChange } from './ProfileChange';
 import { ACC_AR } from './ar3';
 
 /* Student sign-in / sign-up page (replaces the قريبًا placeholder at /signin). */
@@ -189,6 +190,7 @@ function AccountDetails() {
             {u.faculty && u.department && u.year
                 ? <p className="azu-auth-note">{facName(u.faculty)} · {trackLabel(u.department)} · {YEAR_NAMES[u.year]}{u.track ? ` · ${pickLang('Track', ACC_AR.trackWord)} ${u.track}` : ''}</p>
                 : <p className="azu-auth-note">{pickLang('You have not added your academic details yet. Add them to see them here.', ACC_AR.noAcad)}</p>}
+            {!(u.faculty && u.department && u.year) && <>
             <label className="azu-field">{pickLang('Faculty', ACC_AR.faculty)}
                 <select className={sel} value={faculty} onChange={(e) => { setFaculty(e.target.value); setDept(''); setTrack(''); }}>
                     <option value="">{pickLang('Choose…', ACC_AR.choose)}</option>
@@ -222,9 +224,11 @@ function AccountDetails() {
             {note('acad')}
             <div className="azu-account-actions">
                 <button type="button" className="azu-btn azu-btn-primary" disabled={!!busy} onClick={saveAcademic}>{busy === 'acad' ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Save academic details', ACC_AR.saveAcad)}</button>
-                
             </div>
+            </>}
+            {u.faculty && u.department && u.year && <p className="azu-auth-note">{pickLang('These details are locked. Use a change request below if something is wrong.', 'البيانات دي مقفولة. لو فيها حاجة غلط، استخدم طلب التغيير تحت.')}</p>}
         </div>
+        {u.faculty && u.department && u.year && <MyAcademicChange />}
         <div className="azu-account-block">
             <h3 className="azu-account-h">{pickLang('Name', ACC_AR.nameHead)}</h3>
             <label className="azu-field">{pickLang('Full name', ACC_AR.fullName)}
