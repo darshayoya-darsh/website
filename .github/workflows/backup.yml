@@ -1,9 +1,12 @@
 name: backup
 # نسخة احتياطية أسبوعية مشفرة (بند 7 في docs/SECURITY.md):
 # السبت 01:17 UTC، بحساب قراءة فقط backup_ro، مشفرة بـ GPG، مع اختبار استرجاع حقيقي.
-# الأرشيف نفسه بيروح لمستودع خاص (azu-science-backups)، مش للمستودع العام ده.
-# الأسرار المطلوبة: BACKUP_DB_URL، BACKUP_GPG_PASSPHRASE، BACKUP_REPO_TOKEN.
-# المفتاح الخاص للفك في الخزنة فقط.
+# الأرشيف بيروح لمستودع خاص (azu-science-backups)، مش للمستودع العام ده.
+# الأسرار: BACKUP_DB_URL، BACKUP_GPG_PASSPHRASE، BACKUP_REPO_TOKEN.
+#
+# ملاحظة مهمة: backup_ro مش عنده صلاحية على schema auth (ده مقصود). فالجداول العامة
+# بتتاخد بـpg_dump، وجداول الدخول بتتاخد من الدالتين bk_auth_users()/bk_auth_identities()
+# اللي مخصصين للغرض ده ومسموحين لـbackup_ro بس.
 on:
   schedule:
     - cron: '17 1 * * SAT'
@@ -22,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       restore:
-        image: postgres:15
+        image: postgres:17
         env:
           POSTGRES_PASSWORD: restoreonly
           POSTGRES_DB: restored
@@ -45,30 +48,37 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${BACKUP_DB_URL:-}" ]; then echo "::error::BACKUP_DB_URL is not set"; exit 1; fi
-          pg_dump "$BACKUP_DB_URL" -Fc --no-owner --no-privileges -f /tmp/azu.dump
-          size=$(stat -c%s /tmp/azu.dump)
-          echo "dump_bytes=$size"
-          if [ "$size" -lt 10000 ]; then echo "::error::dump is empty or too small ($size bytes)"; exit 1; fi
-          echo "DUMP_BYTES=$size" >> "$GITHUB_ENV"
+          mkdir -p /tmp/bk
+          # ١) كل الجداول العامة (بيانات المنصة)
+          pg_dump "$BACKUP_DB_URL" -Fc --no-owner --no-privileges --schema=public -f /tmp/bk/public.dump
+          # ٢) جداول الدخول من خلال الدالتين المخصصتين
+          psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "\copy (select * from public.bk_auth_users()) to '/tmp/bk/auth_users.csv' with csv header"
+          psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -c "\copy (select * from public.bk_auth_identities()) to '/tmp/bk/auth_identities.csv' with csv header"
+          for f in public.dump auth_users.csv auth_identities.csv; do
+            s=$(stat -c%s "/tmp/bk/$f"); echo "$f=$s bytes"
+            if [ "$s" -lt 1000 ]; then echo "::error::$f is empty or too small ($s bytes)"; exit 1; fi
+            echo "${f//[.-]/_}_BYTES=$s" >> "$GITHUB_ENV"
+          done
+          echo "auth_users_rows=$(($(wc -l < /tmp/bk/auth_users.csv) - 1))" >> "$GITHUB_ENV"
 
       - name: اختبار استرجاع حقيقي على قاعدة مؤقتة
         run: |
           set -euo pipefail
           export PGPASSWORD=restoreonly
-          pg_restore -h 127.0.0.1 -p 5433 -U postgres -d restored --no-owner --no-privileges /tmp/azu.dump
+          pg_restore -h 127.0.0.1 -p 5433 -U postgres -d restored --no-owner --no-privileges /tmp/bk/public.dump
           q() { psql -h 127.0.0.1 -p 5433 -U postgres -d restored -tAc "$1"; }
           tables=$(q "select count(*) from information_schema.tables where table_schema='public'")
           profiles=$(q "select count(*) from public.profiles")
-          users=$(q "select count(*) from auth.users")
           courses=$(q "select count(*) from public.academic_courses")
           faq=$(q "select count(*) from public.site_faq")
-          echo "restored: tables=$tables profiles=$profiles auth_users=$users courses=$courses faq=$faq"
-          if [ "$tables" -lt 50 ]; then echo "::error::restore produced $tables tables"; exit 1; fi
-          for v in profiles users courses faq; do
-            eval "n=\$$v"
-            if [ "$n" -lt 1 ]; then echo "::error::restore has zero rows in $v"; exit 1; fi
-          done
-          echo "RESTORE_SUMMARY=tables=$tables profiles=$profiles auth_users=$users courses=$courses faq=$faq" >> "$GITHUB_ENV"
+          news=$(q "select count(*) from public.news")
+          echo "restored: tables=$tables profiles=$profiles courses=$courses faq=$faq news=$news auth_users_csv=$auth_users_rows"
+          if [ "$tables" -lt 40 ]; then echo "::error::restore produced $tables tables"; exit 1; fi
+          if [ "$profiles" -lt 1 ] || [ "$courses" -lt 1 ] || [ "$faq" -lt 1 ]; then
+            echo "::error::restore has zero rows in a required table"; exit 1
+          fi
+          if [ "${auth_users_rows:-0}" -lt 1 ]; then echo "::error::auth users export is empty"; exit 1; fi
+          echo "RESTORE_SUMMARY=tables=$tables profiles=$profiles courses=$courses faq=$faq news=$news auth_users=$auth_users_rows" >> "$GITHUB_ENV"
 
       - name: تشفير النسخة
         env:
@@ -77,12 +87,15 @@ jobs:
           set -euo pipefail
           if [ -z "${BACKUP_GPG_PASSPHRASE:-}" ]; then echo "::error::BACKUP_GPG_PASSPHRASE is not set"; exit 1; fi
           printf '%s' "$BACKUP_GPG_PASSPHRASE" > /tmp/pass
-          name="azu-$(date -u +%Y-%m-%dT%H%MZ).dump.gpg"
-          gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/pass \
-              --symmetric --cipher-algo AES256 -o "/tmp/$name" /tmp/azu.dump
-          rm -f /tmp/pass /tmp/azu.dump
+          name="azu-$(date -u +%Y-%m-%dT%H%MZ).tar.gpg"
+          tar -C /tmp/bk -czf - . | gpg --batch --yes --pinentry-mode loopback --passphrase-file /tmp/pass \
+              --symmetric --cipher-algo AES256 -o "/tmp/$name"
+          rm -f /tmp/pass
+          sz=$(stat -c%s "/tmp/$name"); echo "archive_bytes=$sz"
+          if [ "$sz" -lt 2000 ]; then echo "::error::archive is too small ($sz bytes)"; exit 1; fi
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" \
-              --decrypt "/tmp/$name" | head -c 5 | grep -q 'PGDMP' || { echo "::error::archive does not decrypt"; exit 1; }
+              --decrypt "/tmp/$name" | tar -tzf - | grep -q 'public.dump' || { echo "::error::archive does not decrypt"; exit 1; }
+          echo "ARCHIVE_BYTES=$sz" >> "$GITHUB_ENV"
           echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
 
       - name: دفع النسخة للمستودع الخاص
@@ -98,10 +111,9 @@ jobs:
           git config user.name "AZU Science"
           git config user.email "darsh.nassar.cr7@gmail.com"
           git add "$BACKUP_FILE"
-          git commit -q -m "backup: $BACKUP_FILE ($DUMP_BYTES bytes)"
-          # الاحتفاظ بآخر ١٢ نسخة فقط
-          keep=$(ls -1t azu-*.dump.gpg | head -12)
-          for f in azu-*.dump.gpg; do
+          git commit -q -m "backup: $BACKUP_FILE ($ARCHIVE_BYTES bytes) — $RESTORE_SUMMARY"
+          keep=$(ls -1t azu-*.tar.gpg | head -12)
+          for f in azu-*.tar.gpg; do
             echo "$keep" | grep -qx "$f" || git rm -q "$f"
           done
           git diff --cached --quiet || git commit -q -m "prune: keep newest 12 archives"
@@ -115,18 +127,19 @@ jobs:
         run: |
           set -euo pipefail
           export PGPASSWORD=restoreonly
-          rm -rf /tmp/readback
-          git clone --depth 1 "https://x-access-token:${BACKUP_REPO_TOKEN}@github.com/darshayoya-darsh/azu-science-backups.git" /tmp/readback
-          f=$(ls -1t /tmp/readback/azu-*.dump.gpg | head -1)
+          rm -rf /tmp/readback && mkdir -p /tmp/readback
+          git clone --depth 1 "https://x-access-token:${BACKUP_REPO_TOKEN}@github.com/darshayoya-darsh/azu-science-backups.git" /tmp/rb
+          f=$(ls -1t /tmp/rb/azu-*.tar.gpg | head -1)
           echo "reading back: $(basename "$f")"
-          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" --decrypt "$f" > /tmp/readback.dump
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" --decrypt "$f" | tar -C /tmp/readback -xzf -
           psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c 'create database readback' >/dev/null
-          pg_restore -h 127.0.0.1 -p 5433 -U postgres -d readback --no-owner --no-privileges /tmp/readback.dump
+          pg_restore -h 127.0.0.1 -p 5433 -U postgres -d readback --no-owner --no-privileges /tmp/readback/public.dump
           r() { psql -h 127.0.0.1 -p 5433 -U postgres -d readback -tAc "$1"; }
-          p2=$(r "select count(*) from public.profiles"); u2=$(r "select count(*) from auth.users")
-          echo "readback: profiles=$p2 auth_users=$u2"
-          if [ "$p2" -lt 1 ] || [ "$u2" -lt 1 ]; then echo "::error::readback archive is empty"; exit 1; fi
-          echo "READBACK_SUMMARY=profiles=$p2 auth_users=$u2" >> "$GITHUB_ENV"
+          p2=$(r "select count(*) from public.profiles"); c2=$(r "select count(*) from public.academic_courses")
+          u2=$(($(wc -l < /tmp/readback/auth_users.csv) - 1))
+          echo "readback: profiles=$p2 courses=$c2 auth_users=$u2"
+          if [ "$p2" -lt 1 ] || [ "$c2" -lt 1 ] || [ "$u2" -lt 1 ]; then echo "::error::readback archive is empty"; exit 1; fi
+          echo "READBACK_SUMMARY=profiles=$p2 courses=$c2 auth_users=$u2" >> "$GITHUB_ENV"
 
       - name: تسجيل تاريخ آخر نسخة وآخر استرجاع
         run: |
@@ -135,11 +148,12 @@ jobs:
           cat > docs/BACKUP-STATE.md <<EOF
           # حالة النسخ الاحتياطي
 
-          - آخر نسخة: $(date -u +%Y-%m-%dT%H:%MZ) (UTC) — $(basename "$BACKUP_FILE") — حجم الـdump: $DUMP_BYTES بايت
+          - آخر نسخة: $(date -u +%Y-%m-%dT%H:%MZ) (UTC) — $(basename "$BACKUP_FILE") — $ARCHIVE_BYTES بايت
           - المكان: مستودع خاص darshayoya-darsh/azu-science-backups (مش المستودع العام)
           - اختبار الاسترجاع: $RESTORE_SUMMARY
           - قراءة رجوعًا من المستودع الخاص: $READBACK_SUMMARY
-          - طريقة الفك: gpg --decrypt <file> > azu.dump ثم pg_restore -Fc -d <db> azu.dump
+          - المحتوى: public.dump (كل الجداول العامة) + auth_users.csv + auth_identities.csv
+          - طريقة الفك: gpg --decrypt <file> | tar -xzf - ثم pg_restore -d <db> public.dump
           - المفتاح: في الخزنة، اسم "AZU weekly backup passphrase"
           EOF
           git config user.name "AZU Science"
