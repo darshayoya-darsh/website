@@ -1,6 +1,7 @@
-/* مراقبة الموقع الحي + رجوع تلقائي محدود (بند 10 + المساعد الذاتي).
-   القواعد: 3 إخفاقات متتالية قبل أي تصرف، مفيش رجوع غير لو فيه علامة آخر نسخة سليمة،
-   ومفيش تصرف متكرر أكتر من مرة كل نص ساعة. كل خطوة بتتسجل في الكونسول. */
+/* مراقبة الموقع الحي — تنبيه فقط، من غير أي رجوع تلقائي (قرار 2026-12-09).
+   القواعد: 3 إخفاقات متتالية قبل التنبيه، ومفيش تنبيه متكرر أكتر من مرة كل نص ساعة.
+   الـWorker ما بيقدرش يحرّك الموقع الحي: مفيش أي كتابة على gh-pages من هنا.
+   الرجوع التلقائي بيتاخد قراره في مكان واحد، وبموافقة صريحة، مش من الـWorker. */
 
 export const SITE_URL = 'https://darshayoya-darsh.github.io/website/';
 export const LAST_GOOD_URL = 'https://raw.githubusercontent.com/darshayoya-darsh/website/main/docs/last-good.txt';
@@ -83,29 +84,16 @@ export async function healthTick(env, deps = {}) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-                title: 'الموقع الحي وقع — رجوع تلقائي',
+                title: 'الموقع الحي وقع — محتاج مراجعة',
                 body: `الفحص التلقائي فشل ${fail} مرات متتالية.\nآخر تفصيل: ${out.detail}\nالوقت: ${new Date().toISOString()}\n` +
-                    (validSha ? `آخر نسخة سليمة: ${lastGood}\nالحالي: ${current || 'غير معروف'}` : 'مفيش علامة آخر نسخة سليمة، فمفيش رجوع.'),
+                    (validSha ? `آخر نسخة سليمة مسجّلة: ${lastGood}\nالحالي: ${current || 'غير معروف'}` : 'مفيش علامة آخر نسخة سليمة مسجّلة.') +
+                    '\n\nمفيش رجوع تلقائي من الـWorker. القرار بإيد المسؤول.',
             }),
         });
     } catch (e) { log('issue create failed', String(e).slice(0, 80)); }
 
-    /* الرجوع */
-    if (!validSha) { log('no valid last-good marker, no rollback'); return { ...out, acted: true, rolledBack: false }; }
-    if (current === lastGood) { log('already on last good'); return { ...out, acted: true, rolledBack: false }; }
-
-    try {
-        const r = await gh(`/repos/${REPO}/git/refs/heads/gh-pages`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sha: lastGood, force: true }),
-        });
-        const rolledBack = r.ok;
-        log('rollback', rolledBack ? 'ok' : 'failed ' + r.status, lastGood);
-        await kv.put(KEY_ACTED, String(Date.now()));
-        return { ...out, acted: true, rolledBack };
-    } catch (e) {
-        log('rollback failed', String(e).slice(0, 80));
-        return { ...out, acted: true, rolledBack: false };
-    }
+    /* مفيش رجوع: بنسجل إن التنبيه اتبعت وخلاص. gh-pages ما بتتلمسش من هنا. */
+    await kv.put(KEY_ACTED, String(Date.now()));
+    log('alerted, no rollback by design', validSha ? 'last-good=' + lastGood : 'no marker', 'current=' + (current || '?'));
+    return { ...out, acted: true, rolledBack: false };
 }

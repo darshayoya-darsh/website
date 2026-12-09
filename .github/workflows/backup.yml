@@ -36,7 +36,7 @@ jobs:
       - name: تجهيز الأدوات
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq postgresql-client-15 gnupg git
+          sudo apt-get install -y -qq postgresql-client gnupg git
           psql --version
 
       - name: أخذ النسخة (تفشل لو فاضية)

@@ -1,4 +1,4 @@
-/* اختبار منطق المراقبة والرجوع التلقائي بدون أي اتصال حقيقي: fetch و KV مزيّفين. */
+/* اختبار منطق المراقبة (تنبيه فقط، من غير رجوع) بدون أي اتصال حقيقي: fetch و KV مزيّفين. */
 import { healthTick, SITE_URL, LAST_GOOD_URL } from '../worker/src/health.js';
 
 const mkKv = () => { const m = new Map(); return { get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, _m: m }; };
@@ -33,22 +33,22 @@ const ok = (c, m) => { if (c) { pass++; } else { fail++; console.log('FAIL: ' + 
     const r2 = await healthTick({ AZU_CACHE: kv, GH_TOKEN: 'x' }, d);
     ok(r1.fail === 1 && r2.fail === 2 && st.issues.length === 0 && st.rollbacks.length === 0, 'إخفاقين: مفيش تصرف');
 }
-/* 3) 3 إخفاقات: تنبيه + رجوع لآخر نسخة سليمة */
+/* 3) 3 إخفاقات: تنبيه بس، ومفيش أي رجوع من الـWorker */
 {
     const kv = mkKv(), st = { siteOk: false, siteCalls: 0, lastGood: 'abc1234', current: 'def5678', issues: [], rollbacks: [] };
     const d = { fetch: mkFetch(st), log: () => {} };
     await healthTick({ AZU_CACHE: kv, GH_TOKEN: 'x' }, d);
     await healthTick({ AZU_CACHE: kv, GH_TOKEN: 'x' }, d);
     const r3 = await healthTick({ AZU_CACHE: kv, GH_TOKEN: 'x' }, d);
-    ok(r3.fail === 3 && st.issues.length === 1 && st.rollbacks.length === 1 && st.rollbacks[0].sha === 'abc1234', '3 إخفاقات: تنبيه + رجوع');
+    ok(r3.fail === 3 && st.issues.length === 1 && st.rollbacks.length === 0 && r3.rolledBack === false, '3 إخفاقات: تنبيه من غير رجوع');
 }
-/* 4) بعد الرجوع: مفيش تصرف متكرر (فترة تهدئة) */
+/* 4) بعد التنبيه: مفيش تنبيه متكرر (فترة تهدئة) */
 {
     const kv = mkKv(), st = { siteOk: false, siteCalls: 0, lastGood: 'abc1234', current: 'def5678', issues: [], rollbacks: [] };
     const d = { fetch: mkFetch(st), log: () => {} };
     for (let i = 0; i < 3; i++) await healthTick({ AZU_CACHE: kv, GH_TOKEN: 'x' }, d);
     await healthTick({ AZU_CACHE: kv, GH_TOKEN: 'x' }, d);
-    ok(st.rollbacks.length === 1 && st.issues.length === 1, 'فترة التهدئة: مفيش تكرار');
+    ok(st.rollbacks.length === 0 && st.issues.length === 1, 'فترة التهدئة: مفيش تكرار');
 }
 /* 5) مفيش علامة آخر نسخة سليمة: تنبيه بس من غير رجوع */
 {
