@@ -2,6 +2,8 @@
    The chat UI talks only to the AgentProvider interface, so the backend and
    the model provider can be swapped later without touching the UI. */
 
+import { LANE } from './auth';
+
 export type AgentSource = { title: string; url?: string };
 export type AgentMessage = { id: string; role: 'user' | 'assistant'; text: string; sources?: AgentSource[] };
 export type AgentReply = { text: string; sources?: AgentSource[] };
@@ -28,9 +30,13 @@ class HttpProvider implements AgentProvider {
     name = 'http';
     constructor(private endpoint: string) {}
     feedback(f: { rating: 'up' | 'down'; question: string; answer: string; comment?: string }) {
+        if (LANE === 'test') return; // the test lane never talks to a worker
         fetch(this.endpoint.replace(/\/?$/, '/feedback'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(f) }).catch(() => {});
     }
     async send(history: AgentMessage[], signal?: AbortSignal, opts?: SendOpts): Promise<AgentReply> {
+        // Hard stop on the test lane: until its own worker points at the test project, any request
+        // here would reach the live database through the live worker.
+        if (LANE === 'test') throw new Error('المساعد متوقف على نسخة الاختبار');
         // text/plain keeps this a CORS simple request (no preflight), which some
         // mobile browsers/proxies mishandle; the Worker parses the body as JSON
         // regardless of content type. One automatic retry rides out transient
