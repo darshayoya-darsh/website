@@ -418,7 +418,7 @@ export function AuthPage() {
                         <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCode(true); } }} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} />
                     </label>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
-                    {rateHold && wait > 0 && <p className="azu-auth-note" role="status">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
+                    {rateHold && wait > 0 && <p className="azu-auth-note">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (rateHold && wait > 0)} onClick={() => sendCode(true)}>
                         {rateHold && wait > 0 ? pickLang(`Send a new code in ${wait} s`, `ابعت كود جديد بعد ${wait} ثانية`)
                             : busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}
@@ -432,7 +432,7 @@ export function AuthPage() {
                     <div className="azu-code-hint" aria-live="polite"><span>{pickLang(`The code is ${CODE_LEN} digits.`, ACC_AR.codeLen.replace('{n}', String(CODE_LEN)))}</span><b>{code.length}/{CODE_LEN}</b></div>
                     <p className="azu-auth-note">{pickLang('The code works once. If you leave this page, ask for a new code.', ACC_AR.codeOneUse)}</p>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
-                    {rateHold && wait > 0 && <p className="azu-auth-note" role="status">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
+                    {rateHold && wait > 0 && <p className="azu-auth-note">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
                     {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={checkCode}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Confirm code', ACC_AR.confirmCode)}</button>
                     <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={() => sendCode(false)}>{wait > 0 ? pickLang(`Send a new code in ${wait} s`, ACC_AR.sendNewCodeIn.replace('{n}', String(wait))) : pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
