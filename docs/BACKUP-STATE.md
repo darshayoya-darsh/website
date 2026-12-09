@@ -1,8 +1,8 @@
 # حالة النسخ الاحتياطي
 
-- آخر نسخة: 2026-12-09T11:42Z (UTC) — azu-2026-12-09T1142Z.tar.gpg — 216502 بايت
+- آخر نسخة: 2026-12-09T15:20Z (UTC) — azu-2026-12-09T1520Z.tar.gpg — 218473 بايت
 - المكان: مستودع خاص darshayoya-darsh/azu-science-backups (مش المستودع العام)
-- اختبار الاسترجاع: tables=60 profiles=32 courses=3699 files=0 faq=26 news=0 errors=72 auth_users=32
+- اختبار الاسترجاع: tables=61 profiles=30 courses=3699 files=0 faq=26 news=0 errors=72 auth_users=30
 - قراءة رجوعًا من المستودع الخاص: profiles=32 courses=3699 auth_users=32
 - المحتوى: public.sql (كل الجداول العامة) + auth_users.csv + auth_identities.csv
 - طريقة الفك: gpg --decrypt <file> | tar -xzf - ثم psql -v ON_ERROR_STOP=1 -f public.sql
