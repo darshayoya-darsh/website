@@ -124,7 +124,7 @@ function AdminLink() {
         return () => { live = false; };
     }, [session]);
     if (!isAdmin) return null;
-    return <p><Link to="/admin" className="azu-btn azu-btn-primary"><Icon name="shield" size={15} /> Admin panel{pendingN > 0 && <span className="azu-admin-badge" style={{ marginInlineStart: 8 }} aria-label={`${pendingN} requests waiting for your approval`}>{pendingN}</span>}</Link></p>;
+    return <p><Link to="/admin" className="azu-btn azu-btn-primary"><Icon name="shield" size={15} /> {pickLang('Admin panel', 'لوحة الإدارة')}{pendingN > 0 && <span className="azu-admin-badge" style={{ marginInlineStart: 8 }} aria-label={pickLang(`${pendingN} requests waiting for your approval`, `${pendingN} طلب مستني موافقتك`)}>{pendingN}</span>}</Link></p>;
 }
 
 
