@@ -81,6 +81,11 @@ jobs:
         run: |
           set -euo pipefail
           export PGPASSWORD=restoreonly
+          psql -h 127.0.0.1 -p 5433 -U postgres -d restored -q -c "do \$\$ begin
+            create role anon; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
+            create role authenticated; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
+            create role service_role; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
+            create role supabase_auth_admin; exception when duplicate_object then null; end \$\$;"
           pg_restore -h 127.0.0.1 -p 5433 -U postgres -d restored --no-owner --no-privileges /tmp/bk/public.dump
           q() { psql -h 127.0.0.1 -p 5433 -U postgres -d restored -tAc "$1"; }
           tables=$(q "select count(*) from information_schema.tables where table_schema='public'")
@@ -152,6 +157,12 @@ jobs:
           echo "reading back: $(basename "$f")"
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" --decrypt "$f" | tar -C /tmp/readback -xzf -
           psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c 'create database readback' >/dev/null
+          psql -h 127.0.0.1 -p 5433 -U postgres -d readback -q -c "do \$\$ begin
+            create role anon; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
+            create role authenticated; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
+            create role service_role; exception when duplicate_object then null; end \$\$;" -c "do \$\$ begin
+            create role supabase_auth_admin; exception when duplicate_object then null; end \$\$;"
+
           pg_restore -h 127.0.0.1 -p 5433 -U postgres -d readback --no-owner --no-privileges /tmp/readback/public.dump
           r() { psql -h 127.0.0.1 -p 5433 -U postgres -d readback -tAc "$1"; }
           p2=$(r "select count(*) from public.profiles"); c2=$(r "select count(*) from public.academic_courses")
