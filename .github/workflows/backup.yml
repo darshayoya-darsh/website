@@ -83,6 +83,11 @@ jobs:
             echo "${f//[.-]/_}_BYTES=$s" >> "$GITHUB_ENV"
           done
           echo "auth_users_rows=$(($(wc -l < /tmp/bk/auth_users.csv) - 1))" >> "$GITHUB_ENV"
+          # عدّاد صفوف لكل جدول وقت النسخة: الاسترجاع بيتقارن بيه صف بصف، مش بشرط "أكبر من صفر"
+          # (جداول زي files وnews فاضية فعلًا في الحي، والشرط القديم كان بيفشل غلط).
+          cntsql=$(psql "$BACKUP_DB_URL" -tAc "select string_agg(format('select %L::text as tbl, count(*)::bigint as n from public.%I', tablename, tablename), ' union all ' order by tablename) from pg_tables where schemaname='public'")
+          psql "$BACKUP_DB_URL" -v ON_ERROR_STOP=1 -q -c "\copy ($cntsql) to '/tmp/bk/rowcounts.csv' with csv header"
+          echo "rowcounts_tables=$(($(wc -l < /tmp/bk/rowcounts.csv) - 1))" >> "$GITHUB_ENV"
 
       - name: اختبار استرجاع حقيقي على قاعدة مؤقتة
         run: |
@@ -119,10 +124,17 @@ jobs:
           errs=$(q "select count(*) from public.error_logs")
           echo "restored: tables=$tables profiles=$profiles courses=$courses files=$files faq=$faq news=$news errors=$errs auth_users_csv=$auth_users_rows"
           if [ "$tables" -lt 40 ]; then echo "::error::restore produced $tables tables"; exit 1; fi
-          for v in profiles courses files error_logs faq news; do
-            eval "n=\$$v"
-            if [ "$n" -lt 1 ]; then echo "::error::restore has zero rows in $v"; exit 1; fi
-          done
+          # المقارنة الحقيقية: كل جدول لازم يطلع بنفس عدد الصفوف اللي اتاخد في النسخة.
+          bad=""; checked=0
+          while IFS=, read -r t n; do
+            [ "$t" = "tbl" ] && continue
+            [ -z "$t" ] && continue
+            r=$(q "select count(*) from public.\"$t\"")
+            checked=$((checked+1))
+            [ "$r" = "$n" ] || bad="$bad $t:$n->$r"
+          done < /tmp/bk/rowcounts.csv
+          echo "row check: $checked tables, mismatches:${bad:- none}"
+          if [ -n "$bad" ]; then echo "::error::restore row count mismatch:$bad"; exit 1; fi
           if [ "${auth_users_rows:-0}" -lt 1 ]; then echo "::error::auth users export is empty"; exit 1; fi
           echo "RESTORE_SUMMARY=tables=$tables profiles=$profiles courses=$courses files=$files faq=$faq news=$news errors=$errs auth_users=$auth_users_rows" >> "$GITHUB_ENV"
 
