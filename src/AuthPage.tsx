@@ -419,7 +419,10 @@ export function AuthPage() {
                     </label>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
                     {rateHold && wait > 0 && <p className="azu-auth-note" role="status">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
-                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => sendCode(true)}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}</button>
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (rateHold && wait > 0)} onClick={() => sendCode(true)}>
+                        {rateHold && wait > 0 ? pickLang(`Send a new code in ${wait} s`, `ابعت كود جديد بعد ${wait} ثانية`)
+                            : busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}
+                    </button>
                 </>}
                 {!resetDone && reset === 'code' && <>
                     <p className="azu-auth-note">{pickLang('Enter the code sent to ', ACC_AR.codeSentTo + ' ')}<bdi>{email}</bdi>.</p>
