@@ -339,7 +339,7 @@ export function AuthPage() {
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
             <h1 className="azu-title">{pickLang('My account', ACC_AR.myAccount)}</h1>
-            <div className="azu-auth-card" dir="auto">
+            <div className="azu-auth-card azu-auth-stack" dir="auto">
                 <div className="azu-auth-user">
                     <AvatarEditor />
                     <div>
@@ -405,7 +405,7 @@ export function AuthPage() {
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
             <h1 className="azu-title">{resetDone ? pickLang('Password changed.', ACC_AR.pwDoneTitle) : reset === 'new' ? pickLang('New password', ACC_AR.newPwTitle) : pickLang('Reset password', ACC_AR.resetTitle)}</h1>
-            <div className="azu-auth-card" dir="auto">
+            <div className="azu-auth-card azu-auth-stack" dir="auto">
                 {resetDone && <>
                     <div className="azu-admin-ok" role="status">{pickLang('Your password has been changed.', ACC_AR.pwDoneTitle)}</div>
                     <p className="azu-auth-note">{pickLang('You can sign in with the new password from now on.', ACC_AR.pwDoneBody)}</p>
@@ -472,7 +472,7 @@ export function AuthPage() {
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
             <h1 className="azu-title">{pickLang('Enter the confirmation code', ACC_AR.confirmTitle)}</h1>
-            <div className="azu-auth-card" dir="auto">
+            <div className="azu-auth-card azu-auth-stack" dir="auto">
                 <p className="azu-auth-note">{pickLang('We sent a numeric code to ', ACC_AR.confirmIntro + ' ')}<bdi>{email}</bdi>{pickLang('. Enter it here to activate your account.', ACC_AR.confirmIntro2)}</p>
                 <label className="azu-field">{pickLang('Confirmation code', ACC_AR.confirmCodeField)}
                     <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={CODE_LEN} value={code}
@@ -540,7 +540,7 @@ export function AuthPage() {
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
         <h1 className="azu-title">{mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('New account', ACC_AR.signUpTitle)}</h1>
-        <div className="azu-auth-card" dir="auto">
+        <div className="azu-auth-card azu-auth-stack" dir="auto">
             <div className="azu-auth-tabs" role="tablist">
                 <button type="button" role="tab" aria-selected={mode === 'in'} className={`azu-auth-tab${mode === 'in' ? ' is-on' : ''}`} onClick={() => { setMode('in'); setErr(''); }}>{pickLang('Sign in', ACC_AR.signInTitle)}</button>
                 <button type="button" role="tab" aria-selected={mode === 'up'} className={`azu-auth-tab${mode === 'up' ? ' is-on' : ''}`} onClick={() => { setMode('up'); setErr(''); }}>{pickLang('New account', ACC_AR.signUpTitle)}</button>

@@ -1071,6 +1071,15 @@ dialog.azu-searchdlg::backdrop { background: rgba(var(--azu-hero-rgb),.55); }
 
 /* ---------- Auth page ---------- */
 .azu-auth-card { max-width: 480px; background: var(--azu-soft); border: 1px solid var(--azu-line); border-radius: 16px; padding: 22px; }
+/* Sign-in, sign-up and password-reset cards stack their fields and buttons: full-width
+   buttons and a real gap between each one, so nothing touches or overlaps on a phone. */
+.azu-auth-stack { display: flex; flex-direction: column; }
+.azu-auth-stack > .azu-btn { width: 100%; justify-content: center; }
+.azu-auth-stack > * + * { margin-top: 14px; }
+.azu-auth-stack > .azu-auth-tabs + * { margin-top: 14px; }
+.azu-auth-stack > .azu-btn + .azu-btn { margin-top: 10px; }
+.azu-auth-stack > .azu-auth-note { margin: 0; }
+.azu-auth-stack > .azu-auth-fine { margin-top: 16px; }
 .azu-auth-tabs { display: flex; gap: 6px; background: #eae7d5; border-radius: 999px; padding: 4px; margin-bottom: 6px; }
 .azu-auth-tab { flex: 1; border: none; background: transparent; border-radius: 999px; padding: 9px 12px; font: inherit; font-size: 14px; font-weight: 700; color: var(--azu-mid2); cursor: pointer; transition: background .15s, color .15s; }
 .azu-auth-tab.is-on { background: var(--azu-ink); color: var(--azu-bg); }
