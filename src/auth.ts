@@ -501,3 +501,12 @@ export async function setNewPasswordWithToken(tk: { at: string; rt: string }, ne
     setSession({ access_token: token, refresh_token: tk.rt, user: u });
     return u;
 }
+/* After a password change, end the sessions on every other device so an old session
+   cannot keep working with the old password. Best effort: the password is already
+   changed, so a failure here must not be shown as a failed reset. */
+export async function signOutOtherDevices(accessToken: string): Promise<boolean> {
+    try {
+        const r = await fetch(`${SUPA_URL}/auth/v1/logout?scope=others`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${accessToken}` } });
+        return r.ok;
+    } catch { return false; }
+}

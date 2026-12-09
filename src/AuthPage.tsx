@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
+import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
 import { bylawTracksFor } from './bylaw';
 import { AcademicFields, Acad, EMPTY_ACAD, acadError, savePending } from './AcademicFields';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
@@ -255,6 +255,27 @@ function AccountDetails() {
 /* Turn on only after the Supabase Recovery email template sends a numeric code ({{ .Token }}). */
 const FORGOT_ENABLED = true;
 
+/* The recovery session is kept for an hour so a visitor who confirmed the code and then closed
+   the page can finish setting the new password instead of starting over. It holds only the
+   short-lived recovery token, and it is cleared as soon as the password is saved or the
+   visitor leaves the flow. */
+const RESET_KEY = 'azu_pwreset_v1';
+const RESET_TTL = 3600 * 1000;
+type PendingReset = { email: string; at: string; rt: string; ts: number };
+function savePendingReset(v: { email: string; at: string; rt: string }) {
+    try { localStorage.setItem(RESET_KEY, JSON.stringify({ ...v, ts: Date.now() })); } catch { /* private mode */ }
+}
+function readPendingReset(): PendingReset | null {
+    try {
+        const raw = localStorage.getItem(RESET_KEY);
+        if (!raw) return null;
+        const v = JSON.parse(raw) as PendingReset;
+        if (!v || !v.rt || !v.at || !v.email || !v.ts || Date.now() - v.ts > RESET_TTL) { localStorage.removeItem(RESET_KEY); return null; }
+        return v;
+    } catch { return null; }
+}
+function clearPendingReset() { try { localStorage.removeItem(RESET_KEY); } catch { /* ignore */ } }
+
 export function AuthPage() {
     useLang();
     const session = useAuth();
@@ -279,6 +300,16 @@ export function AuthPage() {
     /* Forgot password: 'email' -> 'code' -> 'new'. */
     const [reset, setReset] = React.useState<null | 'email' | 'code' | 'new'>(null);
     const [rTok, setRTok] = React.useState<{ at: string; rt: string } | null>(null);
+    const [resetDone, setResetDone] = React.useState(false);
+    const [otherSessions, setOtherSessions] = React.useState<'ok' | 'fail' | null>(null);
+    /* A recovery session lasts an hour. Remembering it means someone who confirmed the code and
+       then closed the page can still set the new password instead of asking for another code. */
+    React.useEffect(() => {
+        if (session) return;
+        const p = readPendingReset();
+        if (!p) return;
+        setEmail(p.email); setRTok({ at: p.at, rt: p.rt }); setReset('new');
+    }, [session]);
 
     if (session) {
         return <section className="azu-section azu-flow">
@@ -301,7 +332,7 @@ export function AuthPage() {
     }
 
     if (reset) {
-        const back = () => { setReset(null); setErr(''); setCodeMsg(''); setCode(''); setPw(''); setPw2(''); setRTok(null); setMode('in'); };
+        const back = () => { setReset(null); setErr(''); setCodeMsg(''); setCode(''); setPw(''); setPw2(''); setRTok(null); setResetDone(false); setOtherSessions(null); clearPendingReset(); setMode('in'); };
         const sendCode = async (first: boolean) => {
             setErr(''); setCodeMsg('');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
@@ -317,7 +348,7 @@ export function AuthPage() {
             setErr(''); setCodeMsg('');
             if (code.replace(/\D/g, '').length !== CODE_LEN) { setErr(pickLang(`Enter the full ${CODE_LEN}-digit code from the email.`, ACC_AR.errCodeLen.replace('{n}', String(CODE_LEN)))); return; }
             setBusy(true);
-            try { setRTok(await verifyResetCode(email.trim(), code)); setReset('new'); setPw(''); setPw2(''); }
+            try { const tk = await verifyResetCode(email.trim(), code); setRTok(tk); savePendingReset({ email: email.trim(), at: tk.at, rt: tk.rt }); setReset('new'); setPw(''); setPw2(''); }
             catch (ex) { setErr(humanErr(ex, pickLang('Could not complete the request. Try again.', ACC_AR.errReset))); }
             finally { setBusy(false); }
         };
@@ -327,15 +358,26 @@ export function AuthPage() {
             if (pw !== pw2) { setErr(pickLang('The two passwords do not match.', ACC_AR.errPwMatch)); return; }
             if (!rTok) { setErr(pickLang('The session expired. Start again.', ACC_AR.errSession)); return; }
             setBusy(true);
-            try { await setNewPasswordWithToken(rTok, pw); setReset(null); setPw(''); setPw2(''); setCode(''); setRTok(null); }
+            try {
+                await setNewPasswordWithToken(rTok, pw);
+                clearPendingReset();
+                setOtherSessions((await signOutOtherDevices(rTok.at)) ? 'ok' : 'fail');
+                setPw(''); setPw2(''); setCode(''); setResetDone(true);
+            }
             catch (ex) { setErr(humanErr(ex, pickLang('Could not save the password. Try again.', ACC_AR.errSavePw))); }
             finally { setBusy(false); }
         };
         return <section className="azu-section azu-flow">
             <div className="azu-kicker">{pickLang('STUDENT ACCOUNT', ACC_AR.kicker)}</div>
-            <h1 className="azu-title">{reset === 'new' ? pickLang('New password', ACC_AR.newPwTitle) : pickLang('Reset password', ACC_AR.resetTitle)}</h1>
+            <h1 className="azu-title">{resetDone ? pickLang('Password changed.', ACC_AR.pwDoneTitle) : reset === 'new' ? pickLang('New password', ACC_AR.newPwTitle) : pickLang('Reset password', ACC_AR.resetTitle)}</h1>
             <div className="azu-auth-card" dir="auto">
-                {reset === 'email' && <>
+                {resetDone && <>
+                    <div className="azu-admin-ok" role="status">{pickLang('Your password has been changed.', ACC_AR.pwDoneTitle)}</div>
+                    <p className="azu-auth-note">{pickLang('You can sign in with the new password from now on.', ACC_AR.pwDoneBody)}</p>
+                    <p className="azu-auth-note">{otherSessions === 'fail' ? pickLang('We could not sign out the other devices. If the old password still works on another device, sign out there.', ACC_AR.pwDoneOthersFail) : pickLang('Every other device signed in to this account has been signed out.', ACC_AR.pwDoneOthersOk)}</p>
+                    <button type="button" className="azu-btn azu-btn-primary" onClick={back}>{pickLang('Continue', ACC_AR.continueWord)}</button>
+                </>}
+                {!resetDone && reset === 'email' && <>
                     <p className="azu-auth-note">{pickLang('Enter your email and we will send you a numeric code to change your password.', ACC_AR.resetIntro)}</p>
                     <label className="azu-field">{pickLang('Email', ACC_AR.email)}
                         <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCode(true); } }} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} />
@@ -343,18 +385,19 @@ export function AuthPage() {
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => sendCode(true)}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}</button>
                 </>}
-                {reset === 'code' && <>
+                {!resetDone && reset === 'code' && <>
                     <p className="azu-auth-note">{pickLang('Enter the code sent to ', ACC_AR.codeSentTo + ' ')}<bdi>{email}</bdi>.</p>
                     <label className="azu-field">{pickLang('Code', ACC_AR.code)}
                         <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={CODE_LEN} value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, CODE_LEN))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } }} />
                     </label>
                     <div className="azu-code-hint" aria-live="polite"><span>{pickLang(`The code is ${CODE_LEN} digits.`, ACC_AR.codeLen.replace('{n}', String(CODE_LEN)))}</span><b>{code.length}/{CODE_LEN}</b></div>
+                    <p className="azu-auth-note">{pickLang('The code works once. If you leave this page, ask for a new code.', ACC_AR.codeOneUse)}</p>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
                     {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={checkCode}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Confirm code', ACC_AR.confirmCode)}</button>
                     <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={() => sendCode(false)}>{wait > 0 ? pickLang(`Send a new code in ${wait} s`, ACC_AR.sendNewCodeIn.replace('{n}', String(wait))) : pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
                 </>}
-                {reset === 'new' && <>
+                {!resetDone && reset === 'new' && <>
                     <label className="azu-field">{pickLang('New password', ACC_AR.newPw)}
                         <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} minLength={PW_MIN} />
                     </label>
@@ -364,8 +407,9 @@ export function AuthPage() {
                     </label>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={saveNew}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Save password', ACC_AR.savePw)}</button>
+                    <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => sendCode(false)}>{pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
                 </>}
-                <button type="button" className="azu-btn azu-btn-outline" onClick={back}>{pickLang('Back to sign in', ACC_AR.backToSignIn)}</button>
+                {!resetDone && <button type="button" className="azu-btn azu-btn-outline" onClick={back}>{pickLang('Back to sign in', ACC_AR.backToSignIn)}</button>}
             </div>
         </section>;
     }
