@@ -351,19 +351,19 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {mine.length > 0 && <>
             <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_file_name_or_course_code')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_files')} />
             <div className="azu-admin-filters">
-                {facs.length > 1 && <Select label="Faculty" value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
+                {facs.length > 1 && <Select label={pickLang('Faculty', 'الكلية')} value={fac} onChange={(v) => { setFac(v); setDep(''); }}>
                     <option value="">{tr('adm.t.all')}</option>{facs.map((x) => <option key={x} value={x}>{facultyName(x)}</option>)}
                 </Select>}
-                <Select label="Department" value={dep} onChange={setDep}>
+                <Select label={pickLang('Department', 'القسم')} value={dep} onChange={setDep}>
                     <option value="">{tr('adm.t.all')}</option>{deps.map((x) => <option key={x} value={x}>{deptName(x)}</option>)}
                 </Select>
-                <Select label="Year" value={yr} onChange={setYr}>
+                <Select label={pickLang('Year', 'السنة الدراسية')} value={yr} onChange={setYr}>
                     <option value="">{tr('adm.t.all')}</option>{years.map((x) => <option key={x} value={String(x)}>{YEAR_NAMES[x]}</option>)}
                 </Select>
-                <Select label="Type" value={kind} onChange={setKind}>
+                <Select label={pickLang('Type', 'النوع')} value={kind} onChange={setKind}>
                     <option value="">{tr('adm.t.all')}</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.ar}</option>)}
                 </Select>
-                <Select label="Order" value={sort} onChange={(v) => setSort(v as 'new' | 'old' | 'title')}>
+                <Select label={pickLang('Order', 'الترتيب')} value={sort} onChange={(v) => setSort(v as 'new' | 'old' | 'title')}>
                     <option value="new">{tr('adm.t.newest_first')}</option><option value="old">{tr('adm.t.oldest_first')}</option><option value="title">{tr('adm.t.by_name')}</option>
                 </Select>
             </div>
@@ -548,10 +548,10 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         </label>
         {!dept && <LevelPicker scopes={['track', 'cohort']} value={scope} onChange={setScope} />}
         <div className="azu-admin-grid">
-            {!dept && facultyIds.length > 1 && <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            {!dept && facultyIds.length > 1 && <Select value={faculty} label={pickLang('Faculty', 'الكلية')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 {facultyIds.map((f) => <option key={f} value={f}>{facultyName(f)}</option>)}
             </Select>}
-            {!dept && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            {!dept && <Select value={category} label={pickLang('Type', 'النوع')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
@@ -559,7 +559,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
                 <option value="">{tr('adm.t.choose')}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>}
-            {scope === 'cohort' && <Select value={year} label="Year" onChange={setYear}>
+            {scope === 'cohort' && <Select value={year} label={pickLang('Year', 'السنة الدراسية')} onChange={setYear}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
@@ -1173,7 +1173,7 @@ function OppAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{OPP_SECTIONS.find((s) => s.id === r.section)?.ar} · {r.org} · {OPP_STATE_AR[oppState(r)]} · {r.status === 'published' ? 'Published' : 'Hidden'}</span>
+                <span className="azu-admin-row-meta">{OPP_SECTIONS.find((s) => s.id === r.section)?.ar} · {r.org} · {OPP_STATE_AR[oppState(r)]} · {r.status === 'published' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>
