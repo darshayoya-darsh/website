@@ -2,6 +2,7 @@ import React from 'react';
 import { CopyButton } from '@app/router';
 import { useAuth } from './auth';
 import { agentProvider, AgentMessage, AgentSource } from './agent';
+import { t } from './i18n';
 
 /* An embedded full-height viewer renders the page in a full-height frame where
    position:fixed follows the page, not the screen (web build sets no flag and
@@ -260,7 +261,7 @@ export function AgentChat() {
                     <button type="button" className="azu-agent-clip" title="Attach a file - soon" aria-label="Attach a file - soon" disabled>
                         <AgentIcon name="clip" size={17} />
                     </button>
-                    <input dir="auto" placeholder="Ask the assistant..." value={draft} aria-label="Your message"
+                    <input dir="auto" placeholder={t('agent.ask_ph')} value={draft} aria-label={t('agent.ask_aria')}
                         onChange={e => setDraft(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') send(draft); }} />
                     <button type="button" className="azu-agent-send" aria-label="Send" disabled={!draft.trim() || busy} onClick={() => send(draft)}>

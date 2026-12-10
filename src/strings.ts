@@ -1123,6 +1123,8 @@ Object.assign(STRINGS, {
     'rh.search_aria': { en: 'Search inside the Research Hub', ar: 'ابحث داخل مركز البحث العلمي' },
     'rh.search_lib_ph': { en: 'Search by name or topic…', ar: 'دوّر بالاسم أو الموضوع…' },
     'rh.search_lib_aria': { en: 'Search the library', ar: 'ابحث في المكتبة' },
+    'agent.ask_ph': { en: 'Ask the assistant...', ar: 'اسأل المساعد...' },
+    'agent.ask_aria': { en: 'Your message', ar: 'رسالتك' },
     'home.cat.academic.title': { en: 'Academic', ar: 'الدراسة' },
     'home.cat.academic.text': { en: 'Lectures, sections, study materials, schedules and more.', ar: 'المحاضرات والسكاشن والملفات والجداول وغيرها.' },
     'home.cat.research.title': { en: 'Research', ar: 'البحث العلمي' },
