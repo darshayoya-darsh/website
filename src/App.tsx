@@ -427,8 +427,8 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
     useLang();
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}` }]} />
-        <div className="azu-kicker">{faculty.en.toUpperCase()} — {cityLabel(faculty.city).toUpperCase()}</div>
-        <h1 className="azu-title"><bdi dir="rtl">علوم {faculty.ar.split(' ')[1]} — {cityLabel(faculty.city)}</bdi></h1>
+        <div className="azu-kicker">{pickLang(`${faculty.en.toUpperCase()} — ${faculty.city.toUpperCase()}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</div>
+        <h1 className="azu-title"><bdi dir="auto">{pickLang(`${faculty.en} — ${cityLabel(faculty.city)}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</bdi></h1>
         <p className="azu-lead">{t('acad.choose_type')}</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-choice-grid">
@@ -700,7 +700,7 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
     const base = yearBase(faculty, dept, year);
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
-        <div className="azu-kicker">{dept.en.toUpperCase()} — {t('acad.year_term', { n: year })}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
         <p className="azu-lead">{t('acad.choose_track')}</p>
         <div className="azu-termbtns" dir="auto">
@@ -716,7 +716,7 @@ function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year:
     const base = yearBase(faculty, dept, year);
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
-        <div className="azu-kicker">{dept.en.toUpperCase()} — {t('acad.year_term', { n: year })}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
         <div className="azu-termbtns" dir="auto">
             <Link to={`${base}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
@@ -773,7 +773,7 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
     const tbase = `${base}/track/${ti}`;
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
-        <div className="azu-kicker">{dept.en.toUpperCase()} — {t('acad.year_term', { n: year })}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title">{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</h1>
         <div className="azu-termbtns" dir="auto">
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>

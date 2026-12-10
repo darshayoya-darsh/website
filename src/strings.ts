@@ -172,6 +172,12 @@ Object.assign(STRINGS, {
 Object.assign(STRINGS, {
 });
 Object.assign(STRINGS, {
+    'year.1': { en: 'First year', ar: 'السنة الأولى' },
+    'year.2': { en: 'Second year', ar: 'السنة الثانية' },
+    'year.3': { en: 'Third year', ar: 'السنة الثالثة' },
+    'year.4': { en: 'Fourth year', ar: 'السنة الرابعة' },
+    'term.1': { en: 'First term', ar: 'الترم الأول' },
+    'term.2': { en: 'Second term', ar: 'الترم الثاني' },
     'city.cairo': { en: 'Cairo', ar: 'القاهرة' },
     'city.assiut': { en: 'Assiut', ar: 'أسيوط' },
 });
