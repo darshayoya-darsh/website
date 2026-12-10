@@ -1,4 +1,4 @@
--- بند ٢ (سجل تدقيق ناقص): نوسّع admin_audit يغطي المحتوى (الأخبار والفرص ونصوص الموقع) والإشعارات،
+-- بند ٢ (سجل تدقيق ناقص): نوسّع admin_audit يغطي الأخبار والفرص وإرسال الإشعارات (نصوص الموقع مسجلة بالفعل)
 -- بنفس تفصيل الملفات: مين، إيه، على إيه، والقيمة القديمة والجديدة.
 -- للقراءة بس من ناحية العميل (نفس سياسة S4)، ومفيش أي تغيير في الصلاحيات.
 begin;
@@ -66,13 +66,6 @@ begin
       act := case when r->>'status' = 'published' then 'opportunities.publish' else 'opportunities.hide' end;
     end if;
 
-  elsif tg_table_name = 'site_content' then
-    d := jsonb_build_object('key', r->>'key',
-                            'from', case when tg_op = 'INSERT' then null else o->>'value' end,
-                            'to', case when tg_op = 'DELETE' then null else r->>'value' end);
-    tgt := 'content ' || coalesce(r->>'key','');
-    act := 'site_content.' || case when tg_op = 'INSERT' then 'publish_new' when tg_op = 'DELETE' then 'delete' else 'publish' end;
-
   elsif tg_table_name = 'notifications' then
     if coalesce(r->>'source','') <> 'manual' then return coalesce(new, old); end if;
     d := jsonb_build_object('id', r->'id','title', r->'title','faculty', r->'faculty','department', r->'department','year', r->'year',
@@ -97,8 +90,8 @@ create trigger audit_news after insert or update or delete on public.news for ea
 drop trigger if exists audit_opps on public.opportunities;
 create trigger audit_opps after insert or update or delete on public.opportunities for each row execute function public.audit_trg();
 
-drop trigger if exists audit_site_content on public.site_content;
-create trigger audit_site_content after insert or update or delete on public.site_content for each row execute function public.audit_trg();
+-- نصوص الموقع (site_content) مسجلة أصلاً بـ content_hist_trg: بتكتب القيمة القديمة والجديدة في
+-- content_history وملخص في admin_audit، فمش بنكررها هنا.
 
 drop trigger if exists audit_notifications on public.notifications;
 create trigger audit_notifications after insert on public.notifications for each row execute function public.audit_trg();
