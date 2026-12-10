@@ -3,7 +3,7 @@ import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
 import { notifSend, schedCreate, schedList, schedCancel, type ScheduledNotif } from './notif';
 import { ConfirmDialog } from './ConfirmDialog';
-import { pickLang } from './labels';
+import { pickLang, cityLabel } from './labels';
 
 /* تبويب الإشعارات: مُرسِل واحد واضح يفصل بين الإرسال الفوري والإرسال المجدول،
    مع معاينة الرسالة زي ما الطالب هيشوفها في الجرس، وقائمة المجدول وحالته. */
@@ -166,7 +166,7 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
                     <label className="azu-field"><span>{L('Faculty', 'الكلية')}</span>
                         <select value={faculty} onChange={(e) => { setFaculty(e.target.value); setDepartment(''); setYear(''); }}>
                             <option value="">{L('All faculties', 'كل الكليات')}</option>
-                            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
+                            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {cityLabel(f.city)}</option>)}
                         </select>
                     </label>
                     <label className="azu-field"><span>{L('Department', 'القسم')}</span>

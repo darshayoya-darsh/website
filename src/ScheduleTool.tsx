@@ -15,7 +15,7 @@ import { loadBatchLinks, saveBatchLinks, extractUrl, checkWhatsapp, checkTelegra
 import type { FileRow } from './admin';
 import { humanErr } from './errs';
 import { t } from './i18n';
-import { pickLang } from './labels';
+import { pickLang, cityLabel } from './labels';
 
 const dayName = (d: number) => pickLang(DAY_AR[d], t('sch.day_' + d));
 const kindName = (k: string) => pickLang(KIND_AR[k], t('sch.k_' + k));
@@ -46,7 +46,7 @@ export function CohortPicker({ value, onChange, yearFilter }: {
     return <div className="azu-admin-grid" dir="auto">
         <Field label={t('sch.faculty')} value={v.faculty} onChange={(x) => onChange({ ...v, faculty: x, department: '', year: '', track: '' })}>
             <option value="">{t('sch.choose_faculty')}</option>
-            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
+            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {cityLabel(f.city)}</option>)}
         </Field>
         <Field label={t('sch.type')} value={v.category} onChange={(x) => onChange({ ...v, category: x as 'basic' | 'special', department: '', year: '', track: '' })}>
             <option value="basic">{t('sch.core')}</option>
@@ -72,7 +72,7 @@ const blank = { faculty: '', category: 'basic' as 'basic' | 'special', departmen
 function cohortTitle(c: { faculty: string; category: string; department: string; year: string | number; track: string | null }) {
     const f = FACULTIES.find((x) => x.id === c.faculty);
     const d = [...DEPARTMENTS, ...PROGRAMS].find((x) => x.id === c.department);
-    return [d?.ar, YEAR_NAMES[Number(c.year)], f ? `${f.ar} ${f.city}` : '', c.track || ''].filter(Boolean).join(' - ');
+    return [d?.ar, YEAR_NAMES[Number(c.year)], f ? `${f.ar} ${cityLabel(f.city)}` : '', c.track || ''].filter(Boolean).join(' - ');
 }
 
 export function ScheduleTool() {

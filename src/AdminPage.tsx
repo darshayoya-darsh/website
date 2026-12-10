@@ -39,7 +39,7 @@ import { humanErr } from './errs';
 
 const facultyName = (id: string) => {
     const f = FACULTIES.find((x) => x.id === id);
-    return f ? `${f.ar} — ${f.city}` : id;
+    return f ? `${f.ar} — ${cityLabel(f.city)}` : id;
 };
 const deptName = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || id;
 const progName = (id: string) => PROGRAMS.find((p) => p.id === id)?.ar || id;
@@ -460,7 +460,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />
         <div className="azu-admin-grid">
             <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
-                {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
+                {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {cityLabel(f.city)}</option>)}
             </Select>
             {scope !== 'faculty' && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>

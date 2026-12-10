@@ -3,7 +3,7 @@ import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { FACULTIES, DEPARTMENTS, PROGRAMS, YEAR_NAMES, programsFor } from './data';
 import { bylawTracksFor } from './bylaw';
 import { humanErr } from './errs';
-import { pickLang } from './labels';
+import { pickLang, cityLabel } from './labels';
 import { Icon } from './Icon';
 import { dateLoc } from './i18n';
 import { fullPath, rpc } from './api';
@@ -37,7 +37,7 @@ export type AdminChangeRow = ReqRow & {
     track: string | null;
 };
 
-const facName = (id?: string | null) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${f.ar} - ${f.city}` : (id || '—'); };
+const facName = (id?: string | null) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${f.ar} - ${cityLabel(f.city)}` : (id || '—'); };
 const deptName = (id?: string | null) => DEPARTMENTS.find((d) => d.id === id)?.ar || PROGRAMS.find((d) => d.id === id)?.ar || id || '—';
 const yearName = (y?: number | null) => (y ? YEAR_NAMES[y] : '—');
 const trackTxt = (t?: string | null) => t || '—';
@@ -154,7 +154,7 @@ export function MyAcademicChange() {
             <label className="azu-field">{pickLang('Faculty', 'الكلية')}
                 <select className="azu-input" value={faculty} onChange={(e) => { setFaculty(e.target.value); setDept(''); setTrack(''); }}>
                     <option value="">{pickLang('Choose…', 'اختار…')}</option>
-                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {f.city}</option>)}
+                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {cityLabel(f.city)}</option>)}
                 </select>
             </label>
             <label className="azu-field">{pickLang('Type', 'النوع')}
