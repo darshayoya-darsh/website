@@ -162,7 +162,11 @@ function arError(code: string, msg: string, status = 0): string {
     if (has('email_not_confirmed', 'not confirmed')) return t('auth.err.unconfirmed');
     if (has('otp_expired', 'token has expired', 'expired')) return t('auth.err.code_expired');
     if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return t('auth.err.code_wrong');
-    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return t('auth.err.rate');
+    /* The 60 second wait and the project's hourly cap are different things and get different words:
+       in the first case the code did arrive, in the second nothing more can be sent for a while. */
+    if (has('for security purposes', 'only request this after')) return t('auth.err.code_sent_wait');
+    if (has('email rate limit exceeded')) return t('auth.err.mail_cap');
+    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many')) return t('auth.err.rate');
     if (has('signup_disabled', 'signups not allowed')) return t('auth.err.signup_closed');
     if (has('user_banned', 'banned')) return t('auth.err.banned');
     if (has('user_not_found', 'user not found')) return t('auth.err.no_user');
@@ -171,6 +175,14 @@ function arError(code: string, msg: string, status = 0): string {
     if (status >= 500) return t('auth.err.server_busy');
     if (status === 401 || status === 403) return t('auth.err.session_expired');
     return t('auth.err.generic');
+}
+
+/* True when the project's own email cap stopped the send, rather than the 60 second wait.
+   Same Supabase code for both, so the message is what separates them. */
+export function mailCapHit(e: unknown): boolean {
+    const x = e as { code?: string; message?: string };
+    const s = `${x?.code || ''} ${x?.message || ''}`.toLowerCase();
+    return s.includes('email rate limit exceeded') && !s.includes('for security purposes');
 }
 
 async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): Promise<AuthUser> {

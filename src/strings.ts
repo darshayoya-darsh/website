@@ -1175,6 +1175,8 @@ Object.assign(STRINGS, {
     'auth.err.code_expired': { en: 'The code is wrong or has expired. Check the digits, or ask for a new code.', ar: 'الكود غلط أو انتهت صلاحيته. راجع الأرقام، أو اطلب كود جديد.' },
     'auth.err.code_wrong': { en: 'The code is wrong. Check the digits and try again.', ar: 'الكود غلط. راجع الأرقام وجرّب تاني.' },
     'auth.err.rate': { en: 'Too many attempts in a short time. Wait a minute and try again.', ar: 'محاولات كتير في وقت قصير. استنى دقيقة وجرّب تاني.' },
+    'auth.err.code_sent_wait': { en: 'The code was already sent. Wait a minute, then try again.', ar: 'الكود اتبعت بالفعل. استنى دقيقة وجرّب تاني.' },
+    'auth.err.mail_cap': { en: 'Too many emails were sent just now. Try again a little later.', ar: 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.' },
     'auth.err.signup_closed': { en: 'Sign-up is temporarily closed. Try again later.', ar: 'التسجيل مقفول مؤقتًا. جرّب تاني بعدين.' },
     'auth.err.banned': { en: 'This account is suspended. Contact the platform team.', ar: 'الحساب ده موقوف. كلّم فريق المنصة.' },
     'auth.err.no_user': { en: 'There is no account with this email. Check it or create a new account.', ar: 'مفيش حساب بالإيميل ده. راجعه أو اعمل حساب جديد.' },

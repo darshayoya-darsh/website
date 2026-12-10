@@ -228,8 +228,10 @@ async function handleFeedback(request, env) {
 const COURSE_FILE_MAX = 25 * 1024 * 1024; // course files: 25 MB
 const MAX_MESSAGES = 20;
 const MAX_CHARS = 2000;
-const RATE_PER_MIN = 150;   // per IP; a college Wi-Fi shares one IP across many students
-const RATE_PER_DAY = 6000;
+const RATE_IP_PER_MIN = 600;   // per IP; a college Wi-Fi shares one IP across many students
+const RATE_IP_PER_DAY = 20000;
+const AI_PER_MIN = 20;   // per student, on the assistant
+const AI_PER_DAY = 200;
 
 /* No size cap of our own (owner decision). The hosting platform still rejects very large request bodies. */
 const ALLOWED_TYPES = new Set([
@@ -288,8 +290,8 @@ async function rateHit(env, key, cap, windowMs, token) {
 
 async function rateLimited(env, ip) {
     const [min, day] = await Promise.all([
-        rateHit(env, `ip:${ip}:m`, RATE_PER_MIN, 60_000),
-        rateHit(env, `ip:${ip}:d`, RATE_PER_DAY, 86_400_000),
+        rateHit(env, `ip:${ip}:m`, RATE_IP_PER_MIN, 60_000),
+        rateHit(env, `ip:${ip}:d`, RATE_IP_PER_DAY, 86_400_000),
     ]);
     return min || day;
 }
@@ -789,6 +791,17 @@ async function handleNewsImage(url, env) {
    wrangler secret; until it exists the endpoint answers 503 and the frontend
    falls back to the visitor's mail app. */
 const CONTACT_DEST = 'darsh.nassar.cr7@gmail.com';
+/* A hard ceiling for the whole project, not per visitor: the mailbox behind the
+   forms must not be flooded, and the mail provider has its own daily limit.
+   The counter lives in KV and resets with the UTC day. */
+const DAILY_MAIL_CAP = 450;
+
+async function mailUsedToday(env) {
+    const day = new Date().toISOString().slice(0, 10);
+    const key = `mailcap:${day}`;
+    const used = Number(await env.AZU_CACHE.get(key)) || 0;
+    return { key, used };
+}
 
 async function handleMessage(request, env) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -807,6 +820,17 @@ async function handleMessage(request, env) {
     if (!name || !message) return json({ error: 'اكتب اسمك ورسالتك.' }, 400);
     if (from && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(from)) return json({ error: 'البريد الإلكتروني غير صالح.' }, 400);
 
+    /* No links: the form is for a sentence or two about a problem, and a link is
+       how spam and phishing get past the mailbox. */
+    if (/https?:\/\/|www\.|\bt\.me\/|\bwa\.me\//i.test(message)) {
+        return json({ error: 'الرسالة فيها رابط. شيل الروابط وابعت تاني.' }, 400);
+    }
+    /* Project-wide daily ceiling. Checked before the send, counted only on success. */
+    const quota = await mailUsedToday(env);
+    if (quota.used >= DAILY_MAIL_CAP) {
+        return json({ error: 'الإيميلات اتبعتت كتير النهاردة. جرّب تاني بكرة.' }, 429);
+    }
+
     const subject = kind === 'report' ? 'بلاغ عن مشكلة — AZU Science' : 'رسالة من منصة AZU Science';
     const lines = [`الاسم: ${name}`, `البريد: ${from || 'غير مذكور'}`, '', message];
     if (kind === 'report' && page) lines.push('', `الصفحة: ${page}`);
@@ -822,6 +846,7 @@ async function handleMessage(request, env) {
         }),
     });
     if (!res.ok) return json({ error: 'تعذر إرسال الرسالة. أعد المحاولة.' }, 502);
+    try { await env.AZU_CACHE.put(quota.key, String(quota.used + 1), { expirationTtl: 172800 }); } catch { /* the count is best effort */ }
     return json({ ok: true });
 }
 
@@ -915,7 +940,7 @@ function aiLog(env, provider, model, status, ms, answered) {
     try {
         return fetch(`${env.SUPA_URL}/rest/v1/rpc/error_log_add`, {
             method: 'POST',
-            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`, 'Content-Type': 'application/json' },
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`, 'x-azu-rl': env.RL_SECRET || '', 'Content-Type': 'application/json' },
             body: JSON.stringify({ p_route: '/ai-model', p_status: status, p_msg: `${provider} model=${model} ms=${ms} answered=${answered ? 1 : 0}`, p_user: null, p_ua: '' }),
             signal: AbortSignal.timeout(2500),
         }).catch(() => {});
@@ -931,6 +956,11 @@ async function handleAgent(request, env, ctx) {
     const agentToken = bearer(request);
     const agentUser = agentToken ? await verifyUser(env, agentToken) : null;
     if (!agentUser?.id) return json({ error: 'سجّل دخولك لاستخدام المساعد.' }, 401);
+    /* A per-student ceiling as well: one account cannot drain the free model quota for everyone. */
+    if (await userRateLimited(env, `${agentUser.id}:ai`, AI_PER_MIN, 60_000, agentToken)
+        || await userRateLimited(env, `${agentUser.id}:ai:d`, AI_PER_DAY, 86_400_000, agentToken)) {
+        return json({ text: 'وصلت لحد الرسائل في الوقت الحالي. جرّب بعد شوية.', sources: [] }, 200);
+    }
 
     // POST carries { messages: [{role, text}] } in the body. No GET variant:
     // conversation text must never appear in a URL (logs, history).
