@@ -21,7 +21,7 @@ import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow,
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { ConfirmDialog } from './ConfirmDialog';
 import { t as tr, useLang, dateLoc } from './i18n';
-import { pickLang } from './labels';
+import { pickLang, yearLabel, cityLabel } from './labels';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
 import { SuggAdmin } from './AdminSugg';
@@ -55,7 +55,7 @@ const scopeLabel = (g: Grant) => {
 
 const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
     { id: 'full', ar: 'Upload and delete files in its scope' },
-    { id: 'upload_only', ar: 'Upload files only' },
+    { id: 'upload_only', ar: 'رفع ملفات بس' },
 ];
 
 /* What each level can really do. Mirrors the database rules (can_manage, can_manage_full,
@@ -161,10 +161,10 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         try {
             let toSend = file; let note = '';
             if (compress && /\.pdf$/i.test(file.name)) {
-                setProg('Compressing the PDF…');
+                setProg(tr('adm.t.compressing_the_pdf'));
                 const { compressPdf } = await import('./pdfCompress');
-                const r = await compressPdf(file, (p) => setProg(`Compressing the PDF… ${Math.round(p * 100)}%`));
-                if (r.changed) { toSend = r.file; note = ` (compressed from ${fmtSize(r.before)} to ${fmtSize(r.after)})`; }
+                const r = await compressPdf(file, (p) => setProg(`${tr('adm.t.compressing_the_pdf')} ${Math.round(p * 100)}%`));
+                if (r.changed) { toSend = r.file; note = ` (${tr('adm.t.compressed_from')} ${fmtSize(r.before)} → ${fmtSize(r.after)})`; }
                 else if (r.note) note = ` (${r.note})`;
                 setProg('');
             }
@@ -173,11 +173,11 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
                 course_code: course.trim(), title: title.trim() || file.name, kind,
                 sort_order: /^\d{1,4}$/.test(order.trim()) ? Number(order.trim()) : undefined,
             }, toSend);
-            setOk(`«${row.title}» was uploaded and is now available to students.${note}`);
+            setOk(`«${row.title}» ${tr('adm.t.uploaded_ok')}${note}`);
             setFile(null); setTitle(''); setOrder(''); setCourse(''); setKind('');
             onUploaded(row);
         } catch (ex) {
-            setErr(humanErr(ex, 'Could not upload the file. Try again.'));
+            setErr(humanErr(ex, tr('adm.t.could_not_upload')));
         } finally { setBusy(false); setProg(''); }
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') upload(); };
@@ -185,61 +185,61 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.upload_a_course_file')}</h3>
         <div className="azu-admin-grid">
-            <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            <Select value={faculty} label={tr('adm.t.faculty')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 <option value="">{tr('adm.t.choose_the_faculty')}</option>
-                {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
+                {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} — {cityLabel(f.city)}</option>)}
             </Select>
-            <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            <Select value={category} label={tr('adm.t.type')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>
-            <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={(v) => { setDepartment(v); setCourse(''); }}>
-                <option value="">{category === 'special' ? 'Choose the programme…' : 'Choose the department…'}</option>
-                {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+            <Select value={department} label={category === 'special' ? tr('adm.t.programme') : tr('adm.t.department')} onChange={(v) => { setDepartment(v); setCourse(''); }}>
+                <option value="">{category === 'special' ? tr('adm.t.choose_the_programme') : tr('adm.t.choose_the_department')}</option>
+                {tracks.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
             </Select>
-            <Select value={year} label="Year" onChange={(v) => { setYear(v); setCourse(''); }}>
+            <Select value={year} label={tr('adm.t.year')} onChange={(v) => { setYear(v); setCourse(''); }}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>
-                {years.map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
+                {years.map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}
             </Select>
         </div>
         {faculty && department && year && !allowed(faculty, department, Number(year)) &&
             <p className="azu-admin-err" role="alert">{tr('adm.t.this_choice_is_outside_your_permissions')}</p>}
         {pickList
-            ? <Select value={course} label="Course" onChange={setCourse}>
+            ? <Select value={course} label={tr('adm.t.course')} onChange={setCourse}>
                 <option value="">{tr('adm.t.choose_the_course')}</option>
                 {courseOpts.map((o) => <option key={o.label} value={o.label}>{o.label} ({o.sub})</option>)}
             </Select>
-            : <label className="azu-field">{category === 'special' ? 'Course name (special programme)' : 'Course'}
-                <input className="azu-input" value={course} onChange={(e) => setCourse(e.target.value)} onKeyDown={enter} placeholder={department && year ? 'Type the course name' : 'Choose the department and year first'} />
+            : <label className="azu-field">{category === 'special' ? tr('adm.t.course_name_special_programme') : tr('adm.t.course')}
+                <input className="azu-input" value={course} onChange={(e) => setCourse(e.target.value)} onKeyDown={enter} placeholder={department && year ? tr('adm.t.type_the_course_name') : tr('adm.t.choose_the_department_and_year_first')} />
             </label>}
-        <div className="azu-field">Which button inside the course does it go under?
+        <div className="azu-field">{tr('adm.t.which_button_inside_the_course')}
             <div className="azu-filters">
                 {cats.map((b) => <button key={b.id} type="button" className={`azu-filter${kind === b.id ? ' is-on' : ''}`} onClick={() => setKind(b.id)}>{catLabel(b)}</button>)}
             </div>
         </div>
-        <label className="azu-field">File title (optional; the file name is used automatically)
+        <label className="azu-field">{tr('adm.t.file_title_optional')}
             <input className="azu-input" value={title} onChange={(e) => setTitle(e.target.value)} onKeyDown={enter} placeholder={tr('adm.t.example_mid_year_exam_2025')} />
         </label>
-        <label className="azu-field">Order within the category (optional; leave empty to place it last)
+        <label className="azu-field">{tr('adm.t.order_within_the_category')}
             <input className="azu-input" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={enter} placeholder={tr('adm.t.example_1_for_the_first_lecture')} />
         </label>
         <input ref={inputRef} type="file" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
             onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ''; setFile(f); setErr(f ? validateUpload(f) : ''); }} />
         <div className="azu-admin-filepick">
             <button type="button" className="azu-btn azu-btn-outline" onClick={() => inputRef.current?.click()}>
-                <Icon name="upload" size={15} /> {file ? 'Change file' : 'Choose file'}
+                <Icon name="upload" size={15} /> {file ? tr('adm.t.change_file') : tr('adm.t.choose_file')}
             </button>
             {file && <span className="azu-admin-filename">{file.name} ({fmtSize(file.size)})</span>}
         </div>
-        <p className="azu-admin-note">PDF, Office files or images. The file is visible to students as soon as it is uploaded.</p>
+        <p className="azu-admin-note">{tr('adm.t.files_note')}</p>
         {file && /\.pdf$/i.test(file.name) && <label className="azu-field azu-admin-check">
             <span><input type="checkbox" checked={compress} onChange={(e) => setCompress(e.target.checked)} />{tr('adm.t.compress_the_pdf_before_upload_recommend')}</span>
-            <small>It shrinks large images inside the file only (max 1600 px, JPEG quality 72%), and text and fonts stay as they are. If compression does not save 5% or fails, the original file is uploaded. A compressed file is not kept on the site, so keep your own copy.</small>
+            <small>{tr('adm.t.compress_note')}</small>
         </label>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready} onClick={upload}>
-            <Icon name="upload" size={15} /> {busy ? (prog || 'Uploading…') : 'Upload file'}
+            <Icon name="upload" size={15} /> {busy ? (prog || tr('adm.t.uploading')) : tr('adm.t.upload_file')}
         </button>
     </div>;
 }
@@ -591,23 +591,27 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
 
 
 type Tier = 'super' | 'faculty' | 'dept' | 'cohort';
-const TIER_AR: Record<Tier, string> = { super: 'Super admin', faculty: 'Faculty supervisors', dept: 'Department supervisors', cohort: 'Cohort supervisors' };
-const AUDIT_AR: Record<string, string> = {
-    'files.insert': 'File upload', 'files.update': 'File edit', 'files.delete': 'File deletion',
-    'admin_grants.insert': 'Add an admin', 'admin_grants.update': 'Supervisor permission change', 'admin_grants.delete': 'Remove an admin',
-    'admin_requests.insert': 'Request sent', 'admin_requests.update': 'Request decision', 'profiles.role_change': 'Super admin change',
-    'schedules.insert': 'Add to the timetable', 'schedules.update': 'Schedule edit', 'schedules.delete': 'Schedule removal',
-    'news.insert': 'News published', 'news.update': 'News edit', 'news.delete': 'News deletion',
-    'experiences.update': 'Experience decision', 'experiences.delete': 'Experience deletion',
-    'scholarships.insert': 'Scholarship added', 'scholarships.update': 'Scholarship edit', 'scholarships.delete': 'Scholarship deletion',
-    'opportunities.insert': 'Add an opportunity', 'opportunities.update': 'Opportunity edit', 'opportunities.delete': 'Opportunity deletion',
+const TIER_TXT: Record<Tier, [string, string]> = { super: ['Super admin', 'سوبر أدمن'], faculty: ['Faculty supervisors', 'مشرفو الكليات'], dept: ['Department supervisors', 'مشرفو الأقسام'], cohort: ['Cohort supervisors', 'مشرفو الدفعات'] };
+const tierLabel = (t: Tier) => pickLang(TIER_TXT[t][0], TIER_TXT[t][1]);
+const AUDIT_TXT: Record<string, [string, string]> = {
+    'files.insert': ['File upload', 'رفع ملف'], 'files.update': ['File edit', 'تعديل ملف'], 'files.delete': ['File deletion', 'حذف ملف'],
+    'admin_grants.insert': ['Add an admin', 'إضافة مشرف'], 'admin_grants.update': ['Supervisor permission change', 'تغيير صلاحية مشرف'], 'admin_grants.delete': ['Remove an admin', 'إزالة مشرف'],
+    'admin_requests.insert': ['Request sent', 'طلب اتبعت'], 'admin_requests.update': ['Request decision', 'قرار على طلب'], 'profiles.role_change': ['Super admin change', 'تغيير سوبر أدمن'],
+    'profiles.academic_change': ['Academic data change', 'تغيير بيانات دراسية'],
+    'sign_in': ['Sign-in', 'تسجيل دخول'], 'sign_out': ['Sign-out', 'تسجيل خروج'],
+    'schedules.insert': ['Add to the timetable', 'إضافة للجدول'], 'schedules.update': ['Schedule edit', 'تعديل جدول'], 'schedules.delete': ['Schedule removal', 'حذف من الجدول'],
+    'news.insert': ['News published', 'نشر خبر'], 'news.update': ['News edit', 'تعديل خبر'], 'news.delete': ['News deletion', 'حذف خبر'],
+    'experiences.update': ['Experience decision', 'قرار على تجربة'], 'experiences.delete': ['Experience deletion', 'حذف تجربة'],
+    'scholarships.insert': ['Scholarship added', 'إضافة منحة'], 'scholarships.update': ['Scholarship edit', 'تعديل منحة'], 'scholarships.delete': ['Scholarship deletion', 'حذف منحة'],
+    'opportunities.insert': ['Add an opportunity', 'إضافة فرصة'], 'opportunities.update': ['Opportunity edit', 'تعديل فرصة'], 'opportunities.delete': ['Opportunity deletion', 'حذف فرصة'],
 };
-const auditAr = (a: string) => AUDIT_AR[a] || a;
+/* Unknown actions fall back to a readable phrase, never the raw database key. */
+const auditAr = (a: string) => { const h = AUDIT_TXT[a]; return h ? pickLang(h[0], h[1]) : a.replace(/[._]/g, ' '); };
 const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString(dateLoc(), { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
 const lastText = (m: Map<string, AuditRow> | null | undefined, email: string) => {
-    if (!m) return 'Last activity: moments ago…';
+    if (!m) return tr('adm.t.last_activity_moments');
     const r = m.get(email.toLowerCase());
-    return r ? `Last activity: ${auditAr(r.action)} · ${fmtWhen(r.ts)}` : 'Last activity: none recorded yet';
+    return r ? `${tr('adm.t.last_activity')}: ${auditAr(r.action)} · ${fmtWhen(r.ts)}` : tr('adm.t.last_activity_none');
 };
 const TIER_SCOPE: Record<Exclude<Tier, 'super'>, Scope> = { faculty: 'faculty', dept: 'track', cohort: 'cohort' };
 
@@ -666,7 +670,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
     };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">{TIER_AR[tier]}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
+        <h3 className="azu-admin-h">{tierLabel(tier)}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
         {tier !== 'super' && !direct && <p className="azu-admin-note">Every removal or promotion goes to the super admin and applies after their approval.</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
@@ -819,7 +823,7 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
         <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">{tr('adm.t.team')}</h3>
             <div className="azu-admin-chips" role="tablist" aria-label={tr('adm.t.admin_level')}>
-                {tiers.map((t) => <button key={t} type="button" className={`azu-admin-chip${tier === t ? ' is-on' : ''}`} onClick={() => setTier(t)}>{TIER_AR[t]}{count(t) !== null ? ` (${count(t)})` : ''}</button>)}
+                {tiers.map((t) => <button key={t} type="button" className={`azu-admin-chip${tier === t ? ' is-on' : ''}`} onClick={() => setTier(t)}>{tierLabel(t)}{count(t) !== null ? ` (${count(t)})` : ''}</button>)}
             </div>
             <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_email')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>

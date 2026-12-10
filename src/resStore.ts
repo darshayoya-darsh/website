@@ -1,4 +1,5 @@
 import React from 'react';
+import { pickLang } from './labels';
 import { SUPA_URL, SUPA_KEY } from './auth';
 
 /* Course resource categories (course-page buttons), live from the resource_categories table.
@@ -20,7 +21,7 @@ export function getResCats(): ResCat[] { return cats; }
 
 /* The four built-in categories have English names; a category added from the admin panel keeps its own name. */
 export const CAT_EN: Record<string, string> = { exam: 'Past exams', lecture: 'Lectures', slides: "Doctor's slides", book: 'Faculty book' };
-export const catLabel = (c: ResCat) => CAT_EN[c.id] || c.ar;
+export const catLabel = (c: ResCat) => pickLang(CAT_EN[c.id] || c.ar, c.ar);
 
 export function loadResCats(force = false): Promise<void> {
     if (force) { loaded = false; inflight = null; }
