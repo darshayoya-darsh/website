@@ -20,7 +20,7 @@ import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { ConfirmDialog } from './ConfirmDialog';
-import { t as tr, useLang } from './i18n';
+import { t as tr, useLang, dateLoc } from './i18n';
 import { pickLang } from './labels';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
@@ -603,7 +603,7 @@ const AUDIT_AR: Record<string, string> = {
     'opportunities.insert': 'Add an opportunity', 'opportunities.update': 'Opportunity edit', 'opportunities.delete': 'Opportunity deletion',
 };
 const auditAr = (a: string) => AUDIT_AR[a] || a;
-const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
+const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString(dateLoc(), { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
 const lastText = (m: Map<string, AuditRow> | null | undefined, email: string) => {
     if (!m) return 'Last activity: moments ago…';
     const r = m.get(email.toLowerCase());
@@ -846,7 +846,7 @@ function SignInPanel() {
         listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('Could not load the sign-in log.'); });
         return () => { live = false; };
     }, []);
-    const when = (ts: string) => { try { return new Date(ts).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
+    const when = (ts: string) => { try { return new Date(ts).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.admin_sign_in_log')}</h3>
         <p className="azu-admin-note">Every sign-in by an admin, newest first. Read only: nothing here can be edited or deleted, and only the super admin can see it.</p>
@@ -1287,7 +1287,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         return parts.length ? parts.join(' · ') : '';
     };
     const fmtDate = (iso: string) => {
-        try { return new Date(iso).toLocaleDateString('en-GB', { year: 'numeric', month: 'long', day: 'numeric' }); }
+        try { return new Date(iso).toLocaleDateString(dateLoc(), { year: 'numeric', month: 'long', day: 'numeric' }); }
         catch { return ''; }
     };
 
@@ -1384,7 +1384,7 @@ function FeedbackPanel() {
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
         {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_ratings_here_yet')}</p>}
         {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #dddecd', padding: '10px 0' }}>
-            <div className="azu-admin-note">{new Date(r.created_at).toLocaleString('en-GB')}{r.comment ? ` · ${r.comment}` : ''}</div>
+            <div className="azu-admin-note">{new Date(r.created_at).toLocaleString(dateLoc())}{r.comment ? ` · ${r.comment}` : ''}</div>
             <div><strong>{tr('adm.t.question')}</strong> {r.question}</div>
             <div style={{ whiteSpace: 'pre-wrap' }}><strong>{tr('adm.t.reply')}</strong> {r.answer.slice(0, 600)}</div>
         </div>)}

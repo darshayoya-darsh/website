@@ -3,7 +3,7 @@ import { Link } from '@app/router';
 import { Crumb, Reveal } from './ui';
 import { Icon } from './Icon';
 import { getAuth } from './auth';
-import { t } from './i18n';
+import { t, numLoc } from './i18n';
 
 import { plainMath } from './plainMath';
 /* Study Helper: a lecture PDF -> summary, exam-style questions and flashcards.
@@ -296,7 +296,7 @@ export function StudyHelperPage() {
 
             {meta && <div className="azu-st-meta">
                 <span>{meta.pages ? (meta.pages === 1 ? t('st.page_read', { n: meta.pages }) : t('st.pages_read', { n: meta.pages })) : t('st.text_file')}</span>
-                <span>{t('st.words', { n: meta.words.toLocaleString('en-US') })}</span>
+                <span>{t('st.words', { n: meta.words.toLocaleString(numLoc()) })}</span>
                 {meta.total > meta.pages && <span className="azu-st-warn">{t('st.first_pages', { n: meta.pages })}</span>}
             </div>}
 

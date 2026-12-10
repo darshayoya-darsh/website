@@ -3,6 +3,7 @@ import { Icon } from './Icon';
 import { deleteKnowledge, listKnowledge, saveKnowledge, type KnowledgeRow } from './admin';
 import { DOC_ACCEPT, DOC_MAX_BYTES, readDocFile } from './docText';
 import { humanErr } from './errs';
+import { dateLoc, numLoc } from './i18n';
 
 /* Assistant documents: the supervisor uploads a PDF, DOCX or TXT and the text of
    that file becomes material the assistant answers from. The file itself is not
@@ -101,7 +102,7 @@ export function AdminDocs() {
                 </button>
             </div>
             {reading && <p className="azu-admin-note">Reading the file…</p>}
-            {!!text && <p className="azu-admin-note">{text.length.toLocaleString('en-US')} characters read from this file.</p>}
+            {!!text && <p className="azu-admin-note">{text.length.toLocaleString(numLoc())} characters read from this file.</p>}
             {err && <p className="azu-admin-err" role="alert" dir="ltr">{err}</p>}
             {ok && <p className="azu-admin-ok" role="status" dir="ltr">{ok}</p>}
         </div>
@@ -113,7 +114,7 @@ export function AdminDocs() {
                 <div className="azu-adocs-main">
                     <b>{r.title}</b>
                     <span dir="auto">{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
-                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} characters{r.source_url ? ' · has a source link' : ''}</small>
+                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString(dateLoc())} · {r.body.length.toLocaleString(numLoc())} characters{r.source_url ? ' · has a source link' : ''}</small>
                 </div>
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>Delete</button>
             </li>)}

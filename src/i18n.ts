@@ -21,6 +21,12 @@ try {
 
 export function readLang(): Lang { return lang; }
 
+/* Dates and numbers follow the interface language, admin screens included.
+   Arabic gets Arabic month and day names with Western digits, which is what
+   the rest of the site already shows. */
+export function dateLoc(): string { return readLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB'; }
+export function numLoc(): string { return readLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-US'; }
+
 /* Put the stored choice on <html> before the first paint, so a returning
    Arabic reader never sees the page flash left-to-right. */
 try {
