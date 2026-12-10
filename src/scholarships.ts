@@ -38,6 +38,9 @@ export interface Scholarship {
     /** only text the official page states; empty means "see the official page" */
     deadline: string;
     status?: string;
+    /* English text for the body fields when the row comes from the database, which stores Arabic */
+    countryEn?: string;
+    coverageEn?: string[]; eligibilityEn?: string[]; conditionsEn?: string[]; deadlineEn?: string; statusEn?: string;
     url: string;
     extraUrl?: { label: string; url: string };
 }
@@ -434,8 +437,9 @@ export const COUNTRY_NOTES: CountryNote[] = [
     { country: 'Poland', countryAr: 'بولندا', text: 'The Banach (NAWA) master\'s programme for 2026/27 is limited to a list of countries that does not include Egypt.', textAr: 'برنامج Banach (NAWA) للماجستير 2026/27 محصور في قائمة دول مش من ضمنها مصر.', url: 'https://nawa.gov.pl/en/students/foreign-students/the-banach-scholarship-programme/information-for-applicants' },
 ];
 
-export function countriesOf(list: Scholarship[]): { name: string; n: number }[] {
+export function countriesOf(list: Scholarship[]): { name: string; en: string; n: number }[] {
     const m = new Map<string, number>();
-    for (const s of list) for (const c of s.cc) m.set(c, (m.get(c) || 0) + 1);
-    return [...m.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'en'));
+    const en = new Map<string, string>();
+    for (const s of list) for (const c of s.cc) { m.set(c, (m.get(c) || 0) + 1); if (s.countryEn && !en.has(c)) en.set(c, s.countryEn); }
+    return [...m.entries()].map(([name, n]) => ({ name, en: en.get(name) || name, n })).sort((a, b) => b.n - a.n || a.en.localeCompare(b.en, 'en'));
 }
