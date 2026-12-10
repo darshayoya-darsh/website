@@ -27,10 +27,10 @@ const HOURS_MAX = 120;
 
 function validate(t: TextDef, raw: string): string {
     const v = raw.trim();
-    if (v.length > t.max) return `Maximum ${t.max} characters.`;
-    if (t.url && v !== '' && !/^https:\/\/[^\s]{4,300}$/.test(v)) return 'The link must start with https://';
-    if (t.key === 'contact.email' && v !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'Enter a valid email.';
-    if (t.key === 'contact.whatsapp' && v !== '' && !/^\d{8,15}$/.test(v)) return 'Digits only in international format, 8 to 15 digits.';
+    if (v.length > t.max) return pickLang(`Maximum ${t.max} characters.`, `أقصى ${t.max} حرف.`);
+    if (t.url && v !== '' && !/^https:\/\/[^\s]{4,300}$/.test(v)) return pickLang('The link must start with https://', 'اللينك لازم يبدأ بـ https://');
+    if (t.key === 'contact.email' && v !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return pickLang('Enter a valid email.', 'اكتب إيميل صحيح.');
+    if (t.key === 'contact.whatsapp' && v !== '' && !/^\d{8,15}$/.test(v)) return pickLang('Digits only in international format, 8 to 15 digits.', 'أرقام بس بالصيغة الدولية، من 8 لـ 15 رقم.');
     return '';
 }
 
@@ -147,12 +147,12 @@ function TextRow({ t, live, draft, busy, onSave, onDrop }: {
     const bad = validate(t, v);
     const changed = v.trim() !== live;
     return <div className="azu-admin-track" style={{ marginBottom: 12 }}>
-        <p className="azu-admin-term-head" dir="auto">{t.label}</p>
-        <p className="azu-admin-row-meta" dir="auto">Currently published: {live === '' ? '(empty)' : live}</p>
+        <p className="azu-admin-term-head" dir="auto">{pickLang(t.label, t.ar)}</p>
+        <p className="azu-admin-row-meta" dir="auto">{L('Currently published:', 'المنشور حاليًا:')} {live === '' ? L('(empty)', '(فاضي)') : live}</p>
         {t.multi
             ? <textarea className="azu-input azu-textarea" dir="auto" rows={3} maxLength={t.max} value={v} onChange={(e) => setV(e.target.value)} />
             : <input className="azu-input" dir={t.url || t.key === 'contact.email' || t.key === 'contact.whatsapp' ? 'ltr' : 'rtl'} maxLength={t.max} value={v} onChange={(e) => setV(e.target.value)} />}
-        {t.hint && <p className="azu-admin-row-meta" dir="auto">{t.hint}</p>}
+        {t.hint && <p className="azu-admin-row-meta" dir="auto">{pickLang(t.hint, t.hintAr)}</p>}
         {bad && <p className="azu-admin-err" dir="auto" role="alert">{bad}</p>}
         <div className="azu-admin-row-actions">
             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad || !changed} onClick={() => onSave(v.trim())}>{L('Save as draft', 'حفظ كمسودة')}</button>
@@ -166,10 +166,13 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
     const [edit, setEdit] = React.useState<{ id: number | null; q: string; a: string; pos: number; status: 'live' | 'hidden' } | null>(null);
     const [confirm, setConfirm] = React.useState<number | null>(null);
     if (!rows) return <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>;
-    const bad = edit ? (edit.q.trim().length < 4 ? 'The question is too short.' : edit.a.trim().length < 4 ? 'The answer is too short.' : edit.q.length > 300 ? 'The question is longer than 300 characters.' : edit.a.length > 4000 ? 'The answer is longer than 4000 characters.' : '') : '';
+    const bad = edit ? (edit.q.trim().length < 4 ? L('The question is too short.', 'السؤال قصير أوي.')
+        : edit.a.trim().length < 4 ? L('The answer is too short.', 'الإجابة قصيرة أوي.')
+        : edit.q.length > 300 ? L('The question is longer than 300 characters.', 'السؤال أطول من 300 حرف.')
+        : edit.a.length > 4000 ? L('The answer is longer than 4000 characters.', 'الإجابة أطول من 4000 حرف.') : '') : '';
     const save = () => {
         if (!edit || bad) return;
-        void run(() => faqSave(edit.id, { pos: edit.pos, q: edit.q.trim(), a: edit.a.trim(), status: edit.status }), edit.id === null ? 'The question was added.' : 'The question was updated.');
+        void run(() => faqSave(edit.id, { pos: edit.pos, q: edit.q.trim(), a: edit.a.trim(), status: edit.status }), edit.id === null ? L('The question was added.', 'تمت إضافة السؤال.') : L('The question was updated.', 'تم تحديث السؤال.'));
         setEdit(null);
     };
     return <div>
@@ -225,7 +228,7 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
 }
 
 function SwitchSection({ rows, busy, run }: { rows: SwitchRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
-    if (!rows) return <p className="azu-admin-note">One moment…</p>;
+    if (!rows) return <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>;
     return <div>
         <p className="azu-admin-note">{L('Show or hide site sections. A hidden section disappears from the menu, and its page says the section is temporarily paused.', 'اظهر أو اخفي أقسام الموقع. القسم المخفي بيختفي من القائمة، وصفحته بتقول إن القسم متوقف مؤقتًا.')}</p>
         {SITE_SWITCHES.map((d) => {
@@ -233,15 +236,15 @@ function SwitchSection({ rows, busy, run }: { rows: SwitchRow[] | null; busy: bo
             const on = row ? row.enabled : d.def;
             return <div key={d.key} className="azu-admin-row">
                 <div className="azu-admin-row-main">
-                    <span className="azu-admin-row-title" dir="auto">{d.label}</span>
-                    <span className="azu-admin-row-meta" dir="auto">{d.where}</span>
+                    <span className="azu-admin-row-title" dir="auto">{pickLang(d.label, d.ar)}</span>
+                    <span className="azu-admin-row-meta" dir="auto">{pickLang(d.where, d.whereAr)}</span>
                 </div>
                 <div className="azu-admin-row-actions">
                     <button type="button" className={`azu-btn azu-btn-sm ${on ? 'azu-btn-outline' : 'azu-btn-primary'}`} disabled={busy}
-                        onClick={() => void run(() => switchSet(d.key, !on), on ? `${d.label} was hidden.` : `${d.label} was shown.`)}>
-                        {on ? 'Hide the section' : 'Show the section'}
+                        onClick={() => void run(() => switchSet(d.key, !on), on ? L(`${d.label} was hidden.`, `تم إخفاء ${pickLang(d.label, d.ar)}.`) : L(`${d.label} was shown.`, `تم إظهار ${pickLang(d.label, d.ar)}.`))}>
+                        {on ? L('Hide the section', 'اخفي القسم') : L('Show the section', 'اظهر القسم')}
                     </button>
-                    <span className="azu-admin-row-meta" dir="auto">{on ? 'Currently visible' : 'Currently hidden'}</span>
+                    <span className="azu-admin-row-meta" dir="auto">{on ? L('Currently visible', 'ظاهر حاليًا') : L('Currently hidden', 'مخفي حاليًا')}</span>
                 </div>
             </div>;
         })}
@@ -291,7 +294,7 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                                         highlight_text: edit.hText.trim() || null,
                                         why: why.length ? why : null,
                                         gains: gains.length ? gains : null,
-                                    }), 'The programme data was saved.');
+                                    }), L('The programme data was saved.', 'تم حفظ بيانات البرنامج.'));
                                     setEdit(null);
                                 }}>Save</button>
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
@@ -300,7 +303,7 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                     : <>
                         <div className="azu-admin-row-main">
                             <span className="azu-admin-row-title" dir="auto">{p.ar}</span>
-                            <span className="azu-admin-row-meta" dir="auto">{state === true ? 'Open' : state === false ? 'Closed (soon)' : 'Same as the general setting'} · Hours: {c?.hours || p.hours || 'empty'} · Language: {c?.lang || p.lang || 'empty'} · Duration: {c?.duration || p.duration || 'empty'} · Texts: {edited ? 'edited' : 'original'}</span>
+                            <span className="azu-admin-row-meta" dir="auto">{state === true ? L('Open', 'مفتوح') : state === false ? L('Closed (soon)', 'مقفول (قريبًا)') : L('Same as the general setting', 'زي الإعداد العام')} · {L('Hours', 'الساعات')}: {c?.hours || p.hours || L('empty', 'فاضي')} · {L('Language', 'اللغة')}: {c?.lang || p.lang || L('empty', 'فاضي')} · {L('Duration', 'المدة')}: {c?.duration || p.duration || L('empty', 'فاضي')} · {L('Texts', 'النصوص')}: {edited ? L('edited', 'معدّلة') : L('original', 'أصلية')}</span>
                         </div>
                         <div className="azu-admin-row-actions">
                             {state !== true && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
