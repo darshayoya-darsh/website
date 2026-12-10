@@ -352,6 +352,7 @@ function Home() {
                 <p className="azu-hero-text">{t('home.text')}</p>
                 <div className="azu-hero-actions">
                     <Link to="/academic" className="azu-btn azu-btn-primary">{t('home.explore')} <Icon name="arrow" size={16} /></Link>
+                    <Link to="/signin" className="azu-btn azu-btn-ghost">{t('home.login')}</Link>
                 </div>
                 <div className="azu-scroll"><Icon name="down" size={16} /> {t('home.scroll')}</div>
             </div>
@@ -1563,8 +1564,8 @@ export function App() {
     const session = useAuth();
     if (!session) return <GuestApp />;
     if (session.user.status === 'suspended') return <FileCard><div className="azu-page"><Suspended /></div></FileCard>;
-    /* Only students are held at the data gate: an admin or a supervisor account
-       keeps working even if its own profile has no faculty. */
-    if (session.user.role !== 'admin' && !profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
+    /* Only students are held at the data gate: an admin, or a supervisor (an account with
+       an admin grant), keeps working even if its own profile has no faculty. */
+    if (session.user.role !== 'admin' && !session.user.supervisor && !profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
     return <MemberApp />;
 }

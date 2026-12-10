@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 
 import { useAuth, updateProfile, signOut } from './auth';
-import { AcademicFields, Acad, EMPTY_ACAD, acadTracks, takePending, clearPending } from './AcademicFields';
+import { AcademicFields, Acad, EMPTY_ACAD, acadError, acadTracks, takePending, clearPending } from './AcademicFields';
 import { programsFor, CONTACT_EMAIL } from './data';
 import { useSite, siteText } from './siteStore';
 import { AuthPage } from './AuthPage';
@@ -33,17 +33,8 @@ export function CompleteProfile() {
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
     const tried = React.useRef(false);
-    /* The gate asks for the faculty, the department and the year only. The track is a
-       choice inside the department and stays optional, so a student who has not picked
-       one is not shut out here (the same rule profileComplete uses). */
-    const gateError = (v: Acad) => {
-        if (!v.faculty) return t('gate.err.faculty');
-        if (!v.dept) return t('gate.err.dept');
-        if (!v.year) return t('gate.err.year');
-        return '';
-    };
     const save = React.useCallback(async (v: Acad) => {
-        const e = gateError(v);
+        const e = acadError(v);
         if (e) { setErr(e); return false; }
         setBusy(true); setErr('');
         try {
@@ -59,13 +50,13 @@ export function CompleteProfile() {
         if (!u || tried.current) return;
         tried.current = true;
         const p = takePending(u.email);
-        if (p) { setA(p); if (!gateError(p)) void save(p); }
+        if (p) { setA(p); if (!acadError(p)) void save(p); }
         else if (!u.faculty && u.signupAcad) {
             /* The email was confirmed on a device that never saw the sign-up form: the choice
                travelled with the account, so it is applied here instead of asking again. */
             const isProg = programsFor(u.signupAcad.faculty).some((x) => x.id === u.signupAcad!.dept);
             const m: Acad = { faculty: u.signupAcad.faculty, category: isProg ? 'special' : 'basic', dept: u.signupAcad.dept, year: u.signupAcad.year, track: u.signupAcad.track };
-            setA(m); if (!gateError(m)) void save(m);
+            setA(m); if (!acadError(m)) void save(m);
         }
         else if (u.faculty) {
             const isProg = !!u.department && programsFor(u.faculty).some((x) => x.id === u.department);

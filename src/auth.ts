@@ -19,7 +19,7 @@ const LS_KEY = 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = 'azu_has_account';
 
 export interface SignupAcad { faculty: string; dept: string; year: string; track: string; }
-export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string;
+export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
     /* What the student picked at sign-up, carried on the account itself so it is still there
        when the email is confirmed on another device. */
     signupAcad?: SignupAcad | null; }
@@ -211,7 +211,17 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
             faculty = rows[0].faculty || null; department = rows[0].department || null; year = rows[0].year || null; track = rows[0].track || null;
         }
     } catch { /* profile row may lag the signup trigger by a beat */ }
-    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, signupAcad };
+    /* A supervisor is a student account with a row in admin_grants. The data gate must let
+       them in even when their own academic data is empty, exactly like the database rule,
+       so the grant is read once here instead of on every render. */
+    let supervisor = false;
+    if (role !== 'admin' && user.email) {
+        try {
+            const g = await api(`/rest/v1/admin_grants?email=eq.${encodeURIComponent(user.email)}&select=id&limit=1`, undefined, access_token);
+            supervisor = Array.isArray(g) && g.length > 0;
+        } catch { /* no grant, or the row is not readable: treated as a student */ }
+    }
+    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, supervisor, signupAcad };
 }
 
 /* Sign-in goes through the Worker, which locks an account for fifteen minutes

@@ -12,6 +12,14 @@ export const EMPTY_ACAD: Acad = { faculty: '', category: 'basic', dept: '', year
 export function acadTracks(a: Acad) {
     return a.category === 'basic' && a.dept && a.year ? bylawTracksFor(a.faculty, a.dept, Number(a.year)) : [];
 }
+/* Faculty, department and year are the rule for the data gate and for sign-up.
+   The track is a choice inside the department and is never required. */
+export function acadCoreError(a: Acad): string {
+    if (!a.faculty) return t('gate.err.faculty');
+    if (!a.dept) return t('gate.err.dept');
+    if (!a.year) return t('gate.err.year');
+    return '';
+}
 /* Returns an Arabic error for the first missing field, or '' when complete. */
 export function acadError(a: Acad): string {
     if (!a.faculty) return t('gate.err.faculty');
