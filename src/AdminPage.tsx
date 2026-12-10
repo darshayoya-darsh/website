@@ -404,7 +404,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {list.length <= visible.length && hasMore && onMore && <button type="button" className="azu-btn azu-btn-outline" onClick={() => void onMore()}>{tr('adm.t.load_older_files')}</button>}
         {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>Show more ({list.length - visible.length} left)</button>}
         {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`}
-            confirmLabel="Confirm deletion" busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
+            confirmLabel={pickLang('Confirm deletion', 'تأكيد المسح')} busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
         {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={`${selList.length} file(s) will be permanently deleted and will not be shown to students. This cannot be undone.`}
             items={selList.map((f) => f.title)} moreLabel={(n) => `and ${n} more file(s)`}
             confirmLabel={`Confirm deleting ${selList.length}`} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
@@ -671,7 +671,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
 
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tierLabel(tier)}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
-        {tier !== 'super' && !direct && <p className="azu-admin-note">Every removal or promotion goes to the super admin and applies after their approval.</p>}
+        {tier !== 'super' && !direct && <p className="azu-admin-note">{pickLang('Every removal or promotion goes to the super admin and applies after their approval.', 'أي إزالة أو ترقية بتروح للسوبر أدمن وبتتنفذ بعد موافقته.')}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <div className="azu-admin-grants">
@@ -1020,7 +1020,7 @@ function NewsAdmin() {
 
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.news')}</h3>
-        <p className="azu-admin-note">News published here appears on the home page and the news page. The built-in STDF item is fixed, stays visible and is not edited here. This page is for the super admin only.</p>
+        <p className="azu-admin-note">{pickLang('News published here appears on the home page and the news page. The built-in STDF item is fixed, stays visible and is not edited here. This page is for the super admin only.', 'الأخبار اللي بتتنشر هنا بتظهر في الصفحة الرئيسية وصفحة الأخبار. خبر STDF المدمج ثابت وبيفضل ظاهر ومش بيتعدل من هنا. الصفحة دي للسوبر أدمن بس.')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={startNew}>{tr('adm.t.new_news_item')}</button>}
@@ -1127,7 +1127,7 @@ function OppAdmin() {
     const preview = oppState(v);
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">{tr('adm.t.opportunities')}</h3>
-        <p className="azu-admin-note">Do not publish an opportunity until you have verified its official source. The status (open, closing soon, closed, soon) is computed automatically from the dates. An opportunity with no documented closing date shows "Check the source".</p>
+        <p className="azu-admin-note">{pickLang('Do not publish an opportunity until you have verified its official source. The status (open, closing soon, closed, soon) is computed automatically from the dates. An opportunity with no documented closing date shows "Check the source".', 'ماتنشرش فرصة قبل ما تتأكد من مصدرها الرسمي. الحالة (مفتوح، بيقفل قريب، مقفول، قريب) بتتحسب تلقائي من التواريخ. الفرصة اللي مفيهاش تاريخ إغلاق موثّق بتظهر «راجع المصدر».')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setOpen(true); setOk(''); setErr(''); setV(emptyOpp()); setSpecText(''); setEditId(null); }}>{tr('adm.t.new_opportunity')}</button>}
@@ -1433,11 +1433,11 @@ function TwoFactorCard() {
         <h3 className="azu-admin-h">{tr('adm.t.two_step_verification')}</h3>
         {st === 'on' && <p className="azu-admin-ok">{tr('adm.t.twofa_on')}</p>}
         {st === 'off' && !enr && <>
-            <p className="azu-admin-note">Optional for now: turn on an authenticator app (Google Authenticator or Microsoft Authenticator) to protect your supervisor account. Nothing changes in your sign-in or permissions.</p>
+            <p className="azu-admin-note">{pickLang('Optional for now: turn on an authenticator app (Google Authenticator or Microsoft Authenticator) to protect your supervisor account. Nothing changes in your sign-in or permissions.', 'اختياري دلوقت: شغّل تطبيق مصادقة (Google Authenticator أو Microsoft Authenticator) لحماية حساب الإشراف. مفيش حاجة بتتغير في تسجيل الدخول ولا في الصلاحيات.')}</p>
             <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={start}>{busy ? 'One moment…' : 'Turn on two-step verification'}</button>
         </>}
         {enr && <form onSubmit={verify} className="azu-flow">
-            <p className="azu-admin-note">Scan the code with the authenticator app, or type the key manually, then enter the code shown in the app.</p>
+            <p className="azu-admin-note">{pickLang('Scan the code with the authenticator app, or type the key manually, then enter the code shown in the app.', 'امسح الكود بتطبيق المصادقة، أو اكتب المفتاح يدوي، وبعدها اكتب الكود اللي ظاهر في التطبيق.')}</p>
             {enr.qr && <img src={enr.qr} alt={tr('adm.t.qr_code_for_the_authenticator_app')} width={180} height={180} style={{ display: 'block', background: '#f9f2dd' }} />}
             <p dir="ltr" style={{ wordBreak: 'break-all', fontFamily: 'monospace' }}>{enr.secret}</p>
             <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" />

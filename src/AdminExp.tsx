@@ -1,3 +1,6 @@
+import { pickLang } from './labels';
+
+const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
 import { listExpAdmin, setExpStatus, deleteExp, type ExpAdminRow } from './admin';
 
@@ -25,16 +28,16 @@ export function ExpAdmin() {
     const shown = (rows || []).filter((r) => (flt === 'all' || r.status === flt) && (!needle || r.title.includes(needle) || r.body.includes(needle) || r.field.includes(needle)));
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">Experiences{rows ? ` (${rows.length})` : ''}</h3>
-        <p className="azu-admin-note">Publishing appears immediately to every visitor. "Unpublish" turns it into rejected and it disappears from the public page.</p>
+        <p className="azu-admin-note">{L('Publishing appears immediately to every visitor. "Unpublish" turns it into rejected and it disappears from the public page.', 'النشر بيظهر لكل الزوار فورًا. «إلغاء النشر» بيرجّعه مرفوض وبيختفي من الصفحة العامة.')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
             {([['all', 'All'], ['pending', `Waiting for review (${count('pending')})`], ['published', `Published (${count('published')})`], ['rejected', `Rejected (${count('rejected')})`]] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k)}>{l}</button>)}
         </div>
-        <input className="azu-input" type="search" dir="auto" placeholder="Search the title or text…" value={q} onChange={(e) => setQ(e.target.value)} />
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && shown.length === 0 && <p className="azu-admin-note">No matching experiences.</p>}
+        <input className="azu-input" type="search" dir="auto" placeholder={L('Search the title or text…', 'ابحث في العنوان أو النص…')} value={q} onChange={(e) => setQ(e.target.value)} />
+        {!rows && !err && <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>}
+        {rows && shown.length === 0 && <p className="azu-admin-note">{L('No matching experiences.', 'مفيش تجارب مطابقة.')}</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
@@ -43,13 +46,13 @@ export function ExpAdmin() {
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setOpenId(openId === r.id ? null : r.id)}>{openId === r.id ? 'Hide text' : 'Read'}</button>
-                {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), 'The experience was published.')}>Publish</button>}
-                {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'Rejected.')}>Reject</button>}
-                {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), 'Unpublished.')}>Unpublish</button>}
+                {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), L('The experience was published.', 'التجربة اتنشرت.'))}>{L('Publish', 'نشر')}</button>}
+                {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), L('Rejected.', 'اترفضت.'))}>{L('Reject', 'رفض')}</button>}
+                {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), L('Unpublished.', 'اتلغى نشرها.'))}>{L('Unpublish', 'إلغاء النشر')}</button>}
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => deleteExp(r.id), 'The experience was deleted.')}>Confirm deletion</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>Delete</button>}
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => deleteExp(r.id), L('The experience was deleted.', 'التجربة اتمسحت.'))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{L('Cancel', 'إلغاء')}</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{L('Delete', 'مسح')}</button>}
             </div>
         </div>)}
     </div>;
