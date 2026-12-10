@@ -214,8 +214,37 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
     return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, signupAcad };
 }
 
+/* Sign-in goes through the Worker, which locks an account for fifteen minutes
+   after five wrong passwords. Until the Worker that carries that route is
+   deployed it answers 404, and sign-in falls back to the project directly, so
+   the page keeps working either way. */
+const WORKER_BASE = 'https://azu-science-agent.darshayoya.workers.dev';
+
+async function signInViaWorker(email: string, password: string): Promise<Record<string, unknown> | null> {
+    let r: Response;
+    try {
+        r = await fetch(`${WORKER_BASE}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+        });
+    } catch { return null; }
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 404) return null;
+    if (r.ok && d?.session) return d.session as Record<string, unknown>;
+    if (d?.code === 'locked') {
+        const mins = Math.max(1, Math.ceil((Number(d?.wait) || 0) / 60));
+        throw new Error(t('auth.err.locked').replace('{n}', String(mins)));
+    }
+    if (d?.code === 'busy') throw new Error(t('auth.err.busy_login'));
+    throw new Error(arError(String(d?.error_code || ''), String(d?.msg || d?.error || ''), r.status));
+}
+
 export async function signIn(email: string, password: string): Promise<AuthUser> {
-    const data = await api('/auth/v1/token?grant_type=password', { email, password });
+    const viaWorker = await signInViaWorker(email, password);
+    const data = (viaWorker || await api('/auth/v1/token?grant_type=password', { email, password })) as {
+        access_token: string; refresh_token: string; user: Record<string, unknown>;
+    };
     const u = await loadProfile(data.access_token, data.user);
     setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
     /* The sign-in log is written by the database itself (trigger on auth.sessions),
