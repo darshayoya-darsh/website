@@ -23,7 +23,7 @@ function SchCard({ s }: { s: Scholarship }) {
     return <article className="azu-rh-res azu-sch-card">
         <div className="azu-rh-res-names">
             <span className="azu-rh-res-name">{s.name}</span>
-            <span className="azu-rh-res-ar" dir="auto">{s.ar}</span>
+            {readLang() === 'ar' && <span className="azu-rh-res-ar" dir="auto">{s.ar}</span>}
         </div>
         <div className="azu-rh-badges">
             <span className="azu-rh-badge is-free">{pickLang(s.countryEn || s.country, s.country)}</span>
@@ -38,7 +38,7 @@ function SchCard({ s }: { s: Scholarship }) {
             <p className="azu-sch-deadline" dir="auto">{pickLang(s.deadlineEn || s.deadline, SCH_AR[s.id]?.deadline || s.deadline) || t('sch.not_documented')}</p>
         </div>
         <a className="azu-rh-visit" href={s.url} target="_blank" rel="noreferrer">Official page <Icon name="extlink" size={13} /></a>
-        {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="auto">{pickLang(s.extraUrl.label, SCH_AR[s.id]?.extraLabel)}</a>}
+        {s.extraUrl && <a className="azu-sch-extra" href={s.extraUrl.url} target="_blank" rel="noreferrer" dir="auto">{pickLang(s.extraLabelEn || s.extraUrl.label, SCH_AR[s.id]?.extraLabel || s.extraUrl.label)}</a>}
     </article>;
 }
 
@@ -87,8 +87,9 @@ export function ScholarshipsHub() {
         <Reveal stagger className="azu-rh-discgrid">
             {SCH_SECTIONS.map((d: SchSection) => <Link key={d.id} to={`/scholarships/${d.id}`} className="azu-rh-disc">
                 <span className="azu-rh-disc-icon"><Icon name={d.icon} size={22} /></span>
-                <span className="azu-rh-disc-ar" dir="auto">{d.ar}</span>
-                {readLang() === 'en' && <span className="azu-rh-disc-en">{d.en}</span>}
+                {readLang() === 'en'
+                    ? <span className="azu-rh-disc-ar">{d.en}</span>
+                    : <><span className="azu-rh-disc-ar" dir="auto">{d.ar}</span><span className="azu-rh-disc-en">{d.en}</span></>}
                 <span className="azu-rh-disc-text" dir="auto">{pickLang(d.blurb, t('sch.blurb_' + d.id))}</span>
                 <span className="azu-rh-disc-count">{t('sch.count', { n: forSection(d.id).length + openToAll().length })}</span>
             </Link>)}
@@ -119,18 +120,19 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
         <div className="azu-rh-dishero">
             <span className="azu-rh-dishero-icon"><Icon name={sec.icon} size={30} /></span>
             <div>
-                <div className="azu-rh-dishero-ar" dir="auto">{sec.ar}</div>
-                {readLang() === 'en' && <div className="azu-rh-dishero-en">{sec.en}</div>}
+                {readLang() === 'en'
+                    ? <div className="azu-rh-dishero-ar">{sec.en}</div>
+                    : <><div className="azu-rh-dishero-ar" dir="auto">{sec.ar}</div><div className="azu-rh-dishero-en">{sec.en}</div></>}
                 <p className="azu-rh-dishero-text" dir="auto">{pickLang(sec.blurb, t('sch.blurb_' + sec.id))}</p>
             </div>
         </div>
         <Note />
         <Filters list={pool} cty={cty} lvl={lvl} setCty={setCty} setLvl={setLvl} />
         <div className="azu-block">
-            <div className="azu-minihead" dir="auto">{t('sch.for_section', { name: sec.ar, n: mine.length })}</div>
+            <div className="azu-minihead" dir="auto">{t('sch.for_section', { name: readLang() === 'en' ? sec.en : sec.ar, n: mine.length })}</div>
             {mine.length
                 ? <div className="azu-rh-resgrid">{mine.map(s => <SchCard key={s.id} s={s} />)}</div>
-                : (cty || lvl) ? <p className="azu-sch-note" dir="auto">No scholarship specific to this field matches these choices.</p> : <p className="azu-sch-note" dir="auto">لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.</p>}
+                : (cty || lvl) ? <p className="azu-sch-note" dir="auto">No scholarship specific to this field matches these choices.</p> : <p className="azu-sch-note" dir="auto">{pickLang('No scholarship specific to this field has been verified from an official source yet. The scholarships open to every field below apply to you.', 'لا توجد حاليا منحة خاصة بهذا التخصص تم التحقق منها من مصدر رسمي. المنح المفتوحة لكل التخصصات أدناه تنطبق عليك.')}</p>}
         </div>
         <div className="azu-block">
             <div className="azu-minihead" dir="auto">{pickLang('Open to all fields', 'مفتوحة لكل التخصصات')} ({others.length})</div>

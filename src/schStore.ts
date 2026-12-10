@@ -10,9 +10,9 @@ export interface SchRow {
     id: string; sort: number; name: string; ar: string; country: string; country_en: string | null; cc: string[]; levels: string[]; fields: string[];
     coverage: string[]; eligibility: string[]; conditions: string[]; deadline: string; status_note: string | null;
     coverage_en: string[] | null; eligibility_en: string[] | null; conditions_en: string[] | null; deadline_en: string | null; status_note_en: string | null;
-    url: string; extra_label: string | null; extra_url: string | null; pub: 'published' | 'hidden';
+    url: string; extra_label: string | null; extra_label_en: string | null; extra_url: string | null; pub: 'published' | 'hidden';
 }
-export const SCH_COLS = 'id,sort,name,ar,country,country_en,cc,levels,fields,coverage,eligibility,conditions,deadline,status_note,coverage_en,eligibility_en,conditions_en,deadline_en,status_note_en,url,extra_label,extra_url,pub';
+export const SCH_COLS = 'id,sort,name,ar,country,country_en,cc,levels,fields,coverage,eligibility,conditions,deadline,status_note,coverage_en,eligibility_en,conditions_en,deadline_en,status_note_en,url,extra_label,extra_label_en,extra_url,pub';
 
 export const rowToSch = (r: SchRow): Scholarship => {
     const s: Scholarship = {
@@ -30,6 +30,7 @@ export const rowToSch = (r: SchRow): Scholarship => {
     if (r.deadline_en) s.deadlineEn = r.deadline_en;
     if (r.status_note_en) s.statusEn = r.status_note_en;
     if (r.extra_label && r.extra_url) s.extraUrl = { label: r.extra_label, url: r.extra_url };
+    if (r.extra_label_en) s.extraLabelEn = r.extra_label_en;
     return s;
 };
 

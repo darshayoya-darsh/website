@@ -40,6 +40,7 @@ export interface Scholarship {
     status?: string;
     /* English text for the body fields when the row comes from the database, which stores Arabic */
     countryEn?: string;
+    extraLabelEn?: string;
     coverageEn?: string[]; eligibilityEn?: string[]; conditionsEn?: string[]; deadlineEn?: string; statusEn?: string;
     url: string;
     extraUrl?: { label: string; url: string };
