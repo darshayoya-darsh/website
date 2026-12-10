@@ -764,7 +764,12 @@ async function handleNewsImageDelete(request, env) {
     return json({ ok: true });
 }
 
-async function handleNewsImage(url, env) {
+async function handleNewsImage(request, url, env) {
+    /* A cap on how many news images one address can pull in an hour: stops a
+       loop that hammers the endpoint, and stays far above what a page load
+       needs, including many students behind one campus address. */
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (await kvLimit(env, `ni:${ip}`, 3000, 3600)) return json({ error: 'محاولات كتير دلوقتي.' }, 429);
     const key = url.searchParams.get('key') || '';
     if (!NEWS_KEY.test(key)) return json({ error: 'not found' }, 404);
     const ext = (key.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
@@ -789,6 +794,60 @@ async function handleNewsImage(url, env) {
    wrangler secret; until it exists the endpoint answers 503 and the frontend
    falls back to the visitor's mail app. */
 const CONTACT_DEST = 'darsh.nassar.cr7@gmail.com';
+
+/* ---- Sign-in with a per-account lockout ---------------------------------
+   The project has a per-IP cap but nothing that stops one password after
+   another being tried on the same student account. Five wrong passwords
+   inside fifteen minutes lock that account for fifteen minutes. The count
+   lives in KV (approximate, which is enough here), and the answer the page
+   gets says nothing technical. */
+const LOGIN_MAX_FAILS = 5;
+const LOGIN_WINDOW_S = 900;
+
+async function handleLogin(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    const email = String(b?.email || '').trim().toLowerCase();
+    const password = String(b?.password || '');
+    if (!email || !password) return json({ ok: false, error: 'اكتب الإيميل وكلمة السر.' }, 400);
+
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (await kvLimit(env, `login:${ip}`, 40, 3600)) {
+        return json({ ok: false, code: 'busy', error: 'محاولات كتير دلوقتي. جرّب بعد شوية.' }, 429);
+    }
+
+    const key = `lf:${email}`;
+    if (env.AZU_CACHE) {
+        let o = null;
+        try { const raw = await env.AZU_CACHE.get(key); if (raw) o = JSON.parse(raw); } catch { /* no record */ }
+        const until = Number(o?.until) || 0;
+        if (until > Date.now()) return json({ ok: false, code: 'locked', wait: Math.ceil((until - Date.now()) / 1000) }, 429);
+    }
+
+    const r = await fetch(`${env.SUPA_URL}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: env.SUPA_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (r.ok) {
+        if (env.AZU_CACHE) { try { await env.AZU_CACHE.delete(key); } catch { /* ignore */ } }
+        return json({ ok: true, session: d }, 200);
+    }
+    const code = `${d?.error_code || ''} ${d?.error || ''} ${d?.msg || ''}`;
+    const bad = r.status === 400 || r.status === 401 || /invalid_credentials|invalid login|invalid_grant/i.test(code);
+    if (bad && env.AZU_CACHE) {
+        let n = 0;
+        try { const raw = await env.AZU_CACHE.get(key); if (raw) n = Number(JSON.parse(raw)?.n) || 0; } catch { /* ignore */ }
+        n += 1;
+        const lock = n >= LOGIN_MAX_FAILS;
+        const rec = lock ? { n: 0, until: Date.now() + LOGIN_WINDOW_S * 1000 } : { n, until: 0 };
+        try { await env.AZU_CACHE.put(key, JSON.stringify(rec), { expirationTtl: LOGIN_WINDOW_S }); } catch { /* soft */ }
+        if (lock) return json({ ok: false, code: 'locked', wait: LOGIN_WINDOW_S }, 429);
+    }
+    return json({ ok: false, error_code: d?.error_code || '', msg: d?.msg || d?.message || '', error: d?.error || '' }, r.status);
+}
 
 async function handleMessage(request, env) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -1229,7 +1288,7 @@ export default {
             if (url.pathname === '/file-view' && request.method === 'GET') return await handleFileView(request, env, url);
             if (url.pathname === '/news-image-upload' && request.method === 'POST') return await handleNewsImageUpload(request, env);
             if (url.pathname === '/news-image-delete' && request.method === 'POST') return await handleNewsImageDelete(request, env);
-            if (url.pathname === '/news-image' && request.method === 'GET') return await handleNewsImage(url, env);
+            if (url.pathname === '/news-image' && request.method === 'GET') return await handleNewsImage(request, url, env);
             if (url.pathname === '/sugg-image-upload' && request.method === 'POST') return await handleSuggImageUpload(request, env);
             if (url.pathname === '/sugg-image' && request.method === 'GET') return await handleSuggImage(request, env);
             if (url.pathname === '/push-tick' && request.method === 'POST') {
@@ -1241,6 +1300,7 @@ export default {
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/study') return await handleStudy(request, env);
             if (url.pathname === '/message') return await handleMessage(request, env);
+            if (url.pathname === '/auth/login') return await handleLogin(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env, ctx);
         } catch (e) {
             await logError(env, request, e, 500);
