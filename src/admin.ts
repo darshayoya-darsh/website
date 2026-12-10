@@ -1,4 +1,5 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
+import { rest } from './api';
 
 /* Admin portal API: scoped admins manage course files; the super admin also
    manages the grants themselves. Metadata calls go to PostgREST under the
@@ -60,28 +61,6 @@ const ACCEPT_EXT = /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png|webp)$/i;
 /* Every call renews the access token first (ensureFreshToken); a 401 after a
    fresh token means the session is truly dead — the auth layer has already
    dropped it and the app returns to sign-in. */
-async function rest(path: string, init?: RequestInit): Promise<Response> {
-    const attempt = async () => {
-        const at = await ensureFreshToken();
-        return fetch(`${SUPA_URL}/rest/v1${path}`, {
-            ...init,
-            headers: {
-                apikey: SUPA_KEY,
-                Authorization: `Bearer ${at}`,
-                'Content-Type': 'application/json',
-                ...((init && init.headers) || {}),
-            },
-        });
-    };
-    let r = await attempt();
-    if (r.status === 401) r = await attempt(); // one retry with a renewed token
-    if (!r.ok) {
-        const data = await r.json().catch(() => ({}));
-        throw new Error(data.message || 'Something unexpected went wrong. Try again.');
-    }
-    return r;
-}
-
 /* RLS returns the caller's own grants; the super admin sees all of them. */
 export async function myGrants(): Promise<Grant[]> {
     const r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms&order=created_at.desc');

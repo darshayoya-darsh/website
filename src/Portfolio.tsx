@@ -9,25 +9,12 @@ import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
 import { useProgress, myTracks, trackCourses, courseKey } from './Roadmap';
 import { humanErr } from './errs';
 import { t, readLang } from './i18n';
+import { rpc } from './api';
 
 /* الملف العلمي للطالب (Portfolio) — خاص بصاحبه فقط.
    كل عنصر بيدخله الطالب بنفسه، ومكتوب عليه كده صريح. مفيش أي بيانات مولّدة.
    الـCV بيتصدّر PDF من المتصفح نفسه (طباعة) عشان العربي يطلع مظبوط من غير مكتبات مدفوعة.
    الحماية الحقيقية في قاعدة البيانات (security definer + auth.uid()). */
-
-async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, {
-        method: 'POST',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : t('common.try_again'));
-    }
-    return r.json();
-}
 
 export type PfKind = 'course' | 'certificate' | 'project' | 'research' | 'volunteer' | 'award' | 'skill' | 'work';
 export const PF_KINDS: { id: PfKind; ar: string; icon: string }[] = [

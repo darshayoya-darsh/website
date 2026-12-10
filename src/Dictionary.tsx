@@ -12,6 +12,7 @@ import type { Term, Subject } from './dictData';
 import { humanErr } from './errs';
 import { t } from './i18n';
 import { pickLang } from './labels';
+import { call } from './api';
 
 const SUB_EN: Record<string, string> = { physics: 'Physics', chemistry: 'Chemistry', astromet: 'Astronomy and meteorology', botany: 'Botany', micro: 'Microbiology', math: 'Mathematics', cs: 'Computer science', geology: 'Geology', zoology: 'Zoology' };
 const subName = (id: string, ar?: string) => pickLang(SUB_EN[id] || id, ar || id);
@@ -23,16 +24,6 @@ type Row = { id: number; subject: Subject; area: string; en: string; ar: string;
 
 const normAr = (s: string) => s.toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
 const PAGE = 40;
-
-async function call(path: string, init: RequestInit = {}, authed = false): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, { ...init, headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(r.status === 403 || d.code === '42501' ? t('dict.perm') : (d.message || t('common.try_again')));
-    }
-    return r;
-}
 
 function Card({ term, all, onRel, tag, signedIn }: { term: Term; all: Term[]; onRel: (en: string) => void; tag?: string; signedIn: boolean }) {
     const [open, setOpen] = React.useState(false);

@@ -7,6 +7,7 @@ import { humanErr } from './errs';
 import { t, useLang } from './i18n';
 import { pickLang, pickList } from './labels';
 import { EXP_AR, EXP_FIELDS_AR, EXP_PLACES_AR } from './ar3';
+import { call } from './api';
 
 /* "تجارب وخبرات": students and graduates share real experience (training, skills, work).
    Entries are published only after the super admin approves them (table experiences, RLS). */
@@ -17,16 +18,6 @@ const FIELDS = ['Internship', 'Skill', 'Work', 'Research', 'Programming', 'Data 
 const PLACES = ['Cairo', 'Giza', 'Alexandria', 'Qalyubia', 'Gharbia', 'Dakahlia', 'Sharqia', 'Monufia', 'Kafr El-Sheikh', 'Beheira', 'Damietta', 'Port Said', 'Ismailia', 'Suez', 'Fayoum', 'Beni Suef', 'Minya', 'Asyut', 'Sohag', 'Qena', 'Luxor', 'Aswan', 'Red Sea', 'New Valley', 'Matrouh', 'North Sinai', 'South Sinai', 'Online'];
 const KIND_AR = { student: 'Student', graduate: 'Graduate' };
 const kindLabel = (k: 'student' | 'graduate') => pickLang(KIND_AR[k], k === 'student' ? EXP_AR.student : EXP_AR.graduate);
-
-async function call(path: string, init: RequestInit = {}, authed = false): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, { ...init, headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(r.status === 403 || d.code === '42501' ? pickLang('You do not have permission for this action.', EXP_AR.permission) : (d.message || pickLang('Something went wrong. Try again.', EXP_AR.failed)));
-    }
-    return r;
-}
 
 function ExpCard({ e, children, reaction }: { e: Exp; children?: React.ReactNode; reaction?: React.ReactNode }) {
     useLang();

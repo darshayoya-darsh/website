@@ -3,23 +3,10 @@ import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { humanErr } from './errs';
+import { rpc } from './api';
 
 /* تعليقات صفحة About: للمسجلين بس، بتظهر فورًا، وفيها زر إبلاغ.
    المدير الأعلى بس يقدر يخفي/يمسح تعليق ويقفل التعليقات — الحماية في قاعدة البيانات. */
-
-async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, {
-        method: 'POST',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : 'Something went wrong. Try again.');
-    }
-    return r.json();
-}
 
 const when = (s: string) => { try { return new Date(s).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return ''; } };
 

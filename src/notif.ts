@@ -2,6 +2,7 @@ import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { pickLang } from './labels';
 import { readLang } from './i18n';
 import { NTF_AR, NOTIF_EVENT_AR } from './ar3';
+import { rest } from './api';
 
 /* الإشعارات — طبقة الاتصال بالخادم.
    القراءة والتحديد عبر دوال قاعدة البيانات، والإرسال اليدوي للسوبر أدمن فقط. */
@@ -45,19 +46,6 @@ export function notifEventAr(k: string | null): string {
     const en = (k && NOTIF_EVENT_LABEL[k]) || 'Notification';
     const ar = (k && NOTIF_EVENT_AR[k]) || NTF_AR.eventFallback;
     return pickLang(en, ar);
-}
-
-async function rest(path: string, init?: RequestInit, authed = true): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, {
-        ...init,
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...((init && init.headers) || {}) },
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(d.message || 'Something went wrong. Try again.');
-    }
-    return r;
 }
 
 export async function notifFeed(limit = 50): Promise<NotifRow[]> {

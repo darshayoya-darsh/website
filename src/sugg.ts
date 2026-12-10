@@ -1,4 +1,5 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
+import { rest } from './api';
 
 /* صندوق المقترحات — المرحلة الأولى: إرسال (مسجلون أكملوا بياناتهم الدراسية فقط)،
    رقم مرجعي عشوائي، متابعة عامة بالحالة فقط، وإدارة للسوبر أدمن.
@@ -21,19 +22,6 @@ export interface SuggRow {
 export interface SuggTrackResult {
     title: string; category: SuggCategory; status: SuggStatus; created_at: string;
     history: { status: SuggStatus; at: string }[] | null;
-}
-
-async function rest(path: string, init?: RequestInit, authed = true): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, {
-        ...init,
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...((init && init.headers) || {}) },
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(d.message || 'Something went wrong. Try again.');
-    }
-    return r;
 }
 
 /* إرسال مقترح. يرجع الرقم المرجعي. */

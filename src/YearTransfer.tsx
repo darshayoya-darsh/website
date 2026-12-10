@@ -4,26 +4,13 @@ import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { bylawTracksFor } from './bylaw';
 import { humanErr } from './errs';
+import { rpc } from './api';
 
 /* العام الدراسي الجديد — التصميم المعتمد:
    إعلان واحد للكل → كل طالب بيسجّل حالته بنفسه (انتقلت / لسه في سنتي / تخرجت) ويختار مساره
    → المدير الأعلى بيشوف الأرقام ويدوس تنفيذ → التنفيذ بيطبّق ردود اللي ردوا بس
    → فيه snapshot وزر تراجع، والزر بيتقفل بعد التنفيذ، وكل عملية في سجل النشاط.
    الحماية في قاعدة البيانات نفسها (security definer + فحص role = 'admin'). */
-
-async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, {
-        method: 'POST',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : 'Something went wrong. Try again.');
-    }
-    return r.json();
-}
 
 type Choice = 'promoted' | 'stayed' | 'graduated';
 const CHOICES: { id: Choice; title: string; note: string }[] = [

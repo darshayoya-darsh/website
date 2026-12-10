@@ -308,7 +308,29 @@ export async function refreshSession(): Promise<void> {
     } catch { setSession(null); }
 }
 
-export function signOut() { setSession(null); }
+/* Signing out must end the session on the server too: clearing only the browser copy
+   leaves a refresh token that keeps working if it was copied. The local session is
+   cleared either way, so a failed or slow request never traps the user in. */
+export function signOut(): void {
+    const s = session;
+    setSession(null);
+    if (!s?.access_token) return;
+    void fetch(`${SUPA_URL}/auth/v1/logout`, {
+        method: 'POST',
+        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${s.access_token}` },
+    }).catch(() => { /* offline: the local session is already gone */ });
+}
+
+/* A 401 means the server no longer accepts the token even though the JWT says it is
+   still valid (revoked, password changed elsewhere, clock skew). Renew once and retry. */
+export async function forceNewToken(): Promise<string> {
+    const s = session;
+    if (!s) throw new Error(t('auth.err.session_expired'));
+    const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+    const u = await loadProfile(data.access_token, data.user);
+    setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    return data.access_token as string;
+}
 
 /* Access tokens live about an hour. Every API call goes through
    ensureFreshToken: it reads the JWT exp, renews with the refresh token when
@@ -324,7 +346,7 @@ function tokenExp(at: string): number {
 let refreshing: Promise<string> | null = null;
 export async function ensureFreshToken(): Promise<string> {
     const s = session;
-    if (!s) throw new Error('Sign in first.');
+    if (!s) throw new Error(t('auth.err.session_expired'));
     const exp = tokenExp(s.access_token);
     if (exp && exp - Date.now() / 1000 > 60) return s.access_token;
     if (!refreshing) {
@@ -336,7 +358,7 @@ export async function ensureFreshToken(): Promise<string> {
                 return data.access_token as string;
             } catch {
                 setSession(null);
-                throw new Error('Your session expired. Sign in again.');
+                throw new Error(t('auth.err.session_expired'));
             } finally { refreshing = null; }
         })();
     }
@@ -351,7 +373,7 @@ export async function ensureFreshToken(): Promise<string> {
 const AVATAR_BUCKET = 'avatars';
 
 export async function uploadAvatar(blob: Blob): Promise<string> {
-    if (!session) throw new Error('Sign in first.');
+    if (!session) throw new Error(t('auth.err.session_expired'));
     const path = `${session.user.id}/avatar.webp`;
     const at = await ensureFreshToken();
     const r = await fetch(`${SUPA_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
@@ -359,7 +381,9 @@ export async function uploadAvatar(blob: Blob): Promise<string> {
         headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'image/webp', 'x-upsert': 'true' },
         body: blob,
     });
-    if (!r.ok) throw new Error('Could not upload the image. Try again.');
+    if (!r.ok) throw new Error(t('auth.err.generic'));
+    if (session.user.avatarPath && session.user.avatarPath !== path) dropAvatarUrl(session.user.avatarPath);
+    dropAvatarUrl(path);
     await saveAvatarPath(path);
     return path;
 }
@@ -367,6 +391,7 @@ export async function uploadAvatar(blob: Blob): Promise<string> {
 export async function removeAvatar(): Promise<void> {
     if (!session || !session.user.avatarPath) return;
     const path = session.user.avatarPath;
+    dropAvatarUrl(path);
     const at = await ensureFreshToken();
     await fetch(`${SUPA_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
         method: 'DELETE',
@@ -388,7 +413,25 @@ export async function saveProfileLang(lang: 'ar' | 'en'): Promise<void> {
     await profileSave({ p_lang: lang });
 }
 
+/* Object URLs hold the decoded image in memory until they are revoked. The map used to
+   grow forever, so every avatar ever opened stayed in memory for the life of the tab. */
 const avatarCache = new Map<string, string>();
+const AVATAR_CACHE_MAX = 24;
+
+function dropAvatarUrl(path: string) {
+    const old = avatarCache.get(path);
+    if (!old) return;
+    avatarCache.delete(path);
+    try { URL.revokeObjectURL(old); } catch { /* already revoked */ }
+}
+
+function keepAvatarUrl(path: string, url: string) {
+    dropAvatarUrl(path);
+    avatarCache.set(path, url);
+    if (avatarCache.size <= AVATAR_CACHE_MAX) return;
+    const oldest = avatarCache.keys().next();
+    if (!oldest.done) dropAvatarUrl(oldest.value);
+}
 
 export async function fetchAvatarUrl(path: string): Promise<string | null> {
     if (!session) return null;
@@ -402,7 +445,7 @@ export async function fetchAvatarUrl(path: string): Promise<string | null> {
         });
         if (!r.ok) return null;
         const url = URL.createObjectURL(await r.blob());
-        avatarCache.set(key, url);
+        keepAvatarUrl(key, url);
         return url;
     } catch { return null; }
 }
@@ -502,7 +545,7 @@ export async function updateProfile(fields: { fullName?: string; faculty?: strin
 }
 
 export async function changePassword(newPassword: string, currentPassword?: string): Promise<void> {
-    if (!session) throw new Error('Sign in first.');
+    if (!session) throw new Error(t('auth.err.session_expired'));
     const at = await ensureFreshToken();
     let r: Response;
     try {
@@ -562,13 +605,13 @@ function markTabVerified(at: string) {
 }
 export interface MfaState { factorId: string | null; }
 export async function mfaStatus(): Promise<MfaState> {
-    const s = session; if (!s) throw new Error('Sign in first.');
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
     const u = await api('/auth/v1/user', undefined, s.access_token);
     const f = (u.factors || []).find((x: any) => x.factor_type === 'totp' && x.status === 'verified');
     return { factorId: f ? f.id : null };
 }
 export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: string }> {
-    const s = session; if (!s) throw new Error('Sign in first.');
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
     const d = await api('/auth/v1/factors', { factor_type: 'totp', friendly_name: `azu-${Date.now()}` }, s.access_token);
     /* Supabase returns the QR as an unencoded svg data URI, which some browsers
        (Brave on Android) refuse to draw. Re-encode the svg safely. */
@@ -578,7 +621,7 @@ export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: str
     return { id: d.id, qr, secret: d.totp?.secret || '' };
 }
 export async function mfaVerify(factorId: string, code: string, opts?: { signIn?: boolean }): Promise<void> {
-    const s = session; if (!s) throw new Error('Sign in first.');
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
     const ch = await api(`/auth/v1/factors/${factorId}/challenge`, {}, s.access_token);
     let d: any;
     try { d = await api(`/auth/v1/factors/${factorId}/verify`, { challenge_id: ch.id, code: code.trim() }, s.access_token); }

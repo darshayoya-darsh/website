@@ -1,4 +1,5 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { call } from './api';
 
 /* Per-section community links. Students read them publicly; admins write them
    under the same scope rules as schedules (enforced by the database). */
@@ -7,18 +8,6 @@ export interface BatchKey { faculty: string; category: 'basic' | 'special'; depa
 
 const q = (k: BatchKey) =>
     `faculty=eq.${encodeURIComponent(k.faculty)}&category=eq.${k.category}&department=eq.${encodeURIComponent(k.department)}&year=eq.${k.year}&track=eq.${encodeURIComponent(k.track)}`;
-
-async function call(path: string, init: RequestInit = {}, authed = false): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, {
-        ...init, headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(r.status === 403 || d.code === '42501' ? 'You do not have permission on this batch.' : d.code === '23514' ? 'That link is not valid. Use a WhatsApp link (chat.whatsapp.com) or a Telegram link (t.me).' : 'Something went wrong. Try again.');
-    }
-    return r;
-}
 
 export async function loadBatchLinks(k: BatchKey): Promise<BatchLinks | null> {
     const r = await call(`/batch_links?select=whatsapp_url,telegram_url&${q(k)}&limit=1`);

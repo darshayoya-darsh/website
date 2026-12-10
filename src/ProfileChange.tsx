@@ -6,32 +6,14 @@ import { humanErr } from './errs';
 import { pickLang } from './labels';
 import { Icon } from './Icon';
 import { dateLoc } from './i18n';
+import { fullPath, rpc } from './api';
 
 /* طلب تغيير البيانات الأكاديمية.
    القاعدة: الطالب مش بيعدّل كليته أو قسمه أو سنته أو شعبته بنفسه — القفل في الداتابيز
    (public.profile_save بيرفض التغيير). لو محتاج تصحيح، بيبعت طلب من هنا، ومشرف الكلية
    بيشوفه في لوحة الإدارة ويوافق أو يرفض، والموافقة هي اللي بتعدّل البروفايل فعلاً. */
 
-async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, {
-        method: 'POST',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : 'Something went wrong. Try again.');
-    }
-    return r.json();
-}
 
-async function rest<T>(path: string): Promise<T> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}${path}`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}` } });
-    if (!r.ok) throw new Error('load failed');
-    return r.json();
-}
 
 type ReqRow = {
     id: number;
@@ -87,7 +69,7 @@ export function MyAcademicChange() {
     const [ok, setOk] = React.useState('');
 
     const load = React.useCallback(() => {
-        rest<ReqRow[]>('/rest/v1/profile_change_requests?select=id,req_faculty,req_department,req_year,req_track,note,status,created_at,decision_note&order=created_at.desc&limit=5')
+        fullPath<ReqRow[]>('/rest/v1/profile_change_requests?select=id,req_faculty,req_department,req_year,req_track,note,status,created_at,decision_note&order=created_at.desc&limit=5')
             .then(setRows).catch(() => setRows([]));
     }, []);
     React.useEffect(() => { if (session) load(); }, [session, load]);
