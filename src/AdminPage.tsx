@@ -45,7 +45,7 @@ const deptName = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || id;
 const progName = (id: string) => PROGRAMS.find((p) => p.id === id)?.ar || id;
 const trackName = (category: string, id: string) => category === 'special' ? progName(id) : deptName(id);
 const trackKind = (category: string) => category === 'special' ? tr('adm.t.programme') : tr('adm.t.department');
-const kindName = (id: string) => getResCats().find((k) => k.id === id)?.ar || FILE_KINDS.find((k) => k.id === id)?.ar || (id === 'sched_lecture' ? 'Lecture schedule' : id === 'sched_exam' ? 'Exam schedule' : id);
+const kindName = (id: string) => { const c = getResCats().find((k) => k.id === id); return c ? catLabel(c) : FILE_KINDS.find((k) => k.id === id)?.ar || (id === 'sched_lecture' ? 'Lecture schedule' : id === 'sched_exam' ? 'Exam schedule' : id); };
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
     if (g.scope === 'faculty') return `${tr('adm.t.faculty_of')}${facultyName(g.faculty)}`;

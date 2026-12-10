@@ -1,9 +1,11 @@
 import React from 'react';
-import { FileCard, Link, NavLink, Navigate, Route, Routes } from '@app/router';
+import { FileCard, Link, NavLink, Navigate, Route, Routes, useLocation } from '@app/router';
 import { STATIC_NEWS } from './newsStatic';
 import heroPhoto from './photos/hero-building.webp';
 import { NewsItem, useLiveNews, mergeNews, newsView } from './news';
-import logoImg from './photos/azu-logo.jpg';
+import logo64 from './photos/azu-logo-64.webp';
+import logo128 from './photos/azu-logo-128.webp';
+import logo256 from './photos/azu-logo-256.webp';
 import aboutPhoto from './photos/founder-mustafa.jpg';
 import { AboutHeart } from './AboutHeart';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
@@ -191,7 +193,7 @@ function TopBar() {
                 <Icon name="menu" size={19} />
             </button>
             <Link to="/" className="azu-brand">
-                <img src={logoImg} alt="AZU Science logo" className="azu-brand-logo" />
+                <img src={logo128} srcSet={`${logo64} 64w, ${logo128} 128w, ${logo256} 256w`} sizes="(max-width: 640px) 38px, 46px" alt="AZU Science logo" className="azu-brand-logo" width={46} height={46} />
                 <span className="azu-brand-text">
                     <span className="azu-brand-name">AZU Science</span>
                     <span className="azu-brand-sub">{t('header.brand_sub')}</span>
@@ -223,7 +225,7 @@ function Footer() {
     return <footer className="azu-footer">
         <div className="azu-footer-grid">
             <div className="azu-footer-brand">
-                <img src={logoImg} alt="AZU Science logo" className="azu-footer-logo" />
+                <img src={logo128} srcSet={`${logo64} 64w, ${logo128} 128w, ${logo256} 256w`} sizes="60px" alt="AZU Science logo" className="azu-footer-logo" width={60} height={60} />
                 <div>
                     <div className="azu-footer-name">AZU Science</div>
                     <div className="azu-footer-tag">{t('footer.tag')}</div>
@@ -816,12 +818,14 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
 
 function useCourseLive(faculty: string, dept: string, year: number, label: string) {
     const [rows, setRows] = React.useState<FileRow[]>([]);
+    const [loading, setLoading] = React.useState(true);
     const [msg, setMsg] = React.useState('');
     const [needSignIn, setNeedSignIn] = React.useState(false);
     React.useEffect(() => {
         let on = true;
+        setLoading(true);
         const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes,ext,sort_order&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=sort_order.asc,id.asc&limit=100`;
-        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg(t('files.load_err')); });
+        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg(t('files.load_err')); }).finally(() => { if (on) setLoading(false); });
         return () => { on = false; };
     }, [faculty, dept, year, label]);
     const open = async (id: number) => {
@@ -829,7 +833,7 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
         if (!getAuth()) { setNeedSignIn(true); return; }
         try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(humanErr(ex, t('files.open_err'))); }
     };
-    return { rows: rows as (FileRow & { kind: string })[], open, msg, needSignIn };
+    return { rows: rows as (FileRow & { kind: string })[], loading, open, msg, needSignIn };
 }
 
 function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: Dept; year: number; term: number; ti?: number }) {
@@ -875,21 +879,22 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                 return count === 0
                     ? <div key={r.id} className="azu-res">
                         <Icon name={r.icon} size={24} />
-                        <span className="azu-res-name">{r.ar}</span>
+                        <span className="azu-res-name">{catLabel(r)}</span>
                         <span className="azu-tag">{t('acad.soon_tag')}</span>
                     </div>
-                    : <button key={r.id} type="button" className="azu-res azu-res-open" onClick={() => setCatId(r.id)}>
+                    : <button key={r.id} type="button" className="azu-res azu-res-open" onClick={() => { setCatId(r.id); window.scrollTo(0, 0); }}>
                         <Icon name={r.icon} size={24} />
-                        <span className="azu-res-name">{r.ar}</span>
+                        <span className="azu-res-name">{catLabel(r)}</span>
                         <span className="azu-res-count">{count === 1 ? t('acad.items_one') : t('acad.items_n', { n: count })}</span>
                     </button>;
             })}
         </div>}
         {cat && <div dir="auto">
             <div className="azu-items-head">
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => setCatId(null)}>{t('acad.back_categories')}</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setCatId(null); window.scrollTo(0, 0); }}>{t('acad.back_categories')}</button>
                 <h2 className="azu-items-title">{catLabel(cat)}</h2>
             </div>
+            {live.loading && <p className="azu-admin-note" role="status">{t('gate.one_moment')}</p>}
             <div className="azu-items-grid">
                 {catStatic.map(f => <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="azu-item">
                     <span className="azu-item-badge">Link</span>
@@ -1404,6 +1409,7 @@ function MemberApp() {
 
     return <FileCard>
         <div className="azu-page">
+            <ScrollToTop />
             <TopBar />
             <ConfirmedBanner />
             <PwChangedBanner />
@@ -1495,6 +1501,15 @@ function MemberApp() {
     </FileCard>;
 }
 
+/* Every route change starts at the top of the page. Without this the previous
+   page's scroll offset carries over, so opening a page from a scrolled position
+   lands the user in the footer with an empty screen above. */
+function ScrollToTop() {
+    const { pathname } = useLocation();
+    React.useLayoutEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+    return null;
+}
+
 /* ---------- No guests ---------- */
 
 function GuestApp() {
@@ -1502,9 +1517,10 @@ function GuestApp() {
     useRouteTitle();
     return <FileCard>
         <div className="azu-page">
+            <ScrollToTop />
             <header className="azu-topbar">
                 <Link to="/" className="azu-brand">
-                    <img src={logoImg} alt="AZU Science logo" className="azu-brand-logo" />
+                    <img src={logo128} srcSet={`${logo64} 64w, ${logo128} 128w, ${logo256} 256w`} sizes="(max-width: 640px) 38px, 46px" alt="AZU Science logo" className="azu-brand-logo" width={46} height={46} />
                     <span className="azu-brand-text">
                         <span className="azu-brand-name">AZU Science</span>
                         <span className="azu-brand-sub">{t('header.brand_sub')}</span>

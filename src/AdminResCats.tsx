@@ -20,8 +20,8 @@ export function ResCatsAdmin() {
     const [err, setErr] = React.useState('');
     const [ok, setOk] = React.useState('');
     const [busy, setBusy] = React.useState(false);
-    const [edit, setEdit] = React.useState<{ id: string; ar: string; icon: string } | null>(null);
-    const [add, setAdd] = React.useState<{ ar: string; icon: string } | null>(null);
+    const [edit, setEdit] = React.useState<{ id: string; ar: string; en: string; icon: string } | null>(null);
+    const [add, setAdd] = React.useState<{ ar: string; en: string; icon: string } | null>(null);
     const [confirm, setConfirm] = React.useState<string | null>(null);
 
     const load = React.useCallback(() => {
@@ -53,7 +53,7 @@ export function ResCatsAdmin() {
         if ((rows || []).some((r) => r.ar.trim() === ar)) { setErr(L('A category with this name already exists.', 'فيه فئة بنفس الاسم بالفعل.')); return; }
         const id = 'cat' + Date.now().toString(36);
         const pos = Math.max(-1, ...(rows || []).map((r) => r.pos)) + 1;
-        void run(() => resCatAdd({ id, ar, icon: add.icon, pos }), L('The category was added.', 'الفئة اتضافت.'));
+        void run(() => resCatAdd({ id, ar, en: add.en.trim() || null, icon: add.icon, pos }), L('The category was added.', 'الفئة اتضافت.'));
     };
 
     const iconSel = (v: string, on: (x: string) => void) =>
@@ -63,27 +63,28 @@ export function ResCatsAdmin() {
 
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">{L('Course file categories', 'فئات ملفات المقررات')}{rows ? ` (${rows.length})` : ''}</h3>
-        <p className="azu-admin-note">{L('The categories shown inside each course page (faculty book, slides, lectures, exams…). Adding and renaming appear across the site immediately. A category with files on it is not deleted.', 'الفئات اللي بتظهر جوه صفحة كل مقرر (كتاب الكلية، سلايدات، محاضرات، امتحانات…). الإضافة وتغيير الاسم بيظهروا على الموقع فورًا. الفئة اللي عليها ملفات مش بتتمسح.')}</p>
+        <p className="azu-admin-note">{L('The categories shown inside each course page (college book, slides, lectures, exams…). Each one has an Arabic name and an optional English name used when the site is in English. Adding and renaming appear across the site immediately. A category with files on it is not deleted.', 'الفئات اللي بتظهر جوه صفحة كل مقرر (كتاب الكلية، سلايدات، محاضرات، امتحانات…). كل فئة ليها اسم عربي واسم إنجليزي اختياري بيظهر لما الموقع يبقى إنجليزي. الإضافة وتغيير الاسم بيظهروا على الموقع فورًا. الفئة اللي عليها ملفات مش بتتمسح.')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             {edit && edit.id === r.id
                 ? <div className="azu-admin-row-main">
-                    <input className="azu-input" dir="auto" maxLength={60} placeholder={L('Category name', 'اسم الفئة')} value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
+                    <input className="azu-input" dir="auto" maxLength={60} placeholder={L('Arabic name', 'الاسم العربي')} value={edit.ar} onChange={(e) => setEdit({ ...edit, ar: e.target.value })} />
+                    <input className="azu-input" dir="ltr" maxLength={60} placeholder={L('English name (optional)', 'الاسم الإنجليزي (اختياري)')} value={edit.en} onChange={(e) => setEdit({ ...edit, en: e.target.value })} />
                     {iconSel(edit.icon, (x) => setEdit({ ...edit, icon: x }))}
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), icon: edit.icon }), L('Saved.', 'اتحفظ.'))}>{L('Save', 'حفظ')}</button>
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !edit.ar.trim()} onClick={() => run(() => resCatUpdate(r.id, { ar: edit.ar.trim(), en: edit.en.trim() || null, icon: edit.icon }), L('Saved.', 'اتحفظ.'))}>{L('Save', 'حفظ')}</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>{L('Cancel', 'إلغاء')}</button>
                     </div>
                 </div>
                 : <>
                     <div className="azu-admin-row-main">
                         <span className="azu-admin-row-title"><Icon name={r.icon} size={16} /> {r.ar}</span>
-                        <span className="azu-admin-row-meta">{r.id}</span>
+                        <span className="azu-admin-row-meta">{(r.en ? r.en + ' · ' : '') + r.id}</span>
                     </div>
                     <div className="azu-admin-row-actions">
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, ar: r.ar, icon: r.icon })}>{L('Rename', 'تغيير الاسم')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, ar: r.ar, en: r.en || '', icon: r.icon })}>{L('Rename', 'تغيير الاسم')}</button>
                         {confirm === r.id
                             ? <>
                                 <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => resCatDelete(r.id), L('The category was deleted.', 'الفئة اتمسحت.'))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
@@ -94,11 +95,12 @@ export function ResCatsAdmin() {
                 </>}
         </div>)}
         {rows && !add && <div className="azu-admin-row-actions" style={{ margin: '10px 0' }}>
-            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => setAdd({ ar: '', icon: 'books' })}>{L('Add New category', 'إضافة فئة جديدة')}</button>
+            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => setAdd({ ar: '', en: '', icon: 'books' })}>{L('Add New category', 'إضافة فئة جديدة')}</button>
         </div>}
         {add && <div className="azu-admin-track">
             <p className="azu-admin-term-head">{L('New category', 'فئة جديدة')}</p>
-            <input className="azu-input" dir="auto" maxLength={60} placeholder={L('Category name (example: summaries)', 'اسم الفئة (مثال: ملخصات)')} value={add.ar} onChange={(e) => setAdd({ ...add, ar: e.target.value })} />
+            <input className="azu-input" dir="auto" maxLength={60} placeholder={L('Arabic name (example: summaries)', 'الاسم العربي (مثال: ملخصات)')} value={add.ar} onChange={(e) => setAdd({ ...add, ar: e.target.value })} />
+            <input className="azu-input" dir="ltr" maxLength={60} placeholder={L('English name (optional, example: summaries)', 'الاسم الإنجليزي (اختياري، مثال: summaries)')} value={add.en} onChange={(e) => setAdd({ ...add, en: e.target.value })} />
             {iconSel(add.icon, (x) => setAdd({ ...add, icon: x }))}
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={saveAdd}>{L('Add', 'إضافة')}</button>
