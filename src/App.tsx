@@ -405,7 +405,7 @@ function Academic() {
                 <span className="azu-faculty-icon"><Icon name="cap" size={26} /></span>
                 <span className="azu-faculty-ar" dir="auto">كلية العلوم — {f.ar.split(' ')[1]}</span>
                 <span className="azu-faculty-en">{f.en}</span>
-                <span className="azu-faculty-city">{f.city}</span>
+                <span className="azu-faculty-city">{cityLabel(f.city)}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
@@ -801,7 +801,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
     const courses = term === 1 ? track.t1 : track.t2;
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: ti ?? 0, name: track.track } : undefined, term)} />
-        <div className="azu-kicker">{dept.en.toUpperCase()} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
         <h1 className="azu-title">{tracks.length > 1 ? <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</h1>
         {courses.length === 0
             ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
@@ -858,6 +858,9 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         if (f.ext && VIEWABLE.has(f.ext)) setViewing({ id: f.id, title: f.title, ext: f.ext });
         else live.open(f.id);
     };
+    const sizeText = (b: number) => b < 1024 ? t('files.size_bytes', { n: b })
+        : b < 1048576 ? t('files.size_kb', { n: Math.round(b / 1024) })
+        : t('files.size_mb', { n: (b / 1048576).toFixed(1) });
     const cat = resCats.find(r => r.id === catId) || null;
     const catStatic = cat ? (files[cat.id] ?? []) : [];
     const catLive = cat ? sortLive(live.rows.filter(f => f.kind === cat.id)) : [];
@@ -878,13 +881,13 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                     : <button key={r.id} type="button" className="azu-res azu-res-open" onClick={() => setCatId(r.id)}>
                         <Icon name={r.icon} size={24} />
                         <span className="azu-res-name">{r.ar}</span>
-                        <span className="azu-res-count">{count === 1 ? '1 item' : `${count} items`}</span>
+                        <span className="azu-res-count">{count === 1 ? t('acad.items_one') : t('acad.items_n', { n: count })}</span>
                     </button>;
             })}
         </div>}
         {cat && <div dir="auto">
             <div className="azu-items-head">
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => setCatId(null)}>Back to categories</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => setCatId(null)}>{t('acad.back_categories')}</button>
                 <h2 className="azu-items-title">{catLabel(cat)}</h2>
             </div>
             <div className="azu-items-grid">
@@ -895,7 +898,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                 {catLive.map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
                     <span className="azu-item-badge">{(f.ext || 'File').toUpperCase()}</span>
                     <span className="azu-item-title">{f.title}</span>
-                    <span className="azu-item-meta">{fmtSize(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · ' + t('files.opens_in_site') : ' · ' + t('files.download')}</span>
+                    <span className="azu-item-meta">{sizeText(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · ' + t('files.opens_in_site') : ' · ' + t('files.download')}</span>
                 </button>)}
             </div>
         </div>}
