@@ -3,7 +3,8 @@
 -- The live contact/report form does not send email: it inserts a row here.
 -- So the abuse protections belong here, not in the Worker.
 --
--- Prepared for review; NOT executed. Needs Mustafa's approval before it runs.
+-- Applied on the live project (10 Dec 2026) after Mustafa's approval; the checks below are
+-- running on live. Re-running this file is safe: it only creates or replaces what it names.
 -- Rollback: db/2026-12-10-inbox-guard-ROLLBACK.sql
 --
 -- What it adds:
