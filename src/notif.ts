@@ -118,8 +118,9 @@ export async function schedCreate(p: ScheduledInput): Promise<number> {
 export async function schedCancel(id: number): Promise<void> {
     await rest(`/scheduled_notifications?id=eq.${id}&status=eq.pending`, { method: 'PATCH', body: JSON.stringify({ status: 'canceled' }), headers: { Prefer: 'return=minimal' } });
 }
-/* آخر مرة اتبعت فيها رسالة الأسبوع الثابتة. */
-export async function weeklyLastSent(): Promise<string | null> {
+/* آخر إشعار أسبوعي اتجدول. ده وقت الجدولة مش وقت الإرسال: عمود pushed_at
+   مش متاح للقراءة من المتصفح، فالشاشة لازم تقول "اتجدول" مش "اتبعت". */
+export async function weeklyLastScheduled(): Promise<string | null> {
     try {
         const r = await rest('/notifications?event_key=eq.weekly.fixed&status=eq.live&select=created_at&order=created_at.desc&limit=1');
         const rows = await r.json();

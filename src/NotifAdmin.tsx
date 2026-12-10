@@ -1,7 +1,7 @@
 import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
-import { notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave, weeklyLastSent } from './notif';
+import { notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave, weeklyLastScheduled } from './notif';
 import { NotifScheduled } from './NotifScheduled';
 import { useLang, dateLoc } from './i18n';
 import { pickLang } from './labels';
@@ -22,7 +22,7 @@ function WeeklyNoticeCard() {
     const [msg, setMsg] = React.useState('');
     const [err, setErr] = React.useState('');
     React.useEffect(() => {
-        weeklyLastSent().then(setLastSent).catch(() => { /* يسيبها فاضية */ });
+        weeklyLastScheduled().then(setLastSent).catch(() => { /* يسيبها فاضية */ });
         weeklyGet().then((w) => { setOn(w.enabled); setDay(String(w.weekday)); setTime(w.at_time.slice(0, 5)); setTitle(w.title); setBody(w.body); setFirst(w.first_at); setReady(true); })
             .catch((ex) => { console.error('[notifications] weekly load failed', ex); setErr(pickLang('Could not load the weekly notification. Reload the page and try again.', 'مش قادرين نحمل إشعار الأسبوع. حدّث الصفحة وجرّب تاني.')); });
     }, []);
@@ -59,7 +59,7 @@ function WeeklyNoticeCard() {
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
             </label>
             <p className="azu-admin-note" dir="ltr">First possible send: {new Date(first).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
-            <p className="azu-admin-note" dir="ltr">Last sent: {lastSent ? new Date(lastSent).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : 'never'} (Cairo)</p>
+            <p className="azu-admin-note" dir="ltr">Last weekly notice created: {lastSent ? new Date(lastSent).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : 'never'} (Cairo)</p>
             {err && <div className="azu-admin-err" dir="auto">{err}</div>}
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
             <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
