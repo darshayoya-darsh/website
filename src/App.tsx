@@ -1279,6 +1279,7 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     const [state, setState] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
     /* Honeypot: hidden from people and from screen readers; only a bot fills it in. */
     const [hp, setHp] = React.useState('');
+    const [errText, setErrText] = React.useState('');
     /* Click + Enter handlers, never <form> submit: the File viewer iframe
        sandbox blocks form submissions (no allow-forms). Messages go to the
        in-platform inbox; on failure the text stays in the form. */
@@ -1288,7 +1289,15 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         try {
             await msgSend({ kind, name: name.trim(), email: from.trim() || undefined, body: msg.trim(), page: isReport ? window.location.href : undefined, user_id: uid, hp });
             setState('sent');
-        } catch { setState('error'); }
+        } catch (e) {
+            /* The server refuses three things with a plain Arabic sentence of its own
+               (a link in the message, the daily limit, a filled hidden field).
+               Show that sentence; anything else gets the generic one. */
+            const raw = (e as { message?: string } | null)?.message || '';
+            const ours = ['فيها رابط', 'حد الرسائل', 'الرسالة اترفضت'].find(k => raw.includes(k));
+            setErrText(ours ? raw.slice(raw.indexOf(ours)).split('\n')[0].trim() : '');
+            setState('error');
+        }
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') submit(); };
     return <section className="azu-section azu-flow">
@@ -1315,7 +1324,7 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
                 <textarea className="azu-input azu-textarea" rows={5} value={msg} onChange={e => setMsg(e.target.value)} disabled={!ready} />
             </label>
             {state === 'sent' && <p className="azu-note" role="status">{t('msg.sent')}</p>}
-            {state === 'error' && <p className="azu-note" role="alert">{t('msg.failed')}</p>}
+            {state === 'error' && <p className="azu-note" role="alert">{errText || t('msg.failed')}</p>}
             {ready
                 ? <button type="button" className="azu-btn azu-btn-primary" onClick={submit} disabled={state === 'sending' || state === 'sent' || !name.trim() || !msg.trim()}><Icon name="mail" size={15} /> {state === 'sending' ? t('msg.sending') : t('msg.send_short')}</button>
                 : <p className="azu-note" dir="auto">{t('msg.signin')}{mail !== '' ? t('msg.alt') : ''}</p>}
