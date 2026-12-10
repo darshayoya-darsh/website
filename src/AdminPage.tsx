@@ -601,6 +601,9 @@ const AUDIT_TXT: Record<string, [string, string]> = {
     'sign_in': ['Sign-in', 'تسجيل دخول'], 'sign_out': ['Sign-out', 'تسجيل خروج'],
     'schedules.insert': ['Add to the timetable', 'إضافة للجدول'], 'schedules.update': ['Schedule edit', 'تعديل جدول'], 'schedules.delete': ['Schedule removal', 'حذف من الجدول'],
     'news.insert': ['News published', 'نشر خبر'], 'news.update': ['News edit', 'تعديل خبر'], 'news.delete': ['News deletion', 'حذف خبر'],
+    'news.publish': ['News shown on the site', 'إظهار خبر على الموقع'], 'news.hide': ['News hidden', 'إخفاء خبر'],
+    'opportunities.publish': ['Opportunity published', 'نشر فرصة'], 'opportunities.hide': ['Opportunity hidden', 'إخفاء فرصة'],
+    'notifications.send': ['Notification sent', 'إرسال إشعار'],
     'experiences.update': ['Experience decision', 'قرار على تجربة'], 'experiences.delete': ['Experience deletion', 'حذف تجربة'],
     'scholarships.insert': ['Scholarship added', 'إضافة منحة'], 'scholarships.update': ['Scholarship edit', 'تعديل منحة'], 'scholarships.delete': ['Scholarship deletion', 'حذف منحة'],
     'content.insert': ['Site content added', 'إضافة محتوى موقع'], 'content.update': ['Site content edit', 'تعديل محتوى موقع'], 'content.delete': ['Site content deletion', 'حذف محتوى موقع'],
@@ -879,7 +882,10 @@ function SignInPanel() {
 function AuditPanel() {
     const [rows, setRows] = React.useState<AuditRow[] | null>(null);
     const [err, setErr] = React.useState('');
-    const [f, setF] = React.useState<'all' | 'files' | 'team' | 'sched'>('all');
+    const [f, setF] = React.useState<'all' | 'files' | 'team' | 'sched' | 'content'>('all');
+    const [dFrom, setDFrom] = React.useState('');
+    const [dTo, setDTo] = React.useState('');
+    const [who, setWho] = React.useState('');
     const [q, setQ] = React.useState('');
     const [lim, setLim] = React.useState(300);
     const [busy, setBusy] = React.useState(false);
@@ -888,7 +894,7 @@ function AuditPanel() {
         listAudit(lim).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr(pickLang('Could not load the log.', 'مش قادرين نحمل السجل.')); }).finally(() => { if (live) setBusy(false); });
         return () => { live = false; };
     }, [lim]);
-    const grp = (a: string) => a.startsWith('files') ? 'files' : a.startsWith('schedules') ? 'sched' : 'team';
+    const grp = (a: string) => a.startsWith('files') ? 'files' : a.startsWith('schedules') ? 'sched' : (a.startsWith('news') || a.startsWith('opportunities') || a.startsWith('content') || a.startsWith('site_content') || a.startsWith('notifications')) ? 'content' : 'team';
     /* القيم المحفوظة في السجل إنجليزي (faculty / full / pending)؛ بنعرضها بالعربي. */
     const REQ_STATUS_AR: Record<string, string> = { pending: 'قيد الانتظار', approved: 'تمت الموافقة', rejected: 'مرفوض', canceled: 'اتلغى' };
     const asGrant = (d: Record<string, any>, scope: string): Grant => ({
@@ -905,12 +911,24 @@ function AuditPanel() {
         if (r.action.startsWith('files')) return `${d.title || ''} · ${d.course || ''} · ${d.dept || ''} ${pickLang('year', 'سنة')} ${d.year ?? ''}`;
         if (r.action.startsWith('admin_grants')) return `${d.email || ''} · ${scopeLabel(asGrant(d, String(d.scope || '')))} · ${permLabel(String(d.perms || ''))}`;
         if (r.action.startsWith('admin_requests')) return `${pickLang(String(d.action || '') === 'add' ? 'Add' : 'Remove', String(d.action || '') === 'add' ? 'إضافة' : 'إزالة')} ${d.target || ''} · ${scopeLabel(asGrant(d, String(d.scope || '')))} · ${pickLang(String(d.status || ''), REQ_STATUS_AR[String(d.status || '')] || '')}`;
-        if (r.action.startsWith('news') || r.action.startsWith('opportunities')) return `${d.title || ''}`;
+        if (r.action.startsWith('news') || r.action.startsWith('opportunities')) {
+            const to = String(d.to_status || '');
+            const from = String(d.from_status || '');
+            const chg = Array.isArray(d.changed) ? (d.changed as string[]).join('، ') : '';
+            return [d.title, d.org, chg ? `${pickLang('changed', 'اتغيّر')}: ${chg}` : '', to && to !== from ? `${from || '—'} → ${to}` : ''].filter(Boolean).join(' · ');
+        }
+        if (r.action.startsWith('notifications')) {
+            const sc = [d.faculty, d.department, d.year].filter(Boolean).join(' / ') || pickLang('everyone', 'الكل');
+            return `${d.title || ''} · ${sc} · ${pickLang('recipients', 'مستلم')}: ${d.recipients ?? '—'}`;
+        }
         if (r.action === 'profiles.role_change') return `${d.email || ''} : ${d.from || ''}${pickLang(' to ', ' إلى ')}${d.to || ''}`;
         return '';
     };
     const needle = q.trim().toLowerCase();
+    const day = (ts: string) => { try { return new Date(ts).toISOString().slice(0, 10); } catch { return ''; } };
     const shown = (rows || []).filter((r) => (f === 'all' || grp(r.action) === f) &&
+        (!dFrom || day(r.ts) >= dFrom) && (!dTo || day(r.ts) <= dTo) &&
+        (!who.trim() || (r.actor_email || '').toLowerCase().includes(who.trim().toLowerCase())) &&
         (!needle || `${auditAr(r.action)} ${det(r)} ${r.actor_email || ''}`.toLowerCase().includes(needle)));
     const exportCsv = () => {
         const head = ['Time', 'Admin', 'Operation', 'Details'];
@@ -925,9 +943,21 @@ function AuditPanel() {
         <h3 className="azu-admin-h">{tr('adm.t.activity_log')}</h3>
         <p className="azu-admin-note">{tr('adm.t.log_note').replace('{n}', String(lim))}</p>
         <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_email_file_name_or_operation')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_the_log')} />
+        <div className="azu-admin-bar" style={{ gap: 8, flexWrap: 'wrap' }}>
+            <label className="azu-admin-note">{pickLang('From', 'من')}
+                <input className="azu-input" type="date" value={dFrom} onChange={(e) => setDFrom(e.target.value)} aria-label={pickLang('From date', 'من تاريخ')} />
+            </label>
+            <label className="azu-admin-note">{pickLang('To', 'إلى')}
+                <input className="azu-input" type="date" value={dTo} onChange={(e) => setDTo(e.target.value)} aria-label={pickLang('To date', 'إلى تاريخ')} />
+            </label>
+            <label className="azu-admin-note">{pickLang('Admin', 'المشرف')}
+                <input className="azu-input" type="search" dir="auto" placeholder={pickLang('email', 'الإيميل')} value={who} onChange={(e) => setWho(e.target.value)} aria-label={pickLang('Filter by admin email', 'فلتر بإيميل المشرف')} />
+            </label>
+            {(dFrom || dTo || who) ? <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setDFrom(''); setDTo(''); setWho(''); }}>{pickLang('Clear', 'مسح')}</button> : null}
+        </div>
         <div className="azu-admin-chips">
-            {([['all', 'adm.t.filter_all'], ['files', 'adm.t.filter_files'], ['team', 'adm.t.filter_team'], ['sched', 'adm.t.filter_sched']] as const).map(([k, key]) =>
-                <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{tr(key)}</button>)}
+            {([['all', 'adm.t.filter_all'], ['files', 'adm.t.filter_files'], ['content', 'adm.t.filter_content'], ['team', 'adm.t.filter_team'], ['sched', 'adm.t.filter_sched']] as const).map(([k, key]) =>
+                <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{k === 'content' ? pickLang('Content and notifications', 'المحتوى والإشعارات') : tr(key)}</button>)}
         </div>
         <div className="azu-admin-bar">
             <span className="azu-admin-note">{tr('adm.t.actions_shown').replace('{n}', String(shown.length))}</span>
