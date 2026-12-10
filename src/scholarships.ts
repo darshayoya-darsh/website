@@ -10,12 +10,12 @@ export type SchId = 'physics' | 'math' | 'chemistry' | 'astromet' | 'geology' | 
 export interface SchSection { id: SchId; ar: string; en: string; icon: string; blurb: string }
 
 export const SCH_SECTIONS: SchSection[] = [
-    { id: 'physics', ar: 'الفيزياء', en: 'Physics', icon: 'atom', blurb: 'Master and doctoral scholarships in physics, nuclear physics and theoretical physics.' },
-    { id: 'math', ar: 'الرياضيات', en: 'Mathematics', icon: 'sigma', blurb: 'Master scholarships in pure and applied mathematics and modelling.' },
-    { id: 'chemistry', ar: 'الكيمياء', en: 'Chemistry', icon: 'flask', blurb: 'Master scholarships in chemistry, theoretical chemistry and computational chemistry.' },
+    { id: 'physics', ar: 'الفيزياء', en: 'Physics', icon: 'atom', blurb: 'Scholarships in physics, nuclear physics and theoretical physics.' },
+    { id: 'math', ar: 'الرياضيات', en: 'Mathematics', icon: 'sigma', blurb: 'Scholarships in pure and applied mathematics and modelling.' },
+    { id: 'chemistry', ar: 'الكيمياء', en: 'Chemistry', icon: 'flask', blurb: 'Scholarships in chemistry, theoretical chemistry and computational chemistry.' },
     { id: 'astromet', ar: 'الفلك والأرصاد', en: 'Astronomy and Meteorology', icon: 'planet', blurb: 'Scholarships in astronomy, astrophysics, and atmospheric and Earth sciences.' },
-    { id: 'geology', ar: 'الجيولوجيا', en: 'Geology', icon: 'rock', blurb: 'Master scholarships in geology and Earth resources.' },
-    { id: 'zoology', ar: 'علم الحيوان', en: 'Zoology', icon: 'paw', blurb: 'Master scholarships in animal science, biodiversity and genomics.' },
+    { id: 'geology', ar: 'الجيولوجيا', en: 'Geology', icon: 'rock', blurb: 'Scholarships in geology and Earth resources.' },
+    { id: 'zoology', ar: 'علم الحيوان', en: 'Zoology', icon: 'paw', blurb: 'Scholarships in animal science, biodiversity and genomics.' },
     { id: 'botmicro', ar: 'النبات والميكروبيولوجي', en: 'Botany and Microbiology', icon: 'leaf', blurb: 'Scholarships in plant science, crops and microbiology.' },
 ];
 

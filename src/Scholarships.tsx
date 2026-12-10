@@ -5,7 +5,7 @@ import { Icon } from './Icon';
 import { pickLang, pickList } from './labels';
 import { SCH_AR } from './scholarshipsAr';
 import { Reveal, Crumb } from './ui';
-import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll } from './scholarships';
+import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll, currentScholarships } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
 import { useScholarships } from './schStore';
 
@@ -81,6 +81,7 @@ export function ScholarshipsHub() {
             <div className="azu-kicker">{t('sc.k_hub')}</div>
             <h1 className="azu-title">{t('sc.t_hub')}</h1>
             <p className="azu-lead" dir="auto">{t('sc.l_hub')}</p>
+            <p className="azu-sch-note" dir="auto">{t('sch.total', { n: currentScholarships().length })}</p>
         </div>
         <Note />
         <Reveal stagger className="azu-rh-discgrid">
