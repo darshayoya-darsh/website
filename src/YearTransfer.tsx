@@ -1,3 +1,6 @@
+import { pickLang } from './labels';
+
+const L = (en: string, ar: string) => pickLang(en, ar);
 import { t, useLang, dateLoc } from './i18n';
 import React from 'react';
 import { Link } from '@app/router';
@@ -56,7 +59,7 @@ export function YearStatusPage() {
             await rpc('yt_reply', { p_choice: choice, p_track: t });
             setMsg('Your answer is saved. You can change it until the administration applies it.');
             load();
-        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
+        } catch (e) { setErr(humanErr(e, L('Something went wrong.', 'حصل خطأ.'))); }
         setBusy(false);
     };
 
@@ -139,54 +142,54 @@ export function YearTransfer() {
     const c = st?.cycle;
     const n = st?.counts;
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">New academic year</h3>
-        <p className="azu-admin-note">One announcement for everyone, and every student records their own status from the Record your status page. Applying it changes only the students who replied; anyone who did not reply keeps their details. Supervisor accounts are not touched.</p>
+        <h3 className="azu-admin-h">{L('New academic year', 'سنة دراسية جديدة')}</h3>
+        <p className="azu-admin-note">{L('One announcement for everyone, and every student records their own status from the Record your status page. Applying it changes only the students who replied; anyone who did not reply keeps their details. Supervisor accounts are not touched.', 'إعلان واحد للكل، وكل طالب بيسجل حالته بنفسه من صفحة «سجّل حالتك». التنفيذ بيغيّر الطلبة اللي ردّوا بس؛ اللي مردّش بياناته بتفضل زي ما هي. حسابات المشرفين مش بتتأثر.')}</p>
 
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!st && !err && <p className="azu-admin-note">Loading…</p>}
+        {!st && !err && <p className="azu-admin-note">{L('Loading…', 'بيتحمّل…')}</p>}
 
         {st && !c && <>
-            <p className="azu-admin-note">There is no open cycle. Active students: <b>{n?.students ?? 0}</b>.</p>
-            <label className="azu-field">Academic year name
+            <p className="azu-admin-note">{L('There is no open cycle. Active students:', 'مفيش دورة مفتوحة. الطلبة النشطون:')} <b>{n?.students ?? 0}</b>.</p>
+            <label className="azu-field">{L('Academic year name', 'اسم السنة الدراسية')}
                 <input className="azu-input" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={40} />
             </label>
             <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy || !label.trim()}
-                onClick={() => act(() => rpc('yt_announce', { p_label: label.trim() }), 'The announcement was made and one notification was sent to every student.')}>
-                {busy ? 'Sending…' : 'Send the announcement to everyone'}</button></p>
+                onClick={() => act(() => rpc('yt_announce', { p_label: label.trim() }), L('The announcement was made and one notification was sent to every student.', 'الإعلان اتعمل، واتبعث إشعار واحد لكل طالب.'))}>
+                {busy ? L('Sending…', 'بيتبعت…') : L('Send the announcement to everyone', 'ابعت الإعلان للكل')}</button></p>
         </>}
 
         {st && c && <>
-            <p className="azu-admin-note">Cycle: <b>{c.label}</b> — status: <b>{c.status === 'announced' ? 'announced, waiting to be applied' : c.status === 'executed' ? 'applied' : 'cancelled by undo'}</b>{c.executed_at ? ` (applied: ${when(c.executed_at)})` : ''}</p>
+            <p className="azu-admin-note">{L('Cycle:', 'الدورة:')} <b>{c.label}</b> — {L('status:', 'الحالة:')} <b>{c.status === 'announced' ? L('announced, waiting to be applied', 'معلنة، مستنية التنفيذ') : c.status === 'executed' ? L('applied', 'اتنفذت') : L('cancelled by undo', 'اتلغت بالتراجع')}</b>{c.executed_at ? ` (${L('applied:', 'اتنفذت:')} ${when(c.executed_at)})` : ''}</p>
             <ul className="azu-admin-note">
-                <li>Active students: <b>{n?.students}</b></li>
-                <li>Replied: <b>{n?.replied}</b> · Not yet: <b>{n?.pending}</b></li>
-                <li>Moved up a year: <b>{n?.promoted}</b> · Staying: <b>{n?.stayed}</b> · Graduated: <b>{n?.graduated}</b></li>
-                {c.status !== 'announced' && <li>Accounts changed when applied: <b>{c.executed_count ?? 0}</b></li>}
+                <li>{L('Active students:', 'الطلبة النشطون:')} <b>{n?.students}</b></li>
+                <li>{L('Replied:', 'ردّوا:')} <b>{n?.replied}</b> · {L('Not yet:', 'لسه:')} <b>{n?.pending}</b></li>
+                <li>{L('Moved up a year:', 'طلعوا سنة:')} <b>{n?.promoted}</b> · {L('Staying:', 'فاضلين:')} <b>{n?.stayed}</b> · {L('Graduated:', 'اتخرجوا:')} <b>{n?.graduated}</b></li>
+                {c.status !== 'announced' && <li>{L('Accounts changed when applied:', 'حسابات اتغيّرت عند التنفيذ:')} <b>{c.executed_count ?? 0}</b></li>}
             </ul>
 
             {c.status === 'announced' && <>
-                <label className="azu-field">To confirm, type the word «تنفيذ»
+                <label className="azu-field">{L('To confirm, type the word «تنفيذ»', 'للتأكيد اكتب كلمة «تنفيذ»')}
                     <input className="azu-input" value={word} onChange={(e) => setWord(e.target.value)} placeholder="تنفيذ" />
                 </label>
                 <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy || word.trim() !== 'تنفيذ'}
-                    onClick={() => act(() => rpc('yt_execute', { p_confirm: 'تنفيذ' }), 'Only the answers of students who replied were applied. The button is now locked.')}>
-                    {busy ? 'Applying…' : 'Apply the answers of students who replied'}</button></p>
+                    onClick={() => act(() => rpc('yt_execute', { p_confirm: 'تنفيذ' }), L('Only the answers of students who replied were applied. The button is now locked.', 'اتنفذت إجابات الطلبة اللي ردّوا بس. الزرار اتقفل دلوقت.'))}>
+                    {busy ? L('Applying…', 'بيتنفذ…') : L('Apply the answers of students who replied', 'نفّذ إجابات الطلبة اللي ردّوا')}</button></p>
             </>}
 
             {c.status === 'executed' && <>
-                <p className="azu-admin-note">The button is locked after applying. If you need to put everything back, use Undo, which restores the year and track from the snapshot saved before applying.</p>
+                <p className="azu-admin-note">{L('The button is locked after applying. If you need to put everything back, use Undo, which restores the year and track from the snapshot saved before applying.', 'الزرار بيتقفل بعد التنفيذ. لو محتاج ترجّع كل حاجة، استخدم «تراجع»، بيرجّع السنة والمسار من نسخة محفوظة قبل التنفيذ.')}</p>
                 {!confirmUndo
-                    ? <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(true)}>Undo the changes</button></p>
+                    ? <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(true)}>{L('Undo the changes', 'تراجع عن التغييرات')}</button></p>
                     : <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy}
-                        onClick={() => act(() => rpc('yt_undo'), 'Every changed account was restored.')}>
-                        {busy ? 'Restoring…' : 'Yes, put everything back' }</button>
-                        {' '}<button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(false)}>Cancel</button></p>}
+                        onClick={() => act(() => rpc('yt_undo'), L('Every changed account was restored.', 'كل حساب اتغيّر رجع زي ما كان.'))}>
+                        {busy ? L('Restoring…', 'بيرجّع…') : L('Yes, put everything back', 'أيوه، رجّع كل حاجة') }</button>
+                        {' '}<button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setConfirmUndo(false)}>{L('Cancel', 'إلغاء')}</button></p>}
             </>}
 
-            {c.status === 'undone' && <p className="azu-admin-note">This cycle was cancelled by an undo. You can make a new announcement above once you are done.</p>}
+            {c.status === 'undone' && <p className="azu-admin-note">{L('This cycle was cancelled by an undo. You can make a new announcement above once you are done.', 'الدورة دي اتلغت بتراجع. تقدر تعمل إعلان جديد من فوق لما تخلص.')}</p>}
 
             {(st.log || []).length > 0 && <div className="azu-admin-note">
-                <b>Activity log</b>
+                <b>{L('Activity log', 'سجل النشاط')}</b>
                 <ul>{st.log.map((r, i) => <li key={i}>{when(r.ts)} — {ACTION_AR[r.action] || r.action} — {r.actor_email || '—'}</li>)}</ul>
             </div>}
         </>}
