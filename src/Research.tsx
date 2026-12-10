@@ -23,17 +23,17 @@ import type { Resource, ResKind, ResAccess, Discipline, CourseLang } from './res
 
 function KindBadge({ k }: { k: ResKind }) {
     const l = KIND_LABEL[k];
-    return <span className={`azu-rh-badge azu-rh-kind ${l.cls}`}>{l.ar}</span>;
+    return <span className={`azu-rh-badge azu-rh-kind ${l.cls}`}>{pickLang(l.en, l.ar)}</span>;
 }
 
 function AccessBadge({ a }: { a: ResAccess }) {
     const l = ACCESS_LABEL[a];
-    return <span className={`azu-rh-badge ${l.cls}`}>{l.ar}</span>;
+    return <span className={`azu-rh-badge ${l.cls}`}>{pickLang(l.en, l.ar)}</span>;
 }
 
 function LevelBadge({ l }: { l: 'beginner' | 'intermediate' | 'advanced' }) {
     const x = LEVEL_LABEL[l];
-    return <span className={`azu-rh-badge azu-rh-level ${x.cls}`}>{x.ar}</span>;
+    return <span className={`azu-rh-badge azu-rh-level ${x.cls}`}>{pickLang(x.en, x.ar)}</span>;
 }
 
 function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
