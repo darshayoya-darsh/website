@@ -624,7 +624,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
     useLang();
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.core_depts'), to: `/academic/${faculty.id}/basic` }, { label: dept.ar }]} />
-        <div className="azu-kicker">{dept.en.toUpperCase()}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)}</div>
         <h1 className="azu-title">{t('acad.dept_label')}<bdi dir="rtl">{dept.ar}</bdi></h1>
         {dept.intro && <p className="azu-intro" dir="auto">{pickLang(dept.intro, dept.introAr)}</p>}
         <p className="azu-lead azu-lead-space">{t('acad.choose_year')}</p>
@@ -866,7 +866,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     const catLive = cat ? sortLive(live.rows.filter(f => f.kind === cat.id)) : [];
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: trackIdx, name: track.track } : undefined, term, course[1])} />
-        <div className="azu-kicker">{dept.en.toUpperCase()} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
         <h1 className="azu-title" dir="auto">{course[1]}</h1>
         {course[0] && <div dir="auto"><span className="azu-coursebtn-code">{course[0]}</span></div>}
         {!cat && <div className="azu-res-grid" dir="auto">
