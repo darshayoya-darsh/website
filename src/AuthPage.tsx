@@ -172,7 +172,8 @@ function AccountDetails() {
     };
     const saveAcademic = () => {
         if (!faculty || !dept || !year) { setMsg({ k: 'acad', ok: false, t: pickLang('Choose the faculty, the department or program, and the year.', ACC_AR.errAcad) }); return; }
-        const tr = bylawTracks.some((t) => t.track === track) ? track : null;
+        /* undefined, not null: null asks the database to clear the track and it refuses. */
+        const tr = bylawTracks.some((t) => t.track === track) ? track : undefined;
         if (bylawTracks.length > 0 && !tr) { setMsg({ k: 'acad', ok: false, t: pickLang('Choose your track.', ACC_AR.errTrack) }); return; }
         run('acad', () => updateProfile({ faculty, department: dept, year: Number(year), track: tr }), pickLang('Your academic details were saved.', ACC_AR.savedAcad));
     };

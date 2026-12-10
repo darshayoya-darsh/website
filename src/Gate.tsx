@@ -42,7 +42,9 @@ export function CompleteProfile() {
             const picked = acadTracks(v).some((t) => t.track === v.track) ? v.track : null;
             /* No track picked means "leave mine alone", not "clear it": the database refuses
                to empty a track the student already has. */
-            const tr = picked ?? (u?.track || null);
+            /* Passing null would ask the database to clear the track, and it refuses that.
+               undefined means "send no track at all", which is what a student with none needs. */
+            const tr = picked ?? (u?.track || undefined);
             await updateProfile({ faculty: v.faculty, department: v.dept, year: Number(v.year), track: tr });
             clearPending();
             return true;
