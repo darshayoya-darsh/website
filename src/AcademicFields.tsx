@@ -62,11 +62,9 @@ export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) 
 
 /* True when a saved profile has everything the gate needs. */
 export function profileComplete(u: { faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }): boolean {
-    if (!u.faculty || !u.department || !u.year) return false;
-    const isProg = programsFor(u.faculty).some((p) => p.id === u.department);
-    const tr = isProg ? [] : bylawTracksFor(u.faculty, u.department, u.year);
-    /* One track for the cohort means the profile is already complete: only a real choice needs picking. */
-    return tr.length <= 1 || tr.some((t) => t.track === u.track);
+    /* Faculty, department and year are the gate. The track is a choice inside the
+       department and stays optional, so a student who has not picked one is not shut out. */
+    return !!(u.faculty && u.department && u.year);
 }
 
 export const PENDING_KEY = 'azu_pending_profile';

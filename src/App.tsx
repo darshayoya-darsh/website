@@ -1564,6 +1564,8 @@ export function App() {
     const session = useAuth();
     if (!session) return <GuestApp />;
     if (session.user.status === 'suspended') return <FileCard><div className="azu-page"><Suspended /></div></FileCard>;
-    if (!profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
+    /* Only students are held at the data gate: an admin or a supervisor account
+       keeps working even if its own profile has no faculty. */
+    if (session.user.role !== 'admin' && !profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
     return <MemberApp />;
 }
