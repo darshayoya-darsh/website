@@ -3,7 +3,7 @@ import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, mailCapHit } from './auth';
 import { bylawTracksFor } from './bylaw';
-import { AcademicFields, Acad, EMPTY_ACAD, acadError, savePending } from './AcademicFields';
+import { AcademicFields, Acad, EMPTY_ACAD, acadCoreError, savePending } from './AcademicFields';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
@@ -509,7 +509,7 @@ export function AuthPage() {
             if (name.trim().length < 3) { setErr(pickLang('Enter your full name.', ACC_AR.errNameEmpty)); return; }
             if (!pwOk(pw)) { setErr(pickLang(`Use at least ${PW_MIN} characters with a letter and a number.`, ACC_AR.errPwPolicy)); return; }
             if (pw !== pw2) { setErr(pickLang('The two passwords do not match.', ACC_AR.errPwMatch)); return; }
-            const ae = acadError(acad);
+            const ae = acadCoreError(acad);
             if (ae) { setErr(ae); return; }
         }
         setBusy(true);
