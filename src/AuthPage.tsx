@@ -8,7 +8,7 @@ import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './dat
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
 import { humanErr } from './errs';
-import { useLang } from './i18n';
+import { useLang, t } from './i18n';
 import { pickLang } from './labels';
 import { MyAcademicChange } from './ProfileChange';
 import { ACC_AR } from './ar3';
@@ -367,7 +367,7 @@ export function AuthPage() {
                         <div className="azu-auth-name">{session.user.fullName || pickLang('Student', ACC_AR.student)}</div>
                         <div className="azu-auth-mail">{session.user.email}</div>
                     </div>
-                    {session.user.role === 'admin' && <span className="azu-tag">{pickLang('Moderator', ACC_AR.moderator)}</span>}
+                    {session.user.role === 'admin' && <span className="azu-tag">{t('adm.role.super')}</span>}
                 </div>
                 <AdminLink />
                 <AccountDetails />
