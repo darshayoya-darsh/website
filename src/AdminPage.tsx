@@ -54,7 +54,7 @@ const scopeLabel = (g: Grant) => {
 };
 
 const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
-    { id: 'full', ar: 'Upload and delete files in its scope' },
+    { id: 'full', ar: 'رفع وحذف الملفات في نطاقه' },
     { id: 'upload_only', ar: 'رفع ملفات بس' },
 ];
 
@@ -62,24 +62,24 @@ const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
    request_grant_add); the saved values stay 'full' / 'upload_only', nothing new is granted. */
 const LEVEL_INFO: Record<Scope, { title: string; sub: string; perms: Record<'full' | 'upload_only', { ar: string; desc: string }> }> = {
     faculty: {
-        title: 'Faculty admin', sub: 'The whole faculty',
+        title: 'مشرف كلية', sub: 'الكلية كلها',
         perms: {
-            full: { ar: 'Full: content + team', desc: 'Uploads, edits and deletes files and schedules across the whole faculty, and requests adding or removing department and cohort admins inside it (carried out once the super admin approves).' },
-            upload_only: { ar: 'Upload and edit only', desc: 'Uploads and edits the faculty files and schedules. It cannot delete and cannot manage admins.' },
+            full: { ar: 'كامل: المحتوى والفريق', desc: 'بيرفع ويعدل ويمسح الملفات والجداول في الكلية كلها، وبيطلب إضافة أو إزالة مشرفي الأقسام والدفعات جواها (بتتنفذ بعد موافقة السوبر أدمن).' },
+            upload_only: { ar: 'رفع وتعديل بس', desc: 'بيرفع ويعدل ملفات وجداول الكلية. مش بيمسح ومش بيدير مشرفين.' },
         },
     },
     track: {
-        title: 'Department admin', sub: 'A department or programme, all years',
+        title: 'مشرف قسم', sub: 'قسم أو برنامج، كل السنوات',
         perms: {
-            full: { ar: 'Full: content + the department cohorts', desc: 'Uploads, edits and deletes files and schedules in the department (all years), and requests adding or removing the admins of its cohorts (carried out once the super admin approves).' },
-            upload_only: { ar: 'Upload and edit only', desc: 'Uploads and edits the department files and schedules. It cannot delete and cannot manage admins.' },
+            full: { ar: 'كامل: المحتوى ودفعات القسم', desc: 'بيرفع ويعدل ويمسح الملفات والجداول في القسم (كل السنوات)، وبيطلب إضافة أو إزالة مشرفي دفعاته (بتتنفذ بعد موافقة السوبر أدمن).' },
+            upload_only: { ar: 'رفع وتعديل بس', desc: 'بيرفع ويعدل ملفات وجداول القسم. مش بيمسح ومش بيدير مشرفين.' },
         },
     },
     cohort: {
-        title: 'Cohort admin', sub: 'A department plus one year',
+        title: 'مشرف دفعة', sub: 'قسم + سنة واحدة',
         perms: {
-            full: { ar: 'Upload and delete for the cohort', desc: 'Uploads, edits and deletes the files and schedules of one cohort only. It cannot manage admins.' },
-            upload_only: { ar: 'Upload and edit only', desc: 'Uploads and edits the files and schedules of one cohort. It cannot delete and cannot manage admins.' },
+            full: { ar: 'رفع وحذف للدفعة', desc: 'بيرفع ويعدل ويمسح ملفات وجداول دفعة واحدة بس. مش بيدير مشرفين.' },
+            upload_only: { ar: 'رفع وتعديل بس', desc: 'بيرفع ويعدل ملفات وجداول دفعة واحدة. مش بيمسح ومش بيدير مشرفين.' },
         },
     },
 };
@@ -96,7 +96,7 @@ function LevelPicker({ scopes, value, onChange }: { scopes: Scope[]; value: Scop
 function PermsPicker({ scope, value, onChange }: { scope: Scope; value: 'full' | 'upload_only'; onChange: (p: 'full' | 'upload_only') => void }) {
     const info = LEVEL_INFO[scope].perms;
     return <div className="azu-admin-permbox">
-        <Select value={value} label={`Permissions for ${LEVEL_INFO[scope].title}`} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
+        <Select value={value} label={`${pickLang('Permissions for', 'الصلاحيات لـ')} ${LEVEL_INFO[scope].title}`} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
             {(['full', 'upload_only'] as const).map((p) => <option key={p} value={p}>{info[p].ar}</option>)}
         </Select>
         <p className="azu-admin-note">{info[value].desc}</p>
@@ -453,24 +453,24 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
 
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.manage_supervisors')}</h3>
-        <p className="azu-admin-note">Appoint a supervisor by email, even if they have not signed up yet; their permission applies at first sign-in.</p>
-        <label className="azu-field">Student email
+        <p className="azu-admin-note">{pickLang('Appoint a supervisor by email, even if they have not signed up yet; their permission applies at first sign-in.', 'عيّن مشرف بالإيميل، حتى لو لسه مسجلش؛ صلاحيته بتشتغل أول ما يدخل.')}</p>
+        <label className="azu-field">{pickLang('Student email', 'إيميل الطالب')}
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} placeholder="student@example.com" />
         </label>
         <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />
         <div className="azu-admin-grid">
-            <Select value={faculty} label="Faculty" onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            <Select value={faculty} label={pickLang('Faculty', 'الكلية')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {cityLabel(f.city)}</option>)}
             </Select>
-            {scope !== 'faculty' && <Select value={category} label="Type" onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            {scope !== 'faculty' && <Select value={category} label={pickLang('Type', 'النوع')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
-            {scope !== 'faculty' && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
-                <option value="">{category === 'special' ? 'Choose the programme…' : 'Choose the department…'}</option>
+            {scope !== 'faculty' && <Select value={department} label={category === 'special' ? pickLang('Programme', 'برنامج') : pickLang('Department', 'قسم')} onChange={setDepartment}>
+                <option value="">{category === 'special' ? pickLang('Choose the programme…', 'اختار البرنامج…') : pickLang('Choose the department…', 'اختار القسم…')}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
             </Select>}
-            {scope === 'cohort' && <Select value={year} label="Year" onChange={setYear}>
+            {scope === 'cohort' && <Select value={year} label={pickLang('Year', 'السنة')} onChange={setYear}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
@@ -479,7 +479,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={add}>
-            <Icon name="user" size={15} /> {busy ? 'Adding…' : 'Add supervisor'}
+            <Icon name="user" size={15} /> {busy ? pickLang('Adding…', 'بيتضاف…') : pickLang('Add supervisor', 'إضافة مشرف')}
         </button>
         <div className="azu-admin-grants">
             {grants.map((g) => <div key={g.id} className="azu-admin-row">
@@ -493,8 +493,8 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             </div>)}
             {grants.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_supervisors_appointed_yet')}</p>}
         </div>
-        {rmId !== 0 && <ConfirmDialog title={tr('adm.t.remove_an_admin')} text={`All permissions for ${grants.find((x) => x.id === rmId)?.email || ''} will be withdrawn immediately.`}
-            confirmLabel="Confirm removal" onConfirm={() => remove(rmId)} onCancel={() => setRmId(0)} />}
+        {rmId !== 0 && <ConfirmDialog title={tr('adm.t.remove_an_admin')} text={pickLang(`All permissions for ${grants.find((x) => x.id === rmId)?.email || ''} will be withdrawn immediately.`, `كل صلاحيات ${grants.find((x) => x.id === rmId)?.email || ''} هتتسحب فورًا.`)}
+            confirmLabel={pickLang('Confirm removal', 'تأكيد الإزالة')} onConfirm={() => remove(rmId)} onCancel={() => setRmId(0)} />}
     </div>;
 }
 
@@ -541,9 +541,9 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
     };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">{dept ? `Cohort supervisors ${trackName(dept.category, dept.track || '')}` : 'Your faculty supervisors'}</h3>
-        <p className="azu-admin-note">Any addition or removal goes to the super admin and is applied only after approval.</p>
-        <label className="azu-field">New supervisor email
+        <h3 className="azu-admin-h">{dept ? `${pickLang('Cohort supervisors', 'مشرفو دفعة')} ${trackName(dept.category, dept.track || '')}` : pickLang('Your faculty supervisors', 'مشرفو كليتك')}</h3>
+        <p className="azu-admin-note">{pickLang('Any addition or removal goes to the super admin and is applied only after approval.', 'أي إضافة أو إزالة بتروح للسوبر أدمن وبتتنفذ بعد الموافقة بس.')}</p>
+        <label className="azu-field">{pickLang('New supervisor email', 'إيميل المشرف الجديد')}
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="student@example.com" />
         </label>
         {!dept && <LevelPicker scopes={['track', 'cohort']} value={scope} onChange={setScope} />}
@@ -568,7 +568,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={send}>
-            <Icon name="user" size={15} /> {busy ? 'Sending…' : 'Send an add request'}
+            <Icon name="user" size={15} /> {busy ? pickLang('Sending…', 'بيتبعت…') : pickLang('Send an add request', 'ابعت طلب إضافة')}
         </button>
         <div className="azu-admin-grants">
             {mine.map((g) => <div key={g.id} className="azu-admin-row">
@@ -584,8 +584,8 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
             </div>)}
             {mine.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_other_supervisors_in_your_faculty')}</p>}
         </div>
-        {rmId !== 0 && <ConfirmDialog title={tr('adm.t.supervisor_removal_request')} text={`A removal request for ${grants.find((x) => x.id === rmId)?.email || ''} will be sent to the super admin and is only carried out with their approval.`}
-            confirmLabel="Send the request" onConfirm={() => askRemove(rmId)} onCancel={() => setRmId(0)} />}
+        {rmId !== 0 && <ConfirmDialog title={tr('adm.t.supervisor_removal_request')} text={pickLang(`A removal request for ${grants.find((x) => x.id === rmId)?.email || ''} will be sent to the super admin and is only carried out with their approval.`, `طلب إزالة لـ ${grants.find((x) => x.id === rmId)?.email || ''} هيتبعت للسوبر أدمن ومش هيتنفذ غير بموافقته.`)}
+            confirmLabel={pickLang('Send the request', 'ابعت الطلب')} onConfirm={() => askRemove(rmId)} onCancel={() => setRmId(0)} />}
     </div>;
 }
 
