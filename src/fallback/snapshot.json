@@ -1,0 +1,180 @@
+{
+  "taken_at": "2026-12-10",
+  "programs": [
+    {
+      "id": "chem-biochem",
+      "careers": 6,
+      "gains": 2,
+      "why": 0
+    },
+    {
+      "id": "chem-industrial",
+      "careers": 7,
+      "gains": 2,
+      "why": 0
+    },
+    {
+      "id": "nuclear-physics",
+      "careers": 6,
+      "gains": 2,
+      "why": 0
+    },
+    {
+      "id": "rad-physics",
+      "careers": 8,
+      "gains": 0,
+      "why": 4
+    },
+    {
+      "id": "biotech",
+      "careers": 6,
+      "gains": 0,
+      "why": 4
+    },
+    {
+      "id": "micro-biochem",
+      "careers": 6,
+      "gains": 2,
+      "why": 0
+    },
+    {
+      "id": "smart-computing",
+      "careers": 7,
+      "gains": 0,
+      "why": 3
+    },
+    {
+      "id": "bio-analysis",
+      "careers": 21,
+      "gains": 0,
+      "why": 0
+    }
+  ],
+  "scholarships": [
+    {
+      "id": "fulbright-ma"
+    },
+    {
+      "id": "fulbright-js"
+    },
+    {
+      "id": "gates-cambridge"
+    },
+    {
+      "id": "chevening"
+    },
+    {
+      "id": "swiss-esks"
+    },
+    {
+      "id": "eiffel"
+    },
+    {
+      "id": "si-global"
+    },
+    {
+      "id": "stipendium-hungaricum"
+    },
+    {
+      "id": "turkiye"
+    },
+    {
+      "id": "daad-stem"
+    },
+    {
+      "id": "daad-master"
+    },
+    {
+      "id": "daad-phd"
+    },
+    {
+      "id": "daad-research"
+    },
+    {
+      "id": "ernst-mach"
+    },
+    {
+      "id": "gks"
+    },
+    {
+      "id": "mext"
+    },
+    {
+      "id": "kaust"
+    },
+    {
+      "id": "australia-awards"
+    },
+    {
+      "id": "nl-scholarship"
+    },
+    {
+      "id": "malaysia-mis"
+    },
+    {
+      "id": "ireland-goi-ies"
+    },
+    {
+      "id": "ictp-step"
+    },
+    {
+      "id": "eso-studentship"
+    },
+    {
+      "id": "twas-fellowship"
+    },
+    {
+      "id": "each"
+    },
+    {
+      "id": "sucat"
+    },
+    {
+      "id": "groundwatch"
+    },
+    {
+      "id": "membiomed"
+    },
+    {
+      "id": "murcs"
+    },
+    {
+      "id": "csc"
+    },
+    {
+      "id": "ictp-pgd"
+    },
+    {
+      "id": "psi"
+    },
+    {
+      "id": "nucphys"
+    },
+    {
+      "id": "intermaths"
+    },
+    {
+      "id": "mathsdisc"
+    },
+    {
+      "id": "aims"
+    },
+    {
+      "id": "tccm"
+    },
+    {
+      "id": "mass"
+    },
+    {
+      "id": "emerald"
+    },
+    {
+      "id": "emabg"
+    },
+    {
+      "id": "planthealth"
+    }
+  ],
+  "faqAr": 13,
+  "news": 1
+}

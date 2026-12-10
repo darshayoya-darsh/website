@@ -1,0 +1,10 @@
+{
+  "note": "Rows removed from the trial project (jmasuuflxbpomzodiyqo) on 2026-12-10 during phase 2 source unification, so the trial matches live exactly. All five were RLS/security test leftovers written 2026-12-09T09:04:46Z. Restore by inserting them back if a test script depends on them.",
+  "removed": [
+    {"table": "site_content", "row": {"key": "rls.test.secret", "value": "TOP-SECRET", "updated_at": "2026-12-09T09:04:46.021793+00:00", "updated_by": null}},
+    {"table": "site_content", "row": {"key": "contact.rls", "value": "reach us", "updated_at": "2026-12-09T09:04:46.021793+00:00", "updated_by": null}},
+    {"table": "site_faq", "row": {"id": 900001, "pos": 0, "q": "RLS hidden faq", "a": "answer text", "status": "hidden", "lang": "ar", "updated_at": "2026-12-09T09:04:46.021793+00:00", "updated_by": null}},
+    {"table": "site_faq", "row": {"id": 900002, "pos": 0, "q": "RLS live faq", "a": "answer text", "status": "live", "lang": "ar", "updated_at": "2026-12-09T09:04:46.021793+00:00", "updated_by": null}},
+    {"table": "program_settings", "row": {"program_id": "rls-prog", "is_open": null, "hours": null, "lang": null, "duration": null, "about": null, "highlight_title": null, "highlight_text": null, "why": null, "careers": null, "gains": null, "updated_at": "2026-12-09T09:04:46.021793+00:00", "updated_by": null}}
+  ]
+}
