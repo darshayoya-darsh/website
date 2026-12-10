@@ -598,6 +598,8 @@ Object.assign(STRINGS, {
     'st.ask_empty': { en: 'Write a question first.', ar: 'اكتب سؤال الأول.' },
     'st.ask_none': { en: 'The material does not answer this one.', ar: 'المادة مش بتجاوب على السؤال ده.' },
     'st.err_cap': { en: 'You have reached the limit for this hour. Try again a little later.', ar: 'وصلت لحد الاستخدام للساعة دي. جرب تاني بعد شوية.' },
+    'st.err_badreq': { en: 'That request could not be used. Check the file or the question and try again.', ar: 'الطلب ده مش قابل للاستخدام. راجع الملف أو السؤال وجرب تاني.' },
+    'st.err_off': { en: 'The Study Helper is not available right now. Try again in a few minutes.', ar: 'مساعد المذاكرة مش متاح دلوقتي. جرب تاني بعد كام دقيقة.' },
     'sr.h': { en: 'Study race', ar: 'سباق المذاكرة' },
     'sr.guest': { en: 'The race is for registered platform members only.', ar: 'السباق لأعضاء المنصة المسجلين بس.' },
     'sr.guest_b': { en: 'to take part. The timer above works for you without an account.', ar: 'عشان تشارك. المؤقت اللي فوق بيشتغل معاك من غير حساب.' },

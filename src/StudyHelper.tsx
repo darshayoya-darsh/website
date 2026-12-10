@@ -102,10 +102,12 @@ async function askStudy(body: unknown, signal?: AbortSignal) {
             throw err;
         }
         if (res.status === 429) throw new StudyError(t('st.err_cap'));
-        const msg = typeof data?.error === 'string' && data.error.trim()
-            ? data.error.trim()
-            : t('st.err_pack');
-        throw new StudyError(msg);
+        /* Translate by status: the Worker's own wording is English and would land
+           inside an Arabic page. The raw text stays in the console for diagnosis. */
+        if (typeof data?.error === 'string' && data.error.trim()) console.error('[study]', res.status, data.error.trim());
+        if (res.status === 400) throw new StudyError(t('st.err_badreq'));
+        if (res.status === 503) throw new StudyError(t('st.err_off'));
+        throw new StudyError(t('st.err_pack'));
     }
     if (!data || typeof data !== 'object') throw new StudyError(t('st.err_read'));
     return data;

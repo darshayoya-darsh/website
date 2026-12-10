@@ -100,6 +100,11 @@ function relevantTerms(q, limit = 6) {
 
 /* Cohort-scoped catalog: read with the student's own token, so row-level security returns only their cohort's files. Cached per user. */
 const catalogByUser = new Map();
+/* Keep the per-user catalog cache from growing without bound in a long-lived isolate. */
+function catalogPut(uid, text) {
+    if (catalogByUser.size > 200) catalogByUser.clear();
+    catalogByUser.set(uid, { at: Date.now(), text });
+}
 async function fileCatalog(env, token, uid) {
     const hit = catalogByUser.get(uid);
     if (hit && Date.now() - hit.at < 300_000) return hit.text;
@@ -118,7 +123,7 @@ async function fileCatalog(env, token, uid) {
             const lines = rows.map((f) => `- ${f.course_code}: ${f.title} (${kmap[f.kind] || KIND_AR[f.kind] || f.kind}، ${DEPT_AR[f.department] || f.department}، ${YEAR_AR[f.year] || f.year}، ${FACULTY_AR[f.faculty] || f.faculty})`);
             text = `عدد الملفات المتاحة الآن ${rows.length}:\n${lines.join('\n')}`;
         }
-        catalogByUser.set(uid, { at: Date.now(), text });
+        catalogPut(uid, text);
         return text;
     } catch { /* empty catalog */ }
     return catalogCache.text;
@@ -246,7 +251,7 @@ const ALLOWED_TYPES = new Set([
     'image/png',
     'image/webp',
 ]);
-const FILE_KINDS = new Set(['exam', 'lecture', 'slides', 'book', 'other', 'sched_lecture', 'sched_exam']);
+const FILE_KINDS_HINT = 'exam, lecture, slides, book, other, sched_lecture, sched_exam';
 const KIND_ALWAYS = new Set(['other', 'sched_lecture', 'sched_exam']);
 let kindsCache = { at: 0, map: null };
 /* Course-page categories live in the resource_categories table (super admin managed); cache 5 minutes. */
@@ -341,6 +346,7 @@ async function logError(env, request, e, status = 500, route = '') {
             method: 'POST',
             headers: {
                 apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`,
+                'x-azu-rl': env.RL_SECRET || '',
                 'Content-Type': 'application/json',
             },
             body: JSON.stringify({
@@ -508,7 +514,9 @@ async function handleUpload(request, env) {
     const title = cleanText(form.get('title'), 200) || cleanText(file.name, 200);
     const kind = cleanText(form.get('kind'), 40);
     const kinds = await kindMap(env);
-    if (!faculty || !department || !['basic', 'special'].includes(category) || !(year >= 1 && year <= 4) || !course || !(kind in kinds || KIND_ALWAYS.has(kind))) {
+    /* `kind in kinds` also matches inherited names such as toString, so check own keys only. */
+    const kindOk = Object.prototype.hasOwnProperty.call(kinds, kind) || KIND_ALWAYS.has(kind);
+    if (!faculty || !department || !['basic', 'special'].includes(category) || !(year >= 1 && year <= 4) || !course || !kindOk) {
         return json({ error: 'أكمل كل الحقول المطلوبة.' }, 400);
     }
 
@@ -917,7 +925,7 @@ async function handleFilesList(request, url, env) {
         q = `files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&faculty=eq.${f}&department=eq.${d}&status=eq.live&order=year.asc,created_at.desc&limit=200`;
     }
     const key = 'fl:' + q;
-    const hdr = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=30' };
+    const hdr = { 'Content-Type': 'application/json; charset=utf-8' };
     let r;
     try { r = await fetch(`${env.SUPA_URL}/rest/v1/${q}`, { headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${tk}` } }); }
     catch { return json({ error: 'upstream unavailable' }, 502); }
