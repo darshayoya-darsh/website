@@ -98,7 +98,7 @@ export function newsView(live: LiveNews, fixed: NewsItem[], seeded: boolean): Ne
             return {
                 ...row,
                 ...(row.title.trim() === item.titleAr?.trim() ? {
-                    chipAr: row.chip === item.chip ? item.chipAr : undefined,
+                    chipAr: [item.chip, item.chipAr].includes(row.chip.trim()) ? item.chipAr : undefined,
                     dateAr: item.dateAr,
                 } : {}),
                 ...(!row.image && item.image ? {
