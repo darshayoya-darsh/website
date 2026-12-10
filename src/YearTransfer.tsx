@@ -17,9 +17,9 @@ import { rpc } from './api';
 
 type Choice = 'promoted' | 'stayed' | 'graduated';
 const CHOICES: { id: Choice; title: string; note: string }[] = [
-    { id: 'promoted', title: 'I moved up a year', note: 'Your year on the platform goes up by one and your courses change to the new year.' },
-    { id: 'stayed', title: 'I am staying in my year', note: 'Your year stays the same. If your track changed, pick it below.' },
-    { id: 'graduated', title: 'I graduated', note: 'Your account still opens the platform like any student.' },
+    { id: 'promoted', title: L('I moved up a year', 'انتقلت سنة'), note: L('Your year on the platform goes up by one and your courses change to the new year.', 'سنتك على المنصة بتزيد واحدة ومقرراتك بتتغير للسنة الجديدة.') },
+    { id: 'stayed', title: L('I am staying in my year', 'لسه في سنتي'), note: L('Your year stays the same. If your track changed, pick it below.', 'سنتك بتفضل زي ما هي. لو مسارك اتغير، اختاره تحت.') },
+    { id: 'graduated', title: L('I graduated', 'اتخرجت'), note: L('Your account still opens the platform like any student.', 'حسابك بيفضل يفتح المنصة زي أي طالب.') },
 ];
 
 type MyState = { cycle: { id: number; label: string; status: string } | null; reply: { choice: Choice; new_track: string | null; replied_at: string } | null };
@@ -41,7 +41,7 @@ export function YearStatusPage() {
                 setData(d);
                 if (d.reply) { setChoice(d.reply.choice); setTrack(d.reply.new_track || ''); }
             })
-            .catch((e) => setErr(humanErr(e, 'Could not load.')));
+            .catch((e) => setErr(humanErr(e, L('Could not load.', 'مش قادر أحمّل.'))));
     }, []);
     React.useEffect(() => { if (session) load(); }, [session, load]);
 
@@ -52,55 +52,55 @@ export function YearStatusPage() {
 
     const send = async () => {
         setErr(''); setMsg('');
-        if (needTrack && !track) { setErr('Choose your track first.'); return; }
+        if (needTrack && !track) { setErr(L('Choose your track first.', 'اختار مسارك الأول.')); return; }
         setBusy(true);
         try {
             const t = choice === 'graduated' ? null : (tracks.length === 1 ? tracks[0].track : (track || null));
             await rpc('yt_reply', { p_choice: choice, p_track: t });
-            setMsg('Your answer is saved. You can change it until the administration applies it.');
+            setMsg(L('Your answer is saved. You can change it until the administration applies it.', 'إجابتك اتحفظت. تقدر تغيّرها لحد ما الإدارة تنفّذها.'));
             load();
         } catch (e) { setErr(humanErr(e, L('Something went wrong.', 'حصل خطأ.'))); }
         setBusy(false);
     };
 
     const head = <>
-        <div className="azu-kicker">NEW ACADEMIC YEAR</div>
-        <h1 className="azu-title">Record your status</h1>
+        <div className="azu-kicker">{L('NEW ACADEMIC YEAR', 'العام الدراسي الجديد')}</div>
+        <h1 className="azu-title">{L('Record your status', 'سجّل حالتك')}</h1>
     </>;
 
     if (!session) {
         return <section className="azu-section azu-flow">{head}
-            <p dir="auto">This page is for registered students. Sign in first.</p>
-            <p><Link to="/signin" className="azu-btn azu-btn-primary">Sign in</Link></p>
+            <p dir="auto">{L('This page is for registered students. Sign in first.', 'الصفحة دي للطلبة المسجلين. سجّل الدخول الأول.')}</p>
+            <p><Link to="/signin" className="azu-btn azu-btn-primary">{L('Sign in', 'تسجيل الدخول')}</Link></p>
         </section>;
     }
 
     return <section className="azu-section azu-flow">{head}
         {err && <p className="azu-admin-err" dir="auto" role="alert">{err}</p>}
-        {!data && !err && <p dir="auto">One moment…</p>}
-        {data && !data.cycle && <p dir="auto">There is no open announcement right now. When the administration starts the new academic year, you will get a notification and the sign-up page will appear here.</p>}
+        {!data && !err && <p dir="auto">{L('One moment…', 'لحظة…')}</p>}
+        {data && !data.cycle && <p dir="auto">{L('There is no open announcement right now. When the administration starts the new academic year, you will get a notification and the sign-up page will appear here.', 'مفيش إعلان مفتوح دلوقتي. لما الإدارة تبدأ السنة الدراسية الجديدة، هيوصلك إشعار وصفحة التسجيل هتظهر هنا.')}</p>}
         {data && data.cycle && <>
-            <p className="azu-admin-note" dir="auto">Academic year: <b>{data.cycle.label}</b></p>
-            {data.cycle.status === 'executed' && <p dir="auto">The answers of students who replied have been applied. If yours was applied, your year and track are already updated. You can check the <Link to="/academic">Academic</Link> page.</p>}
-            {data.cycle.status === 'undone' && <p dir="auto">The administration undid the changes. Your details are as they were, and sign-up is closed for this cycle.</p>}
+            <p className="azu-admin-note" dir="auto">{L('Academic year:', 'السنة الدراسية:')} <b>{data.cycle.label}</b></p>
+            {data.cycle.status === 'executed' && <p dir="auto">{L('The answers of students who replied have been applied. If yours was applied, your year and track are already updated. You can check the', 'إجابات الطلبة اللي ردّوا اتنفذت. لو إجابتك اتنفذت، سنتك ومسارك اتحدّثوا بالفعل. تقدر تشوف')} <Link to="/academic">{L('Academic', 'الدراسة')}</Link> {L('page.', 'الصفحة.')}</p>}
+            {data.cycle.status === 'undone' && <p dir="auto">{L('The administration undid the changes. Your details are as they were, and sign-up is closed for this cycle.', 'الإدارة رجّعت التغييرات. بياناتك زي ما كانت، والتسجيل مقفول في الدورة دي.')}</p>}
             {open && <>
                 <fieldset className="azu-fieldset" dir="auto">
-                    <legend>Your status in the new year</legend>
+                    <legend>{L('Your status in the new year', 'حالتك في السنة الجديدة')}</legend>
                     {CHOICES.map((c) => <label key={c.id} className="azu-choice">
                         <input type="radio" name="yt-choice" checked={choice === c.id} onChange={() => { setChoice(c.id); setTrack(''); }} />
                         <span><b>{c.title}</b><br /><small>{c.note}</small></span>
                     </label>)}
                 </fieldset>
-                {needTrack && <label className="azu-field" dir="auto">Your new track
+                {needTrack && <label className="azu-field" dir="auto">{L('Your new track', 'مسارك الجديد')}
                     <select className="azu-input" value={track} onChange={(e) => setTrack(e.target.value)}>
-                        <option value="">Choose…</option>
+                        <option value="">{L('Choose…', 'اختر…')}</option>
                         {tracks.map((t) => <option key={t.track} value={t.track}>{t.track}</option>)}
                     </select>
                 </label>}
-                {choice === 'promoted' && <p className="azu-admin-note" dir="auto">Your year moves from {u?.year || '—'} to {nextYear} when the administration applies it.</p>}
-                <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={send}>{busy ? 'Saving…' : (data.reply ? 'Edit my answer' : 'Save my answer')}</button></p>
+                {choice === 'promoted' && <p className="azu-admin-note" dir="auto">{L('Your year moves from', 'سنتك بتنتقل من')} {u?.year || '—'} {L('to', 'لـ')} {nextYear} {L('when the administration applies it.', 'لما الإدارة تنفّذ.')}</p>}
+                <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={send}>{busy ? L('Saving…', 'بيتحفظ…') : (data.reply ? L('Edit my answer', 'عدّل إجابتي') : L('Save my answer', 'احفظ إجابتي'))}</button></p>
             </>}
-            {data.reply && <p className="azu-admin-note" dir="auto" role="status">Your current answer: <b>{CHOICES.find((c) => c.id === data.reply?.choice)?.title}</b>{data.reply.new_track ? ` — track: ${data.reply.new_track}` : ''}.</p>}
+            {data.reply && <p className="azu-admin-note" dir="auto" role="status">{L('Your current answer:', 'إجابتك الحالية:')} <b>{CHOICES.find((c) => c.id === data.reply?.choice)?.title}</b>{data.reply.new_track ? ` — ${L('track:', 'المسار:')} ${data.reply.new_track}` : ''}.</p>}
             {msg && <p className="azu-admin-note" dir="auto" role="status">{msg}</p>}
         </>}
     </section>;
@@ -112,9 +112,9 @@ type LogRow = { ts: string; action: string; actor_email: string | null; detail: 
 type AdminState = { cycle: { id: number; label: string; status: string; created_at: string; executed_at: string | null; executed_count: number | null; undone_at: string | null } | null; counts: Counts; log: LogRow[] };
 
 const ACTION_AR: Record<string, string> = {
-    'year_transfer.announce': 'Announcement',
-    'year_transfer.execute': 'Applied',
-    'year_transfer.undo': 'Undone',
+    'year_transfer.announce': L('Announcement', 'إعلان'),
+    'year_transfer.execute': L('Applied', 'تنفيذ'),
+    'year_transfer.undo': L('Undone', 'تراجع'),
 };
 const when = (s: string) => { try { return new Date(s).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return s; } };
 
@@ -128,14 +128,14 @@ export function YearTransfer() {
     const [err, setErr] = React.useState('');
 
     const load = React.useCallback(() => {
-        rpc<AdminState>('yt_state').then(setSt).catch((e) => setErr(humanErr(e, 'Could not load.')));
+        rpc<AdminState>('yt_state').then(setSt).catch((e) => setErr(humanErr(e, L('Could not load.', 'مش قادر أحمّل.'))));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<unknown>, ok: string) => {
         setErr(''); setMsg(''); setBusy(true);
         try { await fn(); setMsg(ok); setWord(''); setConfirmUndo(false); load(); }
-        catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
+        catch (e) { setErr(humanErr(e, L('Something went wrong.', 'حصل خطأ.'))); }
         setBusy(false);
     };
 

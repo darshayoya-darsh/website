@@ -310,8 +310,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         setFiles(files.filter((f) => !gone.has(f.id)));
         setSel(new Set());
         setBulkBusy(false); setBulkAsk(false);
-        if (done.length) setOk(`Deleted ${done.length} file(s).`);
-        if (fail) setErr(`Could not delete ${fail} file(s)${lastErr ? `: ${lastErr}` : '.'}`);
+        if (done.length) setOk(pickLang(`Deleted ${done.length} file(s).`, `اتحذف ${done.length} ملف.`));
+        if (fail) setErr(pickLang(`Could not delete ${fail} file(s)${lastErr ? `: ${lastErr}` : '.'}`, `مش قادر أحذف ${fail} ملف${lastErr ? `: ${lastErr}` : '.'}`));
     };
     const groupOf = (f: FileRow) => files
         .filter((g) => g.faculty === f.faculty && (g.category || 'basic') === (f.category || 'basic') && g.department === f.department && g.year === f.year && g.course_code === f.course_code && g.kind === f.kind)
@@ -379,7 +379,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {mine.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_files_yet')}</p>}
         {mine.length > 0 && list.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_files_match_the_search')}</p>}
         {visible.map((f) => <div key={f.id} className="azu-admin-row">
-            {deletable(f) && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(f.id)} onChange={() => toggle(f.id)} aria-label={`Select ${f.title}`} />}
+            {deletable(f) && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(f.id)} onChange={() => toggle(f.id)} aria-label={pickLang(`Select ${f.title}`, `اختيار ${f.title}`)} />}
             <div className="azu-admin-row-main">
                 {editId === f.id
                     ? <span className="azu-admin-edit">
@@ -395,8 +395,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)} disabled={busyId === f.id}>{tr('adm.t.open')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setEditId(f.id); setEditVal(f.title); }} disabled={busyId === f.id}>{tr('adm.t.rename')}</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, -1)} disabled={busyId === f.id} aria-label={`Move ${f.title} up in the order`}>↑</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, 1)} disabled={busyId === f.id} aria-label={`Move ${f.title} down in the order`}>↓</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, -1)} disabled={busyId === f.id} aria-label={pickLang(`Move ${f.title} up in the order`, `تحريك ${f.title} لأعلى في الترتيب`)}>↑</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, 1)} disabled={busyId === f.id} aria-label={pickLang(`Move ${f.title} down in the order`, `تحريك ${f.title} لأسفل في الترتيب`)}>↓</button>
                 {deletable(f) &&
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmId(f.id)}>{tr('adm.t.delete')}</button>}
             </div>
@@ -405,9 +405,9 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>Show more ({list.length - visible.length} left)</button>}
         {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`}
             confirmLabel={pickLang('Confirm deletion', 'تأكيد المسح')} busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
-        {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={`${selList.length} file(s) will be permanently deleted and will not be shown to students. This cannot be undone.`}
-            items={selList.map((f) => f.title)} moreLabel={(n) => `and ${n} more file(s)`}
-            confirmLabel={`Confirm deleting ${selList.length}`} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
+        {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={pickLang(`${selList.length} file(s) will be permanently deleted and will not be shown to students. This cannot be undone.`, `${selList.length} ملف هيتحذف نهائيًا ومش هيظهر للطلبة. الخطوة دي مفيش رجوع فيها.`)}
+            items={selList.map((f) => f.title)} moreLabel={(n) => pickLang(`and ${n} more file(s)`, `و${n} ملف كمان`)}
+            confirmLabel={pickLang(`Confirm deleting ${selList.length}`, `تأكيد حذف ${selList.length}`)} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
     </div>;
 }
 
@@ -806,7 +806,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
             title={bulk === 'approve' ? pickLang('Approve several requests', 'الموافقة على كذا طلب') : pickLang('Reject several requests', 'رفض كذا طلب')}
             text={bulk === 'approve' ? pickLang(`${sel.size} requests will apply at once. Review each one before confirming.`, `${sel.size} طلب هيتنفذوا فورًا. راجع كل واحد قبل التأكيد.`) : pickLang(`${sel.size} requests will be rejected and nothing will change.`, `${sel.size} طلب هيترفضوا ومش هيتغير حاجة.`)}
             items={inView.filter((r) => sel.has(r.id)).map((r) => `${r.target_email} — ${reqText(r)}`)} moreLabel={(n) => `and ${n} more request(s)`}
-            confirmLabel={bulk === 'approve' ? `Confirm approval (${sel.size})` : `Confirm rejection (${sel.size})`} busy={busy} onConfirm={decideMany} onCancel={() => setBulk(null)} />}
+            confirmLabel={bulk === 'approve' ? pickLang(`Confirm approval (${sel.size})`, `تأكيد الموافقة (${sel.size})`) : pickLang(`Confirm rejection (${sel.size})`, `تأكيد الرفض (${sel.size})`)} busy={busy} onConfirm={decideMany} onCancel={() => setBulk(null)} />}
     </div>;
 }
 
