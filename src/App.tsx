@@ -95,7 +95,7 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
             .catch(() => fetch(q, { headers: { apikey: SUPA_KEY } }))
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
             .then((d) => { if (on) setRows(Array.isArray(d) ? d : []); })
-            .catch(() => { if (on) { setRows([]); setErr('Could not load the file list right now. Reload the page in a moment.'); } });
+            .catch(() => { if (on) { setRows([]); setErr(t('files.load_err')); } });
         return () => { on = false; };
     }, [faculty, track]);
 
@@ -103,14 +103,14 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
         setErr(''); setNeedSignIn(false);
         if (!getAuth()) { setNeedSignIn(true); return; }
         try { window.open(await fileUrl(id), '_blank'); }
-        catch (ex) { setErr(humanErr(ex, 'Could not open the file.')); }
+        catch (ex) { setErr(humanErr(ex, t('files.open_err'))); }
     };
 
     const kindAr = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || id;
     return <div className="azu-block" dir="auto">
-        <div className="azu-minihead">Files: {ar}</div>
-        {rows === null && <p className="azu-admin-note">Loading files…</p>}
-        {rows !== null && rows.length === 0 && <p className="azu-admin-note">No files have been uploaded here yet. Department moderators add them as soon as they are uploaded.</p>}
+        <div className="azu-minihead">{t('files.heading')}: {ar}</div>
+        {rows === null && <p className="azu-admin-note">{t('files.loading')}</p>}
+        {rows !== null && rows.length === 0 && <p className="azu-admin-note">{t('files.empty')}</p>}
         {rows !== null && rows.length > 0 && <div>
             {rows.map((f) => <div key={f.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
@@ -118,11 +118,11 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
                     <span className="azu-admin-row-meta">{kindAr(f.kind)} · {f.course_code} · {YEAR_NAMES[f.year] || f.year} · {fmtSize(f.size_bytes)}</span>
                 </div>
                 <div className="azu-admin-row-actions">
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)}>Open</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)}>{t('files.open')}</button>
                 </div>
             </div>)}
         </div>}
-        {needSignIn && <p className="azu-admin-note">Downloading files requires an account. <Link to="/signin">Sign in</Link> and try again.</p>}
+        {needSignIn && <p className="azu-admin-note">{t('files.need_account')} <Link to="/signin">{t('files.signin_link')}</Link> {t('files.try_again')}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
     </div>;
 }
@@ -611,7 +611,7 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
             <ul className="azu-ticks" dir="auto">{pickList(gains, arProg.gains).map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
         {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>{t('acad.soon_details')}</p></div>}
-        <LiveFiles faculty={faculty.id} track={program.id} ar={`Program ${program.ar}`} />
+        <LiveFiles faculty={faculty.id} track={program.id} ar={program.ar} />
         <div className="azu-backrow"><Link to={`/academic/${faculty.id}/special`} className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {t('acad.all_special')}</Link></div>
     </section>;
 }
@@ -635,7 +635,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
-        {SHOW_DEPT_EXTRAS && <LiveFiles faculty={faculty.id} track={dept.id} ar={`Department ${dept.ar}`} />}
+        {SHOW_DEPT_EXTRAS && <LiveFiles faculty={faculty.id} track={dept.id} ar={dept.ar} />}
         {SHOW_DEPT_EXTRAS && dept.compare && <div className="azu-block">
             <div className="azu-minihead">Differences between tracks</div>
             <div className="azu-vs" dir="auto">
@@ -821,13 +821,13 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     React.useEffect(() => {
         let on = true;
         const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes,ext,sort_order&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=sort_order.asc,id.asc&limit=100`;
-        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg('Could not load the file list right now. Reload the page in a moment.'); });
+        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg(t('files.load_err')); });
         return () => { on = false; };
     }, [faculty, dept, year, label]);
     const open = async (id: number) => {
         setMsg(''); setNeedSignIn(false);
         if (!getAuth()) { setNeedSignIn(true); return; }
-        try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(humanErr(ex, 'Could not open the file.')); }
+        try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(humanErr(ex, t('files.open_err'))); }
     };
     return { rows: rows as (FileRow & { kind: string })[], open, msg, needSignIn };
 }
@@ -895,11 +895,11 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                 {catLive.map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
                     <span className="azu-item-badge">{(f.ext || 'File').toUpperCase()}</span>
                     <span className="azu-item-title">{f.title}</span>
-                    <span className="azu-item-meta">{fmtSize(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · Opens in the site' : ' · Download'}</span>
+                    <span className="azu-item-meta">{fmtSize(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · ' + t('files.opens_in_site') : ' · ' + t('files.download')}</span>
                 </button>)}
             </div>
         </div>}
-        {live.needSignIn && <p className="azu-admin-note" role="status">Opening files requires an account. <Link to="/signin">Sign in</Link> and try again.</p>}
+        {live.needSignIn && <p className="azu-admin-note" role="status">{t('files.open_need')} <Link to="/signin">{t('files.signin_link')}</Link> {t('files.try_again')}</p>}
         {live.msg && <p className="azu-admin-err" dir="auto" role="alert">{live.msg}</p>}
         {viewing && <ItemViewer item={viewing} onClose={() => setViewing(null)} />}
     </section>;
