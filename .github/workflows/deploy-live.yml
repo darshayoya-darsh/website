@@ -51,8 +51,18 @@ jobs:
           cd "$RUNNER_TEMP"
           git clone --depth 1 --branch gh-pages "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pub
           cd pub
+          # احتفظ بأصول النسخة السابقة: متصفح لسه معاه index.html قديم لازم يلاقي ملفاته
+          # (لو الملفات اتمسحت، الـCSS بيرجع 404 والصفحة بتقع على خط النظام وشكلها بيتغير).
+          rm -rf /tmp/azu-prev-assets
+          if [ -d assets ]; then cp -a assets /tmp/azu-prev-assets; fi
           find . -mindepth 1 -maxdepth 1 ! -name .git ! -name test -exec rm -rf {} +
           cp -a "$GITHUB_WORKSPACE/web/dist/." .
+          if [ -d /tmp/azu-prev-assets ]; then
+            mkdir -p assets
+            cp -an /tmp/azu-prev-assets/. assets/ || true
+            rm -rf /tmp/azu-prev-assets
+            find assets -type f -mtime +14 -delete
+          fi
           git add -A
           if git diff --cached --quiet; then
             if [ "${FORCE_PUBLISH}" = "true" ]; then
