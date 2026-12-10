@@ -262,6 +262,14 @@ export async function agentFeedbackCounts(): Promise<{ up: number; down: number 
     return { up: Number(row?.up || 0), down: Number(row?.down || 0) };
 }
 
+/* باب الكتابة الوحيد للمحتوى (بند ١ / م١): القاعدة بتتحقق من الصلاحية قبل أي كتابة،
+   والواجهة مبتحطش صفوف في الجداول مباشرة. لو الدالة رفضت، الخطأ بيطلع زي أي خطأ تاني. */
+export async function adminContent(op: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const r = await rest('/rpc/admin_content', { method: 'POST', body: JSON.stringify({ p_op: op, p_payload: payload }) });
+    const d = await r.json().catch(() => ({}));
+    return (d && typeof d === 'object') ? d as Record<string, unknown> : {};
+}
+
 /* Audit log (S4). Readable by the super admin only; the database checks. */
 export interface AuditRow { id: number; ts: string; actor_email: string | null; action: string; target: string; detail: Record<string, unknown> }
 export async function listAudit(limit = 300): Promise<AuditRow[]> {
@@ -299,11 +307,10 @@ export async function listNewsAdmin(): Promise<NewsRow[]> {
     return r.json();
 }
 export async function saveNews(id: number | null, v: NewsInput): Promise<void> {
-    if (id === null) await rest('/news', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
-    else await rest(`/news?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ ...v, updated_at: undefined }), headers: { Prefer: 'return=minimal' } });
+    await adminContent('news.save', { ...v, id: id === null ? null : id });
 }
 export async function deleteNews(id: number): Promise<void> {
-    await rest(`/news?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await adminContent('news.delete', { id });
 }
 export const NEWS_IMG_MAX = 3 * 1024 * 1024;
 export function validateNewsImage(f: File): string {
@@ -334,14 +341,10 @@ export async function listOppsAdmin(): Promise<OppRow[]> {
     return r.json();
 }
 export async function saveOpp(id: number | null, v: OppInput): Promise<void> {
-    const r = id === null
-        ? await rest('/opportunities', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } })
-        : await rest(`/opportunities?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('save');
+    await adminContent('opp.save', { ...v, id: id === null ? null : id });
 }
 export async function deleteOpp(id: number): Promise<void> {
-    const r = await rest(`/opportunities?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('delete');
+    await adminContent('opp.delete', { id });
 }
 
 /* ---------- scholarships (super admin only; RLS enforces it) ---------- */
@@ -478,19 +481,15 @@ export async function draftList(): Promise<ContentDraft[]> {
     return r.json();
 }
 export async function draftSave(key: string, value: string): Promise<void> {
-    await rest('/site_content_draft?on_conflict=key', {
-        method: 'POST',
-        body: JSON.stringify({ key, value }),
-        headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
-    });
+    await adminContent('content.save', { key, value });
 }
 export async function draftDrop(key: string): Promise<void> {
-    await rest(`/site_content_draft?key=eq.${encodeURIComponent(key)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await adminContent('content.discard', { key });
 }
 export async function contentPublish(): Promise<number> {
-    const r = await rest('/rpc/content_publish', { method: 'POST', body: '{}' });
-    const n = await r.json().catch(() => 0);
-    return typeof n === 'number' ? n : 0;
+    const d = await adminContent('content.publish', {});
+    const n = Number(d.published ?? 0);
+    return Number.isFinite(n) ? n : 0;
 }
 export async function faqListAdmin(): Promise<FaqRow[]> {
     const r = await rest('/site_faq?select=id,pos,q,a,status&order=pos.asc,id.asc&limit=300');
