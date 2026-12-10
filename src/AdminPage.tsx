@@ -896,7 +896,7 @@ function AuditPanel() {
         (!needle || `${auditAr(r.action)} ${det(r)} ${r.actor_email || ''}`.toLowerCase().includes(needle)));
     const exportCsv = () => {
         const head = ['Time', 'Admin', 'Operation', 'Details'];
-        const body = shown.map((r) => [r.ts, r.actor_email || 'The system', auditAr(r.action), det(r)].map(csvCell).join(','));
+        const body = shown.map((r) => [r.ts, r.actor_email || tr('adm.t.the_system'), auditAr(r.action), det(r)].map(csvCell).join(','));
         const blob = new Blob(['\ufeff' + [head.map(csvCell).join(','), ...body].join('\r\n')], { type: 'text/csv;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob); a.download = `activity-${new Date().toISOString().slice(0, 10)}.csv`;
@@ -905,14 +905,14 @@ function AuditPanel() {
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.activity_log')}</h3>
-        <p className="azu-admin-note">The last {lim} supervisor actions (upload, edit, delete, adding and removing supervisors, request decisions). Logging started when the feature was enabled and does not include earlier activity.</p>
+        <p className="azu-admin-note">{tr('adm.t.log_note').replace('{n}', String(lim))}</p>
         <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_email_file_name_or_operation')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_the_log')} />
         <div className="azu-admin-chips">
-            {([['all', 'All'], ['files', 'Files'], ['team', 'Team and requests'], ['sched', 'Timetables']] as const).map(([k, ar]) =>
-                <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{ar}</button>)}
+            {([['all', 'adm.t.filter_all'], ['files', 'adm.t.filter_files'], ['team', 'adm.t.filter_team'], ['sched', 'adm.t.filter_sched']] as const).map(([k, key]) =>
+                <button key={k} type="button" className={`azu-admin-chip${f === k ? ' is-on' : ''}`} onClick={() => setF(k)}>{tr(key)}</button>)}
         </div>
         <div className="azu-admin-bar">
-            <span className="azu-admin-note">{shown.length} actions shown</span>
+            <span className="azu-admin-note">{tr('adm.t.actions_shown').replace('{n}', String(shown.length))}</span>
             {shown.length > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={exportCsv}>{tr('adm.t.export_csv')}</button>}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
@@ -922,7 +922,7 @@ function AuditPanel() {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{auditAr(r.action)}</span>
                 <span className="azu-admin-row-meta">{det(r)}</span>
-                <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'The system'}</bdi> · {fmtWhen(r.ts)}</span>
+                <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || tr('adm.t.the_system')}</bdi> · {fmtWhen(r.ts)}</span>
             </div>
         </div>)}
         {rows && rows.length >= lim && lim < 1000 && <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setLim(1000)}>{busy ? 'One moment…' : 'Load older (up to 1000)'}</button>}
@@ -1247,7 +1247,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
             {audit.map((r) => <div key={r.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title">{auditAr(r.action)}</span>
-                    <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || 'The system'}</bdi> · {fmtWhen(r.ts)}</span>
+                    <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || tr('adm.t.the_system')}</bdi> · {fmtWhen(r.ts)}</span>
                 </div>
             </div>)}
         </div>}
