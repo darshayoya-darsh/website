@@ -161,6 +161,10 @@ function arError(code: string, msg: string, status = 0): string {
     if (has('same_password')) return t('auth.err.pw_same');
     /* The project now asks for the current password on every change. */
     if (has('current password', 'current_password')) return t('auth.err.pw_current');
+    /* Secure password change is on: a session older than 24 hours cannot set a new
+       password without a reauthentication code, which this app does not ask for yet.
+       Say plainly that signing out and back in is the way through. */
+    if (has('reauthentication_needed', 'requires reauthentication')) return t('auth.err.reauth_needed');
     if (has('email_not_confirmed', 'not confirmed')) return t('auth.err.unconfirmed');
     if (has('otp_expired', 'token has expired', 'expired')) return t('auth.err.code_expired');
     if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return t('auth.err.code_wrong');
@@ -498,8 +502,22 @@ export async function changePassword(newPassword: string, currentPassword?: stri
     } catch { throw new Error(t('auth.err.offline')); }
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status));
+        const code = d.error_code || '';
+        const raw = d.msg || d.message || '';
+        const e = new Error(arError(code, raw, r.status));
+        /* "Secure password change" refuses a session older than 24 hours until the
+           user proves it is them again. The screen needs to recognise this one
+           failure to offer the way through instead of a dead end. */
+        if (code === 'reauthentication_needed' || /requires reauthentication/i.test(raw)) {
+            (e as Error & { code?: string }).code = 'reauth';
+        }
+        throw e;
     }
+}
+
+/* True when the password change was refused only because the session is old. */
+export function isReauthError(e: unknown): boolean {
+    return !!e && typeof e === 'object' && (e as { code?: string }).code === 'reauth';
 }
 
 /* ---------- Mandatory TOTP step for the super admin ----------

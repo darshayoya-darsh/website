@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, mailCapHit } from './auth';
+import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, mailCapHit } from './auth';
 import { bylawTracksFor } from './bylaw';
 import { AcademicFields, Acad, EMPTY_ACAD, acadCoreError, savePending } from './AcademicFields';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
@@ -145,6 +145,9 @@ function AccountDetails() {
     const [year, setYear] = React.useState(u?.year ? String(u.year) : '');
     const [track, setTrack] = React.useState(u?.track || '');
     const [curPw, setCurPw] = React.useState('');
+    /* Set when the server refused the change because the session is older than the
+       24 hour window: the screen then offers signing out and back in as the way on. */
+    const [reauth, setReauth] = React.useState(false);
     const [pw, setPw] = React.useState('');
     const [pw2, setPw2] = React.useState('');
     const [busy, setBusy] = React.useState('');
@@ -181,7 +184,15 @@ function AccountDetails() {
         if (curPw === '') { setMsg({ k: 'pw', ok: false, t: pickLang('Enter your current password first.', ACC_AR.errPwCurrent) }); return; }
         if (!pwOk(pw)) { setMsg({ k: 'pw', ok: false, t: pickLang(`Use at least ${PW_MIN} characters with a letter and a number.`, ACC_AR.errPwPolicy) }); return; }
         if (pw !== pw2) { setMsg({ k: 'pw', ok: false, t: pickLang('The two passwords do not match.', ACC_AR.errPwMatch) }); return; }
-        run('pw', async () => { await changePassword(pw, curPw); setPw(''); setPw2(''); setCurPw(''); }, pickLang('Password changed.', ACC_AR.savedPw));
+        setReauth(false);
+        setBusy('pw'); setMsg(null);
+        changePassword(pw, curPw).then(() => {
+            setPw(''); setPw2(''); setCurPw('');
+            setMsg({ k: 'pw', ok: true, t: pickLang('Password changed.', ACC_AR.savedPw) });
+        }).catch((ex) => {
+            if (isReauthError(ex)) { setReauth(true); return; }
+            setMsg({ k: 'pw', ok: false, t: humanErr(ex, pickLang('Could not save. Try again.', ACC_AR.errSave)) });
+        }).finally(() => setBusy(''));
     };
     const note = (k: string) => msg && msg.k === k && <div className={msg.ok ? 'azu-admin-ok' : 'azu-auth-err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</div>;
     const sel = 'azu-input';
@@ -252,6 +263,10 @@ function AccountDetails() {
                 <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} minLength={8} />
             </label>
             {note('pw')}
+            {reauth && <div className="azu-auth-stack">
+                <div className="azu-auth-err" role="alert" dir="auto">{pickLang('Your password was not changed. For your security, sign out and sign in again, then change it.', 'كلمة السر ما اتغيّرتش. عشان أمانك، اعمل خروج وادخل تاني، وبعد كده غيّرها.')}</div>
+                <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setReauth(false); setPw(''); setPw2(''); setCurPw(''); signOut(); try { window.scrollTo(0, 0); } catch { /* ignore */ } }}>{pickLang('Sign out and sign in again', 'اعمل خروج وادخل تاني')}</button>
+            </div>}
             <button type="button" className="azu-btn azu-btn-outline" disabled={!!busy || !pw} onClick={savePw}>{busy === 'pw' ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Change password', ACC_AR.changePw)}</button>
         </div>
     </>;

@@ -1174,6 +1174,7 @@ Object.assign(STRINGS, {
     'auth.err.busy_login': { en: 'Too many attempts right now. Try again in a little while.', ar: 'محاولات كتير دلوقتي. جرّب تاني بعد شوية.' },
     'auth.err.locked': { en: 'Too many wrong password attempts. Try again in {n} minutes.', ar: 'محاولات كلمة السر الغلط كتير. جرّب تاني بعد {n} دقيقة.' },
     'auth.err.pw_current': { en: 'The current password is not correct.', ar: 'كلمة السر الحالية مش صح.' },
+    'auth.err.reauth_needed': { en: 'For your security, sign out and sign in again, then change your password.', ar: 'عشان أمانك: اعمل خروج وادخل تاني، وبعد كده غيّر كلمة السر.' },
     'auth.err.unconfirmed': { en: 'Your account is not confirmed yet. Enter the confirmation code sent to your email.', ar: 'حسابك لسه مش متأكد. اكتب كود التأكيد اللي اتبعت على إيميلك.' },
     'auth.err.code_expired': { en: 'The code is wrong or has expired. Check the digits, or ask for a new code.', ar: 'الكود غلط أو انتهت صلاحيته. راجع الأرقام، أو اطلب كود جديد.' },
     'auth.err.code_wrong': { en: 'The code is wrong. Check the digits and try again.', ar: 'الكود غلط. راجع الأرقام وجرّب تاني.' },
