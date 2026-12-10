@@ -404,7 +404,7 @@ function Academic() {
             {FACULTIES.map(f => <Link key={f.id} to={`/academic/${f.id}`} className="azu-faculty-card">
                 <span className="azu-faculty-icon"><Icon name="cap" size={26} /></span>
                 <span className="azu-faculty-ar" dir="auto">كلية العلوم — {f.ar.split(' ')[1]}</span>
-                <span className="azu-faculty-en">{f.en}</span>
+                <span className="azu-faculty-en">{pickLang(f.en, f.ar)}</span>
                 <span className="azu-faculty-city">{cityLabel(f.city)}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
