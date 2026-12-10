@@ -302,7 +302,7 @@ export function DictionaryPage() {
 
         <div className="azu-dict-list" dir="auto">
             {!loading && !loadErr && list.length === 0 && <p className="azu-sched-empty">{t('dict.empty')}</p>}
-            {list.slice(0, limit).map((t) => <Card key={t.subject + t.en} term={t} all={all} signedIn={!!session} tag={panelEn.has(t.en) ? t('dict.tag_panel') : extraEn.has(t.en) ? t('dict.tag_reviewed') : undefined}
+            {list.slice(0, limit).map((term) => <Card key={term.subject + term.en} term={term} all={all} signedIn={!!session} tag={panelEn.has(term.en) ? t('dict.tag_panel') : extraEn.has(term.en) ? t('dict.tag_reviewed') : undefined}
                 onRel={(en) => { setQ(en); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
         </div>
         {list.length > limit && <p dir="auto"><button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + PAGE)}>{t('dict.show_more')}</button></p>}

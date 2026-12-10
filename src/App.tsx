@@ -1051,7 +1051,7 @@ function Calculator() {
                     </label>
                 </div>
             </div>
-            {p > 0 && g >= 0 && t > 0 && (tCgpa !== '' || tDone !== '') && <div className="azu-calc-result">
+            {p > 0 && g >= 0 && (tCgpa !== '' || tDone !== '') && <div className="azu-calc-result">
                 <div className="azu-calc-stat"><span>{t('calc.required')}</span><strong>{isFinite(needed) ? needed.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? pickLang(gradeFromGPA(needed), t(GRADE_KEY[gradeFromGPA(needed)] || 'calc.g_pass')) : ''}</small></div>
                 <div className="azu-calc-msg">
                     {!isFinite(needed) ? t('calc.msg_enter') :

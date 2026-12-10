@@ -49,13 +49,15 @@ export function SchAdmin() {
         if ((el && !eu) || (!el && eu)) { setErr('Extra link: enter the name and link together, or leave both empty.'); return; }
         if (eu && !isHttps(eu)) { setErr('The extra link must start with https://'); return; }
         const cc = lines(v.cc.replace(/،/g, '\n').replace(/,/g, '\n'));
-        const payload: SchRow = {
+        /* The English columns (country_en, coverage_en, ...) are not editable in this form yet;
+           they are left out of the payload so an edit never overwrites them with null. */
+        const payload = {
             id, sort: isNew ? nextSort() : v.sort, name: v.name.trim(), ar: v.ar.trim(), country: v.country.trim(), cc: cc.length ? cc : [v.country.trim()],
             levels: v.levels, fields: v.fields.includes('all') ? ['all'] : v.fields,
             coverage: lines(v.coverage), eligibility: lines(v.eligibility), conditions: lines(v.conditions),
             deadline: v.deadline.trim(), status_note: v.status_note.trim() || null, url: v.url.trim(),
             extra_label: el || null, extra_url: eu || null, pub: v.pub,
-        };
+        } as SchRow;
         setBusy(true);
         try { await saveSch(isNew, payload); setOk(isNew ? 'The scholarship was added.' : 'The edit was saved.'); reset(); await load(); }
         catch { setErr('Could not save. Check the data (the ID may be a duplicate) and try again.'); } finally { setBusy(false); }

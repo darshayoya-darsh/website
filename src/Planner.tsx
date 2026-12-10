@@ -175,7 +175,6 @@ function Pomodoro() {
     }, [running, phase, round, w, s, l]);
 
     React.useEffect(() => {
-        const t = split(left);
         document.title = running ? `${two(sd.m)}:${two(sd.s)} · ${t(PHASE_KEY[phase])}` : 'AZU Science';
         return () => { document.title = 'AZU Science'; };
     }, [left, running, phase]);

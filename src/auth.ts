@@ -268,7 +268,8 @@ async function signInViaWorker(email: string, password: string): Promise<Record<
 export async function signIn(email: string, password: string): Promise<AuthUser> {
     const viaWorker = await signInViaWorker(email, password);
     const data = (viaWorker || await api('/auth/v1/token?grant_type=password', { email, password })) as {
-        access_token: string; refresh_token: string; user: Record<string, unknown>;
+        access_token: string; refresh_token: string;
+        user: { id: string; email?: string; user_metadata?: Record<string, unknown> };
     };
     const u = await loadProfile(data.access_token, data.user);
     setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });

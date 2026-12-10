@@ -259,7 +259,7 @@ export const COMPARE_PROGRAMS = [
 
 /* ================= Student Tools: Academic Calculator ================= */
 
-export type Grade = { ar: string; letter: string; pts: number; min: number };
+export type Grade = { en: string; letter: string; pts: number; min: number };
 
 // نظام التقديرات وفق النموذج المعتمد في لوائح الساعات المعتمدة لكليات العلوم المصرية
 // (لائحة كلية العلوم جامعة أسيوط بنظام الساعات المعتمدة وتعديلاتها — مادة 18)
