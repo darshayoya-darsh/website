@@ -87,6 +87,9 @@ revoke all on function public.audit_trg() from anon, authenticated, public;
 drop trigger if exists audit_news on public.news;
 create trigger audit_news after insert or update or delete on public.news for each row execute function public.audit_trg();
 
+-- كان فيه opp_audit_trg قديم بيسجل العنوان والحالة بس من غير «قبل/بعد» ولا تمييز نشر/إخفاء؛
+-- بنشيله عشان مايتكررش الصف مرتين.
+drop trigger if exists audit_opportunities on public.opportunities;
 drop trigger if exists audit_opps on public.opportunities;
 create trigger audit_opps after insert or update or delete on public.opportunities for each row execute function public.audit_trg();
 

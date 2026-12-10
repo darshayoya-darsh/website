@@ -2,6 +2,7 @@
 begin;
 drop trigger if exists audit_news on public.news;
 drop trigger if exists audit_opps on public.opportunities;
+create trigger audit_opportunities after insert or update or delete on public.opportunities for each row execute function public.opp_audit_trg();
 drop trigger if exists audit_site_content on public.site_content;
 drop trigger if exists audit_notifications on public.notifications;
 create or replace function public.audit_trg() returns trigger
