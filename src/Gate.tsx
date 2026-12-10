@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 
 import { useAuth, updateProfile, signOut } from './auth';
-import { AcademicFields, Acad, EMPTY_ACAD, acadError, acadTracks, takePending, clearPending } from './AcademicFields';
+import { AcademicFields, Acad, EMPTY_ACAD, acadCoreError, acadTracks, takePending, clearPending } from './AcademicFields';
 import { programsFor, CONTACT_EMAIL } from './data';
 import { useSite, siteText } from './siteStore';
 import { AuthPage } from './AuthPage';
@@ -33,30 +33,34 @@ export function CompleteProfile() {
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
     const tried = React.useRef(false);
+    /* Faculty, department and year are what the gate needs; the track stays a choice. */
     const save = React.useCallback(async (v: Acad) => {
-        const e = acadError(v);
+        const e = acadCoreError(v);
         if (e) { setErr(e); return false; }
         setBusy(true); setErr('');
         try {
-            const tr = acadTracks(v).some((t) => t.track === v.track) ? v.track : null;
+            const picked = acadTracks(v).some((t) => t.track === v.track) ? v.track : null;
+            /* No track picked means "leave mine alone", not "clear it": the database refuses
+               to empty a track the student already has. */
+            const tr = picked ?? (u?.track || null);
             await updateProfile({ faculty: v.faculty, department: v.dept, year: Number(v.year), track: tr });
             clearPending();
             return true;
         } catch (ex) { setErr(humanErr(ex, 'Could not save. Try again.')); return false; }
         finally { setBusy(false); }
-    }, []);
+    }, [u]);
     /* Data typed at sign-up is applied once, right after the email is confirmed. */
     React.useEffect(() => {
         if (!u || tried.current) return;
         tried.current = true;
         const p = takePending(u.email);
-        if (p) { setA(p); if (!acadError(p)) void save(p); }
+        if (p) { setA(p); if (!acadCoreError(p)) void save(p); }
         else if (!u.faculty && u.signupAcad) {
             /* The email was confirmed on a device that never saw the sign-up form: the choice
                travelled with the account, so it is applied here instead of asking again. */
             const isProg = programsFor(u.signupAcad.faculty).some((x) => x.id === u.signupAcad!.dept);
             const m: Acad = { faculty: u.signupAcad.faculty, category: isProg ? 'special' : 'basic', dept: u.signupAcad.dept, year: u.signupAcad.year, track: u.signupAcad.track };
-            setA(m); if (!acadError(m)) void save(m);
+            setA(m); if (!acadCoreError(m)) void save(m);
         }
         else if (u.faculty) {
             const isProg = !!u.department && programsFor(u.faculty).some((x) => x.id === u.department);
