@@ -12,6 +12,7 @@ import { ResAdmin } from './ResAdmin';
 import { DictAdmin } from './DictAdmin';
 import { humanErr } from './errs';
 import { ConfirmDialog } from './ConfirmDialog';
+import { dateLoc } from './i18n';
 
 /* Super admin: edit the site's own text, contacts, FAQ, section switches and
    program open/close. Text edits are saved as a draft first, then published.
@@ -322,7 +323,7 @@ const OP_AR: Record<string, string> = { insert: 'Add', update: 'Edit', delete: '
 function HistSection({ rows, busy, run }: { rows: HistRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
     if (!rows) return <p className="azu-admin-note">One moment…</p>;
     if (!rows.length) return <p className="azu-admin-note">No edits recorded yet.</p>;
-    const when = (ts: string) => { const d = new Date(ts); return isNaN(d.getTime()) ? ts : d.toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); };
+    const when = (ts: string) => { const d = new Date(ts); return isNaN(d.getTime()) ? ts : d.toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); };
     const brief = (r: HistRow) => {
         const v = r.new_value || r.old_value || {};
         const s = v.value ?? v.q ?? v.hours ?? (typeof v.enabled === 'boolean' ? (v.enabled ? 'Visible' : 'Hidden') : (v.is_open === false ? 'Closed' : v.is_open ? 'Open' : ''));

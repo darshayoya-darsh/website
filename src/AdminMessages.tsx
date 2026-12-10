@@ -1,12 +1,13 @@
 import React from 'react';
 import { msgList, msgSetRead, msgDelete, type MsgRow } from './msg';
+import { dateLoc } from './i18n';
 
 /* Messages from the Contact and Report forms. Super admin only (RLS enforces it too). */
 
 const KIND_LABEL: Record<string, string> = { contact: 'Contact', report: 'Problem report', suggestion: 'Suggestion' };
 
 function fmtDate(iso: string): string {
-    try { return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    try { return new Date(iso).toLocaleString(dateLoc(), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
     catch { return iso; }
 }
 const firstLine = (s: string) => (s.split('\n').find((l) => l.trim()) || '').trim().slice(0, 90);

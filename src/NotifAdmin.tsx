@@ -3,7 +3,7 @@ import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
 import { notifSettingsGet, notifSettingsSave, weeklyGet, weeklySave, weeklyLastSent } from './notif';
 import { NotifScheduled } from './NotifScheduled';
-import { useLang } from './i18n';
+import { useLang, dateLoc } from './i18n';
 import { pickLang } from './labels';
 
 /* تبويب الإشعارات في لوحة المشرفين: إرسال يدوي فوري + إعداد الحد اليومي.
@@ -58,8 +58,8 @@ function WeeklyNoticeCard() {
             <label className="azu-field"><span>Second paragraph</span>
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
             </label>
-            <p className="azu-admin-note" dir="ltr">First possible send: {new Date(first).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
-            <p className="azu-admin-note" dir="ltr">Last sent: {lastSent ? new Date(lastSent).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : 'never'} (Cairo)</p>
+            <p className="azu-admin-note" dir="ltr">First possible send: {new Date(first).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
+            <p className="azu-admin-note" dir="ltr">Last sent: {lastSent ? new Date(lastSent).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : 'never'} (Cairo)</p>
             {err && <div className="azu-admin-err" dir="auto">{err}</div>}
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
             <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>

@@ -1,4 +1,4 @@
-import { t, useLang } from './i18n';
+import { t, useLang, dateLoc } from './i18n';
 import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
@@ -126,7 +126,7 @@ const ACTION_AR: Record<string, string> = {
     'year_transfer.execute': 'Applied',
     'year_transfer.undo': 'Undone',
 };
-const when = (s: string) => { try { return new Date(s).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' }); } catch { return s; } };
+const when = (s: string) => { try { return new Date(s).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return s; } };
 
 export function YearTransfer() {
     const [st, setSt] = React.useState<AdminState | null>(null);

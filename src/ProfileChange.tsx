@@ -5,6 +5,7 @@ import { bylawTracksFor } from './bylaw';
 import { humanErr } from './errs';
 import { pickLang } from './labels';
 import { Icon } from './Icon';
+import { dateLoc } from './i18n';
 
 /* طلب تغيير البيانات الأكاديمية.
    القاعدة: الطالب مش بيعدّل كليته أو قسمه أو سنته أو شعبته بنفسه — القفل في الداتابيز
@@ -60,7 +61,7 @@ const yearName = (y?: number | null) => (y ? YEAR_NAMES[y] : '—');
 const trackTxt = (t?: string | null) => t || '—';
 
 const fmtDate = (iso: string) => {
-    try { return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    try { return new Date(iso).toLocaleString(dateLoc(), { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
     catch { return iso; }
 };
 
