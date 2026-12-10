@@ -697,6 +697,7 @@ function Flow404({ backTo, backLabel }: { backTo: string; backLabel: string }) {
 }
 
 function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year: number }) {
+    useAcad();
     useLang();
     const tracks = bylawTracks(faculty.id, dept.id, year);
     const base = yearBase(faculty, dept, year);
@@ -712,6 +713,7 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
 }
 
 function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year: number }) {
+    useAcad();
     useLang();
     const tracks = bylawTracks(faculty.id, dept.id, year);
     if (tracks.length > 1) return <TrackChooser faculty={faculty} dept={dept} year={year} />;
@@ -764,6 +766,7 @@ function BatchBar({ faculty, dept, year, section }: { faculty: string; dept: str
 }
 
 function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: Dept; year: number; ti: number }) {
+    useAcad();
     useLang();
     const tracks = bylawTracks(faculty.id, dept.id, year);
     const track = tracks[ti];
@@ -791,6 +794,7 @@ function termBase(faculty: Faculty, dept: Dept, year: number, tracks: BylawTrack
 }
 
 function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: Dept; year: number; term: number; ti?: number }) {
+    useAcad();
     useLang();
     const tracks = bylawTracks(faculty.id, dept.id, year);
     if (ti == null && tracks.length > 1) return <TrackChooser faculty={faculty} dept={dept} year={year} />;
@@ -837,6 +841,7 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
 }
 
 function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: Dept; year: number; term: number; ti?: number }) {
+    useAcad();
     useLang();
     const tracks = bylawTracks(faculty.id, dept.id, year);
     const trackIdx = tracks.length > 1 ? (ti ?? -1) : 0;
@@ -1370,7 +1375,8 @@ function useRouteTitle() {
 function MemberApp() {
     useLang();
     useRouteTitle();
-    useAcad();
+    /* Academic catalog loads only on the pages that show courses (study, course, tools, admin),
+       not on every member page: those pages call useAcad() themselves. */
     const lang = useLang();
     const site = useSite();
     const newsV = newsView(useLiveNews(), STATIC_NEWS, newsSeeded(site, lang));

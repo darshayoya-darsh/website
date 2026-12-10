@@ -42,8 +42,12 @@ export function Reveal({ className = '', stagger = false, children }: { classNam
 /* ---------- Breadcrumb ---------- */
 
 export function Crumb({ items }: { items: { label: string; to?: string }[] }) {
+    /* On narrow screens only the last two levels stay; the rest collapse into "…" so the trail
+       never breaks into three lines of leading slashes. The full trail stays in the DOM for screen readers. */
+    const collapse = items.length > 3;
     return <nav className="azu-crumb" aria-label="Breadcrumb">
-        {items.map((item, i) => <span key={i} className="azu-crumb-item">
+        {collapse && <span className="azu-crumb-more" aria-hidden="true">…</span>}
+        {items.map((item, i) => <span key={i} className={collapse && i < items.length - 2 ? 'azu-crumb-item azu-crumb-old' : 'azu-crumb-item'}>
             {i > 0 && <span className="azu-crumb-sep">/</span>}
             {item.to ? <Link to={item.to}>{item.label}</Link> : <span className="azu-crumb-here">{item.label}</span>}
         </span>)}

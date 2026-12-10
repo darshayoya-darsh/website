@@ -301,6 +301,8 @@
 /* ===== Flow pages ===== */
 .azu-flow { min-height: 340px; }
 .azu-crumb { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--azu-muted); margin-bottom: 26px; }
+.azu-crumb-more { display: none; color: var(--azu-muted); }
+
 .azu-crumb-item { display: inline-flex; gap: 8px; align-items: center; }
 .azu-crumb a, .azu-crumb a:visited { color: var(--azu-accent) !important; font-weight: 500; }
 .azu-crumb a:hover { text-decoration: underline !important; }
@@ -4731,3 +4733,10 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-pw-rules li.is-ok::before { content: '\2713'; }
 .azu-code-hint { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--azu-muted); margin-top: -4px; }
 .azu-code-hint b { font-variant-numeric: tabular-nums; color: var(--azu-ink); }
+
+/* Breadcrumb on phones: keep the last two levels and collapse the rest into "…". */
+@media (max-width: 640px) {
+    .azu-crumb { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; gap: 6px; }
+    .azu-crumb .azu-crumb-item.azu-crumb-old { display: none; }
+    .azu-crumb .azu-crumb-more { display: inline; }
+}

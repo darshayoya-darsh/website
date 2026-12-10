@@ -4,7 +4,8 @@ import { setAcad } from './bylaw';
 import type { BylawTrack } from './bylaw';
 
 export interface AcadRow { id: number; faculty: string; dept: string; year: number; track: string; track_pos: number; term: number; pos: number; code: string; name: string; }
-const COLS = 'id,faculty,dept,year,track,track_pos,term,pos,code,name';
+/* Only the columns the course lists and search actually read; id is not needed per row. */
+const COLS = 'faculty,dept,year,track,track_pos,term,pos,code,name';
 
 export function buildAcad(rows: AcadRow[]): Map<string, BylawTrack[]> {
     const m = new Map<string, Map<number, BylawTrack & { _p: number }>>();
