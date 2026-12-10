@@ -925,7 +925,9 @@ function AuditPanel() {
         return '';
     };
     const needle = q.trim().toLowerCase();
-    const day = (ts: string) => { try { return new Date(ts).toISOString().slice(0, 10); } catch { return ''; } };
+    /* تاريخ اليوم بتوقيت القاهرة، مش UTC — وإلا الصفوف بعد نص الليل بتتحسب على اليوم اللي قبله. */
+    const dayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' });
+    const day = (ts: string) => { try { return dayFmt.format(new Date(ts)); } catch { return ''; } };
     const shown = (rows || []).filter((r) => (f === 'all' || grp(r.action) === f) &&
         (!dFrom || day(r.ts) >= dFrom) && (!dTo || day(r.ts) <= dTo) &&
         (!who.trim() || (r.actor_email || '').toLowerCase().includes(who.trim().toLowerCase())) &&
