@@ -61,7 +61,7 @@ export function AdminDocs() {
     };
 
     const save = async () => {
-        if (!text) { setErr('Choose a file first.'); return; }
+        if (!text) { setErr(L('Choose a file first.', 'اختار ملف الأول.')); return; }
         if (!title.trim()) { setErr('Give the document a name first.'); return; }
         setBusy(true); setErr(''); setOk('');
         try {
@@ -89,28 +89,28 @@ export function AdminDocs() {
         <p className="azu-admin-note" dir="auto">{L('Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.', 'ارفع ملف PDF أو DOCX أو TXT والمساعد هيجاوب من نصه. النص بس اللي بيتحفظ، مش الملف. كل طالب بيشوف التأثير أول ما يتحفظ.')}</p>
 
         <div className="azu-fieldset">
-            <label className="azu-field">Document name
+            <label className="azu-field">{L('Document name', 'اسم المستند')}
                 <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={L('Organic chemistry, second term', 'كيمياء عضوية، الترم التاني')} />
             </label>
-            <label className="azu-field">Source link (optional)
+            <label className="azu-field">{L('Source link (optional)', 'لينك المصدر (اختياري)')}
                 <input className="azu-input" dir="ltr" value={source} maxLength={300} onChange={(e) => setSource(e.target.value)} placeholder="https://" />
             </label>
             <div className="azu-adocs-actions">
                 <label className="azu-btn azu-btn-outline azu-adocs-file">
-                    <Icon name="upload" size={16} /> {fileName || 'Choose a file (PDF, DOCX, TXT)'}
+                    <Icon name="upload" size={16} /> {fileName || L('Choose a file (PDF, DOCX, TXT)', 'اختار ملف (PDF أو DOCX أو TXT)')}
                     <input ref={fileRef} type="file" accept={DOC_ACCEPT} hidden onChange={(e) => void onFile(e.target.files?.[0])} disabled={busy || reading} />
                 </label>
                 <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy || reading || !text}>
-                    {busy ? 'Saving…' : 'Save document'}
+                    {busy ? L('Saving…', 'بيتحفظ…') : L('Save document', 'حفظ المستند')}
                 </button>
             </div>
             {reading && <p className="azu-admin-note">{L('Reading the file…', 'بيقرأ الملف…')}</p>}
-            {!!text && <p className="azu-admin-note">{text.length.toLocaleString(numLoc())} characters read from this file.</p>}
+            {!!text && <p className="azu-admin-note">{text.length.toLocaleString(numLoc())} {L('characters read from this file.', 'حرف اتقروا من الملف ده.')}</p>}
             {err && <p className="azu-admin-err" role="alert" dir="ltr">{err}</p>}
             {ok && <p className="azu-admin-ok" role="status" dir="ltr">{ok}</p>}
         </div>
 
-        <h3 className="azu-admin-h">Documents the assistant uses ({rows ? rows.length : '…'})</h3>
+        <h3 className="azu-admin-h">{L('Documents the assistant uses', 'المستندات اللي المساعد بيستخدمها')} ({rows ? rows.length : '…'})</h3>
         {rows && rows.length === 0 && <p className="azu-admin-note">{L('Nothing uploaded yet.', 'مفيش حاجة مرفوعة لسه.')}</p>}
         {!!rows?.length && <ul className="azu-adocs">
             {rows.map((r) => <li key={r.id} className="azu-adocs-row">

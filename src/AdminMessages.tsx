@@ -39,7 +39,7 @@ export function MessagesAdmin() {
     const unread = (rows || []).filter((r) => !r.read_at).length;
 
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Messages{rows ? ` (${rows.length}${unread ? `, ${unread} unread` : ''})` : ''}</h3>
+        <h3 className="azu-admin-h">{L('Messages', 'الرسائل')}{rows ? ` (${rows.length}${unread ? `, ${unread} ${L('unread', 'غير مقروءة')}` : ''})` : ''}</h3>
         <p className="azu-admin-note">{L('Messages sent from the Contact and Report pages. For the super admin only. Replies go out manually to the email shown in the details.', 'رسائل جاية من صفحتي «تواصل معنا» و«الإبلاغ». للسوبر أدمن بس. الردود بتتبعت يدوي على الإيميل اللي في التفاصيل.')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>}
@@ -56,8 +56,8 @@ export function MessagesAdmin() {
                 </div>}
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? 'Hide' : 'Open'}</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => msgSetRead(r.id, !r.read_at))}>{r.read_at ? 'Mark unread' : 'Mark read'}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? L('Hide', 'اقفل') : L('Open', 'افتح')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => msgSetRead(r.id, !r.read_at))}>{r.read_at ? L('Mark unread', 'علّمه غير مقروء') : L('Mark read', 'علّمه مقروء')}</button>
                 {confirmDel === r.id
                     ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => msgDelete(r.id))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{L('Cancel', 'إلغاء')}</button></>

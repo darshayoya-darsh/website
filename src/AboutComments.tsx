@@ -127,7 +127,7 @@ export function AboutCommentsAdmin() {
             <p className="azu-admin-note">{L('Status:', 'الحالة:')} <b>{st.on ? L('open', 'مفتوحة') : L('closed', 'مقفولة')}</b> · {L('comments:', 'تعليقات:')} <b>{n}</b> · {L('reported:', 'مبلّغ عنها:')} <b>{reported}</b></p>
             <p><button type="button" className="azu-btn azu-btn-outline" disabled={busy}
                 onClick={() => act(() => rpc('about_comments_switch', { p_on: !st.on }), st.on ? 'Comments are now closed.' : 'Comments are now open.')}>
-                {st.on ? 'Close comments' : 'Open comments'}</button></p>
+                {st.on ? L('Close comments', 'اقفل التعليقات') : L('Open comments', 'افتح التعليقات')}</button></p>
             {n === 0 && <p className="azu-admin-note">{L('No comments yet.', 'مفيش تعليقات لسه.')}</p>}
             {n > 0 && <ul className="azu-cmts-list">
                 {st.items.map((c) => <li key={c.id} className="azu-cmt">

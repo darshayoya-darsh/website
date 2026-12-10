@@ -52,7 +52,7 @@ export function SiteContentAdmin() {
         setErr('');
         Promise.all([contentList(), draftList(), faqListAdmin(), switchesList(), progList(), histList()])
             .then(([p, d, f, s, g, h]) => { setPub(p); setDrafts(d); setFaq(f); setSw(s); setProg(g); setHist(h); })
-            .catch(() => setErr('Could not load the content. Try again.'));
+            .catch(() => setErr(L('Could not load the content. Try again.', 'مش قادرين نحمل المحتوى. جرّب تاني.')));
     }, []);
     React.useEffect(() => { load(); }, [load]);
 

@@ -6,6 +6,7 @@ import { listExpAdmin, setExpStatus, deleteExp, type ExpAdminRow } from './admin
 
 /* Super admin: moderate all experiences (pending, published, rejected). */
 const ST_AR: Record<string, string> = { pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
+const ST_AR_AR: Record<string, string> = { pending: 'مستنية مراجعة', published: 'منشورة', rejected: 'مرفوضة' };
 
 export function ExpAdmin() {
     const [rows, setRows] = React.useState<ExpAdminRow[] | null>(null);
@@ -16,23 +17,23 @@ export function ExpAdmin() {
     const [busy, setBusy] = React.useState(false);
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
     const [openId, setOpenId] = React.useState<number | null>(null);
-    const load = React.useCallback(() => listExpAdmin().then(setRows).catch(() => setErr('Could not load the experiences. Try again.')), []);
+    const load = React.useCallback(() => listExpAdmin().then(setRows).catch(() => setErr(L('Could not load the experiences. Try again.', 'مش قادرين نحمل التجارب. جرّب تاني.'))), []);
     React.useEffect(() => { load(); }, [load]);
     const act = async (fn: () => Promise<void>, done: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); setOk(done); setConfirmDel(null); await load(); }
-        catch { setErr('Could not carry out the action. Try again.'); } finally { setBusy(false); }
+        catch { setErr(L('Could not carry out the action. Try again.', 'مش قادرين ننفذ الإجراء. جرّب تاني.')); } finally { setBusy(false); }
     };
     const count = (s: string) => (rows || []).filter((r) => r.status === s).length;
     const needle = q.trim();
     const shown = (rows || []).filter((r) => (flt === 'all' || r.status === flt) && (!needle || r.title.includes(needle) || r.body.includes(needle) || r.field.includes(needle)));
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Experiences{rows ? ` (${rows.length})` : ''}</h3>
+        <h3 className="azu-admin-h">{L('Experiences', 'التجارب')}{rows ? ` (${rows.length})` : ''}</h3>
         <p className="azu-admin-note">{L('Publishing appears immediately to every visitor. "Unpublish" turns it into rejected and it disappears from the public page.', 'النشر بيظهر لكل الزوار فورًا. «إلغاء النشر» بيرجّعه مرفوض وبيختفي من الصفحة العامة.')}</p>
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
-            {([['all', 'All'], ['pending', `Waiting for review (${count('pending')})`], ['published', `Published (${count('published')})`], ['rejected', `Rejected (${count('rejected')})`]] as const).map(([k, l]) =>
+            {([['all', L('All', 'الكل')], ['pending', `${L('Waiting for review', 'مستنية مراجعة')} (${count('pending')})`], ['published', `${L('Published', 'منشورة')} (${count('published')})`], ['rejected', `${L('Rejected', 'مرفوضة')} (${count('rejected')})`]] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k)}>{l}</button>)}
         </div>
         <input className="azu-input" type="search" dir="auto" placeholder={L('Search the title or text…', 'ابحث في العنوان أو النص…')} value={q} onChange={(e) => setQ(e.target.value)} />

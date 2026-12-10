@@ -603,6 +603,8 @@ const AUDIT_TXT: Record<string, [string, string]> = {
     'news.insert': ['News published', 'نشر خبر'], 'news.update': ['News edit', 'تعديل خبر'], 'news.delete': ['News deletion', 'حذف خبر'],
     'experiences.update': ['Experience decision', 'قرار على تجربة'], 'experiences.delete': ['Experience deletion', 'حذف تجربة'],
     'scholarships.insert': ['Scholarship added', 'إضافة منحة'], 'scholarships.update': ['Scholarship edit', 'تعديل منحة'], 'scholarships.delete': ['Scholarship deletion', 'حذف منحة'],
+    'content.insert': ['Site content added', 'إضافة محتوى موقع'], 'content.update': ['Site content edit', 'تعديل محتوى موقع'], 'content.delete': ['Site content deletion', 'حذف محتوى موقع'],
+    'academic.insert': ['Course or section added', 'إضافة مقرر أو شعبة'], 'academic.update': ['Course or section edit', 'تعديل مقرر أو شعبة'], 'academic.delete': ['Course or section deletion', 'حذف مقرر أو شعبة'],
     'opportunities.insert': ['Add an opportunity', 'إضافة فرصة'], 'opportunities.update': ['Opportunity edit', 'تعديل فرصة'], 'opportunities.delete': ['Opportunity deletion', 'حذف فرصة'],
 };
 /* Unknown actions fall back to a readable phrase, never the raw database key. */
@@ -868,7 +870,7 @@ function SignInPanel() {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title" dir="ltr">{r.actor_email || '—'}</span>
                 <span className="azu-admin-row-meta"><bdi dir="ltr">{when(r.ts)}</bdi></span>
-                <span className="azu-admin-row-meta">{String((r.detail && r.detail.role) || '—')}{r.detail && r.detail.grants !== undefined ? ` · ${r.detail.grants} grant(s)` : ''}</span>
+                <span className="azu-admin-row-meta">{String((r.detail && r.detail.role) || '—')}{r.detail && r.detail.grants !== undefined ? ` · ${r.detail.grants} ${pickLang('grant(s)', 'صلاحية')}` : ''}</span>
             </div>
         </div>)}
     </div>;

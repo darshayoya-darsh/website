@@ -1,6 +1,8 @@
 import { pickLang } from './labels';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
+const CAT_AR_AR: Record<string, string> = { suggestion: 'اقتراح', complaint: 'شكوى', technical: 'مشكلة تقنية', inquiry: 'استفسار', praise: 'شكر' };
+const ST_AR_AR: Record<string, string> = { received: 'مستلم', reviewing: 'قيد المراجعة', working: 'قيد التنفيذ', done: 'خلص', closed: 'مقفول' };
 import React from 'react';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
 import { humanErr } from './errs';
@@ -57,24 +59,24 @@ export function SuggAdmin() {
     const total = (rows || []).filter((r) => !r.archived).length;
 
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">Suggestion box{rows ? ` (${total})` : ''}</h3>
+        <h3 className="azu-admin-h">{L('Suggestion box', 'صندوق المقترحات')}{rows ? ` (${total})` : ''}</h3>
         <p className="azu-admin-note">{L('For the super admin only. Replies to suggesters are sent manually to the email shown in the details.', 'للسوبر أدمن بس. الردود على أصحاب المقترحات بتتبعت يدوي على الإيميل اللي في التفاصيل.')}</p>
-        {rows && <p className="azu-admin-note">Statistics: received {count('received')} · review {count('reviewing')} · in progress {count('working')} · done {count('done')} · Closed {count('closed')} · archived {(rows || []).filter((r) => r.archived).length}</p>}
+        {rows && <p className="azu-admin-note">{L('Statistics:', 'إحصائيات:')} {L('received', 'مستلم')} {count('received')} · {L('review', 'مراجعة')} {count('reviewing')} · {L('in progress', 'تنفيذ')} {count('working')} · {L('done', 'خلص')} {count('done')} · {L('Closed', 'مقفول')} {count('closed')} · {L('archived', 'مؤرشف')} {(rows || []).filter((r) => r.archived).length}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist">
-            {([['all', `All (${total})`], ...STATUS_FLOW.map((s) => [s, `${SUGG_STATUS_AR[s]} (${count(s)})`] as const)] as const).map(([k, l]) =>
+            {([['all', `${L('All', 'الكل')} (${total})`], ...STATUS_FLOW.map((s) => [s, `${L(SUGG_STATUS_AR[s], ST_AR_AR[s])} (${count(s)})`] as const)] as const).map(([k, l]) =>
                 <button key={k} type="button" role="tab" aria-selected={flt === k} className={`azu-btn azu-btn-sm ${flt === k ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt(k as 'all' | SuggStatus)}>{l}</button>)}
         </div>
         <div className="azu-admin-grid">
             <input className="azu-input" type="search" dir="auto" placeholder={L('Search by reference number or title…', 'ابحث برقم المرجع أو العنوان…')} value={q} onChange={(e) => setQ(e.target.value)} />
             <select className="azu-input" value={cat} onChange={(e) => setCat(e.target.value as 'all' | SuggCategory)}>
                 <option value="all">{L('All types', 'كل الأنواع')}</option>
-                {(Object.keys(SUGG_CAT_AR) as SuggCategory[]).map((c) => <option key={c} value={c}>{SUGG_CAT_AR[c]}</option>)}
+                {(Object.keys(SUGG_CAT_AR) as SuggCategory[]).map((c) => <option key={c} value={c}>{L(SUGG_CAT_AR[c], CAT_AR_AR[c])}</option>)}
             </select>
         </div>
         <label className="azu-admin-note" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> Show archived
+            <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} /> {L('Show archived', 'اعرض المؤرشف')}
         </label>
         {!rows && !err && <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>}
         {rows && shown.length === 0 && <p className="azu-admin-note">{L('No matching suggestions.', 'مفيش مقترحات مطابقة.')}</p>}
@@ -82,7 +84,7 @@ export function SuggAdmin() {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
                 <span className="azu-admin-row-meta" dir="ltr">{r.ref}</span>
-                <span className="azu-admin-row-meta">{SUGG_CAT_AR[r.category] || r.category} · {r.target_section} · {SUGG_STATUS_AR[r.status] || r.status} · {fmtDate(r.created_at)}</span>
+                <span className="azu-admin-row-meta">{L(SUGG_CAT_AR[r.category] || r.category, CAT_AR_AR[r.category] || r.category)} · {r.target_section} · {L(SUGG_STATUS_AR[r.status] || r.status, ST_AR_AR[r.status] || r.status)} · {fmtDate(r.created_at)}</span>
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.description}</span>
                     <span className="azu-admin-row-meta">Name: {r.contact_name} · Email: <span dir="ltr">{r.contact_email}</span></span>
