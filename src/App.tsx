@@ -51,7 +51,7 @@ const swDisc = (id: string, ar: string) => pickLang(t(SW_DISC_EN[id] || ''), ar)
 const GRADE_KEY: Record<string, string> = { Excellent: 'calc.g_excellent', 'Very good': 'calc.g_verygood', Good: 'calc.g_good', Pass: 'calc.g_pass', Fail: 'calc.g_fail' };
 import { PROGRAM_AR } from './programAr';
 import { msgSend } from './msg';
-import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY } from './auth';
+import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
 import { SuggestionsPage } from './Suggestions';
@@ -63,7 +63,7 @@ import { ScholarshipsHub, ScholarshipSection } from './Scholarships';
 import { SCH_SECTIONS } from './scholarships';
 import { FAQ_AR, FAQ_UI_AR, ACC_AR } from './ar3';
 import { useScholarships } from './schStore';
-const WORKER_URL = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER_URL = WORKER_BASE;
 import { PeriodicTablePage } from './PeriodicTable';
 import { Models3DPage } from './Models3D';
 import { PlannerPage } from './Planner';

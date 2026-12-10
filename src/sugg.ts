@@ -1,10 +1,10 @@
-import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
 
 /* صندوق المقترحات — المرحلة الأولى: إرسال (مسجلون أكملوا بياناتهم الدراسية فقط)،
    رقم مرجعي عشوائي، متابعة عامة بالحالة فقط، وإدارة للسوبر أدمن.
    الحماية في قاعدة البيانات (RLS + RPCs)، والمرفقات صور فقط حتى 2MB عبر Worker/B2. */
 
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER = WORKER_BASE;
 
 export type SuggCategory = 'suggestion' | 'complaint' | 'technical' | 'inquiry' | 'praise';
 export type SuggStatus = 'received' | 'reviewing' | 'working' | 'done' | 'closed';

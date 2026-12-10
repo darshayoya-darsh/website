@@ -14,6 +14,9 @@ const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
 /* The test lane talks to its own Worker; the live lane never allows it. */
 const WORKER_TEST = 'https://azu-science-agent-test.darshayoya.workers.dev';
 const TEST_LANE = (process.env.AZU_BASE || '').includes('/test/');
+/* The test lane may reach only its own project and its own worker. */
+const SUPA_ORIGIN = TEST_LANE && EXTRA_SUPA ? EXTRA_SUPA : SUPABASE;
+const WORKER_ORIGIN = TEST_LANE ? WORKER_TEST : WORKER;
 const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.html') ? [p] : []; });
 
 let n = 0;
@@ -28,7 +31,7 @@ for (const f of walk('dist')) {
         `font-src 'self' data: https://fonts.gstatic.com`,
         `img-src 'self' data: blob: https:`,
         `media-src 'self' blob: https:`,
-        `connect-src 'self' ${SUPABASE} ${WORKER}${TEST_LANE ? ' ' + WORKER_TEST : ''}${EXTRA_SUPA && EXTRA_SUPA !== SUPABASE ? ' ' + EXTRA_SUPA : ''} https://files.rcsb.org`,
+        `connect-src 'self' ${SUPA_ORIGIN} ${WORKER_ORIGIN} https://files.rcsb.org`,
         `frame-src https:`,
         `object-src 'none'`,
         `base-uri 'self'`,

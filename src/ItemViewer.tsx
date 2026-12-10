@@ -1,10 +1,10 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ensureFreshToken } from './auth';
+import { ensureFreshToken, WORKER_BASE } from './auth';
 import { fileUrl } from './admin';
 import { humanErr } from './errs';
 
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER = WORKER_BASE;
 
 export interface ViewItem { id: number; title: string; ext: string | null; }
 export const VIEWABLE = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);

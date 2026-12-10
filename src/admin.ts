@@ -1,11 +1,11 @@
-import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
 
 /* Admin portal API: scoped admins manage course files; the super admin also
    manages the grants themselves. Metadata calls go to PostgREST under the
    caller's own JWT so Row Level Security enforces scope server-side; the
    binary itself moves through the Cloudflare Worker, which owns the B2 key. */
 
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER = WORKER_BASE;
 
 export type Scope = 'cohort' | 'track' | 'faculty';
 

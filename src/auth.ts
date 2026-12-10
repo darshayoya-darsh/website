@@ -7,16 +7,27 @@ import { readLang, t } from './i18n';
 /* The live project is the default. A local build can point somewhere else (for screenshots
    and dry runs) with VITE_SUPA_URL and VITE_SUPA_KEY, which CI never sets. */
 const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
-export const SUPA_URL = ENV.VITE_SUPA_URL || 'https://nhufspxzwbtvmamukpoa.supabase.co';
-export const SUPA_KEY = ENV.VITE_SUPA_KEY || 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
+
+/* Build-time lane. 'live' is the default, so a build that sets nothing behaves exactly as before.
+   The test lane must never fall back to the live project: when the lane is 'test' it uses only the
+   values the build was given, so a missing override fails loudly instead of reading production. */
+declare const __AZU_LANE__: string;
+declare const __AZU_SUPA_URL__: string;
+declare const __AZU_SUPA_KEY__: string;
+const _lane = typeof __AZU_LANE__ === 'string' ? __AZU_LANE__ : 'live';
+const _url = typeof __AZU_SUPA_URL__ === 'string' ? __AZU_SUPA_URL__ : '';
+const _key = typeof __AZU_SUPA_KEY__ === 'string' ? __AZU_SUPA_KEY__ : '';
+export const LANE: 'live' | 'test' = _lane === 'test' ? 'test' : 'live';
+export const SUPA_URL = LANE === 'test' ? _url : (ENV.VITE_SUPA_URL || 'https://nhufspxzwbtvmamukpoa.supabase.co');
+export const SUPA_KEY = LANE === 'test' ? _key : (ENV.VITE_SUPA_KEY || 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk');
 
 /* Confirmation emails must return to a live site. The File viewer renders the
    app in a cross-origin iframe that can never receive the token hash, so the
    GitHub Pages site is the only valid landing page. */
-const SITE_URL = 'https://darshayoya-darsh.github.io/website/';
+const SITE_URL = 'https://darshayoya-darsh.github.io/website/' + (LANE === 'test' ? 'test/' : '');
 const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
-const LS_KEY = 'azu_auth_v1';
-const HAS_ACCOUNT_KEY = 'azu_has_account';
+const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
+const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
 
 export interface SignupAcad { faculty: string; dept: string; year: string; track: string; }
 export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
@@ -76,14 +87,14 @@ refreshStoredSession();
    row-level security sees the student (not the anonymous role). Added once here,
    so each data call does not need to remember it. */
 /* Live and test Workers both need the student's token. */
-const WORKER_RE = /^https:\/\/azu-science-agent(-test)?\.darshayoya\.workers\.dev\//;
+const WORKER_ORIGIN = 'https://azu-science-agent' + (LANE === 'test' ? '-test' : '') + '.darshayoya.workers.dev';
 
 if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boolean }).__azuFetch) {
     (window as unknown as { __azuFetch?: boolean }).__azuFetch = true;
     const orig = window.fetch.bind(window);
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-        if (session && (url.startsWith(`${SUPA_URL}/rest/v1/`) || WORKER_RE.test(url))) {
+        if (session && (url.startsWith(`${SUPA_URL}/rest/v1/`) || url.startsWith(`${WORKER_ORIGIN}/`))) {
             const h = new Headers(init?.headers || (typeof input !== 'string' && !(input instanceof URL) ? input.headers : undefined));
             if (!h.has('Authorization') || h.get('Authorization') === `Bearer ${SUPA_KEY}`) {
                 let at = session.access_token;
@@ -232,7 +243,7 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
    after five wrong passwords. Until the Worker that carries that route is
    deployed it answers 404, and sign-in falls back to the project directly, so
    the page keeps working either way. */
-const WORKER_BASE = 'https://azu-science-agent.darshayoya.workers.dev';
+export const WORKER_BASE = WORKER_ORIGIN;
 
 async function signInViaWorker(email: string, password: string): Promise<Record<string, unknown> | null> {
     let r: Response;
@@ -525,7 +536,7 @@ export function isReauthError(e: unknown): boolean {
    authenticator code was verified within the last hour (see is_super() in
    db/2026-11-28-super-mfa.sql). These helpers drive the UI side of that. */
 const MFA_WINDOW_S = 3600;
-const MFA_TAB_KEY = 'azu_mfa_tab';
+const MFA_TAB_KEY = LANE === 'test' ? 'azu_test_mfa_tab' : 'azu_mfa_tab';
 
 function claims(at: string): any {
     try { return JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; }

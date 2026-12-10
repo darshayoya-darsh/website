@@ -2,6 +2,13 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 
+const testPath = (process.env.AZU_BASE || '').includes('/test/');
+const lane = process.env.AZU_LANE || 'live';
+if (testPath !== (lane === 'test')) throw new Error('The /test/ path must use the test lane, and only the test lane.');
+if (testPath && (!process.env.AZU_SUPA_KEY || process.env.AZU_SUPA_URL !== 'https://jmasuuflxbpomzodiyqo.supabase.co' || process.env.VITE_SUPA_URL !== process.env.AZU_SUPA_URL)) {
+    throw new Error('The test lane requires the trial project URL, trial public key and a matching CSP origin.');
+}
+
 export default defineConfig({
     base: process.env.AZU_BASE || '/website/',
     plugins: [react()],
@@ -13,6 +20,11 @@ export default defineConfig({
             'pdfjs-lib': fileURLToPath(new URL('./node_modules/pdfjs-dist/build/pdf.min.js', import.meta.url)),
             '@app/router': fileURLToPath(new URL('./src/router-shim.tsx', import.meta.url)),
         },
+    },
+    define: {
+        __AZU_LANE__: JSON.stringify(process.env.AZU_LANE || 'live'),
+        __AZU_SUPA_URL__: JSON.stringify(process.env.AZU_SUPA_URL || ''),
+        __AZU_SUPA_KEY__: JSON.stringify(process.env.AZU_SUPA_KEY || ''),
     },
     build: { outDir: 'dist' },
 });

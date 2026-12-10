@@ -1,11 +1,11 @@
 import React from 'react';
-import { SUPA_URL, SUPA_KEY } from './auth';
+import { SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
 import { useLang } from './i18n';
 
 /* Public news: items published from the admin panel (table `news`, public read of live rows).
    Built-in items live in App.tsx and are merged with these by date. */
 
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER = WORKER_BASE;
 
 export type NewsItem = {
     chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string; imageAltAr?: string;

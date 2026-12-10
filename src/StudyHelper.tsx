@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Crumb, Reveal } from './ui';
 import { Icon } from './Icon';
-import { getAuth } from './auth';
+import { getAuth, WORKER_BASE } from './auth';
 import { t, numLoc } from './i18n';
 
 import { plainMath } from './plainMath';
@@ -14,9 +14,7 @@ import { plainMath } from './plainMath';
 export const STUDY_LANE = import.meta.env.BASE_URL.includes('/test/');
 /* Live now: the live Worker has the model key and the same per-account caps. */
 export const STUDY_ENABLED = true;
-const STUDY_ENDPOINT = STUDY_LANE
-    ? 'https://azu-science-agent-test.darshayoya.workers.dev/study'
-    : 'https://azu-science-agent.darshayoya.workers.dev/study';
+const STUDY_ENDPOINT = `${WORKER_BASE}/study`;
 
 const MAX_PAGES = 60;          // pages read from one file
 const MAX_CHARS = 60000;       // text sent in total (about 8 sections)
