@@ -1297,7 +1297,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     const academic = (a: AccountRow) => {
         const parts: string[] = [];
         if (a.department) parts.push(deptName(a.department));
-        if (a.year) parts.push(YEAR_NAMES[a.year] || `Year ${a.year}`);
+        if (a.year) parts.push(YEAR_NAMES[a.year] || pickLang(`Year ${a.year}`, `السنة ${a.year}`));
         if (a.faculty) parts.push(facultyName(a.faculty));
         return parts.length ? parts.join(' · ') : '';
     };
@@ -1308,12 +1308,12 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
 
     /* UI grouping only: the group comes from the existing grants and role; nothing here changes either. */
     type Grp = 'super' | 'faculty' | 'track' | 'cohort' | 'student';
-    const GROUPS: { id: Grp; ar: string; icon: string; desc: string }[] = [
-        { id: 'super', ar: 'super admin', icon: 'shield', desc: 'All permissions on the platform' },
-        { id: 'faculty', ar: 'Faculty admin', icon: 'target', desc: 'Supervises the whole faculty' },
-        { id: 'track', ar: 'Department admin', icon: 'briefcase', desc: 'Supervises one department' },
-        { id: 'cohort', ar: 'Cohort admin', icon: 'users', desc: 'Supervises one cohort' },
-        { id: 'student', ar: 'Regular students', icon: 'user', desc: 'Accounts with no admin permissions' },
+    const GROUPS: { id: Grp; en: string; ar: string; icon: string; descEn: string; descAr: string }[] = [
+        { id: 'super', en: 'super admin', ar: 'سوبر أدمن', icon: 'shield', descEn: 'All permissions on the platform', descAr: 'كل الصلاحيات على المنصة' },
+        { id: 'faculty', en: 'Faculty admin', ar: 'مشرف كلية', icon: 'target', descEn: 'Supervises the whole faculty', descAr: 'بيشرف على الكلية كلها' },
+        { id: 'track', en: 'Department admin', ar: 'مشرف قسم', icon: 'briefcase', descEn: 'Supervises one department', descAr: 'بيشرف على قسم واحد' },
+        { id: 'cohort', en: 'Cohort admin', ar: 'مشرف دفعة', icon: 'users', descEn: 'Supervises one cohort', descAr: 'بيشرف على دفعة واحدة' },
+        { id: 'student', en: 'Regular students', ar: 'طلاب عاديون', icon: 'user', descEn: 'Accounts with no admin permissions', descAr: 'حسابات من غير أي صلاحيات إشراف' },
     ];
     const [grp, setGrp] = React.useState<Grp | 'all'>('all');
     const myGrants = (a: AccountRow) => grants.filter((g) => (g.email || '').toLowerCase() === (a.email || '').toLowerCase());
@@ -1334,42 +1334,42 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         return <div key={a.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">
-                    {a.full_name || 'No name'}
+                    {a.full_name || pickLang('No name', 'بدون اسم')}
                     {a.role === 'admin' && <span className="azu-tag">{tr('adm.t.supervisor')}</span>}
                 </span>
                 <span className="azu-admin-row-meta" dir="ltr">{a.email}</span>
                 {academic(a) && <span className="azu-admin-row-meta">{academic(a)}</span>}
-                {gs.map((g) => <span key={g.id} className="azu-admin-row-meta">Supervisor permission: {scopeLabel(g)}</span>)}
-                <span className="azu-admin-row-meta">Registered: {fmtDate(a.created_at)}</span>
+                {gs.map((g) => <span key={g.id} className="azu-admin-row-meta">{pickLang('Supervisor permission: ', 'صلاحية الإشراف: ')}{scopeLabel(g)}</span>)}
+                <span className="azu-admin-row-meta">{pickLang('Registered: ', 'مسجّل: ')}{fmtDate(a.created_at)}</span>
             </div>
             {root && a.email !== me && <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busyId === a.id} onClick={() => setSuperAsk(a)}>
-                    {a.role === 'admin' ? 'Remove super admin' : 'Promote to super admin'}
+                    {a.role === 'admin' ? pickLang('Remove super admin', 'إزالة سوبر أدمن') : pickLang('Promote to super admin', 'ترقية لسوبر أدمن')}
                 </button>
             </div>}
         </div>;
     };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Registered accounts{accounts ? ` (${accounts.length})` : ''}</h3>
-        {superAsk && <ConfirmDialog title={superAsk.role === 'admin' ? 'Remove super admin' : 'Promote to super admin'}
-            text={superAsk.role === 'admin' ? `Super admin permission will be withdrawn from ${superAsk.email}.` : `${superAsk.email} will become super admin with all permissions.`}
-            confirmLabel={superAsk.role === 'admin' ? 'Confirm removal' : 'Confirm promotion'} busy={busyId === superAsk.id}
+        <h3 className="azu-admin-h">{pickLang('Registered accounts', 'الحسابات المسجلة')}{accounts ? ` (${accounts.length})` : ''}</h3>
+        {superAsk && <ConfirmDialog title={superAsk.role === 'admin' ? pickLang('Remove super admin', 'إزالة سوبر أدمن') : pickLang('Promote to super admin', 'ترقية لسوبر أدمن')}
+            text={superAsk.role === 'admin' ? pickLang(`Super admin permission will be withdrawn from ${superAsk.email}.`, `هيتم سحب صلاحية السوبر أدمن من ${superAsk.email}.`) : pickLang(`${superAsk.email} will become super admin with all permissions.`, `${superAsk.email} هيبقى سوبر أدمن بكل الصلاحيات.`)}
+            confirmLabel={superAsk.role === 'admin' ? pickLang('Confirm removal', 'تأكيد الإزالة') : pickLang('Confirm promotion', 'تأكيد الترقية')} busy={busyId === superAsk.id}
             onConfirm={() => void toggleSuper(superAsk)} onCancel={() => setSuperAsk(null)} />}
-        <p className="azu-admin-note">All accounts registered on the platform, grouped by account type. The grouping is for display only and changes no permission.</p>
+        <p className="azu-admin-note">{pickLang('All accounts registered on the platform, grouped by account type. The grouping is for display only and changes no permission.', 'كل الحسابات المسجلة على المنصة، مجمّعة حسب نوع الحساب. التجميع للعرض بس ومش بيغيّر أي صلاحية.')}</p>
         <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_name_or_email')}
             value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="azu-admin-row-actions azu-acc-chips" role="tablist" aria-label={tr('adm.t.account_type')}>
-            <button type="button" role="tab" aria-selected={grp === 'all'} className={`azu-btn azu-btn-sm ${grp === 'all' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp('all')}>All ({shown.length})</button>
-            {GROUPS.map((g) => <button key={g.id} type="button" role="tab" aria-selected={grp === g.id} className={`azu-btn azu-btn-sm ${grp === g.id ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp(g.id)}>{g.ar} ({buckets[g.id].length})</button>)}
+            <button type="button" role="tab" aria-selected={grp === 'all'} className={`azu-btn azu-btn-sm ${grp === 'all' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp('all')}>{pickLang('All', 'الكل')} ({shown.length})</button>
+            {GROUPS.map((g) => <button key={g.id} type="button" role="tab" aria-selected={grp === g.id} className={`azu-btn azu-btn-sm ${grp === g.id ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setGrp(g.id)}>{pickLang(g.en, g.ar)} ({buckets[g.id].length})</button>)}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!accounts && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
-        {accounts && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={g.ar}>
+        {accounts && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={pickLang(g.en, g.ar)}>
             <header className="azu-acc-head">
                 <span className="azu-acc-ico" aria-hidden="true"><Icon name={g.icon} size={18} /></span>
-                <span className="azu-acc-ttl"><h4 className="azu-admin-h">{g.ar}</h4><small>{g.desc}</small></span>
-                <span className="azu-acc-count" aria-label={`Count ${buckets[g.id].length}`}>{buckets[g.id].length}</span>
+                <span className="azu-acc-ttl"><h4 className="azu-admin-h">{pickLang(g.en, g.ar)}</h4><small>{pickLang(g.descEn, g.descAr)}</small></span>
+                <span className="azu-acc-count" aria-label={`${pickLang('Count', 'العدد')} ${buckets[g.id].length}`}>{buckets[g.id].length}</span>
             </header>
             <div className="azu-admin-grants">
                 {buckets[g.id].map(renderRow)}
