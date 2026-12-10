@@ -28,41 +28,41 @@ function WeeklyNoticeCard() {
     }, []);
     const save = async () => {
         setErr(''); setMsg('');
-        if (title.trim().length < 2) { setErr('The first line is required.'); return; }
-        if (!/^\d{2}:\d{2}$/.test(time)) { setErr('Enter the time as HH:MM.'); return; }
+        if (title.trim().length < 2) { setErr(pickLang('The first line is required.', 'السطر الأول مطلوب.')); return; }
+        if (!/^\d{2}:\d{2}$/.test(time)) { setErr(pickLang('Enter the time as HH:MM.', 'اكتب الوقت بصيغة سس:دد.')); return; }
         setBusy(true);
         try {
             await weeklySave({ enabled: on, weekday: Number(day), at_time: time, title, body });
-            setMsg(on ? 'Saved. The weekly notification is ON.' : 'Saved. The weekly notification is OFF.');
-        } catch { setErr('Could not save. Try again.'); }
+            setMsg(on ? pickLang('Saved. The weekly notification is ON.', 'اتحفظ. إشعار الأسبوع شغال.') : pickLang('Saved. The weekly notification is OFF.', 'اتحفظ. إشعار الأسبوع مقفول.'));
+        } catch { setErr(pickLang('Could not save. Try again.', 'مش قادرين نحفظ. جرّب تاني.')); }
         finally { setBusy(false); }
     };
     const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const DAYS_AR = ['الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت', 'الحد'];
     return <div className="azu-admin-card">
-        <div className="azu-admin-h"><Icon name="bell" size={18} /> Weekly notification</div>
-        <p className="azu-admin-note" dir="auto">One fixed message for every student, once a week, in the notification bell. It never repeats on login or on a second device. Times are Cairo time. Edits apply from the next send. Turn it off to stop it. A notification already sent can be removed from the notifications list.</p>
-        {!ready && !err && <p className="azu-admin-note">One moment…</p>}
+        <div className="azu-admin-h"><Icon name="bell" size={18} /> {pickLang('Weekly notification', 'إشعار الأسبوع')}</div>
+        <p className="azu-admin-note" dir="auto">{pickLang('One fixed message for every student, once a week, in the notification bell. It never repeats on login or on a second device. Times are Cairo time. Edits apply from the next send. Turn it off to stop it. A notification already sent can be removed from the notifications list.', 'رسالة واحدة ثابتة لكل الطلبة، مرة كل أسبوع، في جرس الإشعارات. مش بتتكرر عند الدخول ولا على جهاز تاني. المواعيد بتوقيت القاهرة. التعديلات بتسري من الإرسال اللي بعده. اقفلها عشان توقفها. الإشعار اللي اتبعت ممكن يتمسح من قايمة الإشعارات.')}</p>
+        {!ready && !err && <p className="azu-admin-note">{pickLang('One moment…', 'لحظة…')}</p>}
         {ready && <div className="azu-admin-newsform" dir="auto">
-            <label className="azu-admin-check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> <span>Send it every week</span></label>
+            <label className="azu-admin-check"><input type="checkbox" checked={on} onChange={(e) => setOn(e.target.checked)} /> <span>{pickLang('Send it every week', 'ابعته كل أسبوع')}</span></label>
             <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
-                <label className="azu-field"><span>Day</span>
-                    <select value={day} onChange={(e) => setDay(e.target.value)}>{DAYS.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</select>
+                <label className="azu-field"><span>{pickLang('Day', 'اليوم')}</span>
+                    <select value={day} onChange={(e) => setDay(e.target.value)}>{DAYS.map((d, i) => <option key={d} value={i + 1}>{pickLang(d, DAYS_AR[i])}</option>)}</select>
                 </label>
-                <label className="azu-field"><span>Time (Cairo)</span>
+                <label className="azu-field"><span>{pickLang('Time (Cairo)', 'الوقت (القاهرة)')}</span>
                     <input type="time" value={time} onChange={(e) => setTime(e.target.value)} dir="ltr" />
                 </label>
             </div>
-            <label className="azu-field"><span>First line</span>
+            <label className="azu-field"><span>{pickLang('First line', 'السطر الأول')}</span>
                 <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={140} dir="auto" />
             </label>
-            <label className="azu-field"><span>Second paragraph</span>
+            <label className="azu-field"><span>{pickLang('Second paragraph', 'الفقرة التانية')}</span>
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
             </label>
-            <p className="azu-admin-note" dir="ltr">First possible send: {new Date(first).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
-            <p className="azu-admin-note" dir="ltr">Last weekly notice created: {lastSent ? new Date(lastSent).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : 'never'} (Cairo)</p>
-            {err && <div className="azu-admin-err" dir="auto">{err}</div>}
+            <p className="azu-admin-note" dir="ltr">{pickLang('First possible send:', 'أول إرسال ممكن:')} {new Date(first).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
+            <p className="azu-admin-note" dir="ltr">{pickLang('Last weekly notice created:', 'آخر إنشاء للإشعار الأسبوعي:')} {lastSent ? new Date(lastSent).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : pickLang('never', 'أبدًا')} (Cairo)</p>
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
-            <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</button>
+            <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? pickLang('Saving…', 'بيتحفظ…') : pickLang('Save', 'حفظ')}</button>
         </div>}
         {err && <div className="azu-admin-err" dir="auto">{err}</div>}
     </div>;
@@ -101,18 +101,18 @@ export function NotifAdmin() {
         <NotifScheduled lang={lang} />
         <WeeklyNoticeCard />
         <div className="azu-admin-card">
-            <div className="azu-admin-h"><Icon name="clock" size={18} /> Notification settings</div>
+            <div className="azu-admin-h"><Icon name="clock" size={18} /> {pickLang('Notification settings', 'إعدادات الإشعارات')}</div>
             <div className="azu-admin-newsform" dir="auto">
-                <label className="azu-field"><span>Daily limit per student (automatic notifications)</span>
+                <label className="azu-field"><span>{pickLang('Daily limit per student (automatic notifications)', 'الحد اليومي لكل طالب (الإشعارات التلقائية)')}</span>
                     <input value={cap} onChange={(e) => setCap(e.target.value)} inputMode="numeric" />
                 </label>
                 <label className="azu-admin-check">
-                    <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} /> <span>Weekly digest (Sunday morning)</span>
+                    <input type="checkbox" checked={digest} onChange={(e) => setDigest(e.target.checked)} /> <span>{pickLang('Weekly digest (Sunday morning)', 'الملخص الأسبوعي (صباح الحد)')}</span>
                 </label>
-                <p className="azu-admin-note" dir="auto">The limit prevents repeat noise: once the number is reached, extra automatic notifications are collected into the weekly digest.</p>
+                <p className="azu-admin-note" dir="auto">{pickLang('The limit prevents repeat noise: once the number is reached, extra automatic notifications are collected into the weekly digest.', 'الحد بيمنع الزحمة: أول ما الرقم يوصل، الإشعارات التلقائية الزيادة بتتجمع في الملخص الأسبوعي.')}</p>
                 {setMsg && <div className="azu-admin-ok" dir="auto">{setMsg}</div>}
                 {setErr && <div className="azu-admin-err" dir="auto">{setErr}</div>}
-                <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? 'Saving…' : 'Save setting'}</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? pickLang('Saving…', 'بيتحفظ…') : pickLang('Save setting', 'حفظ الإعداد')}</button>
             </div>
         </div>
     </div>;

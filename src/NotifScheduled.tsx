@@ -126,7 +126,11 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
 
     const cancel = async (id: number) => {
         setErr(''); setOk('');
-        try { await schedCancel(id); setOk(L('The scheduled message was canceled.', 'الإشعار المجدول اتلغى.')); load(); }
+        try {
+            const n = await schedCancel(id);
+            setOk(n > 0 ? L('The scheduled message was canceled.', 'الإشعار المجدول اتلغى.') : L('This message was already sent or canceled, so nothing changed.', 'الإشعار ده اتبعت أو اتلغى قبل كده، فمفيش حاجة اتغيرت.'));
+            load();
+        }
         catch (ex) { console.error('[notifications] cancel failed', ex); setErr(L('The scheduled notification was not canceled. Try again.', 'الإلغاء ما تمش. جرّب تاني.')); }
     };
 

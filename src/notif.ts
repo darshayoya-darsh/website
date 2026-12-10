@@ -115,8 +115,12 @@ export async function schedCreate(p: ScheduledInput): Promise<number> {
     return rows[0] ? rows[0].id : 0;
 }
 /* الإلغاء مسموح قبل الإرسال فقط؛ الصف المُرسل يبقى سجل. */
-export async function schedCancel(id: number): Promise<void> {
-    await rest(`/scheduled_notifications?id=eq.${id}&status=eq.pending`, { method: 'PATCH', body: JSON.stringify({ status: 'canceled' }), headers: { Prefer: 'return=minimal' } });
+/* بيرجّع عدد الصفوف اللي اتلغت فعلًا. لو الصف اتبعت أو اتلغى قبل كده، شرط status=eq.pending
+   مش هيلاقي حاجة؛ الشاشة لازم تقول "مفيش حاجة اتغيرت" بدل ما تدّعي إنه اتلغى. */
+export async function schedCancel(id: number): Promise<number> {
+    const r = await rest(`/scheduled_notifications?id=eq.${id}&status=eq.pending`, { method: 'PATCH', body: JSON.stringify({ status: 'canceled' }), headers: { Prefer: 'return=representation' } });
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows.length : 0;
 }
 /* آخر إشعار أسبوعي اتجدول. ده وقت الجدولة مش وقت الإرسال: عمود pushed_at
    مش متاح للقراءة من المتصفح، فالشاشة لازم تقول "اتجدول" مش "اتبعت". */
@@ -218,6 +222,9 @@ export async function pushOn(onPhase?: (p: PushPhase) => void): Promise<PushResu
             body: JSON.stringify([{ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth_key: j.keys?.auth, user_agent: navigator.userAgent.slice(0, 180) }]),
         });
     } catch {
+        /* الاشتراك في المتصفح اتكوّن لكن السيرفر ما اتعرفش عليه. لو سيبناها، الشاشة
+           هتقول "مفعّل" والمستخدم مش هيوصله إشعار. بنلغي الاشتراك المحلي. */
+        await sub.unsubscribe().catch(() => { /* صامت */ });
         return 'error';
     }
     return 'on';
