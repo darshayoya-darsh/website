@@ -87,7 +87,15 @@ export type NewsView = { items: NewsItem[]; state: 'builtin' | 'live' | 'empty' 
      content was withdrawn, so nothing from the code comes back; a failed read is
      reported as an error rather than as withdrawn content. */
 export function newsView(live: LiveNews, fixed: NewsItem[], seeded: boolean): NewsView {
-    if (!seeded) return { items: mergeNews(live.items, fixed), state: 'builtin' };
+    if (!seeded) {
+        // The dated fallback can coexist with panel news, but not with its own published copy.
+        const fallback = fixed.filter((item) => !live.items.some((row) =>
+            !!item.iso && row.iso === item.iso &&
+            [item.title, item.titleAr].some((title) => title?.trim() === row.title.trim()) &&
+            item.source?.href === row.source?.href
+        ));
+        return { items: mergeNews(live.items, fallback), state: 'builtin' };
+    }
     if (live.state === 'loading') return { items: [], state: 'loading' };
     if (live.state === 'failed') return { items: [], state: 'error' };
     return live.items.length ? { items: live.items, state: 'live' } : { items: [], state: 'empty' };
