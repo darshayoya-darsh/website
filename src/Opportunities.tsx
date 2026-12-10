@@ -83,7 +83,7 @@ function CareerGuides({ query }: { query: string }) {
             <summary>{g.title}</summary>
             <p>{g.summary}</p>
             <ul>{g.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
-            <div className="azu-opp-sources">{pickLang('Sources: ', 'المصادر: ')}{g.sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" dir="ltr">{s.label}</a>)}</div>
+            <div className="azu-opp-sources" dir="auto">{pickLang('Sources: ', 'المصادر: ')}{g.sources.map((s) => <a key={s.href} href={s.href} target="_blank" rel="noopener noreferrer" dir="ltr">{s.label}</a>)}</div>
         </details>)}
     </div>;
 }

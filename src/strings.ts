@@ -25,8 +25,6 @@ export const STRINGS: Record<string, Row> = {
 
     'header.brand_sub': { en: 'The Student Platform for the Faculty of Science', ar: 'منصة طلاب كلية العلوم' },
     'header.search': { en: 'Search everything', ar: 'ابحث في كل المنصة' },
-    'header.assistant': { en: 'AZU Science smart assistant', ar: 'المساعد الذكي للمنصة' },
-    'header.notifications': { en: 'Notifications', ar: 'الإشعارات' },
     'header.menu': { en: 'Menu', ar: 'القائمة' },
     'header.close_menu': { en: 'Close menu', ar: 'إغلاق القائمة' },
     'header.account': { en: 'My account', ar: 'حسابي' },
@@ -41,7 +39,6 @@ export const STRINGS: Record<string, Row> = {
     'theme.old': { en: 'Light', ar: 'فاتح' },
     'theme.mid': { en: 'Mid', ar: 'متوسط' },
     'theme.new': { en: 'Dark', ar: 'داكن' },
-    'lang.group': { en: 'Language', ar: 'اللغة' },
 
     /* ---------- footer ---------- */
     'footer.quick': { en: 'Quick Links', ar: 'روابط سريعة' },
@@ -58,38 +55,21 @@ export const STRINGS: Record<string, Row> = {
     'home.explore': { en: 'Explore Platform', ar: 'استكشف المنصة' },
     'home.login': { en: 'Student Login', ar: 'دخول الطالب' },
     'home.scroll': { en: 'Scroll Down', ar: 'انزل للأسفل' },
-    'home.quote': { en: '“Science today A brighter tomorrow.”', ar: '«العلم اليوم… غدًا أكثر إشراقًا.»' },
-    'home.kicker_explore': { en: 'EXPLORE', ar: 'استكشف' },
     'home.explore_title': { en: 'What are you looking for?', ar: 'ما الذي تبحث عنه؟' },
     'home.explore_lead': { en: 'Access everything you need with just one click.', ar: 'كل ما تحتاجه بضغطة واحدة.' },
     'home.words': { en: 'STUDY · RESEARCH · GROW · BELONG', ar: 'ادرس · ابحث · تعلَّم · انتمِ' },
-    'home.cat.academic.title': { en: 'Academic', ar: 'الدراسة' },
-    'home.cat.academic.text': { en: 'Lectures, sections, study materials, schedules and more.', ar: 'المحاضرات والسكاشن والملفات والجداول وغيرها.' },
-    'home.cat.research.title': { en: 'Research', ar: 'البحث العلمي' },
-    'home.cat.research.text': { en: 'Discover research opportunities, projects and scientific resources.', ar: 'فرص بحثية ومشاريع ومصادر علمية.' },
-    'home.cat.scholarships.title': { en: 'Scholarships', ar: 'المنح' },
-    'home.cat.scholarships.text': { en: 'Fully and partly funded bachelor\'s, master\'s and PhD scholarships abroad, from official sources.', ar: 'منح بكالوريوس وماجستير ودكتوراه بالخارج، كاملة أو جزئية، من مصادر رسمية.' },
-    'home.cat.opportunities.title': { en: 'Opportunities', ar: 'الفرص' },
-    'home.cat.opportunities.text': { en: 'Internships, scholarships, competitions and scientific events.', ar: 'تدريب ومنح ومسابقات وفعاليات علمية.' },
-    'home.cat.news.title': { en: 'News', ar: 'الأخبار' },
-    'home.cat.news.text': { en: 'Latest announcements, faculty news and upcoming events.', ar: 'آخر الإعلانات وأخبار الكلية والفعاليات القادمة.' },
-    'home.cat.tools.title': { en: 'Tools', ar: 'الأدوات' },
-    'home.cat.tools.text': { en: 'Academic calculator, scientific software hub and smart student services.', ar: 'حاسبة التقدير ومكتبة البرامج العلمية وخدمات ذكية للطلاب.' },
     'home.stat.faculties': { en: 'Faculties', ar: 'كليات' },
     'home.stat.departments': { en: 'Departments', ar: 'أقسام' },
     'home.stat.scholarships': { en: 'Verified Scholarships', ar: 'منحة موثقة' },
     'home.news_kicker': { en: 'LATEST UPDATES', ar: 'آخر التحديثات' },
     'home.news_title': { en: 'News & Announcements', ar: 'الأخبار والإعلانات' },
     'home.news_lead': { en: 'Stay informed with the latest news from the faculty and our team.', ar: 'تابع آخر أخبار الكلية والفريق.' },
-    'home.view_all_news': { en: 'View All News', ar: 'كل الأخبار' },
-    'home.no_news': { en: 'No news has been published yet. Official platform announcements will appear here as soon as they are issued.', ar: 'لم يُنشر أي خبر بعد. ستظهر إعلانات المنصة الرسمية هنا بمجرد صدورها.' },
     'home.read_more': { en: 'Read More', ar: 'اقرأ المزيد' },
     'home.news_photo': { en: 'News image, coming soon', ar: 'صورة الخبر، قريبًا' },
     'home.about_kicker': { en: 'ABOUT US', ar: 'عن المنصة' },
     'home.about_title': { en: 'Built by Students. For Students.', ar: 'بناها الطلاب… للطلاب.' },
     'home.about_text': { en: 'AZU Science is a student-driven platform created to make academic life at the Faculty of Science easier, more connected, and more accessible.', ar: 'AZU Science منصة بناها الطلاب لتجعل الحياة الدراسية في كلية العلوم أسهل وأكثر ترابطًا وأقرب للجميع.' },
     'home.about_cta': { en: 'Meet the Team', ar: 'تعرَّف على الفريق' },
-    'home.about_quote': { en: '“Knowledge — builds nations.”', ar: '«بالعلم… تُبنى الأمم.»' },
 
     /* ---------- welcome and the academic-details gate ---------- */
     'gate.welcome_kicker': { en: 'AZU SCIENCE', ar: 'AZU SCIENCE' },
@@ -115,29 +95,10 @@ export const STRINGS: Record<string, Row> = {
     'gate.err.year': { en: 'Choose the academic year.', ar: 'اختر السنة الدراسية.' },
     'gate.err.dept': { en: 'Choose the department or programme.', ar: 'اختر القسم أو البرنامج.' },
     'gate.err.track': { en: 'Choose your track.', ar: 'اختر شعبتك.' },
-    'gate.err.choose_all': { en: 'Choose the faculty, the department or program, and the year.', ar: 'اختر الكلية والقسم أو البرنامج والسنة.' },
-    'gate.save_failed': { en: 'Could not save. Try again.', ar: 'تعذّر الحفظ. جرّب مرة أخرى.' },
-    'gate.suspended': { en: 'This account is suspended. Contact us if you think this is a mistake.', ar: 'هذا الحساب موقوف. تواصل معنا لو كان ده خطأ.' },
 
     /* ---------- sign in and sign up ---------- */
-    'auth.student_account': { en: 'STUDENT ACCOUNT', ar: 'حساب طالب' },
-    'auth.signin_title': { en: 'Sign in', ar: 'تسجيل الدخول' },
-    'auth.tab_signin': { en: 'Sign in', ar: 'دخول' },
-    'auth.tab_new': { en: 'New account', ar: 'حساب جديد' },
-    'auth.email': { en: 'Email', ar: 'البريد الإلكتروني' },
-    'auth.password': { en: 'Password', ar: 'كلمة السر' },
-    'auth.signin': { en: 'Sign in', ar: 'دخول' },
-    'auth.forgot': { en: 'Forgot password?', ar: 'نسيت كلمة السر؟' },
-    'auth.terms': { en: 'By signing up you agree that your email is used only to create your account on the platform.', ar: 'بالتسجيل أنت توافق على استخدام إيميلك لإنشاء حسابك على المنصة فقط.' },
 
     /* ---------- common ---------- */
-    'common.save': { en: 'Save', ar: 'حفظ' },
-    'common.cancel': { en: 'Cancel', ar: 'إلغاء' },
-    'common.close': { en: 'Close', ar: 'إغلاق' },
-    'common.delete': { en: 'Delete', ar: 'حذف' },
-    'common.back': { en: 'Back', ar: 'رجوع' },
-    'common.loading': { en: 'One moment…', ar: 'لحظة…' },
-    'common.try_again': { en: 'Something went wrong. Try again.', ar: 'حدث خطأ. جرّب مرة أخرى.' },
 };
 
 /* ---------- academic tree ---------- */
@@ -152,7 +113,6 @@ Object.assign(STRINGS, {
     'acad.special_depts': { en: 'Distinguished programs', ar: 'البرامج المميزة' },
 });
 Object.assign(STRINGS, {
-    'acad.special_text': { en: 'Credit-hour programs taught in English.', ar: 'برامج بالساعات المعتمدة تُدرَّس بالإنجليزية.' },
     'acad.special_count': { en: '{n} credit-hour programs taught in English.', ar: '{n} برامج بالساعات المعتمدة تُدرَّس بالإنجليزية.' },
     'acad.coming_soon': { en: 'Coming soon.', ar: 'قريبًا.' },
     'acad.basic_kicker': { en: 'BASIC DEPARTMENTS', ar: 'الأقسام الأساسية' },
@@ -160,13 +120,10 @@ Object.assign(STRINGS, {
     'acad.provisional': { en: 'Provisional structure', ar: 'هيكل مبدئي' },
     'acad.closed_kicker': { en: 'TEMPORARILY CLOSED', ar: 'مغلق مؤقتًا' },
     'acad.closed_title': { en: 'Department temporarily unavailable', ar: 'القسم غير متاح مؤقتًا' },
-    'acad.closed_text': { en: 'This department is not available right now. Go back to the home page or try again later.', ar: 'هذا القسم غير متاح حاليًا. ارجع إلى الصفحة الرئيسية أو جرّب لاحقًا.' },
 });
 Object.assign(STRINGS, {
     'acad.special_kicker': { en: 'SPECIAL PROGRAMS', ar: 'البرامج المميزة' },
     'acad.special_program': { en: 'SPECIAL PROGRAM', ar: 'برنامج مميز' },
-    'acad.program_title': { en: 'Program: {name}', ar: 'برنامج: {name}' },
-    'acad.dept_title': { en: 'Department: {name}', ar: 'قسم: {name}' },
     'acad.choose_year': { en: 'Choose the academic year.', ar: 'اختر السنة الدراسية.' },
     'acad.available': { en: 'Available', ar: 'متاح' },
     'acad.soon_tag': { en: 'Soon', ar: 'قريبًا' },
@@ -181,16 +138,12 @@ Object.assign(STRINGS, {
     'acad.all_special': { en: 'All distinguished programs', ar: 'كل البرامج المميزة' },
     'acad.compare_kicker': { en: 'COMPARE', ar: 'قارن' },
     'acad.official': { en: 'Faculty', ar: 'الكلية' },
-    'acad.track': { en: 'Track: {name}', ar: 'الشعبة: {name}' },
-    'acad.year_kicker': { en: 'YEAR {n}', ar: 'السنة {n}' },
 });
 Object.assign(STRINGS, {
     'acad.program_label': { en: 'Program: ', ar: 'برنامج: ' },
     'acad.dept_label': { en: 'Department: ', ar: 'قسم: ' },
     'acad.year_term': { en: 'YEAR {n}', ar: 'السنة {n}' },
     'acad.term': { en: 'TERM {n}', ar: 'الترم {n}' },
-    'acad.back_year': { en: 'Back to {name}', ar: 'رجوع إلى {name}' },
-    'acad.back_tracks': { en: 'Back to {name} tracks', ar: 'رجوع إلى شعب {name}' },
     'acad.track_label': { en: 'Track: ', ar: 'الشعبة: ' },
 });
 Object.assign(STRINGS, { 'nav.main': { en: 'Main', ar: 'التنقل الرئيسي' } });
@@ -208,8 +161,6 @@ Object.assign(STRINGS, {
     'home.news_lead': { en: 'Stay informed with the latest news from the faculty and our team.', ar: 'تابع آخر أخبار الكلية والفريق أولًا بأول.' },
     'home.view_all': { en: 'View All News', ar: 'كل الأخبار' },
     'home.read_more': { en: 'Read More', ar: 'اقرأ المزيد' },
-    'home.news_empty': { en: 'No news has been published yet.', ar: 'لا توجد أخبار منشورة بعد.' },
-    'home.photo_label': { en: 'News image', ar: 'صورة الخبر' },
     'home.about_kicker': { en: 'ABOUT US', ar: 'من إحنا' },
     'home.about_title': { en: 'Built by Students. For Students.', ar: 'عمل طلاب… لطلاب.' },
     'home.about_text': { en: 'AZU Science is a student-driven platform created to make academic life at the Faculty of Science easier and more connected.', ar: 'AZU Science منصة من الطلاب، هدفها تخلي الحياة الدراسية في كلية العلوم أسهل وأكثر ترابطًا.' },
@@ -219,12 +170,6 @@ Object.assign(STRINGS, {
     'footer.tag': { en: 'The Student Platform for the Faculty of Science, Al-Azhar University', ar: 'منصة طلاب كلية العلوم، جامعة الأزهر' },
 });
 Object.assign(STRINGS, {
-    'year.1': { en: 'First year', ar: 'السنة الأولى' },
-    'year.2': { en: 'Second year', ar: 'السنة الثانية' },
-    'year.3': { en: 'Third year', ar: 'السنة الثالثة' },
-    'year.4': { en: 'Fourth year', ar: 'السنة الرابعة' },
-    'term.1': { en: 'First term', ar: 'الترم الأول' },
-    'term.2': { en: 'Second term', ar: 'الترم الثاني' },
 });
 Object.assign(STRINGS, {
     'city.cairo': { en: 'Cairo', ar: 'القاهرة' },
@@ -401,7 +346,6 @@ Object.assign(STRINGS, {
     'rm.done_sr': { en: 'Done: {c}', ar: 'تم: {c}' },
     'rm.err_load': { en: 'Could not load progress.', ar: 'مقدرناش نحمّل التقدم.' },
     'rm.err_save': { en: 'Could not save progress.', ar: 'مقدرناش نحفظ التقدم.' },
-    'common.try_again': { en: 'Something went wrong. Try again.', ar: 'حصلت مشكلة. جرب تاني.' },
 });
 
 Object.assign(STRINGS, {
@@ -543,7 +487,6 @@ Object.assign(STRINGS, {
     'dict.sg_err_def': { en: 'Write a definition of at least 10 characters.', ar: 'اكتب تعريف 10 حروف على الأقل.' },
     'dict.sg_ok': { en: 'Your suggestion arrived. It will be reviewed before it appears in the dictionary.', ar: 'اقتراحك وصل. هيتراجع قبل ما يظهر في المعجم.' },
     'dict.something': { en: 'Something went wrong.', ar: 'حصلت مشكلة.' },
-    'dict.perm': { en: 'You do not have permission for this action.', ar: 'مالكش صلاحية للعملية دي.' },
 });
 
 Object.assign(STRINGS, {
@@ -595,7 +538,6 @@ Object.assign(STRINGS, {
     'st.ask_ph': { en: 'Write your question here...', ar: 'اكتب سؤالك هنا...' },
     'st.ask_btn': { en: 'Ask', ar: 'اسأل' },
     'st.ask_busy': { en: 'Looking in the file...', ar: 'بندور في الملف...' },
-    'st.ask_empty': { en: 'Write a question first.', ar: 'اكتب سؤال الأول.' },
     'st.ask_none': { en: 'The material does not answer this one.', ar: 'المادة مش بتجاوب على السؤال ده.' },
     'st.err_cap': { en: 'You have reached the limit for this hour. Try again a little later.', ar: 'وصلت لحد الاستخدام للساعة دي. جرب تاني بعد شوية.' },
     'st.err_badreq': { en: 'That request could not be used. Check the file or the question and try again.', ar: 'الطلب ده مش قابل للاستخدام. راجع الملف أو السؤال وجرب تاني.' },
@@ -752,18 +694,6 @@ Object.assign(STRINGS, {
     'sch.err_open_signin': { en: 'Sign in to open the schedule file.', ar: 'سجل الدخول عشان تفتح ملف الجدول.' },
     'sch.err_open': { en: 'Could not open the file.', ar: 'مقدرناش نفتح الملف.' },
     'sch.err_save': { en: 'Could not save.', ar: 'مقدرناش نحفظ.' },
-    'sch.day_1': { en: 'Monday', ar: 'الاثنين' },
-    'sch.day_2': { en: 'Tuesday', ar: 'الثلاثاء' },
-    'sch.day_3': { en: 'Wednesday', ar: 'الأربعاء' },
-    'sch.day_4': { en: 'Thursday', ar: 'الخميس' },
-    'sch.day_5': { en: 'Friday', ar: 'الجمعة' },
-    'sch.day_6': { en: 'Saturday', ar: 'السبت' },
-    'sch.day_7': { en: 'Sunday', ar: 'الأحد' },
-    'sch.k_lecture': { en: 'Lecture', ar: 'محاضرة' },
-    'sch.k_section': { en: 'Section', ar: 'سكشن' },
-    'sch.k_lab': { en: 'Lab', ar: 'معمل' },
-    'sch.t_lecture': { en: 'Lecture schedule', ar: 'جدول المحاضرات' },
-    'sch.t_exam': { en: 'Exam schedule', ar: 'جدول الامتحانات' },
 });
 
 Object.assign(STRINGS, {
@@ -834,15 +764,6 @@ Object.assign(STRINGS, {
     'pf.cs7': { en: 'Vary your portfolio items (a project or certificate alongside courses)', ar: 'نوّع عناصر ملفك (مشروع أو شهادة مع المقررات)' },
     'pf.cs8': { en: 'Decide whether your email shows on the CV', ar: 'حدد إذا كان بريدك يظهر في السيرة الذاتية' },
     'pf.cs9': { en: 'Mark at least one course on your roadmap', ar: 'علّم مقرر واحد على الأقل في خريطة الدراسة' },
-    'pf.k_course': { en: 'Course', ar: 'مقرر' },
-    'pf.k_certificate': { en: 'Certificate', ar: 'شهادة' },
-    'pf.k_project': { en: 'Project', ar: 'مشروع' },
-    'pf.k_research': { en: 'Research or publication', ar: 'بحث أو منشور' },
-    'pf.k_volunteer': { en: 'Volunteering', ar: 'تطوع' },
-    'pf.k_award': { en: 'Award', ar: 'جائزة' },
-    'pf.k_skill': { en: 'Skill', ar: 'مهارة' },
-    'pf.k_work': { en: 'Work experience', ar: 'خبرة عمل' },
-    'pf.k_item': { en: 'Item', ar: 'عنصر' },
     'cv.back': { en: 'Back to portfolio', ar: 'رجوع للملف العلمي' },
     'cv.print': { en: 'Print or save PDF', ar: 'اطبع أو احفظ PDF' },
     'cv.print_note': { en: 'In the print window choose "Save as PDF". All this data comes from what you entered in your portfolio.', ar: 'في نافذة الطباعة اختار "حفظ كـPDF". كل البيانات دي جاية من اللي انت كتبته في ملفك.' },
@@ -904,30 +825,13 @@ Object.assign(STRINGS, {
     'rh.sources_n': { en: '{n} sources', ar: '{n} مصدر' },
     'rh.result': { en: 'Result:', ar: 'النتيجة:' },
     'rh.tools_intro': { en: 'The tools are ordered by their role in the research journey: from discovering papers to writing the paper and organising its references.', ar: 'الأدوات مرتبة حسب دورها في رحلة البحث: من الوصول للأوراق لحد كتابة الورقة وتنظيم مراجعها.' },
-    'rh.k_db': { en: 'Database', ar: 'قاعدة بيانات' },
-    'rh.k_repository': { en: 'Repository', ar: 'مستودع' },
-    'rh.k_publisher': { en: 'Journal / Publisher', ar: 'مجلة / ناشر' },
-    'rh.k_data': { en: 'Data', ar: 'بيانات' },
-    'rh.k_tool': { en: 'Tool', ar: 'أداة' },
-    'rh.k_course': { en: 'Course', ar: 'مقرر' },
-    'rh.k_index': { en: 'Index / Guide', ar: 'دليل / فهرس' },
-    'rh.k_opportunity': { en: 'Funding', ar: 'تمويل' },
-    'rh.a_free': { en: 'Free', ar: 'مجاني' },
-    'rh.a_subscription': { en: 'Subscription', ar: 'اشتراك' },
-    'rh.l_beginner': { en: 'Beginner', ar: 'مبتدئ' },
-    'rh.l_intermediate': { en: 'Intermediate', ar: 'متوسط' },
-    'rh.l_advanced': { en: 'Advanced', ar: 'متقدم' },
     'sw.all_fields': { en: 'All fields', ar: 'كل التخصصات' },
 });
 
 Object.assign(STRINGS, {
-    'rh.k_database': { en: 'Database', ar: 'قاعدة بيانات' },
 });
 
 Object.assign(STRINGS, {
-    'm3.k_cartoon': { en: 'Ribbon', ar: 'شريطي' },
-    'm3.k_stick': { en: 'Sticks', ar: 'عصوي' },
-    'm3.k_sphere': { en: 'Spheres', ar: 'كروي' },
     'm3.load_err': { en: 'Could not load the model right now. Try again in a moment.', ar: 'المجسم مش راضي يتحمل دلوقتي. جرّب تاني بعد لحظة.' },
 });
 
@@ -978,18 +882,6 @@ Object.assign(STRINGS, {
     'sch.page_note': { en: "Every statement on this page is taken from the scholarship's official page as of {date}. Dates and conditions change, so check the official link before applying. Anything not stated in the official source is left out rather than guessed.", ar: 'كل معلومة في الصفحة دي مأخوذة من الصفحة الرسمية للمنحة بتاريخ {date}. المواعيد والشروط بتتغير، فراجع اللينك الرسمي قبل ما تقدم. وأي حاجة مش مذكورة في المصدر الرسمي بتتساب من غير تخمين.' },
     'sch.checked': { en: '29 November 2026', ar: '29 نوفمبر 2026' },
     'sch.total': { en: '{n} scholarships in the list, from official sources.', ar: '{n} منحة في القايمة، من مصادر رسمية.' },
-    'sch.blurb_physics': { en: 'Scholarships in physics, nuclear physics and theoretical physics.', ar: 'منح في الفيزياء والفيزياء النووية والفيزياء النظرية.' },
-    'sch.blurb_math': { en: 'Scholarships in pure and applied mathematics and modelling.', ar: 'منح في الرياضيات البحتة والتطبيقية والنمذجة.' },
-    'sch.blurb_chemistry': { en: 'Scholarships in chemistry, theoretical chemistry and computational chemistry.', ar: 'منح في الكيمياء والكيمياء النظرية والكيمياء الحسابية.' },
-    'sch.blurb_astromet': { en: 'Scholarships in astronomy, astrophysics, and atmospheric and Earth sciences.', ar: 'منح في الفلك والفيزياء الفلكية وعلوم الغلاف الجوي وعلوم الأرض.' },
-    'sch.blurb_geology': { en: 'Scholarships in geology and Earth resources.', ar: 'منح في الجيولوجيا وموارد الأرض.' },
-    'sch.blurb_zoology': { en: 'Scholarships in animal science, biodiversity and genomics.', ar: 'منح في علوم الحيوان والتنوع البيولوجي والجينوميات.' },
-    'sch.blurb_botmicro': { en: 'Scholarships in plant science, crops and microbiology.', ar: 'منح في علوم النبات والمحاصيل والأحياء الدقيقة.' },
-    'sch.lvl_bachelor': { en: 'Bachelor', ar: 'بكالوريوس' },
-    'sch.lvl_master': { en: 'Master', ar: 'ماجستير' },
-    'sch.lvl_phd': { en: 'PhD', ar: 'دكتوراه' },
-    'sch.lvl_diploma': { en: 'Postgraduate diploma', ar: 'دبلومة دراسات عليا' },
-    'sch.lvl_research': { en: 'Research', ar: 'بحثي' },
 });
 
 Object.assign(STRINGS, {

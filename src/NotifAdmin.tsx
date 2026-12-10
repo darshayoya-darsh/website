@@ -59,8 +59,8 @@ function WeeklyNoticeCard() {
             <label className="azu-field"><span>{pickLang('Second paragraph', 'الفقرة التانية')}</span>
                 <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={600} dir="auto" />
             </label>
-            <p className="azu-admin-note" dir="ltr">{pickLang('First possible send:', 'أول إرسال ممكن:')} {new Date(first).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
-            <p className="azu-admin-note" dir="ltr">{pickLang('Last weekly notice created:', 'آخر إنشاء للإشعار الأسبوعي:')} {lastSent ? new Date(lastSent).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : pickLang('never', 'أبدًا')} (Cairo)</p>
+            <p className="azu-admin-note" dir="auto">{pickLang('First possible send:', 'أول إرسال ممكن:')} {new Date(first).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' })} (Cairo)</p>
+            <p className="azu-admin-note" dir="auto">{pickLang('Last weekly notice created:', 'آخر إنشاء للإشعار الأسبوعي:')} {lastSent ? new Date(lastSent).toLocaleString(dateLoc(), { timeZone: 'Africa/Cairo', dateStyle: 'full', timeStyle: 'short' }) : pickLang('never', 'أبدًا')} (Cairo)</p>
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
             <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? pickLang('Saving…', 'بيتحفظ…') : pickLang('Save', 'حفظ')}</button>
         </div>}
