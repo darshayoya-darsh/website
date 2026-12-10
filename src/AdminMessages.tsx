@@ -1,3 +1,6 @@
+import { pickLang } from './labels';
+
+const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
 import { msgList, msgSetRead, msgDelete, type MsgRow } from './msg';
 import { dateLoc } from './i18n';
@@ -37,13 +40,13 @@ export function MessagesAdmin() {
 
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">Messages{rows ? ` (${rows.length}${unread ? `, ${unread} unread` : ''})` : ''}</h3>
-        <p className="azu-admin-note">Messages sent from the Contact and Report pages. For the super admin only. Replies go out manually to the email shown in the details.</p>
+        <p className="azu-admin-note">{L('Messages sent from the Contact and Report pages. For the super admin only. Replies go out manually to the email shown in the details.', 'رسائل جاية من صفحتي «تواصل معنا» و«الإبلاغ». للسوبر أدمن بس. الردود بتتبعت يدوي على الإيميل اللي في التفاصيل.')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {!rows && !err && <p className="azu-admin-note">One moment…</p>}
-        {rows && rows.length === 0 && <p className="azu-admin-note">No messages yet.</p>}
+        {!rows && !err && <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{L('No messages yet.', 'مفيش رسائل لسه.')}</p>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title" dir="auto">{!r.read_at && <strong>New · </strong>}{firstLine(r.body) || '(empty)'}</span>
+                <span className="azu-admin-row-title" dir="auto">{!r.read_at && <strong>{L('New · ', 'جديد · ')}</strong>}{firstLine(r.body) || L('(empty)', '(فاضية)')}</span>
                 <span className="azu-admin-row-meta" dir="auto">{fmtDate(r.created_at)} · {KIND_LABEL[r.kind] || r.kind} · {r.name}</span>
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.body}</span>
@@ -56,9 +59,9 @@ export function MessagesAdmin() {
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? 'Hide' : 'Open'}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => msgSetRead(r.id, !r.read_at))}>{r.read_at ? 'Mark unread' : 'Mark read'}</button>
                 {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => msgDelete(r.id))}>Confirm deletion</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>Cancel</button></>
-                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>Delete</button>}
+                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => msgDelete(r.id))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{L('Cancel', 'إلغاء')}</button></>
+                    : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{L('Delete', 'مسح')}</button>}
             </div>
         </div>)}
     </div>;

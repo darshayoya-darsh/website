@@ -347,7 +347,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     const reset = () => { setQ(''); setFac(''); setDep(''); setYr(''); setKind(''); };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Files within your scope ({mine.length})</h3>
+        <h3 className="azu-admin-h">{pickLang('Files within your scope', 'الملفات اللي في نطاقك')} ({mine.length})</h3>
         {mine.length > 0 && <>
             <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_file_name_or_course_code')} value={q} onChange={(e) => setQ(e.target.value)} aria-label={tr('adm.t.search_files')} />
             <div className="azu-admin-filters">
@@ -708,12 +708,17 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
     </div>;
 }
 
-const reqText = (r: AdminRequest) => `${r.action === 'add' ? 'Add' : 'Remove'} ${r.target_email} — ${scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · ${permLabel(r.perms)}`;
-const STATUS_AR = { pending: 'Waiting for approval', approved: 'Approved', rejected: 'Rejected' };
+const reqText = (r: AdminRequest) => `${r.action === 'add' ? pickLang('Add', 'إضافة') : pickLang('Remove', 'إزالة')} ${r.target_email} — ${scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · ${permLabel(r.perms)}`;
+const STATUS_AR = { pending: pickLang('Waiting for approval', 'مستني موافقة'), approved: pickLang('Approved', 'اتوافق عليه'), rejected: pickLang('Rejected', 'اترفض') };
 
 type ReqKind = 'add-faculty' | 'add-track' | 'add-cohort' | 'remove';
 const reqKind = (r: AdminRequest): ReqKind => r.action === 'remove' ? 'remove' : r.scope === 'faculty' ? 'add-faculty' : r.scope === 'track' ? 'add-track' : 'add-cohort';
-const KIND_AR: Record<ReqKind, string> = { 'add-faculty': 'Add a faculty admin', 'add-track': 'Add a department admin', 'add-cohort': 'Add a cohort admin', remove: 'Remove an admin' };
+const KIND_AR: Record<ReqKind, string> = {
+    'add-faculty': pickLang('Add a faculty admin', 'إضافة مشرف كلية'),
+    'add-track': pickLang('Add a department admin', 'إضافة مشرف قسم'),
+    'add-cohort': pickLang('Add a cohort admin', 'إضافة مشرف دفعة'),
+    remove: pickLang('Remove an admin', 'إزالة مشرف'),
+};
 
 /* الموافقات: السوبر أدمن يوافق أو يرفض بعد تأكيد، مقسومة حسب نوع الطلب. مشرف الكلية يرى حالة طلباته.
    نفس الدوال (approve_request / reject_request)؛ التقسيم عرض فقط. */
@@ -751,40 +756,40 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         }
         await reloadAll();
         setSel(new Set()); setBulk(null); setBusy(false);
-        if (done) setMsg(bulk === 'approve' ? `${done} requests approved.` : `${done} requests rejected.`);
-        if (fail) setErr(`Could not carry out ${fail} request(s)${last ? `: ${last}` : '.'}`);
+        if (done) setMsg(bulk === 'approve' ? pickLang(`${done} requests approved.`, `${done} طلب اتوافق عليهم.`) : pickLang(`${done} requests rejected.`, `${done} طلب اترفضوا.`));
+        if (fail) setErr(pickLang(`Could not carry out ${fail} request(s)${last ? `: ${last}` : '.'}`, `مش قادرين ننفذ ${fail} طلب${last ? `: ${last}` : '.'}`));
     };
     const kinds = (Object.keys(KIND_AR) as ReqKind[]).filter((k) => requests.some((r) => reqKind(r) === k) || k !== 'add-faculty');
     const inView = requests.filter((r) => (hist ? r.status !== 'pending' : r.status === 'pending') && (kind === 'all' || reqKind(r) === kind));
     const countOpen = (k: ReqKind | 'all') => open.filter((r) => k === 'all' || reqKind(r) === k).length;
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">{isSuper ? 'Approvals' : 'Your requests'}</h3>
+        <h3 className="azu-admin-h">{isSuper ? pickLang('Approvals', 'الموافقات') : pickLang('Your requests', 'طلباتك')}</h3>
         <div className="azu-admin-chips" role="tablist" aria-label={tr('adm.t.request_status')}>
-            <button type="button" className={`azu-admin-chip${!hist ? ' is-on' : ''}`} onClick={() => setHist(false)}>Waiting for a decision ({open.length})</button>
-            <button type="button" className={`azu-admin-chip${hist ? ' is-on' : ''}`} onClick={() => setHist(true)}>History ({requests.length - open.length})</button>
+            <button type="button" className={`azu-admin-chip${!hist ? ' is-on' : ''}`} onClick={() => setHist(false)}>{pickLang('Waiting for a decision', 'مستنية قرار')} ({open.length})</button>
+            <button type="button" className={`azu-admin-chip${hist ? ' is-on' : ''}`} onClick={() => setHist(true)}>{pickLang('History', 'السجل')} ({requests.length - open.length})</button>
         </div>
         <div className="azu-admin-chips" role="tablist" aria-label={tr('adm.t.request_type')}>
-            <button type="button" className={`azu-admin-chip${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>All{!hist ? ` (${countOpen('all')})` : ''}</button>
+            <button type="button" className={`azu-admin-chip${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>{pickLang('All', 'الكل')}{!hist ? ` (${countOpen('all')})` : ''}</button>
             {kinds.map((k) => <button key={k} type="button" className={`azu-admin-chip${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{KIND_AR[k]}{!hist ? ` (${countOpen(k)})` : ''}</button>)}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {msg && <p className="azu-admin-ok" role="status">{msg}</p>}
         {isSuper && !hist && inView.length > 1 && <div className="azu-admin-bar">
             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setSel((c) => inView.every((r) => c.has(r.id)) ? new Set() : new Set(inView.map((r) => r.id)))}>
-                {inView.every((r) => sel.has(r.id)) ? 'Clear the selection' : 'Select all'}
+                {inView.every((r) => sel.has(r.id)) ? pickLang('Clear the selection', 'إلغاء التحديد') : pickLang('Select all', 'حدد الكل')}
             </button>
             {sel.size > 0 && <>
-                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulk('approve')}>Approve the selected ({sel.size})</button>
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setBulk('reject')}>Reject the selected ({sel.size})</button>
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulk('approve')}>{pickLang('Approve the selected', 'وافق على المحدد')} ({sel.size})</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setBulk('reject')}>{pickLang('Reject the selected', 'ارفض المحدد')} ({sel.size})</button>
             </>}
         </div>}
-        {inView.length === 0 && <p className="azu-admin-note">{hist ? 'No history in this type.' : 'No requests waiting for a decision in this type.'}</p>}
+        {inView.length === 0 && <p className="azu-admin-note">{hist ? pickLang('No history in this type.', 'مفيش سجل في النوع ده.') : pickLang('No requests waiting for a decision in this type.', 'مفيش طلبات مستنية قرار في النوع ده.')}</p>}
         {inView.map((r) => <div key={r.id} className="azu-admin-row">
-            {isSuper && r.status === 'pending' && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(r.id)} onChange={() => setSel((c) => { const n = new Set(c); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} aria-label={`select ${r.target_email}`} />}
+            {isSuper && r.status === 'pending' && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(r.id)} onChange={() => setSel((c) => { const n = new Set(c); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} aria-label={`${pickLang('select', 'تحديد')} ${r.target_email}`} />}
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title"><span className="azu-tag">{KIND_AR[reqKind(r)]}</span> <bdi dir="ltr">{r.target_email}</bdi></span>
                 <span className="azu-admin-row-meta">{scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · {permLabel(r.perms)}</span>
-                <span className="azu-admin-row-meta">{isSuper && who.get(r.requested_by) ? `Student: ${who.get(r.requested_by)} · ` : ''}{fmtWhen(r.created_at)} · {STATUS_AR[r.status]}</span>
+                <span className="azu-admin-row-meta">{isSuper && who.get(r.requested_by) ? `${pickLang('Student:', 'الطالب:')} ${who.get(r.requested_by)} · ` : ''}{fmtWhen(r.created_at)} · {STATUS_AR[r.status]}</span>
             </div>
             {isSuper && r.status === 'pending' && <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setDlg({ id: r.id, act: 'approve' })}>{tr('adm.t.approve')}</button>
@@ -792,12 +797,12 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
             </div>}
         </div>)}
         {dlg && target && <ConfirmDialog
-            title={dlg.act === 'approve' ? 'Approve the request' : 'Reject the request'}
-            text={dlg.act === 'approve' ? `This applies at once: ${reqText(target)}` : `Nothing will change. The request: ${reqText(target)}`}
-            confirmLabel={dlg.act === 'approve' ? 'Confirm approval' : 'Confirm rejection'} busy={busy} onConfirm={decide} onCancel={() => setDlg(null)} />}
+            title={dlg.act === 'approve' ? pickLang('Approve the request', 'الموافقة على الطلب') : pickLang('Reject the request', 'رفض الطلب')}
+            text={dlg.act === 'approve' ? pickLang(`This applies at once: ${reqText(target)}`, `هيتنفذ فورًا: ${reqText(target)}`) : pickLang(`Nothing will change. The request: ${reqText(target)}`, `مش هيتغير حاجة. الطلب: ${reqText(target)}`)}
+            confirmLabel={dlg.act === 'approve' ? pickLang('Confirm approval', 'تأكيد الموافقة') : pickLang('Confirm rejection', 'تأكيد الرفض')} busy={busy} onConfirm={decide} onCancel={() => setDlg(null)} />}
         {bulk && <ConfirmDialog
-            title={bulk === 'approve' ? 'Approve several requests' : 'Reject several requests'}
-            text={bulk === 'approve' ? `${sel.size} requests will apply at once. Review each one before confirming.` : `${sel.size} requests will be rejected and nothing will change.`}
+            title={bulk === 'approve' ? pickLang('Approve several requests', 'الموافقة على كذا طلب') : pickLang('Reject several requests', 'رفض كذا طلب')}
+            text={bulk === 'approve' ? pickLang(`${sel.size} requests will apply at once. Review each one before confirming.`, `${sel.size} طلب هيتنفذوا فورًا. راجع كل واحد قبل التأكيد.`) : pickLang(`${sel.size} requests will be rejected and nothing will change.`, `${sel.size} طلب هيترفضوا ومش هيتغير حاجة.`)}
             items={inView.filter((r) => sel.has(r.id)).map((r) => `${r.target_email} — ${reqText(r)}`)} moreLabel={(n) => `and ${n} more request(s)`}
             confirmLabel={bulk === 'approve' ? `Confirm approval (${sel.size})` : `Confirm rejection (${sel.size})`} busy={busy} onConfirm={decideMany} onCancel={() => setBulk(null)} />}
     </div>;
@@ -847,18 +852,18 @@ function SignInPanel() {
     React.useEffect(() => {
         let live = true;
         loginLogReady().then((ok) => { if (live) setReady(ok); }).catch(() => { if (live) setReady(false); });
-        listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('Could not load the sign-in log.'); });
+        listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr(pickLang('Could not load the sign-in log.', 'مش قادرين نحمل سجل الدخول.')); });
         return () => { live = false; };
     }, []);
     const when = (ts: string) => { try { return new Date(ts).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.admin_sign_in_log')}</h3>
-        <p className="azu-admin-note">Every sign-in by an admin, newest first. Read only: nothing here can be edited or deleted, and only the super admin can see it.</p>
+        <p className="azu-admin-note">{pickLang('Every sign-in by an admin, newest first. Read only: nothing here can be edited or deleted, and only the super admin can see it.', 'كل تسجيل دخول لمشرف، الأحدث الأول. للقراءة بس: مفيش حاجة هنا تتعدل أو تتمسح، والسوبر أدمن بس اللي بيشوفها.')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.loading')}</p>}
         {rows && rows.length === 0 && ready === false && <p className="azu-admin-note">{tr('adm.t.sign_in_logging_isn_t_switched_on_yet')}</p>}
         {rows && rows.length === 0 && ready === true && <p className="azu-admin-note">{tr('adm.t.no_admin_sign_ins_recorded_yet')}</p>}
-        {!!rows?.length && <div className="azu-admin-bar"><span className="azu-admin-note">{rows.length} sign-ins shown</span></div>}
+        {!!rows?.length && <div className="azu-admin-bar"><span className="azu-admin-note">{rows.length} {pickLang('sign-ins shown', 'تسجيل دخول ظاهر')}</span></div>}
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title" dir="ltr">{r.actor_email || '—'}</span>
@@ -878,7 +883,7 @@ function AuditPanel() {
     const [busy, setBusy] = React.useState(false);
     React.useEffect(() => {
         let live = true; setBusy(true);
-        listAudit(lim).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr('Could not load the log.'); }).finally(() => { if (live) setBusy(false); });
+        listAudit(lim).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr(pickLang('Could not load the log.', 'مش قادرين نحمل السجل.')); }).finally(() => { if (live) setBusy(false); });
         return () => { live = false; };
     }, [lim]);
     const grp = (a: string) => a.startsWith('files') ? 'files' : a.startsWith('schedules') ? 'sched' : 'team';
@@ -928,7 +933,7 @@ function AuditPanel() {
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
-        {rows && shown.length === 0 && <p className="azu-admin-note">{needle || f !== 'all' ? 'No actions match the search.' : 'No activity recorded yet.'}</p>}
+        {rows && shown.length === 0 && <p className="azu-admin-note">{needle || f !== 'all' ? pickLang('No actions match the search.', 'مفيش إجراءات مطابقة للبحث.') : pickLang('No activity recorded yet.', 'مفيش نشاط مسجل لسه.')}</p>}
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{auditAr(r.action)}</span>
@@ -936,7 +941,7 @@ function AuditPanel() {
                 <span className="azu-admin-row-meta"><bdi dir="ltr">{r.actor_email || tr('adm.t.the_system')}</bdi> · {fmtWhen(r.ts)}</span>
             </div>
         </div>)}
-        {rows && rows.length >= lim && lim < 1000 && <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setLim(1000)}>{busy ? 'One moment…' : 'Load older (up to 1000)'}</button>}
+        {rows && rows.length >= lim && lim < 1000 && <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => setLim(1000)}>{busy ? pickLang('One moment…', 'لحظة…') : pickLang('Load older (up to 1000)', 'حمّل الأقدم (لحد 1000)')}</button>}
     </div>;
 }
 
@@ -1385,11 +1390,11 @@ function FeedbackPanel() {
     const [counts, setCounts] = React.useState<{ up: number; down: number } | null>(null);
     const [flt, setFlt] = React.useState<'down' | 'up' | null>('down');
     const [err, setErr] = React.useState('');
-    React.useEffect(() => { agentFeedbackCounts().then(setCounts).catch(() => setErr('Could not load the ratings.')); }, []);
+    React.useEffect(() => { agentFeedbackCounts().then(setCounts).catch(() => setErr(pickLang('Could not load the ratings.', 'مش قادرين نحمل التقييمات.'))); }, []);
     React.useEffect(() => { setRows(null); listAgentFeedback(flt, 50).then(setRows).catch(() => setErr('Could not load the ratings.')); }, [flt]);
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.assistant_ratings')}</h3>
-        <p className="azu-admin-note">Ratings are anonymous (no name or account). The question and reply text is stored with the rating so we can improve answers.</p>
+        <p className="azu-admin-note">{pickLang('Ratings are anonymous (no name or account). The question and reply text is stored with the rating so we can improve answers.', 'التقييمات بدون أسماء (مفيش اسم ولا حساب). نص السؤال والرد بيتحفظ مع التقييم عشان نحسّن الإجابات.')}</p>
         {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>{tr('adm.t.helpful')}</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>{tr('adm.t.not_helpful_or_a_report')}</span></div></div>}
         <div className="azu-admin-row-actions">
             <button type="button" className={`azu-btn ${flt === 'down' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('down')}>{tr('adm.t.not_useful')}</button>

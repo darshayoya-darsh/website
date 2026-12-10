@@ -1,3 +1,6 @@
+import { pickLang } from './labels';
+
+const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
 import { Icon } from './Icon';
 import { deleteKnowledge, listKnowledge, saveKnowledge, type KnowledgeRow } from './admin';
@@ -82,12 +85,12 @@ export function AdminDocs() {
     };
 
     return <div>
-        <h3 className="azu-admin-h">Assistant documents</h3>
-        <p className="azu-admin-note" dir="ltr">Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.</p>
+        <h3 className="azu-admin-h">{L('Assistant documents', 'مستندات المساعد')}</h3>
+        <p className="azu-admin-note" dir="auto">{L('Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.', 'ارفع ملف PDF أو DOCX أو TXT والمساعد هيجاوب من نصه. النص بس اللي بيتحفظ، مش الملف. كل طالب بيشوف التأثير أول ما يتحفظ.')}</p>
 
         <div className="azu-fieldset">
             <label className="azu-field">Document name
-                <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Organic chemistry, second term" />
+                <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={L('Organic chemistry, second term', 'كيمياء عضوية، الترم التاني')} />
             </label>
             <label className="azu-field">Source link (optional)
                 <input className="azu-input" dir="ltr" value={source} maxLength={300} onChange={(e) => setSource(e.target.value)} placeholder="https://" />
@@ -101,14 +104,14 @@ export function AdminDocs() {
                     {busy ? 'Saving…' : 'Save document'}
                 </button>
             </div>
-            {reading && <p className="azu-admin-note">Reading the file…</p>}
+            {reading && <p className="azu-admin-note">{L('Reading the file…', 'بيقرأ الملف…')}</p>}
             {!!text && <p className="azu-admin-note">{text.length.toLocaleString(numLoc())} characters read from this file.</p>}
             {err && <p className="azu-admin-err" role="alert" dir="ltr">{err}</p>}
             {ok && <p className="azu-admin-ok" role="status" dir="ltr">{ok}</p>}
         </div>
 
         <h3 className="azu-admin-h">Documents the assistant uses ({rows ? rows.length : '…'})</h3>
-        {rows && rows.length === 0 && <p className="azu-admin-note">Nothing uploaded yet.</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{L('Nothing uploaded yet.', 'مفيش حاجة مرفوعة لسه.')}</p>}
         {!!rows?.length && <ul className="azu-adocs">
             {rows.map((r) => <li key={r.id} className="azu-adocs-row">
                 <div className="azu-adocs-main">
@@ -116,7 +119,7 @@ export function AdminDocs() {
                     <span dir="auto">{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
                     <small dir="ltr">{new Date(r.updated_at).toLocaleDateString(dateLoc())} · {r.body.length.toLocaleString(numLoc())} characters{r.source_url ? ' · has a source link' : ''}</small>
                 </div>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>Delete</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>{L('Delete', 'مسح')}</button>
             </li>)}
         </ul>}
     </div>;
