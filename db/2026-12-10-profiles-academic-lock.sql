@@ -1,21 +1,20 @@
 -- Academic details lock for public.profiles.
 --
--- Problem: the change-request path shipped in the UI on 2026-12-09 (17:11 Cairo) is UI-only.
--- The RLS policy profiles_update_own lets a student update their own row, and the only
--- BEFORE UPDATE guard (profiles_guard_status_role) covers status and role. A student calling
--- the API directly can still change faculty, department, year and track.
+-- Why a trigger on top of the existing guards:
+--   * profile_save() already refuses a changed faculty/department/year/track for a student,
+--     but only when the stored value is not null, and it runs as SECURITY DEFINER;
+--   * authenticated has no UPDATE grant on profiles, so a direct API update is already closed;
+--   * this trigger is the backstop for every other path (a new function, a grant added later,
+--     a definer function that forgets its own check). It keys on auth.uid(), not current_user,
+--     because inside a SECURITY DEFINER function current_user is always the owner (postgres).
 --
--- Rule added here:
---   * the first assignment at sign-up still works (the row is empty and the caller owns it);
---   * after that, only an admin (is_super(), i.e. the admin panel with AAL2) or a trusted
---     server role can change them;
---   * the supervisor approval path keeps working, because profile_change_decide() is
---     SECURITY DEFINER owned by postgres, so inside it current_user is postgres.
---
--- current_user is the discriminator on purpose: PostgREST runs an API call as role
--- "authenticated", while the same UPDATE inside profile_change_decide() runs as "postgres".
--- The JWT claims are NOT used for the bypass because they stay the caller's claims inside a
--- SECURITY DEFINER function.
+-- What it allows:
+--   * any update that does not touch faculty/department/year/track (name, avatar, lang, status);
+--   * calls with no end user (psql, service key, migrations, cron);
+--   * the admin panel with a verified second factor (is_super) and the faculty supervisor;
+--   * filling a field that was empty on the caller's own row (sign-up / complete your details).
+-- What it refuses:
+--   * changing any of those four that already had a value, from anyone but the two admin paths.
 --
 -- Public API of the trigger function: none. Nothing is granted to anon or authenticated.
 
@@ -26,28 +25,28 @@ language plpgsql
 set search_path to 'public'
 as $$
 declare
-  v_role text := current_user;
+  v_uid uuid := auth.uid();
 begin
-  if (old.faculty, old.department, old.year, old.track, old.id)
-     is not distinct from (new.faculty, new.department, new.year, new.track, new.id) then
+  if new.faculty    is not distinct from old.faculty
+     and new.department is not distinct from old.department
+     and new.year     is not distinct from old.year
+     and new.track    is not distinct from old.track then
     return new;
   end if;
 
-  -- trusted server-side roles (psql, service key, auth admin) and the SECURITY DEFINER
-  -- approval function all run as one of these
-  if v_role in ('postgres', 'service_role', 'supabase_admin', 'supabase_auth_admin') then
+  if v_uid is null then
     return new;
   end if;
 
-  -- the admin panel, with a verified second factor
-  if public.is_super() then
+  if public.is_super() or public.is_faculty_admin(old.faculty) then
     return new;
   end if;
 
-  -- the first assignment at sign-up: the row is still empty and the caller owns it
-  if auth.uid() = new.id
-     and old.faculty is null and old.department is null
-     and old.year is null and old.track is null then
+  if v_uid = new.id
+     and (old.faculty    is null or new.faculty    is not distinct from old.faculty)
+     and (old.department is null or new.department is not distinct from old.department)
+     and (old.year       is null or new.year       is not distinct from old.year)
+     and (old.track      is null or new.track      is not distinct from old.track) then
     return new;
   end if;
 
