@@ -144,6 +144,7 @@ function AccountDetails() {
     const [dept, setDept] = React.useState(u?.department || '');
     const [year, setYear] = React.useState(u?.year ? String(u.year) : '');
     const [track, setTrack] = React.useState(u?.track || '');
+    const [curPw, setCurPw] = React.useState('');
     const [pw, setPw] = React.useState('');
     const [pw2, setPw2] = React.useState('');
     const [busy, setBusy] = React.useState('');
@@ -177,9 +178,10 @@ function AccountDetails() {
         setFaculty(''); setDept(''); setYear(''); setTrack('');
     }, pickLang('Your academic details were cleared.', 'بياناتك الدراسية اتشالت.'));
     const savePw = () => {
+        if (curPw === '') { setMsg({ k: 'pw', ok: false, t: pickLang('Enter your current password first.', ACC_AR.errPwCurrent) }); return; }
         if (!pwOk(pw)) { setMsg({ k: 'pw', ok: false, t: pickLang(`Use at least ${PW_MIN} characters with a letter and a number.`, ACC_AR.errPwPolicy) }); return; }
         if (pw !== pw2) { setMsg({ k: 'pw', ok: false, t: pickLang('The two passwords do not match.', ACC_AR.errPwMatch) }); return; }
-        run('pw', async () => { await changePassword(pw); setPw(''); setPw2(''); }, pickLang('Password changed.', ACC_AR.savedPw));
+        run('pw', async () => { await changePassword(pw, curPw); setPw(''); setPw2(''); setCurPw(''); }, pickLang('Password changed.', ACC_AR.savedPw));
     };
     const note = (k: string) => msg && msg.k === k && <div className={msg.ok ? 'azu-admin-ok' : 'azu-auth-err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</div>;
     const sel = 'azu-input';
@@ -239,6 +241,9 @@ function AccountDetails() {
         </div>
         <div className="azu-account-block">
             <h3 className="azu-account-h">{pickLang('Password', ACC_AR.pwHead)}</h3>
+            <label className="azu-field">{pickLang('Current password', ACC_AR.curPw)}
+                <input className="azu-input" type="password" autoComplete="current-password" dir="ltr" value={curPw} onChange={(e) => setCurPw(e.target.value)} />
+            </label>
             <label className="azu-field">{pickLang('New password', ACC_AR.newPw)}
                 <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} minLength={PW_MIN} />
             </label>

@@ -289,6 +289,8 @@ export const ACC_AR = {
     saveName: 'حفظ الاسم',
     pwHead: 'كلمة السر',
     newPw: 'كلمة سر جديدة',
+    curPw: 'كلمة السر الحالية',
+    errPwCurrent: 'اكتب كلمة السر الحالية الأول.',
     confirmPw: 'تأكيد كلمة السر الجديدة',
     changePw: 'تغيير كلمة السر',
     savedName: 'الاسم اتحفظ.',

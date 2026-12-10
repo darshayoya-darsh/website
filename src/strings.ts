@@ -1171,6 +1171,7 @@ Object.assign(STRINGS, {
     'auth.err.pw_common': { en: 'The password is too easy or common. Choose a stronger one: at least 8 characters with letters and numbers.', ar: 'كلمة السر سهلة أو شائعة أوي. اختار واحدة أقوى: 8 حروف على الأقل وفيها حروف وأرقام.' },
     'auth.err.pw_weak': { en: 'The password is weak. Use at least 8 characters.', ar: 'كلمة السر ضعيفة. استخدم 8 حروف على الأقل.' },
     'auth.err.pw_same': { en: 'The new password must be different from the old one.', ar: 'كلمة السر الجديدة لازم تكون مختلفة عن القديمة.' },
+    'auth.err.pw_current': { en: 'The current password is not correct.', ar: 'كلمة السر الحالية مش صح.' },
     'auth.err.unconfirmed': { en: 'Your account is not confirmed yet. Enter the confirmation code sent to your email.', ar: 'حسابك لسه مش متأكد. اكتب كود التأكيد اللي اتبعت على إيميلك.' },
     'auth.err.code_expired': { en: 'The code is wrong or has expired. Check the digits, or ask for a new code.', ar: 'الكود غلط أو انتهت صلاحيته. راجع الأرقام، أو اطلب كود جديد.' },
     'auth.err.code_wrong': { en: 'The code is wrong. Check the digits and try again.', ar: 'الكود غلط. راجع الأرقام وجرّب تاني.' },

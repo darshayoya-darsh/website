@@ -159,6 +159,8 @@ function arError(code: string, msg: string, status = 0): string {
     if (has('known to be weak', 'pwned', 'easy to guess')) return t('auth.err.pw_common');
     if (has('weak_password', 'at least 6', 'password should', 'password is too')) return t('auth.err.pw_weak');
     if (has('same_password')) return t('auth.err.pw_same');
+    /* The project now asks for the current password on every change. */
+    if (has('current password', 'current_password')) return t('auth.err.pw_current');
     if (has('email_not_confirmed', 'not confirmed')) return t('auth.err.unconfirmed');
     if (has('otp_expired', 'token has expired', 'expired')) return t('auth.err.code_expired');
     if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return t('auth.err.code_wrong');
@@ -444,7 +446,7 @@ export async function updateProfile(fields: { fullName?: string; faculty?: strin
     });
 }
 
-export async function changePassword(newPassword: string): Promise<void> {
+export async function changePassword(newPassword: string, currentPassword?: string): Promise<void> {
     if (!session) throw new Error('Sign in first.');
     const at = await ensureFreshToken();
     let r: Response;
@@ -452,7 +454,7 @@ export async function changePassword(newPassword: string): Promise<void> {
         r = await fetch(`${SUPA_URL}/auth/v1/user`, {
             method: 'PUT',
             headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: newPassword }),
+            body: JSON.stringify(currentPassword ? { password: newPassword, current_password: currentPassword } : { password: newPassword }),
         });
     } catch { throw new Error(t('auth.err.offline')); }
     if (!r.ok) {
