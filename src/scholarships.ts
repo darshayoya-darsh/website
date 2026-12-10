@@ -19,8 +19,8 @@ export const SCH_SECTIONS: SchSection[] = [
     { id: 'botmicro', ar: 'النبات والميكروبيولوجي', en: 'Botany and Microbiology', icon: 'leaf', blurb: 'Scholarships in plant science, crops and microbiology.' },
 ];
 
-export type SchLevel = 'master' | 'phd' | 'diploma' | 'research';
-export const LEVEL_AR: Record<SchLevel, string> = { master: 'Master', phd: 'PhD', diploma: 'Postgraduate diploma', research: 'Research' };
+export type SchLevel = 'bachelor' | 'master' | 'phd' | 'diploma' | 'research';
+export const LEVEL_AR: Record<SchLevel, string> = { bachelor: 'Bachelor', master: 'Master', phd: 'PhD', diploma: 'Postgraduate diploma', research: 'Research' };
 
 export interface Scholarship {
     id: string;

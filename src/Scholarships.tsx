@@ -42,7 +42,7 @@ function SchCard({ s }: { s: Scholarship }) {
     </article>;
 }
 
-const LEVEL_ORDER: SchLevel[] = ['master', 'phd', 'diploma', 'research'];
+const LEVEL_ORDER: SchLevel[] = ['bachelor', 'master', 'phd', 'diploma', 'research'];
 
 function Filters({ list, cty, lvl, setCty, setLvl }: { list: Scholarship[]; cty: string; lvl: string; setCty: (v: string) => void; setLvl: (v: string) => void }) {
     const cs = countriesOf(list);

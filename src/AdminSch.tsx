@@ -5,7 +5,7 @@ import { SCH_SECTIONS, LEVEL_AR } from './scholarships';
 
 /* Super admin: manage the scholarships list shown on /scholarships. Lists are typed one item per line. */
 
-const LEVELS = ['master', 'phd', 'diploma', 'research'] as const;
+const LEVELS = ['bachelor', 'master', 'phd', 'diploma', 'research'] as const;
 const lines = (t: string) => t.split('\n').map((x) => x.trim()).filter(Boolean);
 const isHttps = (u: string) => /^https:\/\/[^\s]{4,250}$/.test(u);
 
