@@ -352,7 +352,6 @@ function Home() {
                 <p className="azu-hero-text">{t('home.text')}</p>
                 <div className="azu-hero-actions">
                     <Link to="/academic" className="azu-btn azu-btn-primary">{t('home.explore')} <Icon name="arrow" size={16} /></Link>
-                    <Link to="/signin" className="azu-btn azu-btn-ghost">{t('home.login')}</Link>
                 </div>
                 <div className="azu-scroll"><Icon name="down" size={16} /> {t('home.scroll')}</div>
             </div>
