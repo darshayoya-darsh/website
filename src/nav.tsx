@@ -44,7 +44,7 @@ const NAV_ITEMS: { to: string; k: string; end?: boolean }[] = [
 export function SignInLink({ className = 'azu-signin', onNavigate }: { className?: string; onNavigate?: () => void }) {
     const session = useAuth();
     return <Link to="/signin" className={className} onClick={onNavigate} aria-label={session ? (session.user.fullName || t('header.account')) : t('header.signin')}>
-        {session ? <Avatar size={22} /> : <Icon name="user" size={16} />} <span className="azu-signin-label">{session ? (session.user.fullName || t('header.account')) : 'Sign In'}</span>
+        {session ? <Avatar size={22} /> : <Icon name="user" size={16} />} <span className="azu-signin-label" title={session ? (session.user.fullName || t('header.account')) : t('header.signin')}>{session ? (session.user.fullName || t('header.account')) : t('header.signin')}</span>
     </Link>;
 }
 

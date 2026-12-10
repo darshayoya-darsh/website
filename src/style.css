@@ -1824,7 +1824,9 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-notif-link:hover { text-decoration: underline; }
 /* الجرس يضيف عنصرًا للهيدر: نمنع اسم الحساب من كسر الصف */
 .azu-topbar .azu-signin { flex: 0 1 auto; min-width: 0; }
-.azu-signin-label { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azu-signin-label { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
+@media (min-width: 621px) { .azu-signin-label { max-width: 150px; } }
+@media (min-width: 1000px) { .azu-signin-label { max-width: 190px; } }
 .azu-bell { flex: none; }
 
 /* بطاقة إشعارات الموبايل */
