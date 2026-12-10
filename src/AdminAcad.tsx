@@ -2,6 +2,7 @@ import React from 'react';
 import { FACULTIES, YEAR_NAMES } from './data';
 import { BYLAW, bylawTracksFromCode } from './bylaw';
 import { loadAcad } from './acadStore';
+import { pickLang } from './labels';
 import { acadSearch, acadList, acadAdd, acadEdit, acadDelete, acadRenameTrack, acadDeleteTrack, acadSetTrackPos, acadSwapPos, type AcadAdminRow } from './admin';
 
 const DEPTS: { id: string; ar: string }[] = [
@@ -35,7 +36,7 @@ export function AcadAdmin() {
         setSBusy(true); setErr('');
         acadSearch(term).then(setSRows).catch(() => setErr('Could not run the search. Try again.')).finally(() => setSBusy(false));
     }, []);
-    const load = React.useCallback(() => { setRows(null); setErr(''); acadList(fac, dept, year).then(setRows).catch(() => setErr('Could not load the courses. Try again.')); }, [fac, dept, year]);
+    const load = React.useCallback(() => { setRows(null); setErr(''); acadList(fac, dept, year).then(setRows).catch(() => setErr(pickLang('Could not load the courses. Try again.', 'مش قادرين نحمل المقررات. جرّب تاني.'))); }, [fac, dept, year]);
     React.useEffect(() => { load(); setConfirm(null); setEdit(null); setAdd(null); setRen(null); }, [load]);
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');

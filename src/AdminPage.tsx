@@ -882,13 +882,24 @@ function AuditPanel() {
         return () => { live = false; };
     }, [lim]);
     const grp = (a: string) => a.startsWith('files') ? 'files' : a.startsWith('schedules') ? 'sched' : 'team';
+    /* القيم المحفوظة في السجل إنجليزي (faculty / full / pending)؛ بنعرضها بالعربي. */
+    const REQ_STATUS_AR: Record<string, string> = { pending: 'قيد الانتظار', approved: 'تمت الموافقة', rejected: 'مرفوض', canceled: 'اتلغى' };
+    const asGrant = (d: Record<string, any>, scope: string): Grant => ({
+        id: 0, email: String(d.email || ''),
+        scope: (scope === 'faculty' || scope === 'track' ? scope : 'cohort') as Scope,
+        faculty: String(d.faculty || ''),
+        category: (d.category === 'special' ? 'special' : 'basic'),
+        track: d.track ? String(d.track) : null,
+        year: d.year ? Number(d.year) : null,
+        perms: (d.perms === 'upload_only' ? 'upload_only' : 'full'),
+    });
     const det = (r: AuditRow) => {
         const d = r.detail as Record<string, any>;
-        if (r.action.startsWith('files')) return `${d.title || ''} · ${d.course || ''} · ${d.dept || ''} year ${d.year ?? ''}`;
-        if (r.action.startsWith('admin_grants')) return `${d.email || ''} · ${d.scope || ''} · ${d.perms || ''}`;
-        if (r.action.startsWith('admin_requests')) return `${d.action || ''} ${d.target || ''} · ${d.status || ''}`;
+        if (r.action.startsWith('files')) return `${d.title || ''} · ${d.course || ''} · ${d.dept || ''} ${pickLang('year', 'سنة')} ${d.year ?? ''}`;
+        if (r.action.startsWith('admin_grants')) return `${d.email || ''} · ${scopeLabel(asGrant(d, String(d.scope || '')))} · ${permLabel(String(d.perms || ''))}`;
+        if (r.action.startsWith('admin_requests')) return `${pickLang(String(d.action || '') === 'add' ? 'Add' : 'Remove', String(d.action || '') === 'add' ? 'إضافة' : 'إزالة')} ${d.target || ''} · ${scopeLabel(asGrant(d, String(d.scope || '')))} · ${pickLang(String(d.status || ''), REQ_STATUS_AR[String(d.status || '')] || '')}`;
         if (r.action.startsWith('news') || r.action.startsWith('opportunities')) return `${d.title || ''}`;
-        if (r.action === 'profiles.role_change') return `${d.email || ''} : ${d.from || ''} to ${d.to || ''}`;
+        if (r.action === 'profiles.role_change') return `${d.email || ''} : ${d.from || ''}${pickLang(' to ', ' إلى ')}${d.to || ''}`;
         return '';
     };
     const needle = q.trim().toLowerCase();
