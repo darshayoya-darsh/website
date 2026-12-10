@@ -76,7 +76,7 @@ const monthAr = (d: string | null) => {
     if (!d) return '';
     const dt = new Date(`${d.slice(0, 7)}-01T00:00:00`);
     if (isNaN(dt.getTime())) return d.slice(0, 7);
-    return dt.toLocaleDateString(readLang() === 'ar' ? 'ar-EG' : 'en-GB', { month: 'long', year: 'numeric' });
+    return dt.toLocaleDateString(readLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { month: 'long', year: 'numeric' });
 };
 const rangeAr = (a: string | null, b: string | null) => {
     if (!a && !b) return '';

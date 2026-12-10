@@ -32,7 +32,7 @@ export function formatInTz(iso: string, tz: string, lang: 'ar' | 'en'): string {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return '—';
     try {
-        return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', {
+        return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', {
             timeZone: tz, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true,
         }).format(d);
     } catch { return d.toISOString(); }

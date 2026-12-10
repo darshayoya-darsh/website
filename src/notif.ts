@@ -256,7 +256,7 @@ export function notifWhen(iso: string): string {
     const days = Math.floor(hrs / 24);
     if (days < 7) return pickLang(`${days} day${days === 1 ? '' : 's'} ago`, NTF_AR.days.replace('{n}', String(days)));
     try {
-        return d.toLocaleDateString(readLang() === 'ar' ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+        return d.toLocaleDateString(readLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
     } catch {
         return d.toISOString().slice(0, 10);
     }

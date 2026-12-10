@@ -90,7 +90,7 @@ function ExamsAndPlan() {
 
     const upcoming = exams.filter((e) => new Date(e.at).getTime() > now);
     const plan = React.useMemo(() => makePlan(upcoming, hours, new Date(now)), [exams, hours, Math.floor(now / 3600000)]);
-    const loc = useLang() === 'ar' ? 'ar-EG' : 'en-GB';
+    const loc = useLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
     const fmtDay = (d: Date) => d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
 
     return <>
