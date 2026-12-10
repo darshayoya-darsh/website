@@ -1,7 +1,8 @@
 import React from 'react';
 import { bylawTracksFor } from './bylaw';
-import { DEPARTMENTS, programsFor, FACULTIES, YEAR_NAMES } from './data';
-import { t } from './i18n';
+import { DEPARTMENTS, programsFor, FACULTIES } from './data';
+import { t, useLang } from './i18n';
+import { pickLang, yearLabel, cityLabel } from './labels';
 
 /* Shared academic-data picker: faculty, type, department/program, year, track.
    Used by sign-up and by the complete-your-data gate. Tracks come only from the bylaw. */
@@ -31,6 +32,7 @@ export function acadError(a: Acad): string {
 }
 
 export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) {
+    useLang();
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(v.faculty));
     const list = v.category === 'special' ? programsFor(v.faculty) : depts;
     const tr = acadTracks(v);
@@ -38,7 +40,7 @@ export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) 
         <label className="azu-field">{t('gate.field.faculty')}
             <select className="azu-input" value={v.faculty} onChange={(e) => set({ ...v, faculty: e.target.value, dept: '', track: '' })}>
                 <option value="">{t('gate.choose')}</option>
-                {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {f.city}</option>)}
+                {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} - {cityLabel(f.city)}</option>)}
             </select>
         </label>
         <label className="azu-field">{t('gate.field.type')}
@@ -50,13 +52,13 @@ export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) 
         <label className="azu-field">{v.category === 'special' ? t('gate.field.programme') : t('gate.field.department')}
             <select className="azu-input" value={v.dept} disabled={!v.faculty} onChange={(e) => set({ ...v, dept: e.target.value, track: '' })}>
                 <option value="">{v.faculty ? t('gate.choose') : t('gate.choose_faculty_first')}</option>
-                {list.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+                {list.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
             </select>
         </label>
         <label className="azu-field">{t('gate.field.year')}
             <select className="azu-input" value={v.year} onChange={(e) => set({ ...v, year: e.target.value, track: '' })}>
                 <option value="">{t('gate.choose')}</option>
-                {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
+                {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}
             </select>
         </label>
         {tr.length > 0 && <label className="azu-field">{t('gate.field.track')}
