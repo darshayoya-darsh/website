@@ -74,10 +74,10 @@ async function encryptPayload(payloadObj, p256dhB64, authB64) {
     return body;
 }
 
-async function sendOne(env, sub, payload) {
+async function sendOne(env, sub, payload, fetchImpl = fetch) {
     const body = await encryptPayload(payload, sub.p256dh, sub.auth_key);
     const auth = await vapidHeader(sub.endpoint, env);
-    const res = await fetch(sub.endpoint, {
+    const res = await fetchImpl(sub.endpoint, {
         method: 'POST',
         headers: {
             TTL: '86400',
@@ -90,8 +90,8 @@ async function sendOne(env, sub, payload) {
     return res.status;
 }
 
-async function rpc(env, name, args) {
-    const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/${name}`, {
+async function rpc(env, name, args, fetchImpl = fetch) {
+    const r = await fetchImpl(`${env.SUPA_URL}/rest/v1/rpc/${name}`, {
         method: 'POST',
         headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(args),
@@ -101,26 +101,55 @@ async function rpc(env, name, args) {
     return txt ? JSON.parse(txt) : null;
 }
 
-export async function pushTick(env) {
+/* فشل دورة الإرسال كان بيفضل صامت (5 أيام في 9 ديسمبر). كل فشل بيتسجل في error_logs. */
+async function logPushError(env, e, fetchImpl = fetch) {
+    try {
+        await fetchImpl(`${env.SUPA_URL}/rest/v1/rpc/error_log_add`, {
+            method: 'POST',
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                p_route: '/push-tick', p_status: 500,
+                p_msg: String((e && e.stack) || (e && e.message) || e || '').slice(0, 900),
+            }),
+            signal: AbortSignal.timeout(4000),
+        });
+    } catch { /* التسجيل عمره ما يكسر الدورة */ }
+}
+
+export async function pushTick(env, deps = {}) {
     const secret = env.PUSH_SECRET;
+    const fetchImpl = deps.fetch || fetch;
+    const send = deps.send || ((e2, sub, payload) => sendOne(e2, sub, payload, fetchImpl));
     if (!secret || !env.VAPID_PRIVATE || !env.VAPID_PUBLIC) return { skipped: 'not-configured' };
-    const pending = await rpc(env, 'push_pending', { p_secret: secret, p_limit: 20 });
-    let sent = 0, dead = 0;
-    for (const n of pending || []) {
-        const targets = await rpc(env, 'push_targets', { p_secret: secret, p_notification_id: n.id });
-        const ok = [], bad = [];
-        for (const t of targets || []) {
-            try {
-                const status = await sendOne(env, t, { title: n.title, body: n.body || '', url: n.link || '/notifications', id: n.id });
-                if (status >= 200 && status < 300) { ok.push(t.sub_id); sent++; }
-                else { bad.push(t.sub_id); dead++; }
-            } catch {
-                bad.push(t.sub_id); dead++;
-            }
-        }
-        await rpc(env, 'push_done', { p_secret: secret, p_notification_id: n.id, p_ok: ok, p_dead: bad });
+    let pending = [];
+    let sent = 0, dead = 0, gone = 0, failed = 0;
+    try {
+        pending = (await rpc(env, 'push_pending', { p_secret: secret, p_limit: 20 }, fetchImpl)) || [];
+    } catch (e) {
+        await logPushError(env, e, fetchImpl);
+        return { error: String((e && e.message) || e) };
     }
-    return { pending: (pending || []).length, sent, dead };
+    for (const n of pending) {
+        try {
+            const targets = await rpc(env, 'push_targets', { p_secret: secret, p_notification_id: n.id }, fetchImpl);
+            const ok = [], bad = [], goneSubs = [];
+            for (const t of targets || []) {
+                try {
+                    const status = await send(env, t, { title: n.title, body: n.body || '', url: n.link || '/notifications', id: n.id });
+                    if (status >= 200 && status < 300) { ok.push(t.sub_id); sent++; }
+                    else if (status === 404 || status === 410) { goneSubs.push(t.sub_id); gone++; }
+                    else { bad.push(t.sub_id); dead++; }
+                } catch {
+                    bad.push(t.sub_id); dead++;
+                }
+            }
+            await rpc(env, 'push_done', { p_secret: secret, p_notification_id: n.id, p_ok: ok, p_dead: bad, p_gone: goneSubs }, fetchImpl);
+        } catch (e) {
+            failed++;
+            await logPushError(env, e, fetchImpl);
+        }
+    }
+    return { pending: pending.length, sent, dead, gone, failed };
 }
 
 export async function digestTick(env) {
