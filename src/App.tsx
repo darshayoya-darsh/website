@@ -365,7 +365,7 @@ function Home() {
             {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('No news has been published yet. Official platform announcements will appear here as soon as they are posted.', 'مفيش أخبار منشورة لسه. إعلانات المنصة الرسمية هتظهر هنا أول ما تتنشر.')}</p></div>}
             <Reveal stagger className="azu-news-grid">
                 {NEWS.map(n => <article key={n.title} className="azu-news-card">
-                    {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label={pickLang('News image, coming soon', 'صورة الخبر، قريبًا')} ratio="16 / 9" />}
+                    {n.image ? <img className="azu-news-img" src={n.image} alt={pickLang(n.imageAlt || '', n.imageAltAr)} loading="lazy" /> : <PhotoSlot label={pickLang('News image, coming soon', 'صورة الخبر، قريبًا')} ratio="16 / 9" />}
                     <div className="azu-news-body">
                         <div className="azu-news-meta"><span className="azu-chip">{pickLang(chipLabel(n.chip), n.chipAr)}</span><span className="azu-news-date" dir="auto">{pickLang(n.date, n.dateAr)}</span></div>
                         <div className="azu-news-title" dir="auto">{pickLang(n.title, n.titleAr)}</div>
@@ -1443,7 +1443,7 @@ function MemberApp() {
                     {newsV.state === 'error' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('The news could not be loaded right now. Reload the page to try again.', 'مش قادرين نجيب الأخبار دلوقتي. أعد تحميل الصفحة وجرب تاني.')}</p></div>}
                     <Reveal stagger className="azu-news-grid">
                         {NEWS.map(n => <article key={n.title} className="azu-news-card">
-                            {n.image ? <img className="azu-news-img" src={n.image} alt={n.imageAlt || ''} loading="lazy" /> : <PhotoSlot label="News image, coming soon" ratio="16 / 9" />}
+                            {n.image ? <img className="azu-news-img" src={n.image} alt={pickLang(n.imageAlt || '', n.imageAltAr)} loading="lazy" /> : <PhotoSlot label={t('home.news_photo')} ratio="16 / 9" />}
                             <div className="azu-news-body">
                                 <div className="azu-news-meta"><span className="azu-chip">{pickLang(chipLabel(n.chip), n.chipAr)}</span><span className="azu-news-date" dir="auto">{pickLang(n.date, n.dateAr)}</span></div>
                                 <div className="azu-news-title" dir="auto">{pickLang(n.title, n.titleAr)}</div>

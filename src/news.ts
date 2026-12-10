@@ -8,7 +8,7 @@ import { useLang } from './i18n';
 const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
 
 export type NewsItem = {
-    chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string;
+    chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string; imageAltAr?: string;
     points?: string[]; source?: { label: string; href: string }; iso?: string; subtitle?: string;
     /* Arabic variants of the built-in items. Rows published from the admin
        panel stay in whatever language the author wrote them. */
@@ -89,12 +89,25 @@ export type NewsView = { items: NewsItem[]; state: 'builtin' | 'live' | 'empty' 
 export function newsView(live: LiveNews, fixed: NewsItem[], seeded: boolean): NewsView {
     if (!seeded) {
         // The dated fallback can coexist with panel news, but not with its own published copy.
-        const fallback = fixed.filter((item) => !live.items.some((row) =>
-            !!item.iso && row.iso === item.iso &&
-            [item.title, item.titleAr].some((title) => title?.trim() === row.title.trim()) &&
-            item.source?.href === row.source?.href
-        ));
-        return { items: mergeNews(live.items, fallback), state: 'builtin' };
+        const matches = (item: NewsItem, row: NewsItem) => !!item.iso && !!item.source?.href &&
+            row.iso === item.iso && item.source.href === row.source?.href &&
+            [item.title, item.titleAr].some((title) => title?.trim() === row.title.trim());
+        const rows = live.items.map((row) => {
+            const item = fixed.find((candidate) => matches(candidate, row));
+            if (!item) return row;
+            return {
+                ...row,
+                ...(row.title.trim() === item.titleAr?.trim() ? {
+                    chipAr: row.chip === item.chip ? item.chipAr : undefined,
+                    dateAr: item.dateAr,
+                } : {}),
+                ...(!row.image && item.image ? {
+                    image: item.image, imageAlt: item.imageAlt, imageAltAr: item.imageAltAr,
+                } : {}),
+            };
+        });
+        const fallback = fixed.filter((item) => !live.items.some((row) => matches(item, row)));
+        return { items: mergeNews(rows, fallback), state: 'builtin' };
     }
     if (live.state === 'loading') return { items: [], state: 'loading' };
     if (live.state === 'failed') return { items: [], state: 'error' };

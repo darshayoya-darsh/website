@@ -26,6 +26,7 @@ export const STATIC_NEWS: NewsItem[] = [{
     text: 'The Science, Technology and Innovation Funding Authority (STDF) opened applications for the fifth call of its Basic Science Research Support program in chemistry, physics, geology and mathematics, with funding of up to EGP 3 million per project. The deadline is January 4, 2027 at 2:00 PM Cairo time.',
     image: newsStdf,
     imageAlt: 'Official STDF announcement (in Arabic): applications open for the Basic Science Research Support program, funding up to EGP 3 million, deadline January 4, 2027',
+    imageAltAr: 'الإعلان الرسمي للهيئة عن النداء الخامس لدعم أبحاث العلوم الأساسية',
     points: [
         'Goal: encourage scientific research, build innovative research groups able to face challenges, develop research capacity and strengthen the competitiveness of scientific research in Egypt.',
         'Fields: chemistry, physics, geology and mathematics, with special priority for research in quantum physics and applied mathematics.',
