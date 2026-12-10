@@ -72,7 +72,7 @@ function HubSearch() {
         <div className="azu-rh-searchbar">
             <Icon name="search" size={18} />
             <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)}
-                placeholder="Search for a platform, field, tool, journal or topic…" aria-label="Search inside the Research Hub" />
+                placeholder={t('rh.search_ph')} aria-label={t('rh.search_aria')} />
             {q !== '' && <button type="button" className="azu-rh-searchclear" aria-label="Clear the search" onClick={() => setQ('')}>
                 <Icon name="close" size={14} />
             </button>}
@@ -303,7 +303,7 @@ export function ResearchLibrary() {
         <div className="azu-rh-filterbar">
             <div className="azu-rh-searchbar azu-rh-searchbar-inline">
                 <Icon name="search" size={17} />
-                <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or topic…" aria-label="Search the library" />
+                <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)} placeholder={t('rh.search_lib_ph')} aria-label={t('rh.search_lib_aria')} />
                 {q !== '' && <button type="button" className="azu-rh-searchclear" aria-label="Clear" onClick={() => setQ('')}><Icon name="close" size={14} /></button>}
             </div>
             <div className="azu-rh-count">{t('rh.count_sources', { n: list.length })}</div>
