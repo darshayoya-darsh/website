@@ -1277,6 +1277,8 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     const uid = auth?.user?.id || '';
     const ready = !!uid;
     const [state, setState] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+    /* Honeypot: hidden from people and from screen readers; only a bot fills it in. */
+    const [hp, setHp] = React.useState('');
     /* Click + Enter handlers, never <form> submit: the File viewer iframe
        sandbox blocks form submissions (no allow-forms). Messages go to the
        in-platform inbox; on failure the text stays in the form. */
@@ -1284,7 +1286,7 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         if (!ready || !name.trim() || !msg.trim() || state === 'sending') return;
         setState('sending');
         try {
-            await msgSend({ kind, name: name.trim(), email: from.trim() || undefined, body: msg.trim(), page: isReport ? window.location.href : undefined, user_id: uid });
+            await msgSend({ kind, name: name.trim(), email: from.trim() || undefined, body: msg.trim(), page: isReport ? window.location.href : undefined, user_id: uid, hp });
             setState('sent');
         } catch { setState('error'); }
     };
@@ -1300,6 +1302,9 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         </div>}
         {note !== '' && <p className="azu-note" dir="auto">{note}</p>}
         <div className="azu-form" dir="auto">
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
+                <label>Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={e => setHp(e.target.value)} /></label>
+            </div>
             <label className="azu-field">{t('msg.name')}
                 <input className="azu-input" value={name} onChange={e => setName(e.target.value)} onKeyDown={enter} disabled={!ready} />
             </label>

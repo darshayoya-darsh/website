@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword } from './auth';
+import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, mailCapHit } from './auth';
 import { bylawTracksFor } from './bylaw';
 import { AcademicFields, Acad, EMPTY_ACAD, acadError, savePending } from './AcademicFields';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
@@ -370,7 +370,8 @@ export function AuthPage() {
                 setWait(60);
                 /* Supabase allows one email per account every 60 seconds. When that is what
                    happened, nothing was blocked and nothing was wrong: say so plainly. */
-                if (/over_email_send_rate_limit|email rate limit|too many attempts/i.test(`${e.code || ''} ${e.message || ''}`)) { setRateHold(true); setErr(''); }
+                if (mailCapHit(ex)) { setRateHold(false); setWait(600); setErr(pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.')); }
+                else if (/over_email_send_rate_limit|email rate limit|too many attempts|for security purposes/i.test(`${e.code || ''} ${e.message || ''}`)) { setRateHold(true); setErr(''); }
                 else { setRateHold(false); setErr(humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); }
             }
             finally { setBusy(false); }
@@ -466,7 +467,7 @@ export function AuthPage() {
         const doResend = async () => {
             setErr(''); setCodeMsg(''); setBusy(true);
             try { await resendConfirmation(email.trim()); setCodeMsg(pickLang('We sent a new code to your email. Check your Spam folder too.', ACC_AR.resendNew)); setWait(60); }
-            catch (ex) { setWait(60); setErr(`${humanErr(ex, pickLang('Could not send right now.', ACC_AR.errSend))} ${pickLang('The first code you received is still valid, and check your Spam folder.', ACC_AR.resendErr)}`); }
+            catch (ex) { if (mailCapHit(ex)) { setWait(600); setErr(pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.')); } else { setWait(60); setErr(`${humanErr(ex, pickLang('Could not send right now.', ACC_AR.errSend))} ${pickLang('The first code you received is still valid, and check your Spam folder.', ACC_AR.resendErr)}`); } }
             finally { setBusy(false); }
         };
         return <section className="azu-section azu-flow">
@@ -562,11 +563,11 @@ export function AuthPage() {
                 {mode === 'up' && <AcademicFields v={acad} set={setAcad} />}
                 {err && <div className="azu-auth-err" role="alert">{err}</div>}
                 {unconfirmed && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
-                    onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch { setErr(pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); } finally { setBusy(false); } }}>
+                    onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); } finally { setBusy(false); } }}>
                     {pickLang('Resend the confirmation email', ACC_AR.resendEmail)}
                 </button>}
                 {existsMail && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
-                    onClick={async () => { setBusy(true); setErr(''); try { await resendConfirmation(email.trim()); setExistsMail(false); setConfirmSent(true); setCode(''); setCodeMsg(pickLang('We sent a new confirmation code to your email. Check your Spam folder too.', ACC_AR.resendNew)); } catch (ex) { setErr(humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); } finally { setBusy(false); } }}>
+                    onClick={async () => { setBusy(true); setErr(''); try { await resendConfirmation(email.trim()); setExistsMail(false); setConfirmSent(true); setCode(''); setCodeMsg(pickLang('We sent a new confirmation code to your email. Check your Spam folder too.', ACC_AR.resendNew)); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); } finally { setBusy(false); } }}>
                     {pickLang('Send me a new confirmation code', ACC_AR.existsSendCode)}
                 </button>}
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (mode === 'in' && lock > 0)} onClick={submit}>

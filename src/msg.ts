@@ -19,10 +19,10 @@ async function rest(path: string, init?: RequestInit): Promise<Response> {
     return r;
 }
 
-export async function msgSend(f: { kind: MsgKind; name: string; email?: string; phone?: string; subject?: string; body: string; page?: string; user_id: string }): Promise<void> {
+export async function msgSend(f: { kind: MsgKind; name: string; email?: string; phone?: string; subject?: string; body: string; page?: string; user_id: string; hp?: string }): Promise<void> {
     await rest('/inbox_messages', {
         method: 'POST', headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ kind: f.kind, name: f.name, email: f.email || null, phone: f.phone || null, subject: f.subject || null, body: f.body, page: f.page || null, user_id: f.user_id }),
+        body: JSON.stringify({ kind: f.kind, name: f.name, email: f.email || null, phone: f.phone || null, subject: f.subject || null, body: f.body, page: f.page || null, user_id: f.user_id, hp: f.hp || null }),
     });
 }
 
