@@ -369,10 +369,10 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                 </Select>
             </div>
             <div className="azu-admin-bar">
-                <span className="azu-admin-note">{filtered ? `${list.length} of ${mine.length} files` : `${list.length} files`}</span>
+                <span className="azu-admin-note">{filtered ? pickLang(`${list.length} of ${mine.length} files`, `${list.length} من ${mine.length} ملف`) : pickLang(`${list.length} files`, `${list.length} ملف`)}</span>
                 {filtered && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={reset}>{tr('adm.t.clear_filters')}</button>}
-                {visible.some(deletable) && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={toggleAll}>{allVisibleSel ? 'Clear selection' : 'Select shown'}</button>}
-                {selList.length > 0 && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulkAsk(true)}>Delete selected ({selList.length})</button>}
+                {visible.some(deletable) && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={toggleAll}>{allVisibleSel ? pickLang('Clear selection', 'إلغاء التحديد') : pickLang('Select shown', 'حدد الظاهر')}</button>}
+                {selList.length > 0 && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulkAsk(true)}>{pickLang(`Delete selected (${selList.length})`, `حذف المحدد (${selList.length})`)}</button>}
             </div>
         </>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
