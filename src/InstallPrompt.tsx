@@ -63,3 +63,21 @@ export function InstallPrompt() {
         </div>
     </div>;
 }
+
+/* شريط صغير بيبان بس لما النت يقطع، عشان المستخدم يعرف إنه بيشوف نسخة محفوظة. */
+export function OfflineBanner() {
+    const [off, setOff] = React.useState(() => !navigator.onLine);
+    React.useEffect(() => {
+        const on = () => setOff(false);
+        const gone = () => setOff(true);
+        window.addEventListener('online', on);
+        window.addEventListener('offline', gone);
+        return () => { window.removeEventListener('online', on); window.removeEventListener('offline', gone); };
+    }, []);
+    if (!off) return null;
+    const en = document.documentElement.lang === 'en';
+    return <div dir={en ? 'ltr' : 'rtl'} role="status" style={{
+        position: 'fixed', top: 0, insetInline: 0, zIndex: 9500, background: '#243a3a', color: '#f4edda',
+        textAlign: 'center', fontSize: 13, lineHeight: 1.6, padding: '7px 12px', fontFamily: 'inherit',
+    }}>{en ? 'You are offline — showing the saved copy of the app.' : 'مفيش نت دلوقتي — بتشوف النسخة المحفوظة من التطبيق.'}</div>;
+}

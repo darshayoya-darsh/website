@@ -10,7 +10,7 @@ import { applyTheme, readTheme, type ThemeMode } from '../../src/theme';
 }
 import { createRoot } from 'react-dom/client';
 import { registerServiceWorker } from '../../src/pwa';
-import { InstallPrompt } from '../../src/InstallPrompt';
+import { InstallPrompt, OfflineBanner } from '../../src/InstallPrompt';
 import { HashRouter } from 'react-router-dom';
 import '../../src/arValidation';
 import { App } from '../../src/App';
@@ -29,5 +29,5 @@ registerServiceWorker();
     const host = document.createElement('div');
     host.id = 'azu-install-host';
     document.body.appendChild(host);
-    createRoot(host).render(<InstallPrompt />);
+    createRoot(host).render(<><OfflineBanner /><InstallPrompt /></>);
 }
