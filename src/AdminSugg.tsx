@@ -31,14 +31,14 @@ export function SuggAdmin() {
     const [imgUrl, setImgUrl] = React.useState('');
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
 
-    const load = React.useCallback(() => suggListAdmin().then(setRows).catch(() => setErr('Could not load the suggestions. Try again.')), []);
+    const load = React.useCallback(() => suggListAdmin().then(setRows).catch(() => setErr(L('Could not load the suggestions. Try again.','مش قادرين نحمل المقترحات. جرّب تاني.'))), []);
     React.useEffect(() => { load(); }, [load]);
     React.useEffect(() => () => { if (imgUrl) URL.revokeObjectURL(imgUrl); }, [imgUrl]);
 
     const act = async (fn: () => Promise<void>, done: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); setOk(done); setConfirmDel(null); await load(); }
-        catch (e) { setErr(humanErr(e, 'Could not carry out the action. Try again.')); }
+        catch (e) { setErr(humanErr(e, L('Could not carry out the action. Try again.','مش قادرين ننفذ الإجراء. جرّب تاني.'))); }
         finally { setBusy(false); }
     };
 

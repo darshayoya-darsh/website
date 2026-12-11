@@ -44,13 +44,13 @@ export function AdminDocs() {
     const onFile = async (file: File | undefined | null) => {
         if (!file) return;
         setErr(''); setOk(''); setText(''); setFileName(file.name);
-        if (file.size > DOC_MAX_BYTES) { setErr('This file is larger than 25 MB. Use a smaller file.'); return; }
+        if (file.size > DOC_MAX_BYTES) { setErr(L('This file is larger than 25 MB. Use a smaller file.','الملف أكبر من ٢٥ ميجا. استخدم ملف أصغر.')); return; }
         setReading(true);
         try {
             const out = await readDocFile(file);
             const clean = out.text.replace(/\s+/g, ' ').trim();
             if (clean.length < 200) {
-                setErr('No readable text in this file. A scanned PDF or a file of images has nothing to read; export it as text first.');
+                setErr(L('No readable text in this file. A scanned PDF or a file of images has nothing to read; export it as text first.','مفيش نص مقروء في الملف ده. الـPDF الممسوح أو ملف الصور مالوش نص؛ حوّله لنص الأول.'));
                 return;
             }
             setText(clean);
@@ -62,11 +62,11 @@ export function AdminDocs() {
 
     const save = async () => {
         if (!text) { setErr(L('Choose a file first.', 'اختار ملف الأول.')); return; }
-        if (!title.trim()) { setErr('Give the document a name first.'); return; }
+        if (!title.trim()) { setErr(L('Give the document a name first.','سمّي المستند الأول.')); return; }
         setBusy(true); setErr(''); setOk('');
         try {
             await saveKnowledge({ slug: slugOf(title), title: title.trim(), body: text, source_url: source.trim() || null });
-            setOk('Saved. The assistant answers from this document now.');
+            setOk(L('Saved. The assistant answers from this document now.','اتحفظ. المساعد بقى يجاوب من المستند ده.'));
             reset();
             await load();
         } catch (ex) { setErr(humanErr(ex, 'The document was not saved.')); }
@@ -78,7 +78,7 @@ export function AdminDocs() {
         setBusy(true); setErr(''); setOk('');
         try {
             await deleteKnowledge(row.id);
-            setOk('Deleted.');
+            setOk(L('Deleted.','اتمسح.'));
             await load();
         } catch (ex) { setErr(humanErr(ex, 'The document was not deleted.')); }
         finally { setBusy(false); }

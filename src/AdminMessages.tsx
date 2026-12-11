@@ -22,13 +22,13 @@ export function MessagesAdmin() {
     const [openId, setOpenId] = React.useState<number | null>(null);
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
 
-    const load = React.useCallback(() => msgList().then(setRows).catch(() => setErr('Could not load the messages. Try again.')), []);
+    const load = React.useCallback(() => msgList().then(setRows).catch(() => setErr(L('Could not load the messages. Try again.','مش قادرين نحمل الرسائل. جرّب تاني.'))), []);
     React.useEffect(() => { load(); }, [load]);
 
     const act = async (fn: () => Promise<void>) => {
         setBusy(true); setErr('');
         try { await fn(); setConfirmDel(null); await load(); }
-        catch { setErr('Could not carry out the action. Try again.'); }
+        catch { setErr(L('Could not carry out the action. Try again.','مش قادرين ننفذ الإجراء. جرّب تاني.')); }
         finally { setBusy(false); }
     };
     const open = (r: MsgRow) => {

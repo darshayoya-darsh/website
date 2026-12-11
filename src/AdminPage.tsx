@@ -332,7 +332,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     };
     const saveName = async (id: number) => {
         const t = editVal.trim();
-        if (!t || t.length > 200) { setErr('A name is required (up to 200 characters).'); return; }
+        if (!t || t.length > 200) { setErr(pickLang('A name is required (up to 200 characters).','الاسم مطلوب (لحد ٢٠٠ حرف).')); return; }
         setBusyId(id); setErr(''); setOk('');
         try { await patchFile(id, { title: t }); setFiles(files.map((x) => x.id === id ? { ...x, title: t } : x)); setEditId(0); }
         catch (ex) { setErr(humanErr(ex, 'Could not edit the name.')); }
@@ -447,7 +447,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     const remove = async (id: number) => {
         setErr('');
         try { await removeGrant(id); await reload(); }
-        catch { setErr('Could not delete. Try again.'); }
+        catch { setErr(pickLang('Could not delete. Try again.','مش قادرين نمسح. جرّب تاني.')); }
         finally { setRmId(0); }
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') add(); };
@@ -529,14 +529,14 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         setBusy(true); setErr(''); setOk('');
         try {
             await requestAdd({ email: email.trim().toLowerCase(), scope, faculty, category, perms, track: department, year: scope === 'cohort' ? Number(year) : null });
-            setOk('The request was sent to the super admin. It is applied only after approval.');
+            setOk(pickLang('The request was sent to the super admin. It is applied only after approval.','الطلب اتبعت للسوبر أدمن وبيتنفذ بعد الموافقة بس.'));
             setEmail(''); await reloadAll();
         } catch (ex) { setErr(humanErr(ex, 'Could not send the request.')); }
         finally { setBusy(false); }
     };
     const askRemove = async (id: number) => {
         setErr(''); setOk('');
-        try { await requestRemove(id); setOk('The removal request was sent to the super admin.'); await reloadAll(); }
+        try { await requestRemove(id); setOk(pickLang('The removal request was sent to the super admin.','طلب المسح اتبعت للسوبر أدمن.')); await reloadAll(); }
         catch (ex) { setErr(humanErr(ex, 'Could not send the request.')); }
         finally { setRmId(0); }
     };
@@ -662,15 +662,15 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
         try {
             const g = ask.g;
             if (ask.kind === 'remove') {
-                if (tier === 'super') { await setSuper(ask.email || '', false); setAccounts(await listAccounts()); setOk('The super admin permission was withdrawn.'); }
-                else if (g && direct) { await removeGrant(g.id); setOk('The admin was removed.'); }
-                else if (g) { await requestRemove(g.id); setOk('The removal request went to the super admin and applies only after their approval.'); }
+                if (tier === 'super') { await setSuper(ask.email || '', false); setAccounts(await listAccounts()); setOk(pickLang('The super admin permission was withdrawn.','صلاحية السوبر أدمن اتسحبت.')); }
+                else if (g && direct) { await removeGrant(g.id); setOk(pickLang('The admin was removed.','المشرف اتمسح.')); }
+                else if (g) { await requestRemove(g.id); setOk(pickLang('The removal request went to the super admin and applies only after their approval.','طلب المسح اتبعت للسوبر أدمن وبيتنفذ بعد موافقته بس.')); }
             } else if (g) {
-                if (tier === 'faculty') { await setSuper(g.email, true); setOk('Promoted to super admin.'); }
+                if (tier === 'faculty') { await setSuper(g.email, true); setOk(pickLang('Promoted to super admin.','اترقّى لسوبر أدمن.')); }
                 else {
                     const up = { email: g.email, scope: (tier === 'cohort' ? 'track' : 'faculty') as Scope, faculty: g.faculty, category: g.category, track: tier === 'cohort' ? g.track : null, year: null, perms: 'full' as const };
-                    if (direct) { await promoteGrant(g.id); setOk('Promoted.'); }
-                    else { await requestAdd(up); await requestRemove(g.id); setOk('Two requests went to the super admin: adding the higher level and removing the old one. Both apply after their approval.'); }
+                    if (direct) { await promoteGrant(g.id); setOk(pickLang('Promoted.','اترقّى.')); }
+                    else { await requestAdd(up); await requestRemove(g.id); setOk(pickLang('Two requests went to the super admin: adding the higher level and removing the old one. Both apply after their approval.','طلبين اتبعتوا للسوبر أدمن: إضافة المستوى الأعلى ومسح القديم. الاتنين بيتنفذوا بعد موافقته.')); }
                 }
             }
             await reloadAll();
@@ -1001,7 +1001,7 @@ function NewsAdmin() {
     const [removeImg, setRemoveImg] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
-    const load = React.useCallback(() => listNewsAdmin().then((r) => { setRows(r); }).catch(() => setErr('Could not load the news. Try again.')), []);
+    const load = React.useCallback(() => listNewsAdmin().then((r) => { setRows(r); }).catch(() => setErr(pickLang('Could not load the news. Try again.','مش قادرين نحمل الأخبار. جرّب تاني.'))), []);
     React.useEffect(() => { load(); }, [load]);
     React.useEffect(() => { if (!img) { setImgPrev(''); return; } const u = URL.createObjectURL(img); setImgPrev(u); return () => URL.revokeObjectURL(u); }, [img]);
 
@@ -1022,14 +1022,14 @@ function NewsAdmin() {
     const submit = async () => {
         setErr(''); setOk('');
         const title = v.title.trim(), body = v.body.trim();
-        if (title.length < 3 || title.length > 200) { setErr('The title must be 3 to 200 characters.'); return; }
-        if (body.length < 3 || body.length > 4000) { setErr('The news text must be 3 to 4000 characters.'); return; }
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.news_date)) { setErr('Choose the news date.'); return; }
+        if (title.length < 3 || title.length > 200) { setErr(pickLang('The title must be 3 to 200 characters.','العنوان لازم يكون من ٣ لـ٢٠٠ حرف.')); return; }
+        if (body.length < 3 || body.length > 4000) { setErr(pickLang('The news text must be 3 to 4000 characters.','نص الخبر لازم يكون من ٣ لـ٤٠٠٠ حرف.')); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.news_date)) { setErr(pickLang('Choose the news date.','اختار تاريخ الخبر.')); return; }
         const sl = (v.source_label || '').trim(), sh = (v.source_href || '').trim();
-        if ((sl && !sh) || (!sl && sh)) { setErr('The source needs a name and a link together, or leave both empty.'); return; }
-        if (sh && !/^https:\/\/[^\s]+$/i.test(sh)) { setErr('The source link must start with https://'); return; }
+        if ((sl && !sh) || (!sl && sh)) { setErr(pickLang('The source needs a name and a link together, or leave both empty.','المصدر محتاج اسم ولينك مع بعض، أو سيب الاتنين فاضيين.')); return; }
+        if (sh && !/^https:\/\/[^\s]+$/i.test(sh)) { setErr(pickLang('The source link must start with https://','لينك المصدر لازم يبدأ بـhttps://')); return; }
         const points = pointsText.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
-        if (points.some((x) => x.length > 300)) { setErr('Each point is at most 300 characters.'); return; }
+        if (points.some((x) => x.length > 300)) { setErr(pickLang('Each point is at most 300 characters.','كل نقطة ٣٠٠ حرف بالكتير.')); return; }
         setBusy(true);
         let newKey: string | null = null;
         const oldKey = v.image_key;
@@ -1051,8 +1051,8 @@ function NewsAdmin() {
         try {
             await deleteNews(r.id);
             if (r.image_key) await deleteNewsImage(r.image_key);
-            setOk('The news item was deleted.'); setConfirmDel(null); if (editId === r.id) reset(); await load();
-        } catch { setErr('Could not delete the news. Try again.'); } finally { setBusy(false); }
+            setOk(pickLang('The news item was deleted.','الخبر اتمسح.')); setConfirmDel(null); if (editId === r.id) reset(); await load();
+        } catch { setErr(pickLang('Could not delete the news. Try again.','مش قادرين نمسح الخبر. جرّب تاني.')); } finally { setBusy(false); }
     };
     const curImg = img ? imgPrev : (!removeImg && v.image_key ? newsImageUrl(v.image_key) : '');
 
@@ -1068,7 +1068,7 @@ function NewsAdmin() {
             </label>
             <div className="azu-admin-row2">
                 <label className="azu-field">{pickLang('Type', 'النوع')}
-                    <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{chipLabel(c)}</option>)}</select>
+                    <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{pickLang(chipLabel(c), c)}</option>)}</select>
                 </label>
                 <label className="azu-field">{pickLang('Date', 'التاريخ')}
                     <input className="azu-input" type="date" value={v.news_date} onChange={(e) => setV({ ...v, news_date: e.target.value })} />
@@ -1093,7 +1093,7 @@ function NewsAdmin() {
                     <input className="azu-input" dir="ltr" inputMode="url" value={v.source_href || ''} onChange={(e) => setV({ ...v, source_href: e.target.value })} placeholder="https://" />
                 </label>
             </div>
-            <div className="azu-field">Image (optional, JPG, PNG or WebP up to 3 MB)
+            <div className="azu-field">{pickLang('Image (optional, JPG, PNG or WebP up to 3 MB)', 'صورة (اختياري، JPG أو PNG أو WebP لحد ٣ ميجا)')}
                 {curImg && <img className="azu-admin-newsimg" src={curImg} alt={tr('adm.t.image_preview')} />}
                 <input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickImg(e.target.files && e.target.files[0] || null)} aria-label={tr('adm.t.choose_the_news_image')} />
                 {(v.image_key || img) && !removeImg && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setImg(null); setRemoveImg(true); }}>{tr('adm.t.remove_the_image')}</button>}
@@ -1110,7 +1110,7 @@ function NewsAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{chipLabel(r.chip)} · {newsDate(r.news_date)} · {r.status === 'live' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}{r.image_key ? pickLang(' · with image', ' · مع صورة') : ''}</span>
+                <span className="azu-admin-row-meta">{pickLang(chipLabel(r.chip), r.chip)} · {newsDate(r.news_date)} · {r.status === 'live' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}{r.image_key ? pickLang(' · with image', ' · مع صورة') : ''}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>
@@ -1135,7 +1135,7 @@ function OppAdmin() {
     const [specText, setSpecText] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
-    const load = React.useCallback(() => listOppsAdmin().then(setRows).catch(() => setErr('Could not load the opportunities. Try again.')), []);
+    const load = React.useCallback(() => listOppsAdmin().then(setRows).catch(() => setErr(pickLang('Could not load the opportunities. Try again.','مش قادرين نحمل الفرص. جرّب تاني.'))), []);
     React.useEffect(() => { load(); }, [load]);
     const reset = () => { setOpen(false); setEditId(null); setV(emptyOpp()); setSpecText(''); };
     const startEdit = (r: OppRow) => { setEditId(r.id); setOpen(true); setOk(''); setErr(''); setV({ section: r.section, title: r.title, org: r.org, kind: r.kind, description: r.description, specialties: r.specialties || [], audience: r.audience, conditions: r.conditions, opens_at: r.opens_at, closes_at: r.closes_at, apply_url: r.apply_url, source_url: r.source_url, last_verified: r.last_verified, status: r.status }); setSpecText((r.specialties || []).join('، ')); };
@@ -1143,24 +1143,24 @@ function OppAdmin() {
     const submit = async () => {
         setErr(''); setOk('');
         const title = v.title.trim(), org = v.org.trim(), description = v.description.trim();
-        if (title.length < 4 || title.length > 200) { setErr('The title must be 4 to 200 characters.'); return; }
-        if (org.length < 2 || org.length > 160) { setErr('The organisation name must be 2 to 160 characters.'); return; }
-        if (description.length < 10 || description.length > 4000) { setErr('The description must be 10 to 4000 characters.'); return; }
+        if (title.length < 4 || title.length > 200) { setErr(pickLang('The title must be 4 to 200 characters.','العنوان لازم يكون من ٤ لـ٢٠٠ حرف.')); return; }
+        if (org.length < 2 || org.length > 160) { setErr(pickLang('The organisation name must be 2 to 160 characters.','اسم الجهة لازم يكون من ٢ لـ١٦٠ حرف.')); return; }
+        if (description.length < 10 || description.length > 4000) { setErr(pickLang('The description must be 10 to 4000 characters.','الوصف لازم يكون من ١٠ لـ٤٠٠٠ حرف.')); return; }
         const apply = clean(v.apply_url), source = (v.source_url || '').trim();
-        if (!isHttps(source)) { setErr('The official source link is required and must start with https://'); return; }
-        if (apply && !isHttps(apply)) { setErr('The application link must start with https://'); return; }
-        if (v.opens_at && v.closes_at && v.closes_at < v.opens_at) { setErr('The closing date is before the start date.'); return; }
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.last_verified)) { setErr('Choose the last verification date.'); return; }
+        if (!isHttps(source)) { setErr(pickLang('The official source link is required and must start with https://','لينك المصدر الرسمي مطلوب ولازم يبدأ بـhttps://')); return; }
+        if (apply && !isHttps(apply)) { setErr(pickLang('The application link must start with https://','لينك التقديم لازم يبدأ بـhttps://')); return; }
+        if (v.opens_at && v.closes_at && v.closes_at < v.opens_at) { setErr(pickLang('The closing date is before the start date.','تاريخ الإغلاق قبل تاريخ البداية.')); return; }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.last_verified)) { setErr(pickLang('Choose the last verification date.','اختار تاريخ آخر تحقق.')); return; }
         const specialties = specText.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
         const payload: OppInput = { ...v, title, org, description, specialties, kind: clean(v.kind), audience: clean(v.audience), conditions: clean(v.conditions), opens_at: v.opens_at || null, closes_at: v.closes_at || null, apply_url: apply, source_url: source };
         setBusy(true);
         try { await saveOpp(editId, payload); setOk(editId === null ? pickLang('The opportunity was added.', 'الفرصة اتضافت.') : pickLang('The edit was saved.', 'التعديل اتحفظ.')); reset(); await load(); }
-        catch { setErr('Could not save the opportunity. Check the data and try again.'); } finally { setBusy(false); }
+        catch { setErr(pickLang('Could not save the opportunity. Check the data and try again.','مش قادرين نحفظ الفرصة. راجع البيانات وجرّب تاني.')); } finally { setBusy(false); }
     };
     const remove = async (r: OppRow) => {
         setBusy(true); setErr(''); setOk('');
-        try { await deleteOpp(r.id); setOk('The opportunity was deleted.'); setConfirmDel(null); if (editId === r.id) reset(); await load(); }
-        catch { setErr('Could not delete the opportunity. Try again.'); } finally { setBusy(false); }
+        try { await deleteOpp(r.id); setOk(pickLang('The opportunity was deleted.','الفرصة اتمسحت.')); setConfirmDel(null); if (editId === r.id) reset(); await load(); }
+        catch { setErr(pickLang('Could not delete the opportunity. Try again.','مش قادرين نمسح الفرصة. جرّب تاني.')); } finally { setBusy(false); }
     };
     const preview = oppState(v);
     return <div className="azu-admin-panel">
@@ -1497,7 +1497,7 @@ function TwoFactorCard() {
     const start = async () => { setErr(''); setBusy(true); try { setEnr(await mfaEnroll()); } catch (x) { setErr(humanErr(x, 'Could not start. Try again.')); } setBusy(false); };
     const verify = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (!enr || !/^\d{6}$/.test(code.trim())) { setErr('Enter the six-digit code.'); return; }
+        if (!enr || !/^\d{6}$/.test(code.trim())) { setErr(pickLang('Enter the six-digit code.','اكتب الكود السداسي.')); return; }
         setBusy(true); setErr('');
         try { await mfaVerify(enr.id, code); setSt('on'); setEnr(null); setCode(''); } catch (x) { setErr(humanErr(x, 'Could not verify.')); }
         setBusy(false);

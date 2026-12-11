@@ -22,7 +22,7 @@ export function ExpAdmin() {
     const act = async (fn: () => Promise<void>, done: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); setOk(done); setConfirmDel(null); await load(); }
-        catch { setErr(L('Could not carry out the action. Try again.', 'مش قادرين ننفذ الإجراء. جرّب تاني.')); } finally { setBusy(false); }
+        catch { setErr(L(L('Could not carry out the action. Try again.','مش قادرين ننفذ الإجراء. جرّب تاني.'), 'مش قادرين ننفذ الإجراء. جرّب تاني.')); } finally { setBusy(false); }
     };
     const count = (s: string) => (rows || []).filter((r) => r.status === s).length;
     const needle = q.trim();

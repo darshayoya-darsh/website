@@ -41,7 +41,7 @@ export function SchAdmin() {
     const [v, setV] = React.useState<Form>(empty(10));
     const [busy, setBusy] = React.useState(false);
     const [confirmDel, setConfirmDel] = React.useState<string | null>(null);
-    const load = React.useCallback(() => listSchAdmin().then(setRows).catch(() => setErr('Could not load the scholarships. Try again.')), []);
+    const load = React.useCallback(() => listSchAdmin().then(setRows).catch(() => setErr(L('Could not load the scholarships. Try again.','مش قادرين نحمل المنح. جرّب تاني.'))), []);
     React.useEffect(() => { load(); }, [load]);
     const nextSort = () => ((rows || []).reduce((m, r) => Math.max(m, r.sort), 0) || 0) + 10;
     const reset = () => { setOpen(false); setV(empty(10)); };
@@ -49,15 +49,15 @@ export function SchAdmin() {
     const submit = async () => {
         setErr(''); setOk('');
         const id = v.id.trim().toLowerCase();
-        if (isNew && !/^[a-z0-9][a-z0-9-]{1,59}$/.test(id)) { setErr('The ID must be lowercase English letters, digits and hyphens only (at least two characters).'); return; }
-        if (v.name.trim().length < 2 || v.ar.trim().length < 2) { setErr('Enter the scholarship name in English and Arabic.'); return; }
-        if (!v.country.trim()) { setErr('Enter the country.'); return; }
-        if (!v.levels.length) { setErr('Choose at least one degree.'); return; }
-        if (!v.fields.length) { setErr('Choose the specialisations or "All fields".'); return; }
-        if (!isHttps(v.url.trim())) { setErr('The official page link is required and must start with https://'); return; }
+        if (isNew && !/^[a-z0-9][a-z0-9-]{1,59}$/.test(id)) { setErr(L('The ID must be lowercase English letters, digits and hyphens only (at least two characters).','المعرّف لازم حروف إنجليزي صغيرة وأرقام وشرطات بس (حرفين على الأقل).')); return; }
+        if (v.name.trim().length < 2 || v.ar.trim().length < 2) { setErr(L('Enter the scholarship name in English and Arabic.','اكتب اسم المنحة بالإنجليزي والعربي.')); return; }
+        if (!v.country.trim()) { setErr(L('Enter the country.','اكتب الدولة.')); return; }
+        if (!v.levels.length) { setErr(L('Choose at least one degree.','اختار درجة واحدة على الأقل.')); return; }
+        if (!v.fields.length) { setErr(L('Choose the specialisations or "All fields".','اختار التخصصات أو «كل المجالات».')); return; }
+        if (!isHttps(v.url.trim())) { setErr(L('The official page link is required and must start with https://','لينك الصفحة الرسمية مطلوب ولازم يبدأ بـhttps://')); return; }
         const el = v.extra_label.trim(), eu = v.extra_url.trim();
-        if ((el && !eu) || (!el && eu)) { setErr('Extra link: enter the name and link together, or leave both empty.'); return; }
-        if (eu && !isHttps(eu)) { setErr('The extra link must start with https://'); return; }
+        if ((el && !eu) || (!el && eu)) { setErr(L('Extra link: enter the name and link together, or leave both empty.','لينك إضافي: اكتب الاسم واللينك مع بعض، أو سيب الاتنين فاضيين.')); return; }
+        if (eu && !isHttps(eu)) { setErr(L('The extra link must start with https://','اللينك الإضافي لازم يبدأ بـhttps://')); return; }
         const cc = lines(v.cc.replace(/،/g, '\n').replace(/,/g, '\n'));
         const payload = {
             id, sort: isNew ? nextSort() : v.sort, name: v.name.trim(), ar: v.ar.trim(), country: v.country.trim(), cc: cc.length ? cc : [v.country.trim()],
@@ -75,12 +75,12 @@ export function SchAdmin() {
         } as SchRow;
         setBusy(true);
         try { await saveSch(isNew, payload); setOk(isNew ? 'The scholarship was added.' : 'The edit was saved.'); reset(); await load(); }
-        catch { setErr('Could not save. Check the data (the ID may be a duplicate) and try again.'); } finally { setBusy(false); }
+        catch { setErr(L('Could not save. Check the data (the ID may be a duplicate) and try again.','مش قادرين نحفظ. راجع البيانات (يمكن المعرّف مكرر) وجرّب تاني.')); } finally { setBusy(false); }
     };
     const remove = async (r: SchRow) => {
         setBusy(true); setErr(''); setOk('');
         try { await deleteSch(r.id); setOk(L('The scholarship was deleted.', 'المنحة اتمسحت.')); setConfirmDel(null); await load(); }
-        catch { setErr(L('Could not delete. Try again.', 'مش قادرين نمسح. جرّب تاني.')); } finally { setBusy(false); }
+        catch { setErr(L(L('Could not delete. Try again.','مش قادرين نمسح. جرّب تاني.'), 'مش قادرين نمسح. جرّب تاني.')); } finally { setBusy(false); }
     };
     const needle = q.trim().toLowerCase();
     const shown = (rows || []).filter((r) => !needle || r.name.toLowerCase().includes(needle) || r.ar.includes(needle) || r.country.includes(needle) || r.id.includes(needle));
