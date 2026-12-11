@@ -248,11 +248,16 @@ export async function setSuper(email: string, on: boolean): Promise<void> {
 }
 
 /* Assistant ratings review. Super admin only (the database checks). */
-export type AgentFeedbackRow = { id: number; created_at: string; rating: 'up' | 'down'; question: string; answer: string; comment: string | null };
+export type AgentFeedbackRow = { id: number; created_at: string; rating: 'up' | 'down'; question: string; answer: string; comment: string | null; handled_at?: string | null; note?: string | null };
 export async function listAgentFeedback(rating: 'up' | 'down' | null, limit = 50): Promise<AgentFeedbackRow[]> {
     const r = await rest('/rpc/list_agent_feedback', { method: 'POST', body: JSON.stringify({ p_rating: rating, p_limit: limit }) });
     if (!r.ok) throw new Error('feedback');
     return r.json();
+}
+/* متابعة تقييم: تعليم كمُعالج مع ملاحظة داخلية، أو إرجاعه. السوبر أدمن بس (القاعدة بتتحقق). */
+export async function handleAgentFeedback(id: number, note: string | null, handled: boolean): Promise<void> {
+    const r = await rest('/rpc/agent_feedback_handle', { method: 'POST', body: JSON.stringify({ p_id: id, p_note: note, p_handled: handled }) });
+    if (!r.ok) throw new Error('feedback_handle');
 }
 export async function agentFeedbackCounts(): Promise<{ up: number; down: number }> {
     const r = await rest('/rpc/agent_feedback_counts', { method: 'POST', body: '{}' });

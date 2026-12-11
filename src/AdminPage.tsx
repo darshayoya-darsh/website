@@ -13,7 +13,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -1427,9 +1427,23 @@ function FeedbackPanel() {
     const [rows, setRows] = React.useState<AgentFeedbackRow[] | null>(null);
     const [counts, setCounts] = React.useState<{ up: number; down: number } | null>(null);
     const [flt, setFlt] = React.useState<'down' | 'up' | null>('down');
+    const [openOnly, setOpenOnly] = React.useState(false);
+    const [draft, setDraft] = React.useState<Record<number, string>>({});
+    const [busyId, setBusyId] = React.useState(0);
     const [err, setErr] = React.useState('');
+    const reload = React.useCallback(() => {
+        setRows(null);
+        listAgentFeedback(flt, 50).then(setRows).catch(() => setErr(pickLang('Could not load the ratings.', 'مش قادرين نحمل التقييمات.')));
+    }, [flt]);
     React.useEffect(() => { agentFeedbackCounts().then(setCounts).catch(() => setErr(pickLang('Could not load the ratings.', 'مش قادرين نحمل التقييمات.'))); }, []);
-    React.useEffect(() => { setRows(null); listAgentFeedback(flt, 50).then(setRows).catch(() => setErr('Could not load the ratings.')); }, [flt]);
+    React.useEffect(() => { reload(); }, [reload]);
+    const mark = async (r: AgentFeedbackRow, handled: boolean) => {
+        setBusyId(r.id); setErr('');
+        try { await handleAgentFeedback(r.id, (draft[r.id] ?? r.note ?? '').trim() || null, handled); setDraft((d) => { const c = { ...d }; delete c[r.id]; return c; }); reload(); }
+        catch { setErr(pickLang('The change was not saved. Try again.', 'التغيير ما اتحفظش. جرّب تاني.')); }
+        finally { setBusyId(0); }
+    };
+    const shown = (rows || []).filter((r) => !openOnly || !r.handled_at);
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.assistant_ratings')}</h3>
         <p className="azu-admin-note">{pickLang('Ratings are anonymous (no name or account). The question and reply text is stored with the rating so we can improve answers.', 'التقييمات بدون أسماء (مفيش اسم ولا حساب). نص السؤال والرد بيتحفظ مع التقييم عشان نحسّن الإجابات.')}</p>
@@ -1440,11 +1454,31 @@ function FeedbackPanel() {
         </div>
         {err && <p className="azu-admin-note" role="alert">{err}</p>}
         {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        <div className="azu-admin-row-actions" style={{ marginTop: 8 }}>
+            <button type="button" className={`azu-btn azu-btn-sm ${openOnly ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setOpenOnly((v) => !v)}>
+                {openOnly ? pickLang('Only what is not handled', 'غير المتابَع بس') : pickLang('Show everything', 'اعرض الكل')}
+            </button>
+            <span className="azu-admin-note">{pickLang('Not handled:', 'غير متابَع:')} {(rows || []).filter((r) => !r.handled_at).length}</span>
+        </div>
         {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_ratings_here_yet')}</p>}
-        {rows && rows.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #dddecd', padding: '10px 0' }}>
-            <div className="azu-admin-note">{new Date(r.created_at).toLocaleString(dateLoc())}{r.comment ? ` · ${r.comment}` : ''}</div>
+        {rows && rows.length > 0 && shown.length === 0 && <p className="azu-admin-note">{pickLang('Everything here is handled.', 'كل التقييمات هنا اتعملت متابعتها.')}</p>}
+        {shown.map((r) => <div key={r.id} className="azu-admin-req" style={{ borderTop: '1px solid #dddecd', padding: '10px 0' }}>
+            <div className="azu-admin-note">
+                {new Date(r.created_at).toLocaleString(dateLoc())}{r.comment ? ` · ${r.comment}` : ''}
+                {r.handled_at ? ` · ${pickLang('handled', 'اتعملت متابعته')}` : ''}
+            </div>
             <div><strong>{tr('adm.t.question')}</strong> {r.question}</div>
             <div style={{ whiteSpace: 'pre-wrap' }}><strong>{tr('adm.t.reply')}</strong> {r.answer.slice(0, 600)}</div>
+            <div className="azu-admin-row-actions" style={{ marginTop: 6, alignItems: 'center', gap: 8 }}>
+                <input className="azu-input" dir="auto" maxLength={1000} placeholder={pickLang('Internal note', 'ملاحظة داخلية')}
+                    value={draft[r.id] ?? r.note ?? ''} onChange={(e) => setDraft((d) => ({ ...d, [r.id]: e.target.value }))} />
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busyId === r.id} onClick={() => void mark(r, true)}>
+                    {pickLang('Mark as handled', 'تمت المتابعة')}
+                </button>
+                {r.handled_at ? <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busyId === r.id} onClick={() => void mark(r, false)}>
+                    {pickLang('Back to open', 'إرجاع كغير متابَع')}
+                </button> : null}
+            </div>
         </div>)}
     </div>;
 }
