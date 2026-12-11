@@ -353,7 +353,7 @@ export const ACC_AR = {
     /* sign in / sign up */
     signInTitle: 'تسجيل الدخول',
     signUpTitle: 'حساب جديد',
-    namePh: 'مثال: أحمد محمد علي',
+    namePh: 'مثال: مصطفى محمود نصار',
     errPwEmpty: 'اكتب كلمة السر.',
     errNameEmpty: 'اكتب اسمك بالكامل.',
     errExists: 'الإيميل ده مسجل بالفعل. سجّل الدخول، أو دوس «نسيت كلمة السر؟» لو نسيتها.',

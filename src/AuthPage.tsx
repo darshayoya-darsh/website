@@ -569,7 +569,7 @@ export function AuthPage() {
             </div>
             <form className="azu-form" onSubmit={(e) => e.preventDefault()}>
                 {mode === 'up' && <label className="azu-field">{pickLang('Full name', ACC_AR.fullName)}
-                    <input className="azu-input" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} placeholder={pickLang('e.g. Ahmed Mohamed Ali', ACC_AR.namePh)} required />
+                    <input className="azu-input" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} placeholder={pickLang('e.g. Mostafa Mahmoud Nassar', ACC_AR.namePh)} required />
                 </label>}
                 <label className="azu-field">{pickLang('Email', ACC_AR.email)}
                     <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onEnter} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} required />
