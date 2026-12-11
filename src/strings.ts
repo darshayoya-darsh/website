@@ -23,7 +23,7 @@ export const STRINGS: Record<string, Row> = {
     'nav.report': { en: 'Report an Issue', ar: 'أبلغ عن مشكلة' },
     'nav.suggestions': { en: 'Suggestions', ar: 'المقترحات' },
 
-    'header.brand_sub': { en: 'The Student Platform for the Faculty of Science', ar: 'منصة طلاب كلية العلوم' },
+    'header.brand_sub': { en: 'The Student Platform for the Faculties of Science', ar: 'منصة طلاب كليات العلوم' },
     'header.search': { en: 'Search everything', ar: 'ابحث في كل المنصة' },
     'header.menu': { en: 'Menu', ar: 'القائمة' },
     'header.close_menu': { en: 'Close menu', ar: 'إغلاق القائمة' },
@@ -50,7 +50,7 @@ export const STRINGS: Record<string, Row> = {
 
     /* ---------- home ---------- */
     'home.eyebrow': { en: 'AL-AZHAR UNIVERSITY', ar: 'جامعة الأزهر' },
-    'home.sub': { en: 'The Student Platform for the Faculty of Science', ar: 'منصة طلاب كلية العلوم' },
+    'home.sub': { en: 'The Student Platform for the Faculties of Science', ar: 'منصة طلاب كليات العلوم' },
     'home.text': { en: 'Everything you need for your studies, research, opportunities and student life, in one place.', ar: 'كل ما تحتاجه في الدراسة والبحث العلمي والفرص والحياة الجامعية، في مكان واحد.' },
     'home.explore': { en: 'Explore Platform', ar: 'استكشف المنصة' },
     'home.login': { en: 'Student Login', ar: 'دخول الطالب' },
@@ -68,7 +68,7 @@ export const STRINGS: Record<string, Row> = {
     'home.news_photo': { en: 'News image, coming soon', ar: 'صورة الخبر، قريبًا' },
     'home.about_kicker': { en: 'ABOUT US', ar: 'عن المنصة' },
     'home.about_title': { en: 'Built by Students. For Students.', ar: 'بناها الطلاب… للطلاب.' },
-    'home.about_text': { en: 'AZU Science is a student-driven platform created to make academic life at the Faculty of Science easier, more connected, and more accessible.', ar: 'AZU Science منصة بناها الطلاب لتجعل الحياة الدراسية في كلية العلوم أسهل وأكثر ترابطًا وأقرب للجميع.' },
+    'home.about_text': { en: 'AZU Science is a student-driven platform created to make academic life at the Faculties of Science easier, more connected, and more accessible.', ar: 'AZU Science منصة بناها الطلاب لتجعل الحياة الدراسية في كليات العلوم أسهل وأكثر ترابطًا وأقرب للجميع.' },
     'home.about_cta': { en: 'Meet the Team', ar: 'تعرَّف على الفريق' },
 
     /* ---------- welcome and the academic-details gate ---------- */
@@ -169,11 +169,11 @@ Object.assign(STRINGS, {
     'home.read_more': { en: 'Read More', ar: 'اقرأ المزيد' },
     'home.about_kicker': { en: 'ABOUT US', ar: 'من إحنا' },
     'home.about_title': { en: 'Built by Students. For Students.', ar: 'عمل طلاب… لطلاب.' },
-    'home.about_text': { en: 'AZU Science is a student-driven platform created to make academic life at the Faculty of Science easier and more connected.', ar: 'AZU Science منصة من الطلاب، هدفها تخلي الحياة الدراسية في كلية العلوم أسهل وأكثر ترابطًا.' },
+    'home.about_text': { en: 'AZU Science is a student-driven platform created to make academic life at the Faculties of Science easier and more connected.', ar: 'AZU Science منصة من الطلاب، هدفها تخلي الحياة الدراسية في كليات العلوم أسهل وأكثر ترابطًا.' },
     'home.about_cta': { en: 'Meet the Team', ar: 'تعرّف على الفريق' },
     'home.quote_hero': { en: 'Science today, a brighter tomorrow.', ar: 'العلم النهارده… وغدًا أفضل.' },
     'home.quote_about': { en: 'Knowledge builds nations.', ar: 'بالعلم تُبنى الأمم.' },
-    'footer.tag': { en: 'The Student Platform for the Faculty of Science, Al-Azhar University', ar: 'منصة طلاب كلية العلوم، جامعة الأزهر' },
+    'footer.tag': { en: 'The Student Platform for the Faculties of Science, Al-Azhar University', ar: 'منصة طلاب كليات العلوم، جامعة الأزهر' },
 });
 Object.assign(STRINGS, {
 });
@@ -842,7 +842,7 @@ Object.assign(STRINGS, {
     'rh.hub': { en: 'Research Hub', ar: 'مركز البحث العلمي' },
     'sc.k_hub': { en: 'SCHOLARSHIPS ABROAD', ar: 'المنح الدراسية بالخارج' },
     'sc.t_hub': { en: 'Scholarships abroad', ar: 'المنح الدراسية بالخارج' },
-    'sc.l_hub': { en: "Bachelor's, master's and PhD scholarships abroad for students and graduates of the Faculty of Science: fully or partly funded. Pick your field to see the scholarships for it, together with the ones open to every field.", ar: 'منح بكالوريوس وماجستير ودكتوراه بالخارج لطلاب وخريجي كلية العلوم: ممولة كليا أو جزئيا. اختار مجالك تشوف منحه، ومعاها المنح المتاحة لكل المجالات.' },
+    'sc.l_hub': { en: "Bachelor's, master's and PhD scholarships abroad for students and graduates of the Faculties of Science: fully or partly funded. Pick your field to see the scholarships for it, together with the ones open to every field.", ar: 'منح بكالوريوس وماجستير ودكتوراه بالخارج لطلاب وخريجي كليات العلوم: ممولة كليا أو جزئيا. اختار مجالك تشوف منحه، ومعاها المنح المتاحة لكل المجالات.' },
 });
 
 Object.assign(STRINGS, {

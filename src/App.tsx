@@ -639,7 +639,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
         </Reveal>
         {SHOW_DEPT_EXTRAS && <LiveFiles faculty={faculty.id} track={dept.id} ar={dept.ar} />}
         {SHOW_DEPT_EXTRAS && dept.compare && <div className="azu-block">
-            <div className="azu-minihead">Differences between tracks</div>
+            <div className="azu-minihead">{pickLang('Differences between tracks','الفروق بين المسارات')}</div>
             <div className="azu-vs" dir="auto">
                 <div className="azu-vs-col">
                     <div className="azu-vs-title">{dept.compare.aTitle}</div>
@@ -653,7 +653,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
             </div>
         </div>}
         {SHOW_DEPT_EXTRAS && dept.diplomas && <div className="azu-block">
-            <div className="azu-minihead">Diplomas available in Geology</div>
+            <div className="azu-minihead">{pickLang('Diplomas available in Geology','الدبلومات المتاحة في الجيولوجيا')}</div>
             <Reveal stagger className="azu-chip-grid">
                 {dept.diplomas.map(d => <span key={d} className="azu-chip2" dir="auto">{d}</span>)}
             </Reveal>
@@ -758,7 +758,7 @@ function BatchBar({ faculty, dept, year, section }: { faculty: string; dept: str
     ].filter(i => /^https:\/\//.test(i.href));
     if (!items.length) return null;
     return <div className="azu-batchbar" dir="auto" role="group" aria-label="Batch community">
-        <span className="azu-batchbar-title">Batch community</span>
+        <span className="azu-batchbar-title">{pickLang('Batch community','مجتمع الدفعة')}</span>
         <div className="azu-batchbar-items">
             {items.map(i => <a key={i.label} href={i.href} target="_blank" rel="noopener noreferrer" className="azu-batchbar-item" dir="ltr">{i.icon}<span>{i.label}</span></a>)}
         </div>
@@ -902,7 +902,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
             {live.loading && <p className="azu-admin-note" role="status">{t('gate.one_moment')}</p>}
             <div className="azu-items-grid">
                 {catStatic.map(f => <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="azu-item">
-                    <span className="azu-item-badge">Link</span>
+                    <span className="azu-item-badge">{pickLang('Link','رابط')}</span>
                     <span className="azu-item-title">{f.title}</span>
                 </a>)}
                 {catLive.map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>

@@ -2,7 +2,6 @@ import React from 'react';
 import { CopyButton } from '@app/router';
 import { useAuth } from './auth';
 import { agentProvider, AgentMessage, AgentSource } from './agent';
-import { t } from './i18n';
 
 /* An embedded full-height viewer renders the page in a full-height frame where
    position:fixed follows the page, not the screen (web build sets no flag and
@@ -16,12 +15,12 @@ const isFileEnv = () => typeof window !== 'undefined' && (window as any).__AZU_F
 const TOKEN = /(https?:\/\/[^\s)،]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
 const SITE_BASE = 'https://darshayoya-darsh.github.io/website/#';
 const SITE_LABELS: Record<string, string> = {
-    '/tools/dictionary': 'Science dictionary', '/tools/calculator': 'Academic calculator', '/tools/schedule': 'Timetables',
-    '/tools/lab': 'Virtual lab', '/tools/software': 'Software library', '/academic': 'Academic',
+    '/tools/dictionary': 'القاموس العلمي', '/tools/calculator': 'حاسبة التقدير', '/tools/schedule': 'الجداول',
+    '/tools/lab': 'المعمل الافتراضي', '/tools/software': 'مكتبة البرامج', '/academic': 'الأكاديمي',
 };
 export const AGENT_CLOSE_EVENT = 'azu-agent-close';
 function linkLabel(u: string): string {
-    if (u.startsWith(SITE_BASE)) return SITE_LABELS[u.slice(SITE_BASE.length)] || 'a page on the site';
+    if (u.startsWith(SITE_BASE)) return SITE_LABELS[u.slice(SITE_BASE.length)] || 'صفحة على الموقع';
     if (/wa\.me\//.test(u)) return 'WhatsApp';
     if (/facebook\.com/.test(u)) return 'Facebook';
     if (/instagram\.com/.test(u)) return 'Instagram';
@@ -72,20 +71,20 @@ const loadSaved = (): AgentMessage[] => {
 
 /* Site tools the student can open from inside the chat. */
 const TOOL_LINKS: { label: string; to: string }[] = [
-    { label: 'Science dictionary', to: '/tools/dictionary' },
-    { label: 'Academic calculator', to: '/tools/calculator' },
-    { label: 'Timetables', to: '/tools/schedule' },
-    { label: 'Virtual lab', to: '/tools/lab' },
-    { label: 'Software library', to: '/tools/software' },
+    { label: 'القاموس العلمي', to: '/tools/dictionary' },
+    { label: 'حاسبة التقدير', to: '/tools/calculator' },
+    { label: 'الجداول', to: '/tools/schedule' },
+    { label: 'المعمل الافتراضي', to: '/tools/lab' },
+    { label: 'مكتبة البرامج', to: '/tools/software' },
 ];
 
 const SUGGESTIONS = [
-    'Find a lecture',
-    'Make me a study plan',
-    'What are my year courses in the bylaw?',
-    'Explain a scientific term',
-    'What tools does the platform have?',
-    'How do I get the files for a course?',
+    'فيه محاضرات إيه لمقرري؟',
+    'اعملي خطة مذاكرة',
+    'إيه مقررات سنتي في اللائحة؟',
+    'اشرحلي مصطلح علمي',
+    'المنصة فيها أدوات إيه؟',
+    'أجيب ملفات المقرر منين؟',
 ];
 
 function AgentIcon({ name, size = 20 }: { name: string; size?: number }) {
@@ -198,37 +197,37 @@ export function AgentChat() {
             if (started) setMessages((m: AgentMessage[]) => m.map(x => x.id === aid ? { ...x, text: reply.text, sources: reply.sources } : x));
             else setMessages((m: AgentMessage[]) => [...m, { id: aid, role: 'assistant', text: reply.text, sources: reply.sources }]);
         } catch {
-            setMessages((m: AgentMessage[]) => [...m, { id: nextId('a'), role: 'assistant', text: 'The assistant is not available right now. Please try again later.' }]);
+            setMessages((m: AgentMessage[]) => [...m, { id: nextId('a'), role: 'assistant', text: 'المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.' }]);
         } finally {
             setBusy(false);
         }
     };
 
     return <>
-        {!isFileEnv() && <button type="button" className={'azu-agent-fab' + (fabHide && !open ? ' is-away' : '')} aria-label="AZU Science smart assistant" aria-expanded={open} onClick={() => setOpen((o: boolean) => !o)}>
+        {!isFileEnv() && <button type="button" className={'azu-agent-fab' + (fabHide && !open ? ' is-away' : '')} aria-label="مساعد AZU Science الذكي" aria-expanded={open} onClick={() => setOpen((o: boolean) => !o)}>
             <AgentIcon name={open ? 'close' : 'spark'} size={open ? 22 : 26} />
         </button>}
-        <dialog ref={dialogRef} className="azu-agent" aria-label="AZU Science smart assistant"
+        <dialog ref={dialogRef} className="azu-agent" aria-label="مساعد AZU Science الذكي"
             onClose={() => setOpen(false)}
             onClick={e => { if (e.target === dialogRef.current) setOpen(false); }}>
-            <div className="azu-agent-shell">
+            <div className="azu-agent-shell" dir="rtl">
                 <div className="azu-agent-head">
                     <span className="azu-agent-badge"><AgentIcon name="spark" size={16} /></span>
                     <div className="azu-agent-titles">
-                        <div className="azu-agent-title" dir="auto">AZU Science assistant</div>
-                        <div className="azu-agent-sub">AI ASSISTANT</div>
+                        <div className="azu-agent-title" dir="auto">مساعد AZU Science</div>
+                        <div className="azu-agent-sub">المساعد الذكي</div>
                     </div>
-                    {messages.length > 0 && <button type="button" className="azu-agent-new" onClick={newChat} disabled={busy}>New conversation</button>}
-                    <button type="button" className="azu-agent-x" aria-label="Close" onClick={() => setOpen(false)}><AgentIcon name="close" size={16} /></button>
+                    {messages.length > 0 && <button type="button" className="azu-agent-new" onClick={newChat} disabled={busy}>محادثة جديدة</button>}
+                    <button type="button" className="azu-agent-x" aria-label="إغلاق" onClick={() => setOpen(false)}><AgentIcon name="close" size={16} /></button>
                 </div>
                 <div className="azu-agent-body" ref={bodyRef}>
                     {messages.length === 0 && <div className="azu-agent-chips" dir="auto">
                         {SUGGESTIONS.map(s => <button key={s} type="button" className="azu-agent-chip" onClick={() => send(s)}>{s}</button>)}
                         <div className="azu-agent-toolrow">
-                            <span>Open a tool on the site</span>
+                            <span>افتح أداة على الموقع</span>
                             {TOOL_LINKS.map(t => <button key={t.to} type="button" className="azu-agent-chip azu-agent-toolchip" onClick={() => openTool(t.to)}>{t.label}</button>)}
                         </div>
-                        <p className="azu-agent-privacy">The conversation is saved on your device only so you can pick it up again, and it is cleared with the "New conversation" button. If you rate or report a reply, the question and reply are sent without your name or account.</p>
+                        <p className="azu-agent-privacy">المحادثة محفوظة على جهازك بس عشان ترجع لها، وبتتمسح بزر «محادثة جديدة». لو قيّمت رد أو بلّغت عنه، السؤال والرد بيتبعتوا من غير اسمك أو حسابك.</p>
                     </div>}
                     {messages.map((m: AgentMessage) => <div key={m.id} className={`azu-agent-msg ${m.role}`}>
                         <div className="azu-agent-bubble" dir="auto">{m.role === 'assistant' ? <ReplyText text={m.text} /> : m.text}</div>
@@ -239,32 +238,32 @@ export function AgentChat() {
                                     : <span key={s.title} className="azu-agent-src"><AgentIcon name="link" size={12} /> {s.title}</span>)}
                             </div>}
                             <div className="azu-agent-actions" dir="ltr">
-                                <CopyButton text={m.text} label="Copy" compact />
-                                <button type="button" title="Helpful answer" aria-label="Helpful answer" className={rated[m.id] === 'up' ? 'on' : ''}
+                                <CopyButton text={m.text} label="نسخ" compact />
+                                <button type="button" title="رد مفيد" aria-label="رد مفيد" className={rated[m.id] === 'up' ? 'on' : ''}
                                     onClick={() => rate(m, 'up')}>
                                     <AgentIcon name="up" size={14} />
                                 </button>
-                                <button type="button" title="Not a helpful answer" aria-label="Not a helpful answer" className={rated[m.id] === 'down' ? 'on' : ''}
+                                <button type="button" title="رد مش مفيد" aria-label="رد مش مفيد" className={rated[m.id] === 'down' ? 'on' : ''}
                                     onClick={() => rate(m, 'down')}>
                                     <AgentIcon name="down" size={14} />
                                 </button>
-                                <button type="button" title="Report an inaccurate answer" aria-label="Report an inaccurate answer" className={reported[m.id] ? 'on' : ''}
+                                <button type="button" title="بلّغ عن رد فيه معلومة غلط" aria-label="بلّغ عن رد فيه معلومة غلط" className={reported[m.id] ? 'on' : ''}
                                     onClick={() => report(m)}>
                                     <AgentIcon name="flag" size={14} />
                                 </button>
                             </div>
                         </>}
                     </div>)}
-                    {busy && <div className="azu-agent-msg assistant"><div className="azu-agent-bubble azu-agent-typing" role="status"><span /><span /><span /><em className="azu-agent-thinking">The assistant is thinking...</em></div></div>}
+                    {busy && <div className="azu-agent-msg assistant"><div className="azu-agent-bubble azu-agent-typing" role="status"><span /><span /><span /><em className="azu-agent-thinking">المساعد بيفكر…</em></div></div>}
                 </div>
                 <div className="azu-agent-input">
-                    <button type="button" className="azu-agent-clip" title="Attach a file - soon" aria-label="Attach a file - soon" disabled>
+                    <button type="button" className="azu-agent-clip" title="إرفاق ملف — قريبًا" aria-label="إرفاق ملف — قريبًا" disabled>
                         <AgentIcon name="clip" size={17} />
                     </button>
-                    <input dir="auto" placeholder={t('agent.ask_ph')} value={draft} aria-label={t('agent.ask_aria')}
+                    <input dir="auto" placeholder="اسأل المساعد..." value={draft} aria-label="رسالتك"
                         onChange={e => setDraft(e.target.value)}
                         onKeyDown={e => { if (e.key === 'Enter') send(draft); }} />
-                    <button type="button" className="azu-agent-send" aria-label="Send" disabled={!draft.trim() || busy} onClick={() => send(draft)}>
+                    <button type="button" className="azu-agent-send" aria-label="إرسال" disabled={!draft.trim() || busy} onClick={() => send(draft)}>
                         <AgentIcon name="send" size={16} />
                     </button>
                 </div>
