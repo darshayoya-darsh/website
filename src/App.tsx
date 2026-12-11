@@ -58,7 +58,8 @@ import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE }
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 import { ExperiencesPage } from './Experiences';
 import { SuggestionsPage } from './Suggestions';
-import { NotifBell, NotificationsPage } from './Notifications';
+import { NotificationsPage } from './Notifications';
+import { HeaderBell } from './AdminBell';
 import { OpportunitiesPage } from './Opportunities';
 import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
@@ -213,7 +214,7 @@ function TopBar() {
             </button>
             <ThemeSwitch />
             <LangSwitch />
-            <NotifBell />
+            <HeaderBell />
             <SignInLink />
         </header>
         {menuOpen && <MobileNav onClose={() => setMenuOpen(false)} onSearch={() => setSearchOpen(true)} />}

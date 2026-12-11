@@ -2,7 +2,7 @@ import React from 'react';
 import { YearTransfer } from './YearTransfer';
 import { ProfileChangeAdmin } from './ProfileChange';
 import { AboutCommentsAdmin } from './AboutComments';
-import { Link } from '@app/router';
+import { Link, useLocation } from '@app/router';
 import { Icon } from './Icon';
 import { AdminDocs } from './AdminDocs';
 import { useAuth, mfaStatus, mfaEnroll, mfaVerify } from './auth';
@@ -1598,8 +1598,31 @@ export function AdminPage() {
     const [files, setFiles] = React.useState<FileRow[]>([]);
     const [requests, setRequests] = React.useState<AdminRequest[]>([]);
     const [loadErr, setLoadErr] = React.useState('');
-    const [tab, setTab] = React.useState<Tab>(() => { try { return (sessionStorage.getItem('azu_admin_tab') as Tab) || 'overview'; } catch { return 'overview'; } });
+    const loc = useLocation();
+    const [tab, setTab] = React.useState<Tab>(() => {
+        /* الإشعار في الهيدر بيفتح اللوحة على التاب المطلوب (?tab=...)،
+           ولو مفيش، بنرجع لآخر تاب فتحه الأدمن. */
+        const fromUrl = new URLSearchParams(loc.search).get('tab') as Tab | null;
+        if (fromUrl) return fromUrl;
+        try { return (sessionStorage.getItem('azu_admin_tab') as Tab) || 'overview'; } catch { return 'overview'; }
+    });
     const pick = (t: Tab) => { setTab(t); try { sessionStorage.setItem('azu_admin_tab', t); } catch { /* storage blocked */ } if (typeof window !== 'undefined') window.scrollTo({ top: 0 }); };
+
+    /* جرس الإشعارات بيطلب تاب معيّن من غير ما يعيد تحميل الصفحة. */
+    React.useEffect(() => {
+        const fromUrl = new URLSearchParams(loc.search).get('tab') as Tab | null;
+        if (fromUrl) pick(fromUrl);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [loc.search]);
+    React.useEffect(() => {
+        const onGo = (e: Event) => {
+            const d = (e as CustomEvent<{ tab?: string }>).detail;
+            if (d && d.tab) pick(d.tab as Tab);
+        };
+        window.addEventListener('azu-admin-goto', onGo);
+        return () => window.removeEventListener('azu-admin-goto', onGo);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     const isSuper = session?.user.role === 'admin';
 
