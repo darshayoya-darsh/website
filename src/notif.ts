@@ -73,6 +73,14 @@ export async function notifSend(f: { title: string; body: string; link: string |
     return r.json();
 }
 
+
+/* عدد الحسابات اللي هتستقبل الإشعار بالنطاق المختار (بند ٣: ملخص أثر قبل الإرسال). */
+export async function notifAudience(faculty: string | null, department: string | null, year: number | null): Promise<number> {
+    const r = await rest('/rpc/notif_audience_count', { method: 'POST', body: JSON.stringify({ p_faculty: faculty, p_department: department, p_year: year }) }, true);
+    const j = await r.json().catch(() => 0);
+    return Number(j || 0);
+}
+
 export async function notifSettingsGet(): Promise<NotifSettings> {
     const r = await rest('/notify_settings?select=daily_cap,digest_enabled&id=eq.true');
     const rows = await r.json();

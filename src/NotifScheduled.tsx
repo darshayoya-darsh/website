@@ -1,7 +1,7 @@
 import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
-import { notifSend, schedCreate, schedList, schedCancel, type ScheduledNotif } from './notif';
+import { notifSend, notifAudience, schedCreate, schedList, schedCancel, type ScheduledNotif } from './notif';
 import { ConfirmDialog } from './ConfirmDialog';
 import { pickLang, cityLabel } from './labels';
 
@@ -85,6 +85,15 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
         return '';
     };
 
+    const [reach, setReach] = React.useState<number | null>(null);
+    React.useEffect(() => {
+        if (!ask) { setReach(null); return; }
+        let alive = true;
+        notifAudience(faculty || null, department || null, year ? Number(year) : null)
+            .then((n) => { if (alive) setReach(n); })
+            .catch(() => { if (alive) setReach(null); });
+        return () => { alive = false; };
+    }, [ask, faculty, department, year]);
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         setErr(''); setOk('');
@@ -231,7 +240,7 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
                 items={[
                     `${L('Title', 'العنوان')}: ${title.trim()}`,
                     ...(body.trim() ? [`${L('Text', 'النص')}: ${body.trim().length > 90 ? `${body.trim().slice(0, 87)}…` : body.trim()}`] : []),
-                    `${L('Recipients', 'المستلمون')}: ${scope}`,
+                    `${L('Recipients', 'المستلمون')}: ${scope}${reach === null ? '' : ` — ${L(`${reach} account(s) will get it`, `${reach} حساب هيوصله`)}`}`,
                     ...(kind === 'later' && sendAt ? [`${L('Time', 'الميعاد')}: ${formatInTz(sendAt.toISOString(), tz, lang)}`] : []),
                 ]}
                 confirmLabel={kind === 'now' ? L('Send now', 'ابعت دلوقتي') : L('Schedule it', 'احجز')}
