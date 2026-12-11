@@ -362,7 +362,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                     <option value="">{tr('adm.t.all')}</option>{years.map((x) => <option key={x} value={String(x)}>{YEAR_NAMES[x]}</option>)}
                 </Select>
                 <Select label={pickLang('Type', 'النوع')} value={kind} onChange={setKind}>
-                    <option value="">{tr('adm.t.all')}</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{k.ar}</option>)}
+                    <option value="">{tr('adm.t.all')}</option>{FILE_KINDS.map((k) => <option key={k.id} value={k.id}>{kindName(k.id)}</option>)}
                 </Select>
                 <Select label={pickLang('Order', 'الترتيب')} value={sort} onChange={(v) => setSort(v as 'new' | 'old' | 'title')}>
                     <option value="new">{tr('adm.t.newest_first')}</option><option value="old">{tr('adm.t.oldest_first')}</option><option value="title">{tr('adm.t.by_name')}</option>
@@ -390,7 +390,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                     </span>
                     : <span className="azu-admin-row-title">{f.title}</span>}
                 <span className="azu-admin-row-meta">
-                    {kindName(f.kind)} · order {f.sort_order ?? 0} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
+                    {kindName(f.kind)} · {pickLang('order', 'ترتيب')} {f.sort_order ?? 0} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
                 </span>
             </div>
             <div className="azu-admin-row-actions">
