@@ -1,4 +1,5 @@
 import React from 'react';
+import { pickLang } from './labels';
 
 /* One confirmation dialog for every admin action that cannot be undone.
    `items` shows exactly what the action will touch (names, emails, changed
@@ -23,11 +24,11 @@ export function ConfirmDialog({ title, text, confirmLabel, busy, items, moreLabe
             <p className="azu-admin-note">{text}</p>
             {shown.length > 0 && <ul className="azu-modal-list">
                 {shown.map((s, i) => <li key={i}>{s}</li>)}
-                {hidden > 0 && <li className="azu-modal-more">{moreLabel ? moreLabel(hidden) : `and ${hidden} more`}</li>}
+                {hidden > 0 && <li className="azu-modal-more">{moreLabel ? moreLabel(hidden) : pickLang(`and ${hidden} more`, `و${hidden} كمان`)}</li>}
             </ul>}
             <div className="azu-modal-actions">
-                <button type="button" className="azu-btn azu-btn-danger" onClick={onConfirm} disabled={busy}>{busy ? 'One moment…' : confirmLabel}</button>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={onCancel} disabled={busy}>Cancel</button>
+                <button type="button" className="azu-btn azu-btn-danger" onClick={onConfirm} disabled={busy}>{busy ? pickLang('One moment…', 'لحظة…') : confirmLabel}</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={onCancel} disabled={busy}>{pickLang('Cancel', 'إلغاء')}</button>
             </div>
         </div>
     </div>;
