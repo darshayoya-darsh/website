@@ -13,7 +13,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -420,6 +420,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     const [department, setDepartment] = React.useState('');
     const [year, setYear] = React.useState('');
     const [perms, setPerms] = React.useState<'full' | 'upload_only'>('full');
+    const [canPub, setCanPub] = React.useState(false);
     const [rmId, setRmId] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
@@ -434,7 +435,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         setBusy(true); setErr(''); setOk('');
         try {
             await addGrant({
-                email: email.trim().toLowerCase(), scope, faculty, category, perms,
+                email: email.trim().toLowerCase(), scope, faculty, category, perms, can_publish: canPub,
                 track: scope === 'faculty' ? null : department,
                 year: scope === 'cohort' ? Number(year) : null,
             });
@@ -477,6 +478,11 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             </Select>}
         </div>
         <PermsPicker scope={scope} value={perms} onChange={setPerms} />
+        <label className="azu-check" style={{ marginBottom: 8 }}>
+            <input type="checkbox" checked={canPub} onChange={(e) => setCanPub(e.target.checked)} />
+            {pickLang('Can publish too (edit + publish)', 'يقدر ينشر كمان (تعديل + نشر)')}
+        </label>
+        <p className="azu-admin-note">{pickLang('Leave it off and this supervisor edits and uploads only; a super admin can give publish later.', 'لو سبتها مقفولة، المشرف ده بيعدّل ويرفع بس؛ والسوبر أدمن يقدر يديه صلاحية النشر بعدين.')}</p>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={add}>
@@ -486,9 +492,15 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             {grants.map((g) => <div key={g.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
-                    <span className="azu-admin-row-meta">{scopeLabel(g)} · {permLabel(g.perms)}</span>
+                    <span className="azu-admin-row-meta">{scopeLabel(g)} · {permLabel(g.perms)} · {g.can_publish ? pickLang('can publish', 'يقدر ينشر') : pickLang('no publishing', 'مش بينشر')}</span>
                 </div>
                 <div className="azu-admin-row-actions">
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={async () => {
+                        setErr(''); setOk(''); setBusy(true);
+                        try { await setGrantPublish(g.id, !g.can_publish); await reload(); }
+                        catch { setErr(pickLang('Could not change publishing. Try again.', 'مش قادرين نغيّر صلاحية النشر. جرّب تاني.')); }
+                        finally { setBusy(false); }
+                    }}>{g.can_publish ? pickLang('Withdraw publishing', 'اسحب صلاحية النشر') : pickLang('Allow publishing', 'اسمح بالنشر')}</button>
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>{tr('adm.t.remove')}</button>
                 </div>
             </div>)}

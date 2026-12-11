@@ -19,6 +19,7 @@ export interface Grant {
     track: string | null;
     year: number | null;
     perms: 'full' | 'upload_only';
+    can_publish?: boolean;
 }
 
 export interface FileRow {
@@ -63,12 +64,17 @@ const ACCEPT_EXT = /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png|webp)$/i;
    dropped it and the app returns to sign-in. */
 /* RLS returns the caller's own grants; the super admin sees all of them. */
 export async function myGrants(): Promise<Grant[]> {
-    const r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms&order=created_at.desc');
+    const r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms,can_publish&order=created_at.desc');
     return r.json();
 }
 
 export async function addGrant(g: Omit<Grant, 'id'>): Promise<void> {
     await rest('/admin_grants', { method: 'POST', body: JSON.stringify(g) });
+}
+/* بند ٦: صلاحية النشر منفصلة عن التعديل. السوبر أدمن بس (RLS على admin_grants). */
+export async function setGrantPublish(id: number, canPublish: boolean): Promise<void> {
+    const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ can_publish: canPublish }), headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('publish');
 }
 
 /* Atomic promote (cohort -> dept -> faculty): one DB transaction, super admin only. */
