@@ -11,23 +11,34 @@
 html,body{margin:0;background:#243a3a}
 /* شاشة البداية: بترسم من الـHTML نفسه قبل أي جافاسكربت، وبتتشال بنعومة أول ما التطبيق يرسم.
    النسخة المختارة: خلفية متدرجة + دواير رقيقة بتتنفس + الشعار بظل ناعم (بدون شريط تقدّم). */
-#azu-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;color:#f4edda;
+#azu-splash{--azu-logo:128px;--azu-logo-half:64px;position:fixed;inset:0;z-index:9999;color:#f4edda;
   transition:opacity .4s ease,visibility .4s ease;pointer-events:none;overflow:hidden;
   background:linear-gradient(165deg,#1c3030 0%,#243a3a 52%,#2a4646 100%)}
-#azu-splash::before{content:'';position:absolute;width:min(74vw,320px);aspect-ratio:1;border-radius:50%;
+#azu-splash::before{content:'';position:absolute;inset:0;margin:auto;
+  width:min(74vw,320px);aspect-ratio:1;border-radius:50%;
   border:1px solid rgba(244,237,218,.16);box-shadow:0 0 0 26px rgba(244,237,218,.035),0 0 0 52px rgba(244,237,218,.02);
   animation:azuRing 6s ease-in-out infinite}
 #azu-splash.azu-splash-out{opacity:0;visibility:hidden}
-.azu-splash-inner{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;text-align:center;position:relative;z-index:2;
-  animation:azuFadeUp .7s cubic-bezier(.2,.7,.3,1) both}
-.azu-splash-logo{width:92px;height:92px;border-radius:26px;
+/* اللوجو في نص الشاشة بالظبط (نص العرض ناقص نص العرض بتاعه، ونص الطول ناقص نص الطول)،
+   والاسم والوصف بيتحسبوا من نفس المقاس، فمفيش أي رقم ثابت بيتكسر على مقاس شاشة تاني. */
+.azu-splash-logo{position:absolute;
+  top:calc(50% - var(--azu-logo-half));left:calc(50% - var(--azu-logo-half));
+  width:var(--azu-logo);height:var(--azu-logo);border-radius:36px;
   box-shadow:0 22px 60px rgba(0,0,0,.45),0 2px 0 rgba(255,255,255,.08) inset;
   animation:azuLiftIn .85s cubic-bezier(.2,.7,.3,1) both}
+.azu-splash-inner{position:absolute;top:calc(50% + var(--azu-logo-half) + 14px);left:0;right:0;
+  display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 24px;text-align:center;
+  animation:azuFadeUp .7s cubic-bezier(.2,.7,.3,1) both}
 .azu-splash-name{font-family:'Marcellus',Georgia,serif;font-size:25px;letter-spacing:.1em;line-height:1.25}
 .azu-splash-tag{font-size:13px;line-height:1.8;opacity:.82;max-width:17em}
 @keyframes azuFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes azuLiftIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
 @keyframes azuRing{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+/* التطبيق المثبت: نظام التشغيل بيعرض شاشة البداية بتاعته، فشاشة الموقع بتبقى شاشة تانية
+   وراها. في الوضع ده بنشيلها خالص — شاشة واحدة بس. */
+@media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen){
+  #azu-splash{display:none !important}
+}
 @media (prefers-reduced-motion: reduce){
   #azu-splash::before,.azu-splash-inner,.azu-splash-logo{animation:none !important}
 }
@@ -73,14 +84,17 @@ html,body{margin:0;background:#243a3a}
   </head>
   <body>
     <div id="azu-splash" role="status" aria-live="polite">
+      <img class="azu-splash-logo" src="icon-192.png" alt="AZU Science" width="128" height="128" />
       <div class="azu-splash-inner">
-        <img class="azu-splash-logo" src="icon-192.png" alt="AZU Science" width="96" height="96" />
         <div class="azu-splash-name">AZU Science</div>
         <div class="azu-splash-tag" id="azu-splash-tag">منصة طلاب كليات العلوم — جامعة الأزهر</div>
       </div>
     </div>
     <script>(function(){try{
   var sp=document.getElementById('azu-splash');
+  /* مثبت على الشاشة الرئيسية؟ شاشة النظام كفاية، فمفيش شاشة موقع. */
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  if(standalone&&sp){sp.parentNode.removeChild(sp);return;}
   var l=localStorage.getItem('azu-lang');
   var t=document.getElementById('azu-splash-tag');
   if(l==='en'){if(t)t.textContent='Student platform for the Faculties of Science, Al-Azhar University';if(sp)sp.setAttribute('dir','ltr');}
