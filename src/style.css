@@ -4759,29 +4759,19 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-field-err{display:block;margin-top:6px;font-size:12.5px;font-weight:600;color:#b3261e}
 .azu-field-note{display:block;margin-top:6px;font-size:12px;opacity:.75}
 
-/* ---------- انتقال الصفحات: دخول من الجنب + جلتش خفيف (٣٦٠ مللي) ----------
-   بيشتغل على تغيير المسار بس (المفتاح على الغلاف)، مش على السكرول.
-   كل الحركة transform/opacity/filter عشان تفضل على الـGPU. */
-.azu-route { --azu-slide: 26px; animation: azuRouteIn .36s cubic-bezier(.2,.7,.3,1) both; will-change: transform, opacity; }
-html[dir="rtl"] .azu-route { --azu-slide: -26px; }
-@keyframes azuRouteIn {
-    0%   { opacity: 0; transform: translate3d(var(--azu-slide), 0, 0); }
-    55%  { opacity: 1; transform: translate3d(calc(var(--azu-slide) * -0.05), 0, 0); }
-    68%  { filter: blur(.7px) contrast(1.04); transform: translate3d(1.5px, 0, 0); }
-    78%  { filter: blur(.3px); transform: translate3d(-1px, 0, 0); }
-    100% { opacity: 1; transform: none; filter: none; }
+/* ---------- دخول تابات الهيدر واحدة ورا التانية ----------
+   كل تاب يدخل من الجنب مع fade، والفارق بينهم ٧٠ مللي. بيشتغل أول ما الصفحة تفتح
+   ولما قائمة الموبايل تتفتح (نفس المكوّن)، ومش بيتكرر على السكرول. */
+.azu-nav > a, .azu-drawer-nav > a {
+    --azu-tab-slide: 20px;
+    animation: azuTabIn .35s cubic-bezier(.16, 1, .3, 1) both;
+    animation-delay: calc(var(--i, 0) * 70ms);
 }
-/* خط فاتح بيرقّ مرة واحدة مع الدخول — إحساس الجلتش من غير إزعاج */
-.azu-route::after {
-    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: 0;
-    background: linear-gradient(90deg, transparent 0%, rgba(244,237,218,.10) 45%, rgba(244,237,218,.16) 50%, rgba(244,237,218,.10) 55%, transparent 100%);
-    animation: azuGlitchSweep .36s ease-out both;
-}
-@keyframes azuGlitchSweep {
-    0%   { opacity: 0; transform: translateX(-12%); }
-    30%  { opacity: .9; }
-    100% { opacity: 0; transform: translateX(12%); }
+html[dir="rtl"] .azu-nav > a, html[dir="rtl"] .azu-drawer-nav > a { --azu-tab-slide: -20px; }
+@keyframes azuTabIn {
+    from { opacity: 0; transform: translate3d(var(--azu-tab-slide), 0, 0); }
+    to   { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .azu-route, .azu-route::after { animation: none !important; }
+    .azu-nav > a, .azu-drawer-nav > a { animation: none !important; }
 }

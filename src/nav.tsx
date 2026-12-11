@@ -55,7 +55,7 @@ export function TopNavLinks({ onNavigate }: { onNavigate?: () => void }) {
     const site = useSite();
     useLang();
     return <>{NAV_ITEMS.filter(n => { const k = SWITCH_OF[n.to]; return !k || switchOn(site, k); })
-        .map(n => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{t(n.k)}</NavLink>)}</>;
+        .map((n, i) => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate} style={{ '--i': i } as React.CSSProperties}>{t(n.k)}</NavLink>)}</>;
 }
 
 export function MobileNav({ onClose, onSearch }: { onClose: () => void; onSearch?: () => void }) {
