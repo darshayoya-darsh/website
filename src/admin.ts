@@ -1,5 +1,5 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
-import { rest } from './api';
+import { rest, rpc } from './api';
 
 /* Admin portal API: scoped admins manage course files; the super admin also
    manages the grants themselves. Metadata calls go to PostgREST under the
@@ -373,15 +373,11 @@ export async function listSchAdmin(): Promise<SchRow[]> {
     return r.json();
 }
 export async function saveSch(isNew: boolean, v: SchRow): Promise<void> {
-    const { id, ...rest_ } = v;
-    const r = isNew
-        ? await rest('/scholarships', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } })
-        : await rest(`/scholarships?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(rest_), headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('save');
+    /* الباب الواحد للكتابة (بند ١): الدالة بتتحقق من is_super جوه القاعدة. */
+    await rpc('admin_sch', { p_op: 'save', p_payload: { ...v, is_new: isNew } });
 }
 export async function deleteSch(id: string): Promise<void> {
-    const r = await rest(`/scholarships?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('delete');
+    await rpc('admin_sch', { p_op: 'delete', p_payload: { id } });
 }
 
 /* ---------- experiences moderation (super admin only; RLS enforces it) ---------- */
@@ -392,12 +388,10 @@ export async function listExpAdmin(): Promise<ExpAdminRow[]> {
     return r.json();
 }
 export async function setExpStatus(id: number, status: 'published' | 'rejected' | 'pending'): Promise<void> {
-    const r = await rest(`/experiences?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status, reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('status');
+    await rpc('admin_exp', { p_op: 'status', p_payload: { id, status } });
 }
 export async function deleteExp(id: number): Promise<void> {
-    const r = await rest(`/experiences?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('delete');
+    await rpc('admin_exp', { p_op: 'delete', p_payload: { id } });
 }
 
 /* ---------- academic courses and divisions (super admin only; RLS enforces it) ---------- */
@@ -472,9 +466,8 @@ export async function acadSwapPos(a: AcadAdminRow, b: AcadAdminRow): Promise<voi
 }
 
 export async function patchFile(id: number, patch: { title?: string; sort_order?: number }): Promise<void> {
-    const r = await rest(`/files?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=representation' } });
-    const rows = await r.json().catch(() => []);
-    if (!Array.isArray(rows) || rows.length === 0) throw new Error('Nothing was changed. Check your permissions.');
+    /* الدالة بتتحقق من صلاحية النطاق (can_manage_cat) جوه القاعدة قبل أي كتابة. */
+    await rpc('admin_file', { p_op: 'patch', p_payload: { id, ...patch } });
 }
 
 /* ---------- Site content editor (M1) ---------- */

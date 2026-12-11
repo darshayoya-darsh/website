@@ -1,5 +1,5 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
-import { rest } from './api';
+import { rest, rpc } from './api';
 
 /* صندوق المقترحات — المرحلة الأولى: إرسال (مسجلون أكملوا بياناتهم الدراسية فقط)،
    رقم مرجعي عشوائي، متابعة عامة بالحالة فقط، وإدارة للسوبر أدمن.
@@ -57,19 +57,19 @@ export async function suggListAdmin(): Promise<SuggRow[]> {
 }
 
 export async function suggSetStatus(id: number, status: SuggStatus): Promise<void> {
-    await rest(`/suggestions?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status }), headers: { Prefer: 'return=minimal' } });
+    await rpc('admin_sugg', { p_op: 'status', p_payload: { id, status } });
 }
 
 export async function suggSaveNotes(id: number, admin_notes: string): Promise<void> {
-    await rest(`/suggestions?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ admin_notes: admin_notes || null }), headers: { Prefer: 'return=minimal' } });
+    await rpc('admin_sugg', { p_op: 'notes', p_payload: { id, admin_notes: admin_notes || '' } });
 }
 
 export async function suggSetArchived(id: number, archived: boolean): Promise<void> {
-    await rest(`/suggestions?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ archived }), headers: { Prefer: 'return=minimal' } });
+    await rpc('admin_sugg', { p_op: 'archive', p_payload: { id, archived } });
 }
 
 export async function suggDelete(id: number): Promise<void> {
-    await rest(`/suggestions?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await rpc('admin_sugg', { p_op: 'delete', p_payload: { id } });
 }
 
 export async function suggHistory(id: number): Promise<{ status: SuggStatus; created_at: string }[]> {
