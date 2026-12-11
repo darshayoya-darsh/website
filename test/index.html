@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-e/jjtosEu9I9fTxJPAbz8L7YzOA2f91D9bRo1ivf8Tk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://jmasuuflxbpomzodiyqo.supabase.co https://azu-science-agent-test.darshayoya.workers.dev https://files.rcsb.org; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-MjmBIV3f/xL7TRJBnhWGcEMgBGnWF1jPQzQ+njh+aXA='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://jmasuuflxbpomzodiyqo.supabase.co https://azu-science-agent-test.darshayoya.workers.dev https://files.rcsb.org; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href="https://darshayoya-darsh.github.io/website/" />
     <script>(function(){var m=location.pathname.match(/^\/(website\/test|website)\/?/);var base=m?'/'+m[1]+'/':'/';var p=location.pathname.slice(base.length);if(p&&!location.hash)location.replace(base+'#/'+p+location.search);})();</script>
@@ -111,7 +111,7 @@ html,body{margin:0;background:#243a3a}
     </div>
     <script>(function(){try{
   var sp=document.getElementById('azu-splash');
-  var q=(location.search.match(/[?&]splash=([123])/)||[])[1];
+  var q=(location.href.match(/[?&]splash=([123])/)||[])[1];
   if(q){try{sessionStorage.setItem('azu-splash-v',q);}catch(e){}}
   var v=q||(function(){try{return sessionStorage.getItem('azu-splash-v')||'1';}catch(e){return '1';}})();
   if(sp&&/^[123]$/.test(v))sp.className='azu-splash--v'+v;
