@@ -78,10 +78,11 @@ const ACCEPT_EXT = /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png|webp)$/i;
 export async function myGrants(): Promise<Grant[]> {
     /* بند ٦: عمود can_publish موجود على التجربة بس لحد ما يتشغّل على الحي.
        لو العمود مش موجود (خطأ ٤٠٠) بنرجع للقراءة من غيره وبنعتبر النشر متاح زي الأصل. */
-    let r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms,can_publish&order=created_at.desc');
-    if (!r.ok) {
+    const cols = 'id,email,scope,faculty,category,track,year,perms';
+    let r = await rest(`/admin_grants?select=${cols}${publishColumn ? ',can_publish' : ''}&order=created_at.desc`);
+    if (!r.ok && publishColumn) {
         publishColumn = false;
-        r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms&order=created_at.desc');
+        r = await rest(`/admin_grants?select=${cols}&order=created_at.desc`);
         if (!r.ok) throw new Error('grants');
         const rows = await r.json();
         return (rows as Grant[]).map((x) => ({ ...x, can_publish: true }));
