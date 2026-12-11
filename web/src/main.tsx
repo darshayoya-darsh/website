@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { applyTheme, readTheme, type ThemeMode } from '../../src/theme';
+import { readLang } from '../../src/i18n';
 
 /* Colour mode: the saved one for this tab, or ?pal=old|mid|new on the URL (screenshots). */
 {
@@ -27,6 +28,11 @@ createRoot(document.getElementById('root')!).render(
 {
     const splash = document.getElementById('azu-splash');
     if (splash) {
+        /* اللغة النهائية بتيجي من طبقة الترجمة نفسها، فالسبلاش بيلحقها قبل ما يختفي. */
+        const tag = document.getElementById('azu-splash-tag');
+        const en = readLang() === 'en';
+        if (tag) tag.textContent = en ? 'Student platform for the Faculties of Science, Al-Azhar University' : 'منصة طلاب كليات العلوم — جامعة الأزهر';
+        splash.setAttribute('dir', en ? 'ltr' : 'rtl');
         const started = performance.now();
         const drop = () => {
             const wait = Math.max(0, 420 - (performance.now() - started));
