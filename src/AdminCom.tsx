@@ -3,6 +3,8 @@ import { adminBoard, adminRemoveUser, type AdminBoardRow } from './studyRace';
 import { pickLang } from './labels';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
+/* البورد ده للمالك بس (القاعدة بتتحقق). لو الحساب مش مالك، نقولها له بصراحة بدل «مش قادرين نحمل». */
+const isPerm = (e: unknown) => /للسوبر أدمن فقط|forbidden|permission|42501/i.test(String((e as Error)?.message || ''));
 
 /* Super admin: moderate the study-race board (remove an offensive nickname). The database allows only the root admin. */
 export function ComAdmin() {
@@ -12,12 +14,12 @@ export function ComAdmin() {
     const [q, setQ] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const [confirm, setConfirm] = React.useState<string | null>(null);
-    const load = React.useCallback(() => { setRows(null); setErr(''); adminBoard().then(setRows).catch(() => setErr(L('Could not load the board. Try again.', 'مش قادرين نحمل اللوحة. جرّب تاني.'))); }, []);
+    const load = React.useCallback(() => { setRows(null); setErr(''); adminBoard().then(setRows).catch((e) => setErr(isPerm(e) ? L('This board is for the owner account only.', 'اللوحة دي للمالك بس.') : L('Could not load the board. Try again.', 'مش قادرين نحمل اللوحة. جرّب تاني.'))); }, []);
     React.useEffect(() => { load(); }, [load]);
     const remove = async (id: string) => {
         setBusy(true); setErr(''); setOk('');
         try { const n = await adminRemoveUser(id); setOk(n > 0 ? L('The name was removed from the board.', 'الاسم اتمسح من اللوحة.') : L('The name does not exist.', 'الاسم مش موجود.')); setConfirm(null); load(); }
-        catch { setErr(L('Could not delete. Try again.', 'مش قادرين نمسح. جرّب تاني.')); } finally { setBusy(false); }
+        catch (e) { setErr(isPerm(e) ? L('This board is for the owner account only.', 'اللوحة دي للمالك بس.') : L('Could not delete. Try again.', 'مش قادرين نمسح. جرّب تاني.')); } finally { setBusy(false); }
     };
     const needle = q.trim().toLowerCase();
     const shown = (rows || []).filter((r) => !needle || r.name.toLowerCase().includes(needle));
