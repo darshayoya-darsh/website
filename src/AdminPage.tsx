@@ -1254,8 +1254,8 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
     const teamCount = ov ? ov.team : (isSuper ? g.length : g.filter((x) => facultyIds.includes(x.faculty) && x.scope !== 'faculty').length);
     const scopeCount = ov ? ov.files_scope : mineFiles.length;
     const byKind = ov
-        ? ov.by_kind.map((k) => ({ label: FILE_KINDS.find((x) => x.id === k.kind)?.ar || k.kind, n: k.n }))
-        : FILE_KINDS.map((k) => ({ label: k.ar, n: mineFiles.filter((f) => f.kind === k.id).length })).filter((x) => x.n > 0);
+        ? ov.by_kind.map((k) => ({ label: kindName(k.kind), n: k.n }))
+        : FILE_KINDS.map((k) => ({ label: kindName(k.id), n: mineFiles.filter((f) => f.kind === k.id).length })).filter((x) => x.n > 0);
     const facMap = new Map<string, number>();
     mineFiles.forEach((f) => facMap.set(f.faculty, (facMap.get(f.faculty) || 0) + 1));
     const byFac = ov
