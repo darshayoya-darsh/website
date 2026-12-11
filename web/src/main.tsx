@@ -23,6 +23,28 @@ createRoot(document.getElementById('root')!).render(
     </HashRouter>
 );
 
+/* شاشة البداية: بنشيلها أول ما التطبيق يرسم أول شاشة فعلية، مش بمؤقت أعمى. */
+{
+    const splash = document.getElementById('azu-splash');
+    if (splash) {
+        const started = performance.now();
+        const drop = () => {
+            const wait = Math.max(0, 420 - (performance.now() - started));
+            window.setTimeout(() => {
+                splash.classList.add('azu-splash-out');
+                window.setTimeout(() => splash.remove(), 500);
+            }, wait);
+        };
+        const root = document.getElementById('root');
+        const tick = () => {
+            if (root && root.childElementCount > 0) drop();
+            else if (performance.now() - started > 6000) drop();
+            else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    }
+}
+
 /* بند PWA: service worker + دعوة التثبيت (جذر React منفصل عشان مانلمسش شجرة التطبيق). */
 registerServiceWorker();
 {
