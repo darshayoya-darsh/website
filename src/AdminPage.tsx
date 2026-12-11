@@ -18,6 +18,7 @@ import {
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
+import { OPP_SECTION_AR, OPP_STATE_AR2 } from './ar3';
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { ConfirmDialog } from './ConfirmDialog';
 import { t as tr, useLang, dateLoc } from './i18n';
@@ -612,6 +613,9 @@ const AUDIT_TXT: Record<string, [string, string]> = {
 };
 /* Unknown actions fall back to a readable phrase, never the raw database key. */
 const auditAr = (a: string) => { const h = AUDIT_TXT[a]; return h ? pickLang(h[0], h[1]) : a.replace(/[._]/g, ' '); };
+const newsDate = (iso: string) => {
+    try { return new Date(`${iso}T00:00:00`).toLocaleDateString(dateLoc(), { day: 'numeric', month: 'long', year: 'numeric' }); } catch { return iso; }
+};
 const fmtWhen = (iso: string) => { try { return new Date(iso).toLocaleString(dateLoc(), { dateStyle: 'medium', timeStyle: 'short' }); } catch { return ''; } };
 const lastText = (m: Map<string, AuditRow> | null | undefined, email: string) => {
     if (!m) return tr('adm.t.last_activity_moments');
@@ -1035,7 +1039,7 @@ function NewsAdmin() {
             const payload: NewsInput = { ...v, title, body, points, image_key: key, image_alt: key ? (v.image_alt || '').trim() || title : null, source_label: sl || null, source_href: sh || null };
             await saveNews(editId, payload);
             if (oldKey && oldKey !== key) await deleteNewsImage(oldKey);
-            setOk(editId === null ? 'The news item is published.' : 'The edit was saved.');
+            setOk(editId === null ? pickLang('The news item is published.', 'الخبر اتنشر.') : pickLang('The edit was saved.', 'التعديل اتحفظ.'));
             reset(); await load();
         } catch (e) {
             if (newKey) await deleteNewsImage(newKey);
@@ -1059,33 +1063,33 @@ function NewsAdmin() {
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={startNew}>{tr('adm.t.new_news_item')}</button>}
         {open && <div className="azu-admin-newsform">
-            <h4 className="azu-admin-h">{editId === null ? 'New news item' : 'Edit the news item'}</h4>
+            <h4 className="azu-admin-h">{editId === null ? pickLang('New news item', 'خبر جديد') : pickLang('Edit the news item', 'تعديل الخبر')}</h4>
             <label className="azu-field">{tr('adm.t.title')}<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} />
             </label>
             <div className="azu-admin-row2">
-                <label className="azu-field">Type
+                <label className="azu-field">{pickLang('Type', 'النوع')}
                     <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{chipLabel(c)}</option>)}</select>
                 </label>
-                <label className="azu-field">Date
+                <label className="azu-field">{pickLang('Date', 'التاريخ')}
                     <input className="azu-input" type="date" value={v.news_date} onChange={(e) => setV({ ...v, news_date: e.target.value })} />
                 </label>
-                <label className="azu-field">Status
+                <label className="azu-field">{pickLang('Status', 'الحالة')}
                     <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as 'live' | 'hidden' })}>
                         <option value="live">{tr('adm.t.published')}</option><option value="hidden">{tr('adm.t.hidden_draft')}</option>
                     </select>
                 </label>
             </div>
-            <label className="azu-field">News text
+            <label className="azu-field">{pickLang('News text', 'نص الخبر')}
                 <textarea className="azu-input" rows={5} value={v.body} maxLength={4000} onChange={(e) => setV({ ...v, body: e.target.value })} />
             </label>
-            <label className="azu-field">Points (optional, one per line)
+            <label className="azu-field">{pickLang('Points (optional, one per line)', 'نقاط (اختياري، نقطة في كل سطر)')}
                 <textarea className="azu-input" rows={3} value={pointsText} onChange={(e) => setPointsText(e.target.value)} />
             </label>
             <div className="azu-admin-row2">
-                <label className="azu-field">Source name (optional)
+                <label className="azu-field">{pickLang('Source name (optional)', 'اسم المصدر (اختياري)')}
                     <input className="azu-input" value={v.source_label || ''} maxLength={80} onChange={(e) => setV({ ...v, source_label: e.target.value })} />
                 </label>
-                <label className="azu-field">Source link (https)
+                <label className="azu-field">{pickLang('Source link (https)', 'رابط المصدر (https)')}
                     <input className="azu-input" dir="ltr" inputMode="url" value={v.source_href || ''} onChange={(e) => setV({ ...v, source_href: e.target.value })} placeholder="https://" />
                 </label>
             </div>
@@ -1096,7 +1100,7 @@ function NewsAdmin() {
                 {curImg && <input className="azu-input" value={v.image_alt || ''} maxLength={200} placeholder={tr('adm.t.image_description_for_screen_readers')} onChange={(e) => setV({ ...v, image_alt: e.target.value })} aria-label={tr('adm.t.image_description')} />}
             </div>
             <div className="azu-admin-bar">
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'One moment…' : editId === null ? 'Publish' : 'Save changes'}</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? pickLang('One moment…', 'لحظة…') : editId === null ? pickLang('Publish', 'انشر') : pickLang('Save changes', 'احفظ التعديل')}</button>
                 <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>{tr('adm.t.cancel')}</button>
             </div>
         </div>}
@@ -1106,7 +1110,7 @@ function NewsAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{chipLabel(r.chip)} · {fmtNewsDate(r.news_date)} · {r.status === 'live' ? 'Published' : 'Hidden'}{r.image_key ? ' · with image' : ''}</span>
+                <span className="azu-admin-row-meta">{chipLabel(r.chip)} · {newsDate(r.news_date)} · {r.status === 'live' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}{r.image_key ? pickLang(' · with image', ' · مع صورة') : ''}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>
@@ -1150,7 +1154,7 @@ function OppAdmin() {
         const specialties = specText.split(/[,،\n]/).map((x) => x.trim()).filter(Boolean).slice(0, 20);
         const payload: OppInput = { ...v, title, org, description, specialties, kind: clean(v.kind), audience: clean(v.audience), conditions: clean(v.conditions), opens_at: v.opens_at || null, closes_at: v.closes_at || null, apply_url: apply, source_url: source };
         setBusy(true);
-        try { await saveOpp(editId, payload); setOk(editId === null ? 'The opportunity was added.' : 'The edit was saved.'); reset(); await load(); }
+        try { await saveOpp(editId, payload); setOk(editId === null ? pickLang('The opportunity was added.', 'الفرصة اتضافت.') : pickLang('The edit was saved.', 'التعديل اتحفظ.')); reset(); await load(); }
         catch { setErr('Could not save the opportunity. Check the data and try again.'); } finally { setBusy(false); }
     };
     const remove = async (r: OppRow) => {
@@ -1193,9 +1197,9 @@ function OppAdmin() {
             </div>
             <label className="azu-field">{tr('adm.t.application_link_https_optional')}<input className="azu-input" dir="ltr" inputMode="url" value={v.apply_url || ''} onChange={(e) => setV({ ...v, apply_url: e.target.value })} placeholder="https://" /></label>
             <label className="azu-field">{tr('adm.t.official_source_link_https_required')}<input className="azu-input" dir="ltr" inputMode="url" value={v.source_url} onChange={(e) => setV({ ...v, source_url: e.target.value })} placeholder="https://" /></label>
-            <p className="azu-admin-note" role="status">{tr('adm.t.status_computed_now')}<b>{OPP_STATE_AR[preview]}</b></p>
+            <p className="azu-admin-note" role="status">{tr('adm.t.status_computed_now')}<b>{pickLang(OPP_STATE_AR[preview], OPP_STATE_AR2[preview])}</b></p>
             <div className="azu-admin-bar">
-                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? 'One moment…' : editId === null ? 'Add' : 'Save changes'}</button>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={submit}>{busy ? pickLang('One moment…', 'لحظة…') : editId === null ? pickLang('Add', 'أضف') : pickLang('Save changes', 'احفظ التعديل')}</button>
                 <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={reset}>{tr('adm.t.cancel')}</button>
             </div>
         </div>}
@@ -1205,7 +1209,7 @@ function OppAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{OPP_SECTIONS.find((s) => s.id === r.section)?.ar} · {r.org} · {OPP_STATE_AR[oppState(r)]} · {r.status === 'published' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}</span>
+                <span className="azu-admin-row-meta">{pickLang(OPP_SECTIONS.find((s) => s.id === r.section)?.en || '', OPP_SECTION_AR[r.section] || '')} · {r.org} · {pickLang(OPP_STATE_AR[oppState(r)], OPP_STATE_AR2[oppState(r)])} · {r.status === 'published' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>
