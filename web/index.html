@@ -9,23 +9,52 @@
     <!-- First paint before the bundle arrives: the hero's own dark teal, so no white flash. -->
     <style>
 html,body{margin:0;background:#243a3a}
-/* شاشة البداية: بترسم من الـHTML نفسه قبل أي جافاسكربت، وبتتشال بنعومة أول ما التطبيق يرسم. */
-#azu-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#243a3a;color:#f4edda;
-  transition:opacity .38s ease,visibility .38s ease;pointer-events:none}
+/* شاشة البداية: بترسم من الـHTML نفسه قبل أي جافاسكربت، وبتتشال بنعومة أول ما التطبيق يرسم.
+   ثلاث نسخ للاختيار: ?splash=1 (نظيفة) / 2 (بعمق) / 3 (بانتقال). الافتراضي 1. */
+#azu-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;color:#f4edda;
+  transition:opacity .4s ease,visibility .4s ease;pointer-events:none;overflow:hidden}
 #azu-splash.azu-splash-out{opacity:0;visibility:hidden}
-.azu-splash-inner{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;text-align:center;
-  animation:azuSplashIn .55s cubic-bezier(.2,.7,.3,1) both}
-.azu-splash-logo{width:96px;height:96px;border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.28);
-  animation:azuSplashLogo .7s cubic-bezier(.2,.7,.3,1) both}
+.azu-splash-inner{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;text-align:center;position:relative;z-index:2}
+.azu-splash-logo{width:92px;height:92px;border-radius:22px}
 .azu-splash-name{font-family:'Marcellus',Georgia,serif;font-size:27px;letter-spacing:.04em;line-height:1.25}
-.azu-splash-tag{font-size:13px;line-height:1.8;opacity:.82;max-width:19em}
-.azu-splash-bar{width:118px;height:3px;border-radius:99px;background:rgba(244,237,218,.22);overflow:hidden;margin-top:6px}
+.azu-splash-tag{font-size:13px;line-height:1.8;opacity:.82;max-width:17em}
+.azu-splash-bar{width:118px;height:3px;border-radius:99px;background:rgba(244,237,218,.2);overflow:hidden;margin-top:6px}
 .azu-splash-bar span{display:block;width:40%;height:100%;border-radius:99px;background:#f4edda;animation:azuSplashBar 1.15s ease-in-out infinite}
-@keyframes azuSplashIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes azuSplashLogo{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
 @keyframes azuSplashBar{0%{transform:translateX(-60%)}100%{transform:translateX(220%)}}
+
+/* ——— النسخة ١: نظيفة — شعار بس، خلفية متدرجة هادية، حركة ناعمة ——— */
+.azu-splash--v1{background:radial-gradient(circle at 50% 34%,#2c4747 0%,#243a3a 62%,#1f3333 100%)}
+.azu-splash--v1 .azu-splash-inner{animation:azuFadeUp .6s cubic-bezier(.2,.7,.3,1) both}
+.azu-splash--v1 .azu-splash-logo{animation:azuSoftIn .7s cubic-bezier(.2,.7,.3,1) both}
+@keyframes azuFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes azuSoftIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+
+/* ——— النسخة ٢: عمق — طبقات وظل خفيف + عنصر هندسي واحد ——— */
+.azu-splash--v2{background:linear-gradient(165deg,#1c3030 0%,#243a3a 52%,#2a4646 100%)}
+.azu-splash--v2::before{content:'';position:absolute;width:min(74vw,320px);aspect-ratio:1;border-radius:50%;
+  border:1px solid rgba(244,237,218,.16);box-shadow:0 0 0 26px rgba(244,237,218,.035),0 0 0 52px rgba(244,237,218,.02);
+  animation:azuRing 6s ease-in-out infinite}
+@keyframes azuRing{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+.azu-splash--v2 .azu-splash-inner{animation:azuFadeUp .7s cubic-bezier(.2,.7,.3,1) both}
+.azu-splash--v2 .azu-splash-logo{border-radius:26px;box-shadow:0 22px 60px rgba(0,0,0,.45),0 2px 0 rgba(255,255,255,.08) inset;
+  animation:azuLiftIn .85s cubic-bezier(.2,.7,.3,1) both}
+@keyframes azuLiftIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+.azu-splash--v2 .azu-splash-name{letter-spacing:.1em;font-size:25px}
+.azu-splash--v2 .azu-splash-bar{display:none}
+
+/* ——— النسخة ٣: انتقال — الشعار يطلع منه الاسم، وبعدها دخول ناعم للصفحة ——— */
+.azu-splash--v3{background:linear-gradient(180deg,#223939 0%,#243a3a 70%,#203434 100%);transition:opacity .55s ease,visibility .55s ease}
+.azu-splash--v3 .azu-splash-logo{animation:azuLogoRise .9s cubic-bezier(.2,.7,.3,1) both;position:relative}
+.azu-splash--v3 .azu-splash-logo::after{content:''}
+.azu-splash--v3 .azu-splash-name{animation:azuNameUp .6s cubic-bezier(.2,.7,.3,1) .45s both}
+.azu-splash--v3 .azu-splash-tag{animation:azuNameUp .6s cubic-bezier(.2,.7,.3,1) .62s both}
+.azu-splash--v3 .azu-splash-bar{animation:azuFadeUp .5s ease .8s both}
+@keyframes azuLogoRise{0%{opacity:0;transform:translateY(18px) scale(.86)}60%{opacity:1;transform:translateY(0) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes azuNameUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
 @media (prefers-reduced-motion: reduce){
-  .azu-splash-inner,.azu-splash-logo{animation:none}
+  .azu-splash-inner,.azu-splash-logo,.azu-splash-name,.azu-splash-tag,.azu-splash-bar{animation:none !important}
+  .azu-splash--v2::before{animation:none}
   .azu-splash-bar span{animation:none;width:100%;opacity:.5}
 }
 </style>
@@ -69,7 +98,7 @@ html,body{margin:0;background:#243a3a}
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AZU Science","url":"https://darshayoya-darsh.github.io/website/","inLanguage":["ar","en"],"description":"A student-run platform for the science faculties of Al-Azhar University."}</script>
   </head>
   <body>
-    <div id="azu-splash" role="status" aria-live="polite">
+    <div id="azu-splash" class="azu-splash--v1" role="status" aria-live="polite">
       <div class="azu-splash-inner">
         <img class="azu-splash-logo" src="icon-192.png" alt="AZU Science" width="96" height="96" />
         <div class="azu-splash-name">AZU Science</div>
@@ -77,7 +106,16 @@ html,body{margin:0;background:#243a3a}
         <div class="azu-splash-bar" aria-hidden="true"><span></span></div>
       </div>
     </div>
-    <script>(function(){try{var l=localStorage.getItem('azu-lang');var t=document.getElementById('azu-splash-tag');var s=document.getElementById('azu-splash');if(l==='en'){if(t)t.textContent='Student platform for the Faculties of Science, Al-Azhar University';if(s)s.setAttribute('dir','ltr');}}catch(e){}})();</script>
+    <script>(function(){try{
+  var sp=document.getElementById('azu-splash');
+  var q=(location.search.match(/[?&]splash=([123])/)||[])[1];
+  if(q){try{sessionStorage.setItem('azu-splash-v',q);}catch(e){}}
+  var v=q||(function(){try{return sessionStorage.getItem('azu-splash-v')||'1';}catch(e){return '1';}})();
+  if(sp&&/^[123]$/.test(v))sp.className='azu-splash--v'+v;
+  var l=localStorage.getItem('azu-lang');
+  var t=document.getElementById('azu-splash-tag');
+  if(l==='en'){if(t)t.textContent='Student platform for the Faculties of Science, Al-Azhar University';if(sp)sp.setAttribute('dir','ltr');}
+}catch(e){}})();</script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
