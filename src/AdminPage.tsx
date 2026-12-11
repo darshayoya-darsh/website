@@ -13,7 +13,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -1241,18 +1241,26 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
     const [audit, setAudit] = React.useState<AuditRow[] | null>(null);
     const [spin, setSpin] = React.useState(false);
     const [stamp, setStamp] = React.useState(() => Date.now());
+    const [ov, setOv] = React.useState<OverviewCounts | null>(null);
     React.useEffect(() => { if (isSuper) listAudit(6).then(setAudit).catch(() => setAudit([])); }, [isSuper, stamp]);
+    /* بند ٩: الأرقام من القاعدة؛ لو الدالة مش موجودة بنرجع لحساب المتصفح. */
+    React.useEffect(() => { adminOverview().then(setOv).catch(() => setOv(null)); }, [stamp]);
     const refresh = async () => { setSpin(true); try { await reload(); } finally { setStamp(Date.now()); setSpin(false); } };
     const pendingList = requests.filter((r) => r.status === 'pending');
     const pending = pendingList.length;
     const oldest = pendingList.reduce((m, r) => Math.min(m, new Date(r.created_at).getTime() || m), Date.now());
     const oldDays = pending ? Math.floor((Date.now() - oldest) / 86400000) : 0;
-    const week = mineFiles.filter((f) => f.created_at && Date.now() - new Date(f.created_at).getTime() < 7 * 86400000).length;
-    const teamCount = isSuper ? g.length : g.filter((x) => facultyIds.includes(x.faculty) && x.scope !== 'faculty').length;
-    const byKind = FILE_KINDS.map((k) => ({ label: k.ar, n: mineFiles.filter((f) => f.kind === k.id).length })).filter((x) => x.n > 0);
+    const week = ov ? ov.files_week : mineFiles.filter((f) => f.created_at && Date.now() - new Date(f.created_at).getTime() < 7 * 86400000).length;
+    const teamCount = ov ? ov.team : (isSuper ? g.length : g.filter((x) => facultyIds.includes(x.faculty) && x.scope !== 'faculty').length);
+    const scopeCount = ov ? ov.files_scope : mineFiles.length;
+    const byKind = ov
+        ? ov.by_kind.map((k) => ({ label: FILE_KINDS.find((x) => x.id === k.kind)?.ar || k.kind, n: k.n }))
+        : FILE_KINDS.map((k) => ({ label: k.ar, n: mineFiles.filter((f) => f.kind === k.id).length })).filter((x) => x.n > 0);
     const facMap = new Map<string, number>();
     mineFiles.forEach((f) => facMap.set(f.faculty, (facMap.get(f.faculty) || 0) + 1));
-    const byFac = [...facMap.entries()].map(([id, n]) => ({ label: facultyName(id), n })).sort((a, b) => b.n - a.n);
+    const byFac = ov
+        ? ov.by_faculty.map((x) => ({ label: facultyName(x.faculty), n: x.n }))
+        : [...facMap.entries()].map(([id, n]) => ({ label: facultyName(id), n })).sort((a, b) => b.n - a.n);
     const maxK = Math.max(1, ...byKind.map((x) => x.n));
     const maxF = Math.max(1, ...byFac.map((x) => x.n));
     const recent = [...mineFiles].sort((a, b) => (b.created_at || '').localeCompare(a.created_at || '')).slice(0, 5);
@@ -1270,7 +1278,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={refresh} disabled={spin}>{spin ? tr('adm.t.updating') : tr('adm.t.update_data')}</button>
             </div>
             <div className="azu-admin-stats">
-                <div className="azu-admin-stat"><strong>{mineFiles.length}</strong><span>{tr('adm.t.a_file_within_your_scope')}</span></div>
+                <div className="azu-admin-stat"><strong>{scopeCount}</strong><span>{tr('adm.t.a_file_within_your_scope')}</span></div>
                 <div className="azu-admin-stat"><strong>{week}</strong><span>{tr('adm.t.uploaded_in_the_last_7_days')}</span></div>
                 {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{teamCount}</strong><span>{tr('adm.t.supervisor')}</span></div>}
                 {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>{tr('adm.t.a_request_waiting_for_your_approval')}</span></div>}

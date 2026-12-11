@@ -38,6 +38,14 @@ export interface FileRow {
     sort_order?: number;
 }
 
+/* بند ٩: أرقام نظرة عامة من القاعدة (مش من أول ٣٠٠ ملف). */
+export type OverviewCounts = { files_scope: number; files_week: number; team: number; pending: number; by_kind: { kind: string; n: number }[]; by_faculty: { faculty: string; n: number }[] };
+export async function adminOverview(): Promise<OverviewCounts> {
+    const r = await rest('/rpc/admin_overview', { method: 'POST', body: '{}' });
+    if (!r.ok) throw new Error('overview');
+    return r.json();
+}
+
 export const FILE_KINDS: { id: string; ar: string }[] = [
     { id: 'exam', ar: 'Past exam' },
     { id: 'lecture', ar: 'Lecture' },
