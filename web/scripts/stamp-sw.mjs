@@ -25,8 +25,8 @@ const precache = [
 ];
 
 let sw = readFileSync(swPath, 'utf8');
-sw = sw.replace('__AZU_BUILD__', build);
-sw = sw.replace("'__AZU_PRECACHE__'", precache.map((p) => JSON.stringify(p)).join(', '));
+sw = sw.split('__AZU_BUILD__').join(build);
+sw = sw.split("'__AZU_PRECACHE__'").join(precache.map((p) => JSON.stringify(p)).join(', '));
 if (sw.includes('__AZU_BUILD__') || sw.includes('__AZU_PRECACHE__')) throw new Error('stamp-sw: placeholder left in sw.js');
 writeFileSync(swPath, sw);
 console.log('stamp-sw: build', build, 'precache', precache.length, 'files, base', base);
