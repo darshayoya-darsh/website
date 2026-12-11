@@ -1694,8 +1694,6 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 
 @media (min-width: 980px) { .azu-cards:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr); } }
 
-@media (min-width: 860px) { .azu-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); } }
-.azu-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); padding-left: 14px; padding-right: 14px; }
 
 .azu-news-img { display: block; width: 100%; height: auto; background: var(--azu-soft); }
 .azu-news-card { overflow: hidden; }
@@ -2988,6 +2986,8 @@ html.pal-new .azu-st-err {
     padding:44px 28px;
     box-shadow:inset 0 1px #f9f2dd0f;
 }
+/* أربعة أرقام: عمودين على الموبايل وأربعة على الديسكتوب */
+@media (min-width: 860px) { .azu-stats { grid-template-columns: repeat(4, 1fr); padding: 50px 44px; } }
 .azu-chip {
     background:linear-gradient(135deg,var(--azu-fill),var(--azu-fill2));
     color:var(--azu-onfill);

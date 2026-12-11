@@ -24,6 +24,7 @@ import { useAcad } from './acadStore';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
+import { rpc } from './api';
 import { PrivacyPage, TermsPage } from './Legal';
 import { AuthPage } from './AuthPage';
 import { AdminPage } from './AdminPage';
@@ -135,10 +136,14 @@ const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties
 
 /* Counters come from the platform's own data, so every number is verifiable
    (no unsourced claims about student or staff counts). */
-const statsFor = (nSch: number) => [
+/* أربعة أرقام: الكليات والأقسام والبرامج من بيانات المنصة نفسها،
+   وعدد الطلاب من القاعدة (عدد بس، من غير أي بيانات شخصية). لو الطلب فشل
+   بيظهر شرطة مكان الرقم، والشكل بيفضل زي ما هو من غير أي رسالة خطأ. */
+const statsFor = (nStudents: number | null) => [
     { icon: 'landmark', value: String(FACULTIES.length), label: t('home.stat.faculties') },
     { icon: 'cap', value: String(DEPARTMENTS.length), label: t('home.stat.departments') },
-    { icon: 'users', value: String(nSch), label: t('home.stat.scholarships') },
+    { icon: 'spark', value: String(PROGRAMS.length), label: t('home.stat.programs') },
+    { icon: 'users', value: nStudents === null ? '—' : String(nStudents), label: t('home.stat.students') },
 ];
 
 /* ---------- Count-up stat ---------- */
@@ -293,6 +298,14 @@ const CATEGORIES = [
 function Home() {
     const lang = useLang();
     const schList = useScholarships();
+    const [nStudents, setNStudents] = React.useState<number | null>(null);
+    React.useEffect(() => {
+        let dead = false;
+        rpc<number>('student_count')
+            .then((n) => { if (!dead && typeof n === 'number' && isFinite(n)) setNStudents(n); })
+            .catch(() => { /* الشبكة أو الصلاحية: الرقم يفضل شرطة، مفيش رسالة للمستخدم */ });
+        return () => { dead = true; };
+    }, []);
     const site = useSite();
     const newsV = newsView(useLiveNews(), STATIC_NEWS, newsSeeded(site, lang));
     const NEWS = newsV.items;
@@ -352,7 +365,7 @@ function Home() {
         </section>
 
         <Reveal stagger className="azu-stats">
-            {statsFor(schList.length).map(s => <div key={s.label} className="azu-stat">
+            {statsFor(nStudents).map(s => <div key={s.label} className="azu-stat">
                 <Icon name={s.icon} size={26} />
                 <div className="azu-stat-value"><CountUp value={s.value} /></div>
                 <div className="azu-stat-label">{s.label}</div>
