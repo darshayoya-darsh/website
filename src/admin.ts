@@ -77,17 +77,27 @@ const ACCEPT_EXT = /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png|webp)$/i;
 /* RLS returns the caller's own grants; the super admin sees all of them. */
 export async function myGrants(): Promise<Grant[]> {
     /* بند ٦: عمود can_publish موجود على التجربة بس لحد ما يتشغّل على الحي.
-       لو العمود مش موجود (خطأ ٤٠٠) بنرجع للقراءة من غيره وبنعتبر النشر متاح زي الأصل. */
+       لو القاعدة مش فيها العمود، الطلب بيرجع خطأ — بنمسك الخطأ هنا ونقرا من غيره،
+       وبنعتبر النشر متاح زي الأصل. (rest() بيرمي استثناء على أي رد مش ناجح،
+       فالفallback لازم يكون try/catch، مش فحص r.ok.) */
     const cols = 'id,email,scope,faculty,category,track,year,perms';
-    let r = await rest(`/admin_grants?select=${cols}${publishColumn ? ',can_publish' : ''}&order=created_at.desc`);
-    if (!r.ok && publishColumn) {
-        publishColumn = false;
-        r = await rest(`/admin_grants?select=${cols}&order=created_at.desc`);
-        if (!r.ok) throw new Error('grants');
-        const rows = await r.json();
-        return (rows as Grant[]).map((x) => ({ ...x, can_publish: true }));
+    const q = (withPub: boolean) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}&order=created_at.desc`;
+    if (publishColumn) {
+        try {
+            const r = await rest(q(true));
+            return (await r.json()) as Grant[];
+        } catch {
+            /* العمود مش موجود على القاعدة دي — من غير ما نعرض رسالة الخطأ للمستخدم. */
+            publishColumn = false;
+        }
     }
-    return r.json();
+    try {
+        const r = await rest(q(false));
+        const rows = (await r.json()) as Grant[];
+        return rows.map((x) => ({ ...x, can_publish: true }));
+    } catch {
+        throw new Error('grants');
+    }
 }
 
 export async function addGrant(g: Omit<Grant, 'id'>): Promise<void> {
