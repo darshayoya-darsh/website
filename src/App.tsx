@@ -1392,6 +1392,9 @@ function useRouteTitle() {
 function MemberApp() {
     useLang();
     useRouteTitle();
+    /* انتقال الصفحات: كل تغيير مسار بيعمل مفتاح جديد، فالمحتوى يدخل من الجنب
+       مع لمسة جلتش خفيفة (CSS بس، ومحترمة لتقليل الحركة). */
+    const { pathname: routeKey } = useLocation();
     /* Academic catalog loads only on the pages that show courses (study, course, tools, admin),
        not on every member page: those pages call useAcad() themselves. */
     const lang = useLang();
@@ -1438,6 +1441,7 @@ function MemberApp() {
             <PwChangedBanner />
             <TrackNotice />
             <MfaGate />
+            <div className="azu-route" key={routeKey}>
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/academic" element={<Academic />} />
@@ -1520,6 +1524,7 @@ function MemberApp() {
                 <Route path="/year-status" element={<YearStatusPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title={t('p404.title')} icon="search"><p>{t('p404.text')}</p><p><Link to="/" className="azu-btn azu-btn-outline">{t('p404.back')}</Link></p></SimplePage>} />
             </Routes>
+            </div>
             <Footer />
             <AgentChat />
         </div>
@@ -1540,6 +1545,7 @@ function ScrollToTop() {
 function GuestApp() {
     useLang();
     useRouteTitle();
+    const { pathname: guestKey } = useLocation();
     return <FileCard>
         <div className="azu-page">
             <ScrollToTop />
@@ -1558,6 +1564,7 @@ function GuestApp() {
                 <ThemeSwitch />
                 <LangSwitch />
             </header>
+            <div className="azu-route" key={guestKey}>
             <Routes>
                 <Route path="/" element={<Welcome />} />
                 <Route path="/signin" element={<Welcome />} />
@@ -1568,6 +1575,7 @@ function GuestApp() {
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </div>
             <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link> · <Link to="/privacy">{pickLang('Privacy', 'الخصوصية')}</Link> · <Link to="/terms">{pickLang('Terms', 'الشروط')}</Link></span></div></footer>
         </div>
     </FileCard>;

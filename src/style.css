@@ -4758,3 +4758,30 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 /* أخطاء الحقول: تحت الحقل نفسه، وملاحظات زي «مجدول» */
 .azu-field-err{display:block;margin-top:6px;font-size:12.5px;font-weight:600;color:#b3261e}
 .azu-field-note{display:block;margin-top:6px;font-size:12px;opacity:.75}
+
+/* ---------- انتقال الصفحات: دخول من الجنب + جلتش خفيف (٣٦٠ مللي) ----------
+   بيشتغل على تغيير المسار بس (المفتاح على الغلاف)، مش على السكرول.
+   كل الحركة transform/opacity/filter عشان تفضل على الـGPU. */
+.azu-route { --azu-slide: 26px; animation: azuRouteIn .36s cubic-bezier(.2,.7,.3,1) both; will-change: transform, opacity; }
+html[dir="rtl"] .azu-route { --azu-slide: -26px; }
+@keyframes azuRouteIn {
+    0%   { opacity: 0; transform: translate3d(var(--azu-slide), 0, 0); }
+    55%  { opacity: 1; transform: translate3d(calc(var(--azu-slide) * -0.05), 0, 0); }
+    68%  { filter: blur(.7px) contrast(1.04); transform: translate3d(1.5px, 0, 0); }
+    78%  { filter: blur(.3px); transform: translate3d(-1px, 0, 0); }
+    100% { opacity: 1; transform: none; filter: none; }
+}
+/* خط فاتح بيرقّ مرة واحدة مع الدخول — إحساس الجلتش من غير إزعاج */
+.azu-route::after {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(244,237,218,.10) 45%, rgba(244,237,218,.16) 50%, rgba(244,237,218,.10) 55%, transparent 100%);
+    animation: azuGlitchSweep .36s ease-out both;
+}
+@keyframes azuGlitchSweep {
+    0%   { opacity: 0; transform: translateX(-12%); }
+    30%  { opacity: .9; }
+    100% { opacity: 0; transform: translateX(12%); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .azu-route, .azu-route::after { animation: none !important; }
+}
