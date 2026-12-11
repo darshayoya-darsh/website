@@ -1,5 +1,6 @@
 import puppeteer from 'puppeteer-core';
-const BASE = 'https://darshayoya-darsh.github.io/website/test/index.html';
+const BASE = process.env.BASE || 'https://darshayoya-darsh.github.io/website/test/index.html';
+const PFX = process.env.PFX || '/downloads/splash-final';
 const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
 
 async function shot(lang, param, file, reduce) {
@@ -40,8 +41,8 @@ async function shot(lang, param, file, reduce) {
   await ctx.close();
 }
 
-await shot('ar', '', '/downloads/splash-final-ar.png', false);
-await shot('en', '', '/downloads/splash-final-en.png', false);
+await shot('ar', '', `${PFX}-ar.png`, false);
+await shot('en', '', `${PFX}-en.png`, false);
 await shot('ar', '?splash=1', null, false);
 await shot('ar', '?splash=3', null, false);
 await shot('ar', '', null, true);

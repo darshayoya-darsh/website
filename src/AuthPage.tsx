@@ -597,7 +597,7 @@ export function AuthPage() {
                 </button>
                 {FORGOT_ENABLED && mode === 'in' && <button type="button" className="azu-auth-link" onClick={() => { setErr(''); setCodeMsg(''); setCode(''); setReset('email'); }}>{pickLang('Forgot password?', ACC_AR.forgot)}</button>}
             </form>
-            <p className="azu-auth-fine">{pickLang('By signing up you agree that your email is used only to create your account on the platform.', ACC_AR.fine)}</p>
+            <p className="azu-auth-fine">{pickLang('By signing up you agree that your email is used only to create your account on the platform.', ACC_AR.fine)}{' '}<Link to="/privacy">{pickLang('Privacy policy','سياسة الخصوصية')}</Link>{' · '}<Link to="/terms">{pickLang('Terms of use','شروط الاستخدام')}</Link></p>
         </div>
         
     </section>;

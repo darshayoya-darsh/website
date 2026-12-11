@@ -24,6 +24,7 @@ import { useAcad } from './acadStore';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
+import { PrivacyPage, TermsPage } from './Legal';
 import { AuthPage } from './AuthPage';
 import { AdminPage } from './AdminPage';
 import { MfaGate } from './MfaGate';
@@ -249,6 +250,8 @@ function Footer() {
                 <Link to="/faq">{t('nav.faq')}</Link>
                 <Link to="/contact">{t('nav.contact')}</Link>
                 <Link to="/suggestions">{t('nav.suggestions')}</Link>
+                <Link to="/privacy">{pickLang('Privacy policy','سياسة الخصوصية')}</Link>
+                <Link to="/terms">{pickLang('Terms of use','شروط الاستخدام')}</Link>
             </div>
             <div className="azu-footer-col">
                 <div className="azu-footer-head">{t('footer.follow')}</div>
@@ -1497,6 +1500,8 @@ function MemberApp() {
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
                 <Route path="/report" element={<MessagePage kind="report" />} />
                 <Route path="/suggestions" element={<SuggestionsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
                 <Route path="/year-status" element={<YearStatusPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title={t('p404.title')} icon="search"><p>{t('p404.text')}</p><p><Link to="/" className="azu-btn azu-btn-outline">{t('p404.back')}</Link></p></SimplePage>} />
@@ -1544,9 +1549,12 @@ function GuestApp() {
                 <Route path="/signin" element={<Welcome />} />
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
                 <Route path="/report" element={<MessagePage kind="report" />} />
+                {/* صفحتان قانونيتان لازم يتقروا قبل إنشاء الحساب، فمسموح للزائر يشوفهم */}
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link></span></div></footer>
+            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link> · <Link to="/privacy">{pickLang('Privacy', 'الخصوصية')}</Link> · <Link to="/terms">{pickLang('Terms', 'الشروط')}</Link></span></div></footer>
         </div>
     </FileCard>;
 }

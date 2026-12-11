@@ -4695,3 +4695,10 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
     .azu-crumb .azu-crumb-item.azu-crumb-old { display: none; }
     .azu-crumb .azu-crumb-more { display: inline; }
 }
+
+/* الصفحات القانونية: خصوصية وشروط — نص طويل، فقرات متباعدة وعناوين واضحة */
+.azu-legal{max-width:760px}
+.azu-legal-updated{font-size:13px;opacity:.7;margin:0 0 18px}
+.azu-legal-block{margin:0 0 18px}
+.azu-legal-h{font-size:17px;margin:0 0 6px;color:var(--azu-ink,#1f3b3b)}
+.azu-legal-p{margin:0 0 8px;line-height:1.9}
