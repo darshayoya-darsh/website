@@ -1425,7 +1425,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
 
 function FeedbackPanel() {
     const [rows, setRows] = React.useState<AgentFeedbackRow[] | null>(null);
-    const [counts, setCounts] = React.useState<{ up: number; down: number } | null>(null);
+    const [counts, setCounts] = React.useState<{ up: number; down: number; openUp: number; openDown: number } | null>(null);
     const [flt, setFlt] = React.useState<'down' | 'up' | null>('down');
     const [openOnly, setOpenOnly] = React.useState(false);
     const [draft, setDraft] = React.useState<Record<number, string>>({});
@@ -1439,7 +1439,7 @@ function FeedbackPanel() {
     React.useEffect(() => { reload(); }, [reload]);
     const mark = async (r: AgentFeedbackRow, handled: boolean) => {
         setBusyId(r.id); setErr('');
-        try { await handleAgentFeedback(r.id, (draft[r.id] ?? r.note ?? '').trim() || null, handled); setDraft((d) => { const c = { ...d }; delete c[r.id]; return c; }); reload(); }
+        try { await handleAgentFeedback(r.id, (draft[r.id] ?? r.note ?? '').trim() || null, handled); setDraft((d) => { const c = { ...d }; delete c[r.id]; return c; }); reload(); agentFeedbackCounts().then(setCounts).catch(() => {}); }
         catch { setErr(pickLang('The change was not saved. Try again.', 'التغيير ما اتحفظش. جرّب تاني.')); }
         finally { setBusyId(0); }
     };
@@ -1448,6 +1448,7 @@ function FeedbackPanel() {
         <h3 className="azu-admin-h">{tr('adm.t.assistant_ratings')}</h3>
         <p className="azu-admin-note">{pickLang('Ratings are anonymous (no name or account). The question and reply text is stored with the rating so we can improve answers.', 'التقييمات بدون أسماء (مفيش اسم ولا حساب). نص السؤال والرد بيتحفظ مع التقييم عشان نحسّن الإجابات.')}</p>
         {counts && <div className="azu-admin-stats"><div className="azu-admin-stat"><strong>{counts.up}</strong><span>{tr('adm.t.helpful')}</span></div><div className="azu-admin-stat"><strong>{counts.down}</strong><span>{tr('adm.t.not_helpful_or_a_report')}</span></div></div>}
+        {counts && <p className="azu-admin-note">{pickLang('Waiting for follow-up:', 'مستني متابعة:')} {counts.openUp + counts.openDown}</p>}
         <div className="azu-admin-row-actions">
             <button type="button" className={`azu-btn ${flt === 'down' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('down')}>{tr('adm.t.not_useful')}</button>
             <button type="button" className={`azu-btn ${flt === 'up' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setFlt('up')}>{tr('adm.t.useful')}</button>
@@ -1458,7 +1459,7 @@ function FeedbackPanel() {
             <button type="button" className={`azu-btn azu-btn-sm ${openOnly ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setOpenOnly((v) => !v)}>
                 {openOnly ? pickLang('Only what is not handled', 'غير المتابَع بس') : pickLang('Show everything', 'اعرض الكل')}
             </button>
-            <span className="azu-admin-note">{pickLang('Not handled:', 'غير متابَع:')} {(rows || []).filter((r) => !r.handled_at).length}</span>
+            <span className="azu-admin-note">{pickLang('Not handled in this list:', 'غير متابَع في القائمة:')} {(rows || []).filter((r) => !r.handled_at).length}</span>
         </div>
         {rows && rows.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_ratings_here_yet')}</p>}
         {rows && rows.length > 0 && shown.length === 0 && <p className="azu-admin-note">{pickLang('Everything here is handled.', 'كل التقييمات هنا اتعملت متابعتها.')}</p>}

@@ -259,12 +259,12 @@ export async function handleAgentFeedback(id: number, note: string | null, handl
     const r = await rest('/rpc/agent_feedback_handle', { method: 'POST', body: JSON.stringify({ p_id: id, p_note: note, p_handled: handled }) });
     if (!r.ok) throw new Error('feedback_handle');
 }
-export async function agentFeedbackCounts(): Promise<{ up: number; down: number }> {
+export async function agentFeedbackCounts(): Promise<{ up: number; down: number; openUp: number; openDown: number }> {
     const r = await rest('/rpc/agent_feedback_counts', { method: 'POST', body: '{}' });
     if (!r.ok) throw new Error('feedback');
     const j = await r.json();
     const row = Array.isArray(j) ? j[0] : j;
-    return { up: Number(row?.up || 0), down: Number(row?.down || 0) };
+    return { up: Number(row?.up || 0), down: Number(row?.down || 0), openUp: Number(row?.open_up || 0), openDown: Number(row?.open_down || 0) };
 }
 
 /* باب الكتابة الوحيد للمحتوى (بند ١ / م١): القاعدة بتتحقق من الصلاحية قبل أي كتابة،

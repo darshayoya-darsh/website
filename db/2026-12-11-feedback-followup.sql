@@ -41,4 +41,22 @@ end $$;
 revoke execute on function public.agent_feedback_handle(bigint,text,boolean) from public, anon;
 grant execute on function public.agent_feedback_handle(bigint,text,boolean) to authenticated;
 
+-- نفس عدّاد التقييمات، بس بيرجّع كمان عدد اللي لسه محتاج متابعة (عشان الأدمن يشوفه مهما كان الفلتر).
+drop function if exists public.agent_feedback_counts();
+
+create or replace function public.agent_feedback_counts()
+returns table(up bigint, down bigint, open_up bigint, open_down bigint)
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  if not public.is_super() then raise exception 'للسوبر أدمن فقط' using errcode = '42501'; end if;
+  return query select
+    count(*) filter (where rating='up'),
+    count(*) filter (where rating='down'),
+    count(*) filter (where rating='up' and handled_at is null),
+    count(*) filter (where rating='down' and handled_at is null)
+  from public.agent_feedback;
+end $$;
+revoke execute on function public.agent_feedback_counts() from public, anon;
+grant execute on function public.agent_feedback_counts() to authenticated;
+
 commit;
