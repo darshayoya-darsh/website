@@ -11,7 +11,7 @@ import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
 import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
-    myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
+    myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
     uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
@@ -435,7 +435,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         setBusy(true); setErr(''); setOk('');
         try {
             await addGrant({
-                email: email.trim().toLowerCase(), scope, faculty, category, perms, can_publish: canPub,
+                email: email.trim().toLowerCase(), scope, faculty, category, perms, ...(canPublishColumn() ? { can_publish: canPub } : {}),
                 track: scope === 'faculty' ? null : department,
                 year: scope === 'cohort' ? Number(year) : null,
             });
@@ -492,11 +492,12 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             {grants.map((g) => <div key={g.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
-                    <span className="azu-admin-row-meta">{scopeLabel(g)} · {permLabel(g.perms)} · {g.can_publish ? pickLang('can publish', 'يقدر ينشر') : pickLang('no publishing', 'مش بينشر')}</span>
+                    <span className="azu-admin-row-meta">{scopeLabel(g)} · {permLabel(g.perms)}{canPublishColumn() ? ` · ${g.can_publish ? pickLang('can publish', 'يقدر ينشر') : pickLang('no publishing', 'مش بينشر')}` : ''}</span>
                 </div>
                 <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={async () => {
                         setErr(''); setOk(''); setBusy(true);
+                        if (!canPublishColumn()) return;
                         try { await setGrantPublish(g.id, !g.can_publish); await reload(); }
                         catch { setErr(pickLang('Could not change publishing. Try again.', 'مش قادرين نغيّر صلاحية النشر. جرّب تاني.')); }
                         finally { setBusy(false); }

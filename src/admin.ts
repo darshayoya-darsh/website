@@ -10,6 +10,10 @@ const WORKER = WORKER_BASE;
 
 export type Scope = 'cohort' | 'track' | 'faculty';
 
+/* هل قاعدة البيانات دي فيها عمود can_publish؟ */
+export let publishColumn = true;
+export const canPublishColumn = () => publishColumn;
+
 export interface Grant {
     id: number;
     email: string;
@@ -72,7 +76,16 @@ const ACCEPT_EXT = /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png|webp)$/i;
    dropped it and the app returns to sign-in. */
 /* RLS returns the caller's own grants; the super admin sees all of them. */
 export async function myGrants(): Promise<Grant[]> {
-    const r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms,can_publish&order=created_at.desc');
+    /* بند ٦: عمود can_publish موجود على التجربة بس لحد ما يتشغّل على الحي.
+       لو العمود مش موجود (خطأ ٤٠٠) بنرجع للقراءة من غيره وبنعتبر النشر متاح زي الأصل. */
+    let r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms,can_publish&order=created_at.desc');
+    if (!r.ok) {
+        publishColumn = false;
+        r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms&order=created_at.desc');
+        if (!r.ok) throw new Error('grants');
+        const rows = await r.json();
+        return (rows as Grant[]).map((x) => ({ ...x, can_publish: true }));
+    }
     return r.json();
 }
 
