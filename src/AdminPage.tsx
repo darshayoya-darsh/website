@@ -1276,7 +1276,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                 {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>{tr('adm.t.a_request_waiting_for_your_approval')}</span></div>}
             </div>
             {isSuper && pending > 0 && <div className="azu-admin-alert" role="status">
-                <span>{pending} requests waiting for your decision{oldDays >= 2 ? `, the oldest from ${oldDays} days ago` : ''}.</span>
+                <span>{pickLang(`${pending} requests waiting for your decision${oldDays >= 2 ? `, the oldest from ${oldDays} days ago` : ''}.`, `${pending} طلب مستني قرارك${oldDays >= 2 ? `، وأقدمهم من ${oldDays} يوم` : ''}.`)}</span>
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => go('approvals')}>{tr('adm.t.review_the_requests')}</button>
             </div>}
             <div className="azu-minihead">{tr('adm.t.shortcuts')}</div>
