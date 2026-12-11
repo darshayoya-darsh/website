@@ -1,5 +1,6 @@
 import React from 'react';
 import { isStandalone } from './pwa';
+import { useLang } from './i18n';
 
 /* دعوة تثبيت هادية: بتظهر بس لما المتصفح يقول إن التطبيق قابل للتثبيت،
    ومابتظهرش لو التطبيق متثبت أصلًا أو لو المستخدم قفلها قبل كده. */
@@ -11,7 +12,8 @@ const DISMISS_DAYS = 30;
 export function InstallPrompt() {
     const [ev, setEv] = React.useState<BipEvent | null>(null);
     const [shown, setShown] = React.useState(false);
-    const [en, setEn] = React.useState(false);
+    /* اللغة بتتقرا من طبقة الترجمة نفسها، فالكارت بيتغير مع تبديل اللغة زي باقي الموقع. */
+    const en = useLang() === 'en';
 
     React.useEffect(() => {
         if (isStandalone()) return;
@@ -23,7 +25,6 @@ export function InstallPrompt() {
             e.preventDefault();
             setEv(e as BipEvent);
             setShown(true);
-            setEn(document.documentElement.lang === 'en');
         };
         window.addEventListener('beforeinstallprompt', onBip);
         window.addEventListener('appinstalled', () => setShown(false));
@@ -74,8 +75,8 @@ export function OfflineBanner() {
         window.addEventListener('offline', gone);
         return () => { window.removeEventListener('online', on); window.removeEventListener('offline', gone); };
     }, []);
+    const en = useLang() === 'en';
     if (!off) return null;
-    const en = document.documentElement.lang === 'en';
     return <div dir={en ? 'ltr' : 'rtl'} role="status" style={{
         position: 'fixed', top: 0, insetInline: 0, zIndex: 9500, background: '#243a3a', color: '#f4edda',
         textAlign: 'center', fontSize: 13, lineHeight: 1.6, padding: '7px 12px', fontFamily: 'inherit',
