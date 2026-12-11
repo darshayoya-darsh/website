@@ -326,14 +326,27 @@ export type NewsInput = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>;
 const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status';
 
 export async function listNewsAdmin(): Promise<NewsRow[]> {
-    const r = await rest(`/news?select=${NEWS_COLS}&order=news_date.desc,id.desc&limit=200`);
+    const r = await rest(`/news?select=${NEWS_COLS}&deleted_at=is.null&order=news_date.desc,id.desc&limit=200`);
     return r.json();
 }
 export async function saveNews(id: number | null, v: NewsInput): Promise<void> {
     await adminContent('news.save', { ...v, id: id === null ? null : id });
 }
+/* بند ٧: الحذف بقى ناعم — الصف بيروح السلة وممكن يترجع. */
 export async function deleteNews(id: number): Promise<void> {
-    await adminContent('news.delete', { id });
+    await trashItem('news', String(id));
+}
+export type TrashKind = 'news' | 'opportunity' | 'scholarship' | 'experience' | 'suggestion' | 'file';
+export type TrashRow = { id: string; label: string; deleted_at: string };
+export async function trashItem(kind: TrashKind, id: string): Promise<void> {
+    await rpc('admin_trash', { p_op: 'trash', p_kind: kind, p_id: id });
+}
+export async function trashRestore(kind: TrashKind, id: string): Promise<void> {
+    await rpc('admin_trash', { p_op: 'restore', p_kind: kind, p_id: id });
+}
+export async function trashList(kind: TrashKind): Promise<TrashRow[]> {
+    const r = await rpc<TrashRow[]>('admin_trash', { p_op: 'list', p_kind: kind });
+    return Array.isArray(r) ? r : [];
 }
 export const NEWS_IMG_MAX = 3 * 1024 * 1024;
 export function validateNewsImage(f: File): string {

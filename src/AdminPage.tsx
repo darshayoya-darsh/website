@@ -13,7 +13,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -1063,8 +1063,7 @@ function NewsAdmin() {
         setBusy(true); setErr(''); setOk('');
         try {
             await deleteNews(r.id);
-            if (r.image_key) await deleteNewsImage(r.image_key);
-            setOk(pickLang('The news item was deleted.','الخبر اتمسح.')); setConfirmDel(null); if (editId === r.id) reset(); await load();
+            setOk(pickLang('The news item moved to the trash. You can restore it from there.','الخبر راح سلة المحذوفات. تقدر ترجعه من هناك.')); setConfirmDel(null); if (editId === r.id) reset(); await load();
         } catch { setErr(pickLang('Could not delete the news. Try again.','مش قادرين نمسح الخبر. جرّب تاني.')); } finally { setBusy(false); }
     };
     const curImg = img ? imgPrev : (!removeImg && v.image_key ? newsImageUrl(v.image_key) : '');
@@ -1436,6 +1435,54 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     </div>;
 }
 
+/* بند ٧: سلة المحذوفات — كل نوع بيتعرض لوحده، والاسترجاع بيرجّع الصف زي ما كان. */
+function TrashPanel() {
+    const KINDS: { id: TrashKind; ar: string }[] = [
+        { id: 'news', ar: pickLang('News', 'أخبار') },
+        { id: 'opportunity', ar: pickLang('Opportunities', 'فرص') },
+        { id: 'scholarship', ar: pickLang('Scholarships', 'منح') },
+        { id: 'experience', ar: pickLang('Experiences', 'تجارب') },
+        { id: 'suggestion', ar: pickLang('Suggestions', 'مقترحات') },
+        { id: 'file', ar: pickLang('Files', 'ملفات') },
+    ];
+    const [kind, setKind] = React.useState<TrashKind>('news');
+    const [rows, setRows] = React.useState<TrashRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const load = React.useCallback(() => {
+        setRows(null); setErr('');
+        trashList(kind).then(setRows).catch(() => setErr(pickLang('Could not load the trash. Try again.', 'مش قادرين نحمل السلة. جرّب تاني.')));
+    }, [kind]);
+    React.useEffect(() => { load(); }, [load]);
+    const restore = async (r: TrashRow) => {
+        setBusy(true); setErr(''); setOk('');
+        try { await trashRestore(kind, r.id); setOk(pickLang(`Restored: ${r.label}`, `ات رجع: ${r.label}`)); load(); }
+        catch { setErr(pickLang('Could not restore. Try again.', 'مش قادرين نرجّعه. جرّب تاني.')); }
+        finally { setBusy(false); }
+    };
+    return <div className="azu-admin-card" dir="auto">
+        <h3 className="azu-admin-h">{pickLang('Trash', 'سلة المحذوفات')}</h3>
+        <p className="azu-admin-note">{pickLang('Anything deleted from the panel waits here instead of disappearing. Restoring puts it back exactly as it was.', 'أي حاجة بتتمسح من اللوحة بتستنى هنا بدل ما تختفي. الاسترجاع بيرجّعها زي ما كانت.')}</p>
+        <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 6 }}>
+            {KINDS.map((k) => <button key={k.id} type="button" className={`azu-btn azu-btn-sm ${kind === k.id ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => { setOk(''); setKind(k.id); }}>{k.ar}</button>)}
+        </div>
+        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {!rows && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {rows && rows.length === 0 && <p className="azu-admin-note">{pickLang('Nothing deleted here.', 'مفيش حاجة متمسوحة هنا.')}</p>}
+        {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title">{r.label || r.id}</span>
+                <span className="azu-admin-row-meta">{new Date(r.deleted_at).toLocaleString(dateLoc())}</span>
+            </div>
+            <div className="azu-admin-row-actions">
+                <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => void restore(r)}>{pickLang('Restore', 'استرجاع')}</button>
+            </div>
+        </div>)}
+    </div>;
+}
+
 function FeedbackPanel() {
     const [rows, setRows] = React.useState<AgentFeedbackRow[] | null>(null);
     const [counts, setCounts] = React.useState<{ up: number; down: number; openUp: number; openDown: number } | null>(null);
@@ -1533,7 +1580,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
+type Tab = 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
 
 export function AdminPage() {
     useLang();
@@ -1632,6 +1679,7 @@ export function AdminPage() {
             { id: 'accounts' as Tab, ar: tr('adm.tab.accounts'), icon: 'users' },
             { id: 'feedback' as Tab, ar: tr('adm.tab.feedback'), icon: 'users' },
             { id: 'adocs' as Tab, ar: tr('adm.tab.adocs'), icon: 'books' },
+            { id: 'trash' as Tab, ar: pickLang('Trash', 'سلة المحذوفات'), icon: 'shield' },
             { id: 'audit' as Tab, ar: tr('adm.tab.audit'), icon: 'shield' },
             { id: 'logins' as Tab, ar: tr('adm.tab.logins'), icon: 'shield' },
         ] }] : []),
@@ -1679,6 +1727,7 @@ export function AdminPage() {
                 {cur === 'com' && isSuper && <ComAdmin />}
                 {cur === 'acad' && isSuper && <AcadAdmin />}
                 {cur === 'rescats' && isSuper && <ResCatsAdmin />}
+                {cur === 'trash' && isSuper && <TrashPanel />}
                 {cur === 'content' && isSuper && <SiteContentAdmin />}
                 {cur === 'notifs' && isSuper && <NotifAdmin />}
                 {cur === 'adocs' && isSuper && <AdminDocs />}
