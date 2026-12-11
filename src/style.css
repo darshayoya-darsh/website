@@ -1871,18 +1871,8 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-cmt-actions { margin-top: 8px; display: flex; gap: 8px; align-items: center; }
 .azu-cmt-done { font-size: 12px; color: #467676; }
 
-/* عارض الخطوات (آليات الأجهزة) */
-  border-radius: 999px; padding: 7px 14px; font-size: 13.5px; cursor: pointer; font-family: inherit; }
-  background: var(--azu-soft); color: var(--azu-ink); font-size: 12px; font-weight: 700; }
 
-/* رسومات العارض: SVG أصلي، بيتغيّر مع كل خطوة */
-.azu-art-wrap { background: var(--azu-soft); border: 1px solid #dddecd; border-radius: 10px; padding: 10px; margin-bottom: 12px; display: flex; justify-content: center; }
-.azu-art { display: block; width: 100%; max-width: 460px; height: auto; }
-.azu-art-dot { animation: azu-dot-pulse 1.6s ease-in-out infinite; }
-@keyframes azu-dot-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
-.azu-art-flow { animation: azu-dash 2.4s linear infinite; }
 @keyframes azu-dash { to { stroke-dashoffset: -22; } }
-@media (prefers-reduced-motion: reduce) { .azu-art-dot, .azu-art-flow { animation: none; } }
 
 /* ---------- الملف العلمي (Portfolio) + الخريطة الدراسية ---------- */
 .azu-pf-lead { margin: 0 0 4px; font-size: 14.5px; line-height: 1.9; color: var(--azu-mid2); max-width: 780px; }
@@ -2018,7 +2008,6 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-int-extra { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
 .azu-int-extra .azu-input { max-width: 340px; }
 .azu-int-picked { margin-top: 10px; }
-.azu-art-dot { stroke: var(--azu-soft); stroke-width: 2px; }
 
 /* ===== Official Arabic names inside English pages ===== */
 /* A name that must stay in its official Arabic form sits on its own line under
@@ -2817,11 +2806,6 @@ html.pal-new .azu-cmt-when {
 html.pal-new .azu-cmt-done {
     color:#cce1e1;
 }
-
-
-html.pal-new .azu-art-wrap,html.pal-new .azu-pf-form,html.pal-new .azu-pf-card {
-    border:1px solid #1e3838;
-}
 html.pal-new .azu-pf-chip {
     background:#142222;
     border:1px solid #1e3838;
@@ -3473,10 +3457,6 @@ a.azu-termbtn,a.azu-termbtn:visited,a.azu-termbtn:hover {
     line-height:17px;
     text-align:center;
     box-shadow:0 0 0 2px var(--azu-soft);
-}
-    background:var(--azu-surface-strong);
-    border-color:var(--azu-ink);
-    color:var(--azu-onfill);
 }
 .azu-rm-year.on {
     background:var(--azu-surface-strong);
@@ -4360,11 +4340,6 @@ html.pal-mid .azu-cmt-when {
 }
 html.pal-mid .azu-cmt-done {
     color:#cce1e1;
-}
-
-
-html.pal-mid .azu-art-wrap,html.pal-mid .azu-pf-form,html.pal-mid .azu-pf-card {
-    border:1px solid #365556;
 }
 html.pal-mid .azu-pf-chip {
     background:#304848;
