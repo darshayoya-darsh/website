@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-7F5GsAytSmR49q5nJ+svVuoaN5rTusvpWKMaWi7Y3d4='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://nhufspxzwbtvmamukpoa.supabase.co https://azu-science-agent.darshayoya.workers.dev https://files.rcsb.org; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-N9Gam6Nn+QfU4uqA1QGK7pGDBNg+Xgew4snCnboRM8o='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://nhufspxzwbtvmamukpoa.supabase.co https://azu-science-agent.darshayoya.workers.dev https://files.rcsb.org; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://darshayoya-darsh.github.io/website/" />
     <script>(function(){var m=location.pathname.match(/^\/(website\/test|website)\/?/);var base=m?'/'+m[1]+'/':'/';var p=location.pathname.slice(base.length);if(p&&!location.hash)location.replace(base+'#/'+p+location.search);})();</script>
@@ -9,24 +9,27 @@
     <!-- First paint before the bundle arrives: the hero's own dark teal, so no white flash. -->
     <style>
 html,body{margin:0;background:#243a3a}
-/* شاشة البداية: بترسم من الـHTML نفسه قبل أي جافاسكربت، وبتتشال بنعومة أول ما التطبيق يرسم. */
-#azu-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#243a3a;color:#f4edda;
-  transition:opacity .38s ease,visibility .38s ease;pointer-events:none}
+/* شاشة البداية: بترسم من الـHTML نفسه قبل أي جافاسكربت، وبتتشال بنعومة أول ما التطبيق يرسم.
+   النسخة المختارة: خلفية متدرجة + دواير رقيقة بتتنفس + الشعار بظل ناعم (بدون شريط تقدّم). */
+#azu-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;color:#f4edda;
+  transition:opacity .4s ease,visibility .4s ease;pointer-events:none;overflow:hidden;
+  background:linear-gradient(165deg,#1c3030 0%,#243a3a 52%,#2a4646 100%)}
+#azu-splash::before{content:'';position:absolute;width:min(74vw,320px);aspect-ratio:1;border-radius:50%;
+  border:1px solid rgba(244,237,218,.16);box-shadow:0 0 0 26px rgba(244,237,218,.035),0 0 0 52px rgba(244,237,218,.02);
+  animation:azuRing 6s ease-in-out infinite}
 #azu-splash.azu-splash-out{opacity:0;visibility:hidden}
-.azu-splash-inner{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;text-align:center;
-  animation:azuSplashIn .55s cubic-bezier(.2,.7,.3,1) both}
-.azu-splash-logo{width:96px;height:96px;border-radius:22px;box-shadow:0 14px 40px rgba(0,0,0,.28);
-  animation:azuSplashLogo .7s cubic-bezier(.2,.7,.3,1) both}
-.azu-splash-name{font-family:'Marcellus',Georgia,serif;font-size:27px;letter-spacing:.04em;line-height:1.25}
-.azu-splash-tag{font-size:13px;line-height:1.8;opacity:.82;max-width:19em}
-.azu-splash-bar{width:118px;height:3px;border-radius:99px;background:rgba(244,237,218,.22);overflow:hidden;margin-top:6px}
-.azu-splash-bar span{display:block;width:40%;height:100%;border-radius:99px;background:#f4edda;animation:azuSplashBar 1.15s ease-in-out infinite}
-@keyframes azuSplashIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes azuSplashLogo{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:none}}
-@keyframes azuSplashBar{0%{transform:translateX(-60%)}100%{transform:translateX(220%)}}
+.azu-splash-inner{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px;text-align:center;position:relative;z-index:2;
+  animation:azuFadeUp .7s cubic-bezier(.2,.7,.3,1) both}
+.azu-splash-logo{width:92px;height:92px;border-radius:26px;
+  box-shadow:0 22px 60px rgba(0,0,0,.45),0 2px 0 rgba(255,255,255,.08) inset;
+  animation:azuLiftIn .85s cubic-bezier(.2,.7,.3,1) both}
+.azu-splash-name{font-family:'Marcellus',Georgia,serif;font-size:25px;letter-spacing:.1em;line-height:1.25}
+.azu-splash-tag{font-size:13px;line-height:1.8;opacity:.82;max-width:17em}
+@keyframes azuFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes azuLiftIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes azuRing{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
 @media (prefers-reduced-motion: reduce){
-  .azu-splash-inner,.azu-splash-logo{animation:none}
-  .azu-splash-bar span{animation:none;width:100%;opacity:.5}
+  #azu-splash::before,.azu-splash-inner,.azu-splash-logo{animation:none !important}
 }
 </style>
     <meta name="description" content="AZU Science: a student platform for the Faculties of Science at Al-Azhar University. Sign in to reach the content of your faculty and department." />
@@ -77,10 +80,14 @@ html,body{margin:0;background:#243a3a}
         <img class="azu-splash-logo" src="icon-192.png" alt="AZU Science" width="96" height="96" />
         <div class="azu-splash-name">AZU Science</div>
         <div class="azu-splash-tag" id="azu-splash-tag">منصة طلاب كليات العلوم — جامعة الأزهر</div>
-        <div class="azu-splash-bar" aria-hidden="true"><span></span></div>
       </div>
     </div>
-    <script>(function(){try{var l=localStorage.getItem('azu-lang');var t=document.getElementById('azu-splash-tag');var s=document.getElementById('azu-splash');if(l==='en'){if(t)t.textContent='Student platform for the Faculties of Science, Al-Azhar University';if(s)s.setAttribute('dir','ltr');}}catch(e){}})();</script>
+    <script>(function(){try{
+  var sp=document.getElementById('azu-splash');
+  var l=localStorage.getItem('azu-lang');
+  var t=document.getElementById('azu-splash-tag');
+  if(l==='en'){if(t)t.textContent='Student platform for the Faculties of Science, Al-Azhar University';if(sp)sp.setAttribute('dir','ltr');}
+}catch(e){}})();</script>
     <div id="root"></div>
   </body>
 </html>
