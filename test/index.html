@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-N9Gam6Nn+QfU4uqA1QGK7pGDBNg+Xgew4snCnboRM8o='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://jmasuuflxbpomzodiyqo.supabase.co https://azu-science-agent-test.darshayoya.workers.dev https://files.rcsb.org; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-HxaXpfl8A+TOUJjogWBoRYHGRGEjhynkBnntPu7lypg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://jmasuuflxbpomzodiyqo.supabase.co https://azu-science-agent-test.darshayoya.workers.dev https://files.rcsb.org; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="robots" content="noindex, nofollow" />
     <link rel="canonical" href="https://darshayoya-darsh.github.io/website/" />
     <script>(function(){var m=location.pathname.match(/^\/(website\/test|website)\/?/);var base=m?'/'+m[1]+'/':'/';var p=location.pathname.slice(base.length);if(p&&!location.hash)location.replace(base+'#/'+p+location.search);})();</script>
@@ -34,6 +34,11 @@ html,body{margin:0;background:#243a3a}
 @keyframes azuFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes azuLiftIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
 @keyframes azuRing{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+/* التطبيق المثبت: نظام التشغيل بيعرض شاشة البداية بتاعته، فشاشة الموقع بتبقى شاشة تانية
+   وراها. في الوضع ده بنشيلها خالص — شاشة واحدة بس. */
+@media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen){
+  #azu-splash{display:none !important}
+}
 @media (prefers-reduced-motion: reduce){
   #azu-splash::before,.azu-splash-inner,.azu-splash-logo{animation:none !important}
 }
@@ -90,6 +95,9 @@ html,body{margin:0;background:#243a3a}
     </div>
     <script>(function(){try{
   var sp=document.getElementById('azu-splash');
+  /* مثبت على الشاشة الرئيسية؟ شاشة النظام كفاية، فمفيش شاشة موقع. */
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  if(standalone&&sp){sp.parentNode.removeChild(sp);return;}
   var l=localStorage.getItem('azu-lang');
   var t=document.getElementById('azu-splash-tag');
   if(l==='en'){if(t)t.textContent='Student platform for the Faculties of Science, Al-Azhar University';if(sp)sp.setAttribute('dir','ltr');}
