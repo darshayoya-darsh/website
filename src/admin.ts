@@ -304,6 +304,18 @@ export const NEWS_CHIP_EN: Record<string, string> = {
     'تنبيه أكاديمي': 'Academic notice',
 };
 export const chipLabel = (c: string) => NEWS_CHIP_EN[c] || c;
+
+/* Arabic label for the stored chip values, so the admin selects read Arabic in Arabic mode
+   (one stored value is still the English word "scholarship" until the copy migration runs). */
+export const NEWS_CHIP_AR: Record<string, string> = {
+    'خبر': 'خبر',
+    'فرصة تمويل بحثي': 'فرصة تمويل بحثي',
+    'scholarship': 'منحة دراسية',
+    'إعلان': 'إعلان',
+    'فعالية': 'فعالية',
+    'تنبيه أكاديمي': 'تنبيه أكاديمي',
+};
+
 export type NewsInput = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>;
 const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status';
 

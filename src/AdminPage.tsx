@@ -14,7 +14,7 @@ import {
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
     uploadCourseFile, deleteFile, patchFile, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
-    NEWS_CHIPS, chipLabel, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
+    NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -1068,7 +1068,7 @@ function NewsAdmin() {
             </label>
             <div className="azu-admin-row2">
                 <label className="azu-field">{pickLang('Type', 'النوع')}
-                    <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{pickLang(chipLabel(c), c)}</option>)}</select>
+                    <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{pickLang(chipLabel(c), NEWS_CHIP_AR[c] || c)}</option>)}</select>
                 </label>
                 <label className="azu-field">{pickLang('Date', 'التاريخ')}
                     <input className="azu-input" type="date" value={v.news_date} onChange={(e) => setV({ ...v, news_date: e.target.value })} />
@@ -1110,7 +1110,7 @@ function NewsAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{pickLang(chipLabel(r.chip), r.chip)} · {newsDate(r.news_date)} · {r.status === 'live' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}{r.image_key ? pickLang(' · with image', ' · مع صورة') : ''}</span>
+                <span className="azu-admin-row-meta">{pickLang(chipLabel(r.chip), NEWS_CHIP_AR[r.chip] || r.chip)} · {newsDate(r.news_date)} · {r.status === 'live' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}{r.image_key ? pickLang(' · with image', ' · مع صورة') : ''}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>

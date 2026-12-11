@@ -337,7 +337,7 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
         setErr(''); setOk(''); setWa(''); setTg('');
         if (!ready) return;
         let live = true;
-        loadBatchLinks(key).then((r) => { if (live) { setWa(r?.whatsapp_url ?? ''); setTg(r?.telegram_url ?? ''); } }).catch(() => { if (live) setErr('Could not load the links.'); });
+        loadBatchLinks(key).then((r) => { if (live) { setWa(r?.whatsapp_url ?? ''); setTg(r?.telegram_url ?? ''); } }).catch(() => { if (live) setErr(L('Could not load the links.', 'مش قادرين نحمل اللينكات. جرّب تاني.')); });
         return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready]);
