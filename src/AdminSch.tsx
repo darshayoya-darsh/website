@@ -4,7 +4,8 @@ const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
 import { listSchAdmin, saveSch, deleteSch } from './admin';
 import type { SchRow } from './schStore';
-import { SCH_SECTIONS, LEVEL_AR } from './scholarships';
+import { SCH_SECTIONS } from './scholarships';
+import { t } from './i18n';
 
 /* Super admin: manage the scholarships list shown on /scholarships. Lists are typed one item per line. */
 
@@ -74,7 +75,7 @@ export function SchAdmin() {
             extra_label_en: v.extra_label_en.trim() || null,
         } as SchRow;
         setBusy(true);
-        try { await saveSch(isNew, payload); setOk(isNew ? 'The scholarship was added.' : 'The edit was saved.'); reset(); await load(); }
+        try { await saveSch(isNew, payload); setOk(isNew ? L('The scholarship was added.', 'المنحة اتضافت.') : L('The edit was saved.', 'التعديل اتحفظ.')); reset(); await load(); }
         catch { setErr(L('Could not save. Check the data (the ID may be a duplicate) and try again.','مش قادرين نحفظ. راجع البيانات (يمكن المعرّف مكرر) وجرّب تاني.')); } finally { setBusy(false); }
     };
     const remove = async (r: SchRow) => {
@@ -106,10 +107,10 @@ export function SchAdmin() {
                 <label className="azu-field">{L('Country in English (optional)', 'الدولة بالإنجليزي (اختياري)')}<input className="azu-input" dir="ltr" value={v.country_en} maxLength={100} onChange={(e) => setV({ ...v, country_en: e.target.value })} /></label>
             </div>
             <fieldset className="azu-field"><legend>{L('Degrees', 'الدرجات')}</legend>
-                {LEVELS.map((l) => <label key={l} className="azu-check"><input type="checkbox" checked={v.levels.includes(l)} onChange={() => toggle('levels', l)} /> {LEVEL_AR[l]}</label>)}
+                {LEVELS.map((l) => <label key={l} className="azu-check"><input type="checkbox" checked={v.levels.includes(l)} onChange={() => toggle('levels', l)} /> {t('sch.lvl_' + l)}</label>)}
             </fieldset>
             <fieldset className="azu-field"><legend>{L('Specialisations', 'التخصصات')}</legend>
-                <label className="azu-check"><input type="checkbox" checked={v.fields.includes('all')} onChange={() => toggle('fields', 'all')} /> All fields</label>
+                <label className="azu-check"><input type="checkbox" checked={v.fields.includes('all')} onChange={() => toggle('fields', 'all')} /> {L('All fields', 'كل المجالات')}</label>
                 {SCH_SECTIONS.map((s) => <label key={s.id} className="azu-check"><input type="checkbox" checked={v.fields.includes(s.id)} disabled={v.fields.includes('all')} onChange={() => toggle('fields', s.id)} /> {s.ar}</label>)}
             </fieldset>
             <label className="azu-field">{L('What the scholarship covers (one item per line)', 'المنحة بتغطي إيه (بند في كل سطر)')}<textarea className="azu-input" rows={3} value={v.coverage} onChange={(e) => setV({ ...v, coverage: e.target.value })} /></label>
@@ -141,7 +142,7 @@ export function SchAdmin() {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.ar}</span>
                 <span className="azu-admin-row-meta" dir="ltr">{r.name}</span>
-                <span className="azu-admin-row-meta">{r.country} · {r.levels.map((l) => (LEVEL_AR as Record<string, string>)[l]).join(', ')} · {r.pub === 'published' ? L('Published', 'منشورة') : L('Hidden', 'مخفية')}</span>
+                <span className="azu-admin-row-meta">{r.country} · {r.levels.map((l) => t('sch.lvl_' + l)).join(', ')} · {r.pub === 'published' ? L('Published', 'منشورة') : L('Hidden', 'مخفية')}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => { setOpen(true); setIsNew(false); setOk(''); setErr(''); setV(toForm(r)); window.scrollTo({ top: 0 }); }}>{L('Edit', 'تعديل')}</button>
