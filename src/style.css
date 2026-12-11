@@ -4754,3 +4754,7 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
     .azu-anotif-body { font-size: 13px; }
 }
 
+
+/* أخطاء الحقول: تحت الحقل نفسه، وملاحظات زي «مجدول» */
+.azu-field-err{display:block;margin-top:6px;font-size:12.5px;font-weight:600;color:#b3261e}
+.azu-field-note{display:block;margin-top:6px;font-size:12px;opacity:.75}

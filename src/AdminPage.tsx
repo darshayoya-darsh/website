@@ -997,7 +997,7 @@ function AuditPanel() {
     </div>;
 }
 
-const EMPTY_NEWS: NewsInput = { news_date: '', chip: NEWS_CHIPS[0], title: '', body: '', points: [], image_key: null, image_alt: null, source_label: null, source_href: null, status: 'live' };
+const EMPTY_NEWS: NewsInput = { news_date: '', chip: NEWS_CHIPS[0], title: '', body: '', points: [], image_key: null, image_alt: null, source_label: null, source_href: null, status: 'live', lang: 'ar' };
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
 /* إدارة الأخبار: للسوبر أدمن فقط. الإدراج والتعديل والحذف مقيّدة في قاعدة البيانات
@@ -1014,6 +1014,8 @@ function NewsAdmin() {
     const [imgPrev, setImgPrev] = React.useState('');
     const [removeImg, setRemoveImg] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
+    /* أخطاء الحقول: بتظهر تحت الحقل نفسه، مش في شريط فوق بس */
+    const [fErr, setFErr] = React.useState<{ title?: string; date?: string; body?: string; src?: string; points?: string }>({});
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
     const load = React.useCallback(() => listNewsAdmin().then((r) => { setRows(r); }).catch(() => setErr(pickLang('Could not load the news. Try again.','مش قادرين نحمل الأخبار. جرّب تاني.'))), []);
     React.useEffect(() => { load(); }, [load]);
@@ -1034,16 +1036,23 @@ function NewsAdmin() {
         setErr(''); setImg(f); setRemoveImg(false);
     };
     const submit = async () => {
-        setErr(''); setOk('');
+        setErr(''); setOk(''); setFErr({});
         const title = v.title.trim(), body = v.body.trim();
-        if (title.length < 3 || title.length > 200) { setErr(pickLang('The title must be 3 to 200 characters.','العنوان لازم يكون من ٣ لـ٢٠٠ حرف.')); return; }
-        if (body.length < 3 || body.length > 4000) { setErr(pickLang('The news text must be 3 to 4000 characters.','نص الخبر لازم يكون من ٣ لـ٤٠٠٠ حرف.')); return; }
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.news_date)) { setErr(pickLang('Choose the news date.','اختار تاريخ الخبر.')); return; }
         const sl = (v.source_label || '').trim(), sh = (v.source_href || '').trim();
-        if ((sl && !sh) || (!sl && sh)) { setErr(pickLang('The source needs a name and a link together, or leave both empty.','المصدر محتاج اسم ولينك مع بعض، أو سيب الاتنين فاضيين.')); return; }
-        if (sh && !/^https:\/\/[^\s]+$/i.test(sh)) { setErr(pickLang('The source link must start with https://','لينك المصدر لازم يبدأ بـhttps://')); return; }
         const points = pointsText.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 12);
-        if (points.some((x) => x.length > 300)) { setErr(pickLang('Each point is at most 300 characters.','كل نقطة ٣٠٠ حرف بالكتير.')); return; }
+        const e: { title?: string; date?: string; body?: string; src?: string; points?: string } = {};
+        if (title.length < 4 || title.length > 200) e.title = pickLang('The title must be 4 to 200 characters.', 'العنوان لازم يكون من ٤ لـ٢٠٠ حرف.');
+        if (body.length < 10 || body.length > 4000) e.body = pickLang('The news text must be 10 to 4000 characters.', 'نص الخبر لازم يكون من ١٠ لـ٤٠٠٠ حرف.');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(v.news_date)) e.date = pickLang('Choose the news date.', 'اختار تاريخ الخبر.');
+        if (sl && !sh) e.src = pickLang('You wrote a source name but no link. Add the link, or clear the name.', 'كتبت اسم مصدر من غير لينك. حط اللينك، أو امسح الاسم.');
+        else if (!sl && sh) e.src = pickLang('You wrote a source link but no name. Add the name, or clear the link.', 'حطيت لينك مصدر من غير اسم. حط الاسم، أو امسح اللينك.');
+        else if (sh && !/^https:\/\/[^\s]{4,300}$/i.test(sh)) e.src = pickLang('The link must be a full address starting with https:// like https://example.com/page', 'اللينك لازم يكون عنوان كامل يبدأ بـhttps:// زي https://example.com/page');
+        if (points.some((x) => x.length > 300)) e.points = pickLang('Each point is at most 300 characters.', 'كل نقطة ٣٠٠ حرف بالكتير.');
+        if (Object.keys(e).length) {
+            setFErr(e);
+            setErr(pickLang('Check the highlighted fields.', 'راجع الحقول المعلّمة.'));
+            return;
+        }
         setBusy(true);
         let newKey: string | null = null;
         const oldKey = v.image_key;
@@ -1077,14 +1086,23 @@ function NewsAdmin() {
         {!open && <button type="button" className="azu-btn azu-btn-primary" onClick={startNew}>{tr('adm.t.new_news_item')}</button>}
         {open && <div className="azu-admin-newsform">
             <h4 className="azu-admin-h">{editId === null ? pickLang('New news item', 'خبر جديد') : pickLang('Edit the news item', 'تعديل الخبر')}</h4>
-            <label className="azu-field">{tr('adm.t.title')}<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} />
+            <label className="azu-field">{tr('adm.t.title')}<input className="azu-input" value={v.title} maxLength={200} aria-invalid={!!fErr.title} onChange={(e) => { setV({ ...v, title: e.target.value }); if (fErr.title) setFErr({ ...fErr, title: undefined }); }} />
+                {fErr.title && <span className="azu-field-err" role="alert">{fErr.title}</span>}
             </label>
             <div className="azu-admin-row2">
                 <label className="azu-field">{pickLang('Type', 'النوع')}
                     <select className="azu-input" value={v.chip} onChange={(e) => setV({ ...v, chip: e.target.value })}>{NEWS_CHIPS.map((c) => <option key={c} value={c}>{pickLang(chipLabel(c), NEWS_CHIP_AR[c] || c)}</option>)}</select>
                 </label>
                 <label className="azu-field">{pickLang('Date', 'التاريخ')}
-                    <input className="azu-input" type="date" value={v.news_date} onChange={(e) => setV({ ...v, news_date: e.target.value })} />
+                    <input className="azu-input" type="date" value={v.news_date} aria-invalid={!!fErr.date} onChange={(e) => { setV({ ...v, news_date: e.target.value }); if (fErr.date) setFErr({ ...fErr, date: undefined }); }} />
+                    {fErr.date && <span className="azu-field-err" role="alert">{fErr.date}</span>}
+                    {!fErr.date && v.news_date && v.news_date > todayIso() && <span className="azu-field-note">{pickLang(`Scheduled: it will not appear on the site before ${v.news_date}.`, `مجدول: مش هيظهر على الموقع قبل ${v.news_date}.`)}</span>}
+                </label>
+                <label className="azu-field">{pickLang('Language', 'اللغة')}
+                    <select className="azu-input" value={v.lang || 'ar'} onChange={(e) => setV({ ...v, lang: e.target.value })}>
+                        <option value="ar">{pickLang('Arabic', 'عربي')}</option><option value="en">{pickLang('English', 'إنجليزي')}</option>
+                    </select>
+                    <span className="azu-field-note">{pickLang('A news item appears in the version of the language you pick.', 'الخبر بيظهر في نسخة اللغة اللي تختارها.')}</span>
                 </label>
                 <label className="azu-field">{pickLang('Status', 'الحالة')}
                     <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as 'live' | 'hidden' })}>
@@ -1093,17 +1111,20 @@ function NewsAdmin() {
                 </label>
             </div>
             <label className="azu-field">{pickLang('News text', 'نص الخبر')}
-                <textarea className="azu-input" rows={5} value={v.body} maxLength={4000} onChange={(e) => setV({ ...v, body: e.target.value })} />
+                <textarea className="azu-input" rows={5} value={v.body} maxLength={4000} aria-invalid={!!fErr.body} onChange={(e) => { setV({ ...v, body: e.target.value }); if (fErr.body) setFErr({ ...fErr, body: undefined }); }} />
+                {fErr.body && <span className="azu-field-err" role="alert">{fErr.body}</span>}
             </label>
             <label className="azu-field">{pickLang('Points (optional, one per line)', 'نقاط (اختياري، نقطة في كل سطر)')}
-                <textarea className="azu-input" rows={3} value={pointsText} onChange={(e) => setPointsText(e.target.value)} />
+                <textarea className="azu-input" rows={3} value={pointsText} aria-invalid={!!fErr.points} onChange={(e) => { setPointsText(e.target.value); if (fErr.points) setFErr({ ...fErr, points: undefined }); }} />
+                {fErr.points && <span className="azu-field-err" role="alert">{fErr.points}</span>}
             </label>
             <div className="azu-admin-row2">
                 <label className="azu-field">{pickLang('Source name (optional)', 'اسم المصدر (اختياري)')}
                     <input className="azu-input" value={v.source_label || ''} maxLength={80} onChange={(e) => setV({ ...v, source_label: e.target.value })} />
                 </label>
-                <label className="azu-field">{pickLang('Source link (https)', 'رابط المصدر (https)')}
-                    <input className="azu-input" dir="ltr" inputMode="url" value={v.source_href || ''} onChange={(e) => setV({ ...v, source_href: e.target.value })} placeholder="https://" />
+                <label className="azu-field">{pickLang('Source link (https, optional)', 'رابط المصدر (https، اختياري)')}
+                    <input className="azu-input" dir="ltr" inputMode="url" value={v.source_href || ''} aria-invalid={!!fErr.src} onChange={(e) => { setV({ ...v, source_href: e.target.value }); if (fErr.src) setFErr({ ...fErr, src: undefined }); }} placeholder="https://example.com" />
+                    {fErr.src && <span className="azu-field-err" role="alert">{fErr.src}</span>}
                 </label>
             </div>
             <div className="azu-field">{pickLang('Image (optional, JPG, PNG or WebP up to 3 MB)', 'صورة (اختياري، JPG أو PNG أو WebP لحد ٣ ميجا)')}
@@ -1123,7 +1144,7 @@ function NewsAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{pickLang(chipLabel(r.chip), NEWS_CHIP_AR[r.chip] || r.chip)} · {newsDate(r.news_date)} · {r.status === 'live' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}{r.image_key ? pickLang(' · with image', ' · مع صورة') : ''}</span>
+                <span className="azu-admin-row-meta">{pickLang(chipLabel(r.chip), NEWS_CHIP_AR[r.chip] || r.chip)} · {newsDate(r.news_date)} · {r.status === 'live' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')} · {r.lang === 'en' ? pickLang('English', 'إنجليزي') : pickLang('Arabic', 'عربي')}{r.news_date > todayIso() ? pickLang(' · scheduled, not visible yet', ' · مجدول، مش ظاهر لسه') : ''}{r.image_key ? pickLang(' · with image', ' · مع صورة') : ''}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>

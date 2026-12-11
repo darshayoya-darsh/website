@@ -27,7 +27,7 @@ export const fmtNewsDate = (iso: string) => {
 export interface NewsRow {
     id: number; news_date: string; chip: string; title: string; body: string; points: string[];
     image_key: string | null; image_alt: string | null; source_label: string | null; source_href: string | null;
-    status: 'live' | 'hidden'; created_at?: string; updated_at?: string;
+    status: 'live' | 'hidden'; lang?: string; created_at?: string; updated_at?: string;
 }
 
 export const rowToItem = (r: NewsRow): NewsItem => ({
@@ -45,7 +45,7 @@ const cache: Record<string, NewsItem[] | null> = {};
 const inflight: Record<string, Promise<NewsItem[] | null> | null> = {};
 function load(lang: string): Promise<NewsItem[] | null> {
     if (!inflight[lang]) {
-        inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&order=news_date.desc,id.desc&limit=30`,
+        inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&news_date=lte.${(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}&order=news_date.desc,id.desc&limit=30`,
             { headers: { apikey: SUPA_KEY } })
             .then((r) => (r.ok ? r.json() : null))
             .then((rows: NewsRow[] | null) => {

@@ -355,7 +355,7 @@ export const NEWS_CHIP_AR: Record<string, string> = {
 };
 
 export type NewsInput = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>;
-const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status';
+const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status,lang';
 
 export async function listNewsAdmin(): Promise<NewsRow[]> {
     const r = await rest(`/news?select=${NEWS_COLS}&deleted_at=is.null&order=news_date.desc,id.desc&limit=200`);
