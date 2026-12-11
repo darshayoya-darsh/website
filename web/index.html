@@ -108,7 +108,7 @@ html,body{margin:0;background:#243a3a}
     </div>
     <script>(function(){try{
   var sp=document.getElementById('azu-splash');
-  var q=(location.search.match(/[?&]splash=([123])/)||[])[1];
+  var q=(location.href.match(/[?&]splash=([123])/)||[])[1];
   if(q){try{sessionStorage.setItem('azu-splash-v',q);}catch(e){}}
   var v=q||(function(){try{return sessionStorage.getItem('azu-splash-v')||'1';}catch(e){return '1';}})();
   if(sp&&/^[123]$/.test(v))sp.className='azu-splash--v'+v;
