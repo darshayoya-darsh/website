@@ -95,7 +95,7 @@ function Review({ onChange }: { onChange: () => void }) {
     const [rows, setRows] = React.useState<Exp[]>([]);
     const [msg, setMsg] = React.useState('');
     const load = React.useCallback(async () => {
-        try { setRows(await (await call(`/experiences?select=${COLS}&status=eq.pending&order=created_at.asc&limit=100`, {}, true)).json()); }
+        try { setRows(await (await call(`/experiences?select=${COLS}&status=eq.pending&deleted_at=is.null&order=created_at.asc&limit=100`, {}, true)).json()); }
         catch (e) { setMsg(humanErr(e, 'Could not load.')); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
@@ -131,7 +131,7 @@ export function ExperiencesPage() {
     const [heartBusy, setHeartBusy] = React.useState(0);
     const [heartMsg, setHeartMsg] = React.useState('');
     const load = React.useCallback(() => {
-        call(`/experiences?select=${COLS}&status=eq.published&order=created_at.desc&limit=200`).then((r) => r.json()).then(setRows).catch(() => setErr(pickLang('Could not load experiences right now. Try again in a moment.', EXP_AR.loadErr)));
+        call(`/experiences?select=${COLS}&status=eq.published&deleted_at=is.null&order=created_at.desc&limit=200`).then((r) => r.json()).then(setRows).catch(() => setErr(pickLang('Could not load experiences right now. Try again in a moment.', EXP_AR.loadErr)));
     }, []);
     const loadHearts = React.useCallback(() => {
         call('/rpc/exp_heart_counts', { method: 'POST' }, !!session).then((r) => r.json()).then((h: { exp_id: number; n: number; mine: boolean }[]) => {

@@ -83,7 +83,7 @@ export type SchedType = 'lecture' | 'exam';
 const MARK = '_schedule';
 export const SCHED_AR: Record<SchedType, string> = { lecture: 'Lecture schedule', exam: 'Exam schedule' };
 export async function loadScheduleFiles(c: { faculty: string; category: string; department: string; year: number }, type: SchedType, track: string): Promise<FileRow[]> {
-    const r = await call(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&kind=eq.sched_${type}&${q(c)}&order=created_at.desc&limit=50`);
+    const r = await call(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&kind=eq.sched_${type}&deleted_at=is.null&${q(c)}&order=created_at.desc&limit=50`);
     const rows: FileRow[] = await r.json();
     return rows.filter((f) => f.course_code === MARK || !track || f.course_code === `${MARK}:${track}`);
 }

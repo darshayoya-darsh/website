@@ -52,7 +52,7 @@ export async function suggUploadImage(file: File): Promise<string> {
 /* ---------- إدارة السوبر أدمن ---------- */
 
 export async function suggListAdmin(): Promise<SuggRow[]> {
-    const r = await rest('/suggestions?select=id,ref,title,category,target_section,description,attachment_key,contact_name,contact_email,status,admin_notes,archived,created_at,updated_at&order=created_at.desc&limit=500');
+    const r = await rest('/suggestions?select=id,ref,title,category,target_section,description,attachment_key,contact_name,contact_email,status,admin_notes,archived,created_at,updated_at&deleted_at=is.null&order=created_at.desc&limit=500');
     return r.json();
 }
 

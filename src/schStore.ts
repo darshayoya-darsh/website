@@ -38,7 +38,7 @@ let cache: Scholarship[] | null = null;
 let inflight: Promise<Scholarship[]> | null = null;
 function load(): Promise<Scholarship[]> {
     if (!inflight) {
-        inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
+        inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&deleted_at=is.null&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('sch'); return r.json(); })
             .then((rows: SchRow[]) => { if (!Array.isArray(rows)) throw new Error('sch'); cache = rows.map(rowToSch); setScholarships(cache); return cache; })
             .catch(() => { cache = SCHOLARSHIPS; return cache; });

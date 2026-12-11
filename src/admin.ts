@@ -157,7 +157,7 @@ export async function listAccounts(): Promise<AccountRow[]> {
 
 export const FILES_FETCH = 300;
 export async function listFiles(offset = 0): Promise<FileRow[]> {
-    const r = await rest(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at,ext,sort_order&order=created_at.desc,id.desc&limit=${FILES_FETCH}&offset=${offset}`);
+    const r = await rest(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at,ext,sort_order&deleted_at=is.null&order=created_at.desc,id.desc&limit=${FILES_FETCH}&offset=${offset}`);
     return r.json();
 }
 
@@ -372,7 +372,7 @@ export async function deleteNewsImage(key: string): Promise<void> {
 import type { OppRow, OppInput } from './opportunities';
 import { OPP_COLS } from './opportunities';
 export async function listOppsAdmin(): Promise<OppRow[]> {
-    const r = await rest(`/opportunities?select=${OPP_COLS}&order=created_at.desc,id.desc&limit=500`);
+    const r = await rest(`/opportunities?select=${OPP_COLS}&deleted_at=is.null&order=created_at.desc,id.desc&limit=500`);
     if (!r.ok) throw new Error('opps');
     return r.json();
 }
@@ -387,7 +387,7 @@ export async function deleteOpp(id: number): Promise<void> {
 import { SCH_COLS, type SchRow } from './schStore';
 export type SchInput = Omit<SchRow, never>;
 export async function listSchAdmin(): Promise<SchRow[]> {
-    const r = await rest(`/scholarships?select=${SCH_COLS}&order=sort.asc,id.asc&limit=500`);
+    const r = await rest(`/scholarships?select=${SCH_COLS}&deleted_at=is.null&order=sort.asc,id.asc&limit=500`);
     if (!r.ok) throw new Error('sch');
     return r.json();
 }
@@ -402,7 +402,7 @@ export async function deleteSch(id: string): Promise<void> {
 /* ---------- experiences moderation (super admin only; RLS enforces it) ---------- */
 export type ExpAdminRow = { id: number; created_at: string; title: string; field: string; place: string; body: string; author_name: string | null; author_kind: string; status: string };
 export async function listExpAdmin(): Promise<ExpAdminRow[]> {
-    const r = await rest('/experiences?select=id,created_at,title,field,place,body,author_name,author_kind,status&order=created_at.desc&limit=300');
+    const r = await rest('/experiences?select=id,created_at,title,field,place,body,author_name,author_kind,status&deleted_at=is.null&order=created_at.desc&limit=300');
     if (!r.ok) throw new Error('exp');
     return r.json();
 }
