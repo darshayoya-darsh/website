@@ -2,7 +2,6 @@ import React from 'react';
 import { Crumb } from './ui';
 import { SECTIONS, SOURCES } from './labData';
 import { useSite, type LabSim } from './siteStore';
-import { Mechanisms } from './Mechanisms';
 import type { Chip } from './labData';
 import { t } from './i18n';
 import { pickLang } from './labels';
@@ -99,7 +98,6 @@ export function LabPage() {
             {sec.subs.map((x) => <button key={x.id} type="button" role="tab" aria-selected={sub.id === x.id && !nq} className={`azu-admin-tab${sub.id === x.id && !nq ? ' is-on' : ''}`} onClick={() => { setSubId(x.id); setQ(''); }}>{pickLang(x.ar, SUB_AR[`${sec.id}.${x.id}`]?.name || x.ar)}</button>)}
         </div>}
 
-        <Mechanisms />
         {active && src && <div className="azu-admin-card" dir="auto" ref={viewerRef}>
             <div className="azu-lab-bar">
                 <strong>{active.title}</strong>

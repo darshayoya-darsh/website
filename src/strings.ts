@@ -860,13 +860,6 @@ Object.assign(STRINGS, {
 });
 
 Object.assign(STRINGS, {
-    'mch.title': { en: 'Step viewer: how it works', ar: 'عارض الخطوات: إزاي بيشتغل' },
-    'mch.note': { en: 'Pick a mechanism, then walk through the steps in order. Each mechanism was checked step by step against official sources, and its sources are listed underneath.', ar: 'اختار آلية، وبعدين امشي على الخطوات بالترتيب. كل آلية اتراجعت خطوة بخطوة على مصادر رسمية، ومصادرها متكتوبة تحت.' },
-    'mch.step_of': { en: 'Step {i} of {n}', ar: 'الخطوة {i} من {n}' },
-    'mch.prev': { en: 'Previous', ar: 'السابق' },
-    'mch.next': { en: 'Next', ar: 'التالي' },
-    'mch.sources': { en: 'Sources:', ar: 'المصادر:' },
-    'mch.drawings': { en: 'The drawings are original code, with no external images or models.', ar: 'الرسومات كود أصلي من عندنا، من غير أي صور أو موديلات خارجية.' },
 });
 
 Object.assign(STRINGS, {
