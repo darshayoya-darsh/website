@@ -2,8 +2,8 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Crumb, Reveal } from './ui';
 import { Icon } from './Icon';
-import { getAuth } from './auth';
-import { t } from './i18n';
+import { getAuth, WORKER_BASE } from './auth';
+import { t, numLoc } from './i18n';
 
 import { plainMath } from './plainMath';
 /* Study Helper: a lecture PDF -> summary, exam-style questions and flashcards.
@@ -14,9 +14,7 @@ import { plainMath } from './plainMath';
 export const STUDY_LANE = import.meta.env.BASE_URL.includes('/test/');
 /* Live now: the live Worker has the model key and the same per-account caps. */
 export const STUDY_ENABLED = true;
-const STUDY_ENDPOINT = STUDY_LANE
-    ? 'https://azu-science-agent-test.darshayoya.workers.dev/study'
-    : 'https://azu-science-agent.darshayoya.workers.dev/study';
+const STUDY_ENDPOINT = `${WORKER_BASE}/study`;
 
 const MAX_PAGES = 60;          // pages read from one file
 const MAX_CHARS = 60000;       // text sent in total (about 8 sections)
@@ -104,10 +102,12 @@ async function askStudy(body: unknown, signal?: AbortSignal) {
             throw err;
         }
         if (res.status === 429) throw new StudyError(t('st.err_cap'));
-        const msg = typeof data?.error === 'string' && data.error.trim()
-            ? data.error.trim()
-            : t('st.err_pack');
-        throw new StudyError(msg);
+        /* Translate by status: the Worker's own wording is English and would land
+           inside an Arabic page. The raw text stays in the console for diagnosis. */
+        if (typeof data?.error === 'string' && data.error.trim()) console.error('[study]', res.status, data.error.trim());
+        if (res.status === 400) throw new StudyError(t('st.err_badreq'));
+        if (res.status === 503) throw new StudyError(t('st.err_off'));
+        throw new StudyError(t('st.err_pack'));
     }
     if (!data || typeof data !== 'object') throw new StudyError(t('st.err_read'));
     return data;
@@ -296,7 +296,7 @@ export function StudyHelperPage() {
 
             {meta && <div className="azu-st-meta">
                 <span>{meta.pages ? (meta.pages === 1 ? t('st.page_read', { n: meta.pages }) : t('st.pages_read', { n: meta.pages })) : t('st.text_file')}</span>
-                <span>{t('st.words', { n: meta.words.toLocaleString('en-US') })}</span>
+                <span>{t('st.words', { n: meta.words.toLocaleString(numLoc()) })}</span>
                 {meta.total > meta.pages && <span className="azu-st-warn">{t('st.first_pages', { n: meta.pages })}</span>}
             </div>}
 

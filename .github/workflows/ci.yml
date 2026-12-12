@@ -23,7 +23,13 @@ jobs:
       - name: بناء نسخة الاختبار والتأكد من منع الأرشفة
         working-directory: web
         env:
+          # الحارس في vite.config بيرفض بناء /test/ من غير لين التجربة ومفتاحها،
+          # والمفتاح ده مفتاح عام (publishable) بينزل أصلًا في باندل التجربة.
+          AZU_LANE: test
           AZU_BASE: /website/test/
+          AZU_SUPA_URL: https://jmasuuflxbpomzodiyqo.supabase.co
+          VITE_SUPA_URL: https://jmasuuflxbpomzodiyqo.supabase.co
+          AZU_SUPA_KEY: sb_publishable_l1dz5LarW7RJkrCdRH2-Ug_X5D0Orn_
         run: |
           npm run build
           grep -q 'noindex' dist/index.html

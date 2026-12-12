@@ -2,7 +2,7 @@
 // It keeps routing primitives in one place and uses HashRouter for GitHub Pages.
 import React from 'react';
 
-export { Link, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+export { Link, NavLink, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 
 /* src/main.tsx renders <FileRouter>; here it is a HashRouter. */
 import { HashRouter } from 'react-router-dom';

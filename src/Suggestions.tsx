@@ -16,7 +16,7 @@ const IMG_EXT = /\.(jpe?g|png|webp)$/i;
 const IMG_MAX = 2 * 1024 * 1024;
 
 function fmtDate(iso: string): string {
-    try { return new Date(iso).toLocaleString(readLang() === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    try { return new Date(iso).toLocaleString(readLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
     catch { return iso; }
 }
 

@@ -1,4 +1,5 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { rest } from './api';
 
 /* In-platform inbox for the Contact and Report forms.
    Students insert their own rows; only the super admin can read them (RLS). */
@@ -9,20 +10,10 @@ export interface MsgRow {
     subject: string | null; body: string; page: string | null; user_id: string | null; read_at: string | null;
 }
 
-async function rest(path: string, init?: RequestInit): Promise<Response> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, {
-        ...init,
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...((init && init.headers) || {}) },
-    });
-    if (!r.ok) throw new Error('request failed');
-    return r;
-}
-
-export async function msgSend(f: { kind: MsgKind; name: string; email?: string; phone?: string; subject?: string; body: string; page?: string; user_id: string }): Promise<void> {
+export async function msgSend(f: { kind: MsgKind; name: string; email?: string; phone?: string; subject?: string; body: string; page?: string; user_id: string; hp?: string }): Promise<void> {
     await rest('/inbox_messages', {
         method: 'POST', headers: { Prefer: 'return=minimal' },
-        body: JSON.stringify({ kind: f.kind, name: f.name, email: f.email || null, phone: f.phone || null, subject: f.subject || null, body: f.body, page: f.page || null, user_id: f.user_id }),
+        body: JSON.stringify({ kind: f.kind, name: f.name, email: f.email || null, phone: f.phone || null, subject: f.subject || null, body: f.body, page: f.page || null, user_id: f.user_id, hp: f.hp || null }),
     });
 }
 

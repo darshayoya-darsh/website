@@ -90,7 +90,7 @@ function ExamsAndPlan() {
 
     const upcoming = exams.filter((e) => new Date(e.at).getTime() > now);
     const plan = React.useMemo(() => makePlan(upcoming, hours, new Date(now)), [exams, hours, Math.floor(now / 3600000)]);
-    const loc = useLang() === 'ar' ? 'ar-EG' : 'en-GB';
+    const loc = useLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB';
     const fmtDay = (d: Date) => d.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
 
     return <>
@@ -175,7 +175,6 @@ function Pomodoro() {
     }, [running, phase, round, w, s, l]);
 
     React.useEffect(() => {
-        const t = split(left);
         document.title = running ? `${two(sd.m)}:${two(sd.s)} · ${t(PHASE_KEY[phase])}` : 'AZU Science';
         return () => { document.title = 'AZU Science'; };
     }, [left, running, phase]);

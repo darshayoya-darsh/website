@@ -7,11 +7,12 @@ import type { Scholarship, SchId, SchLevel } from './scholarships';
    If the request fails, the built-in list is used, so the page never goes blank. */
 
 export interface SchRow {
-    id: string; sort: number; name: string; ar: string; country: string; cc: string[]; levels: string[]; fields: string[];
+    id: string; sort: number; name: string; ar: string; country: string; country_en: string | null; cc: string[]; levels: string[]; fields: string[];
     coverage: string[]; eligibility: string[]; conditions: string[]; deadline: string; status_note: string | null;
-    url: string; extra_label: string | null; extra_url: string | null; pub: 'published' | 'hidden';
+    coverage_en: string[] | null; eligibility_en: string[] | null; conditions_en: string[] | null; deadline_en: string | null; status_note_en: string | null;
+    url: string; extra_label: string | null; extra_label_en: string | null; extra_url: string | null; pub: 'published' | 'hidden';
 }
-export const SCH_COLS = 'id,sort,name,ar,country,cc,levels,fields,coverage,eligibility,conditions,deadline,status_note,url,extra_label,extra_url,pub';
+export const SCH_COLS = 'id,sort,name,ar,country,country_en,cc,levels,fields,coverage,eligibility,conditions,deadline,status_note,coverage_en,eligibility_en,conditions_en,deadline_en,status_note_en,url,extra_label,extra_label_en,extra_url,pub';
 
 export const rowToSch = (r: SchRow): Scholarship => {
     const s: Scholarship = {
@@ -21,8 +22,15 @@ export const rowToSch = (r: SchRow): Scholarship => {
         coverage: r.coverage, eligibility: r.eligibility, conditions: r.conditions,
         deadline: r.deadline, url: r.url,
     };
+    if (r.country_en) s.countryEn = r.country_en;
     if (r.status_note) s.status = r.status_note;
+    if (r.coverage_en && r.coverage_en.length) s.coverageEn = r.coverage_en;
+    if (r.eligibility_en && r.eligibility_en.length) s.eligibilityEn = r.eligibility_en;
+    if (r.conditions_en && r.conditions_en.length) s.conditionsEn = r.conditions_en;
+    if (r.deadline_en) s.deadlineEn = r.deadline_en;
+    if (r.status_note_en) s.statusEn = r.status_note_en;
     if (r.extra_label && r.extra_url) s.extraUrl = { label: r.extra_label, url: r.extra_url };
+    if (r.extra_label_en) s.extraLabelEn = r.extra_label_en;
     return s;
 };
 
@@ -30,7 +38,7 @@ let cache: Scholarship[] | null = null;
 let inflight: Promise<Scholarship[]> | null = null;
 function load(): Promise<Scholarship[]> {
     if (!inflight) {
-        inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
+        inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&deleted_at=is.null&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('sch'); return r.json(); })
             .then((rows: SchRow[]) => { if (!Array.isArray(rows)) throw new Error('sch'); cache = rows.map(rowToSch); setScholarships(cache); return cache; })
             .catch(() => { cache = SCHOLARSHIPS; return cache; });

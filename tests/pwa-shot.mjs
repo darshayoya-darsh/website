@@ -1,0 +1,15 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+await p.setViewport({ width: 420, height: 780, deviceScaleFactor: 2 });
+await p.goto('https://darshayoya-darsh.github.io/website/test/', { waitUntil: 'networkidle2', timeout: 60000 });
+await p.evaluate(() => { const e = new Event('beforeinstallprompt'); e.prompt = async () => {}; window.dispatchEvent(e); });
+await new Promise((r) => setTimeout(r, 600));
+await p.screenshot({ path: '/downloads/pwa-install-card.png' });
+console.log('card ok');
+await p.setOfflineMode(true);
+await p.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
+await new Promise((r) => setTimeout(r, 2500));
+await p.screenshot({ path: '/downloads/pwa-offline.png' });
+console.log('offline ok');
+await b.close();

@@ -1,6 +1,7 @@
 import React from 'react';
 
 import { applyTheme, readTheme, type ThemeMode } from '../../src/theme';
+import { readLang } from '../../src/i18n';
 
 /* Colour mode: the saved one for this tab, or ?pal=old|mid|new on the URL (screenshots). */
 {
@@ -9,6 +10,8 @@ import { applyTheme, readTheme, type ThemeMode } from '../../src/theme';
     applyTheme(MAP[_p] || readTheme());
 }
 import { createRoot } from 'react-dom/client';
+import { registerServiceWorker } from '../../src/pwa';
+import { InstallPrompt, OfflineBanner } from '../../src/InstallPrompt';
 import { HashRouter } from 'react-router-dom';
 import '../../src/arValidation';
 import { App } from '../../src/App';
@@ -20,3 +23,39 @@ createRoot(document.getElementById('root')!).render(
         <App />
     </HashRouter>
 );
+
+/* شاشة البداية: بنشيلها أول ما التطبيق يرسم أول شاشة فعلية، مش بمؤقت أعمى. */
+{
+    const splash = document.getElementById('azu-splash');
+    if (splash) {
+        /* اللغة النهائية بتيجي من طبقة الترجمة نفسها، فالسبلاش بيلحقها قبل ما يختفي. */
+        const tag = document.getElementById('azu-splash-tag');
+        const en = readLang() === 'en';
+        if (tag) tag.textContent = en ? 'Student platform for the Faculties of Science, Al-Azhar University' : 'منصة طلاب كليات العلوم — جامعة الأزهر';
+        splash.setAttribute('dir', en ? 'ltr' : 'rtl');
+        const started = performance.now();
+        const drop = () => {
+            const wait = Math.max(0, 420 - (performance.now() - started));
+            window.setTimeout(() => {
+                splash.classList.add('azu-splash-out');
+                window.setTimeout(() => splash.remove(), 500);
+            }, wait);
+        };
+        const root = document.getElementById('root');
+        const tick = () => {
+            if (root && root.childElementCount > 0) drop();
+            else if (performance.now() - started > 6000) drop();
+            else requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    }
+}
+
+/* بند PWA: service worker + دعوة التثبيت (جذر React منفصل عشان مانلمسش شجرة التطبيق). */
+registerServiceWorker();
+{
+    const host = document.createElement('div');
+    host.id = 'azu-install-host';
+    document.body.appendChild(host);
+    createRoot(host).render(<><OfflineBanner /><InstallPrompt /></>);
+}

@@ -4,12 +4,66 @@
     <meta charset="UTF-8" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://darshayoya-darsh.github.io/website/" />
-    <script>(function(){var p=location.pathname.replace(/^\/website\/?/,'');if(p&&!location.hash)location.replace('/website/#/'+p+location.search);})();</script>
+    <script>(function(){var m=location.pathname.match(/^\/(website\/test|website)\/?/);var base=m?'/'+m[1]+'/':'/';var p=location.pathname.slice(base.length);if(p&&!location.hash)location.replace(base+'#/'+p+location.search);})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- First paint before the bundle arrives: the hero's own dark teal, so no white flash. -->
-    <style>html,body{margin:0;background:#243a3a}</style>
+    <style>
+html,body{margin:0;background:#243a3a}
+/* شاشة البداية: بترسم من الـHTML نفسه قبل أي جافاسكربت، وبتتشال بنعومة أول ما التطبيق يرسم.
+   النسخة المختارة: خلفية متدرجة + دواير رقيقة بتتنفس + الشعار بظل ناعم (بدون شريط تقدّم). */
+#azu-splash{--azu-logo:128px;--azu-logo-half:64px;position:fixed;inset:0;z-index:9999;color:#f4edda;
+  transition:opacity .4s ease,visibility .4s ease;pointer-events:none;overflow:hidden;
+  background:linear-gradient(165deg,#1c3030 0%,#243a3a 52%,#2a4646 100%)}
+#azu-splash::before{content:'';position:absolute;inset:0;margin:auto;
+  width:min(74vw,320px);aspect-ratio:1;border-radius:50%;
+  border:1px solid rgba(244,237,218,.16);box-shadow:0 0 0 26px rgba(244,237,218,.035),0 0 0 52px rgba(244,237,218,.02);
+  animation:azuRing 6s ease-in-out infinite}
+#azu-splash.azu-splash-out{opacity:0;visibility:hidden}
+/* اللوجو في نص الشاشة بالظبط (نص العرض ناقص نص العرض بتاعه، ونص الطول ناقص نص الطول)،
+   والاسم والوصف بيتحسبوا من نفس المقاس، فمفيش أي رقم ثابت بيتكسر على مقاس شاشة تاني. */
+.azu-splash-logo{position:absolute;
+  top:calc(50% - var(--azu-logo-half));left:calc(50% - var(--azu-logo-half));
+  width:var(--azu-logo);height:var(--azu-logo);border-radius:36px;
+  box-shadow:0 22px 60px rgba(0,0,0,.45),0 2px 0 rgba(255,255,255,.08) inset;
+  animation:azuLiftIn .85s cubic-bezier(.2,.7,.3,1) both}
+.azu-splash-inner{position:absolute;top:calc(50% + var(--azu-logo-half) + 14px);left:0;right:0;
+  display:flex;flex-direction:column;align-items:center;gap:8px;padding:0 24px;text-align:center;
+  animation:azuFadeUp .7s cubic-bezier(.2,.7,.3,1) both}
+.azu-splash-name{font-family:'Marcellus',Georgia,serif;font-size:25px;letter-spacing:.1em;line-height:1.25}
+.azu-splash-tag{font-size:13px;line-height:1.8;opacity:.82;max-width:17em}
+@keyframes azuFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes azuLiftIn{from{opacity:0;transform:translateY(14px) scale(.9)}to{opacity:1;transform:none}}
+@keyframes azuRing{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+/* التطبيق المثبت: نظام التشغيل بيعرض شاشة البداية بتاعته، فشاشة الموقع بتبقى شاشة تانية
+   وراها. في الوضع ده بنشيلها خالص — شاشة واحدة بس. */
+@media (display-mode: standalone), (display-mode: minimal-ui), (display-mode: fullscreen){
+  #azu-splash{display:none !important}
+}
+@media (prefers-reduced-motion: reduce){
+  #azu-splash::before,.azu-splash-inner,.azu-splash-logo{animation:none !important}
+}
+</style>
     <meta name="description" content="AZU Science: a student platform for the Faculties of Science at Al-Azhar University. Sign in to reach the content of your faculty and department." />
     <link rel="icon" type="image/jpeg" href="/website/favicon.jpg" />
+    <!-- PWA: مسارات نسبية عشان تشتغل على الحي وعلى /test/ زي ما هي -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#243a3a" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="AZU Science" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <!-- آيفون: صور بداية بنفس شكل شاشة البداية بدل الشاشة البيضا -->
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-750x1334.png" media="(device-width: 750px) and (device-height: 1334px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-828x1792.png" media="(device-width: 828px) and (device-height: 1792px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-1125x2436.png" media="(device-width: 1125px) and (device-height: 2436px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-1170x2532.png" media="(device-width: 1170px) and (device-height: 2532px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-1179x2556.png" media="(device-width: 1179px) and (device-height: 2556px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-1242x2688.png" media="(device-width: 1242px) and (device-height: 2688px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-1284x2778.png" media="(device-width: 1284px) and (device-height: 2778px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-1290x2796.png" media="(device-width: 1290px) and (device-height: 2796px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-1668x2388.png" media="(device-width: 1668px) and (device-height: 2388px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="splash/apple-splash-2048x2732.png" media="(device-width: 2048px) and (device-height: 2732px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Almarai:wght@400;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -29,6 +83,22 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AZU Science","url":"https://darshayoya-darsh.github.io/website/","inLanguage":["ar","en"],"description":"A student-run platform for the science faculties of Al-Azhar University."}</script>
   </head>
   <body>
+    <div id="azu-splash" role="status" aria-live="polite">
+      <img class="azu-splash-logo" src="icon-192.png" alt="AZU Science" width="128" height="128" />
+      <div class="azu-splash-inner">
+        <div class="azu-splash-name">AZU Science</div>
+        <div class="azu-splash-tag" id="azu-splash-tag">منصة طلاب كليات العلوم — جامعة الأزهر</div>
+      </div>
+    </div>
+    <script>(function(){try{
+  var sp=document.getElementById('azu-splash');
+  /* مثبت على الشاشة الرئيسية؟ شاشة النظام كفاية، فمفيش شاشة موقع. */
+  var standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true;
+  if(standalone&&sp){sp.parentNode.removeChild(sp);return;}
+  var l=localStorage.getItem('azu-lang');
+  var t=document.getElementById('azu-splash-tag');
+  if(l==='en'){if(t)t.textContent='Student platform for the Faculties of Science, Al-Azhar University';if(sp)sp.setAttribute('dir','ltr');}
+}catch(e){}})();</script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

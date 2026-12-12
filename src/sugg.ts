@@ -1,10 +1,11 @@
-import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
+import { rest, rpc } from './api';
 
 /* صندوق المقترحات — المرحلة الأولى: إرسال (مسجلون أكملوا بياناتهم الدراسية فقط)،
    رقم مرجعي عشوائي، متابعة عامة بالحالة فقط، وإدارة للسوبر أدمن.
    الحماية في قاعدة البيانات (RLS + RPCs)، والمرفقات صور فقط حتى 2MB عبر Worker/B2. */
 
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER = WORKER_BASE;
 
 export type SuggCategory = 'suggestion' | 'complaint' | 'technical' | 'inquiry' | 'praise';
 export type SuggStatus = 'received' | 'reviewing' | 'working' | 'done' | 'closed';
@@ -21,19 +22,6 @@ export interface SuggRow {
 export interface SuggTrackResult {
     title: string; category: SuggCategory; status: SuggStatus; created_at: string;
     history: { status: SuggStatus; at: string }[] | null;
-}
-
-async function rest(path: string, init?: RequestInit, authed = true): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, {
-        ...init,
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...((init && init.headers) || {}) },
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(d.message || 'Something went wrong. Try again.');
-    }
-    return r;
 }
 
 /* إرسال مقترح. يرجع الرقم المرجعي. */
@@ -64,24 +52,24 @@ export async function suggUploadImage(file: File): Promise<string> {
 /* ---------- إدارة السوبر أدمن ---------- */
 
 export async function suggListAdmin(): Promise<SuggRow[]> {
-    const r = await rest('/suggestions?select=id,ref,title,category,target_section,description,attachment_key,contact_name,contact_email,status,admin_notes,archived,created_at,updated_at&order=created_at.desc&limit=500');
+    const r = await rest('/suggestions?select=id,ref,title,category,target_section,description,attachment_key,contact_name,contact_email,status,admin_notes,archived,created_at,updated_at&deleted_at=is.null&order=created_at.desc&limit=500');
     return r.json();
 }
 
 export async function suggSetStatus(id: number, status: SuggStatus): Promise<void> {
-    await rest(`/suggestions?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status }), headers: { Prefer: 'return=minimal' } });
+    await rpc('admin_sugg', { p_op: 'status', p_payload: { id, status } });
 }
 
 export async function suggSaveNotes(id: number, admin_notes: string): Promise<void> {
-    await rest(`/suggestions?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ admin_notes: admin_notes || null }), headers: { Prefer: 'return=minimal' } });
+    await rpc('admin_sugg', { p_op: 'notes', p_payload: { id, admin_notes: admin_notes || '' } });
 }
 
 export async function suggSetArchived(id: number, archived: boolean): Promise<void> {
-    await rest(`/suggestions?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ archived }), headers: { Prefer: 'return=minimal' } });
+    await rpc('admin_sugg', { p_op: 'archive', p_payload: { id, archived } });
 }
 
 export async function suggDelete(id: number): Promise<void> {
-    await rest(`/suggestions?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await rpc('admin_sugg', { p_op: 'delete', p_payload: { id } });
 }
 
 export async function suggHistory(id: number): Promise<{ status: SuggStatus; created_at: string }[]> {

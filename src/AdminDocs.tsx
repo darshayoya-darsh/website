@@ -1,8 +1,12 @@
+import { pickLang } from './labels';
+
+const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
 import { Icon } from './Icon';
 import { deleteKnowledge, listKnowledge, saveKnowledge, type KnowledgeRow } from './admin';
 import { DOC_ACCEPT, DOC_MAX_BYTES, readDocFile } from './docText';
 import { humanErr } from './errs';
+import { dateLoc, numLoc } from './i18n';
 
 /* Assistant documents: the supervisor uploads a PDF, DOCX or TXT and the text of
    that file becomes material the assistant answers from. The file itself is not
@@ -40,13 +44,13 @@ export function AdminDocs() {
     const onFile = async (file: File | undefined | null) => {
         if (!file) return;
         setErr(''); setOk(''); setText(''); setFileName(file.name);
-        if (file.size > DOC_MAX_BYTES) { setErr('This file is larger than 25 MB. Use a smaller file.'); return; }
+        if (file.size > DOC_MAX_BYTES) { setErr(L('This file is larger than 25 MB. Use a smaller file.','الملف أكبر من ٢٥ ميجا. استخدم ملف أصغر.')); return; }
         setReading(true);
         try {
             const out = await readDocFile(file);
             const clean = out.text.replace(/\s+/g, ' ').trim();
             if (clean.length < 200) {
-                setErr('No readable text in this file. A scanned PDF or a file of images has nothing to read; export it as text first.');
+                setErr(L('No readable text in this file. A scanned PDF or a file of images has nothing to read; export it as text first.','مفيش نص مقروء في الملف ده. الـPDF الممسوح أو ملف الصور مالوش نص؛ حوّله لنص الأول.'));
                 return;
             }
             setText(clean);
@@ -57,12 +61,12 @@ export function AdminDocs() {
     };
 
     const save = async () => {
-        if (!text) { setErr('Choose a file first.'); return; }
-        if (!title.trim()) { setErr('Give the document a name first.'); return; }
+        if (!text) { setErr(L('Choose a file first.', 'اختار ملف الأول.')); return; }
+        if (!title.trim()) { setErr(L('Give the document a name first.','سمّي المستند الأول.')); return; }
         setBusy(true); setErr(''); setOk('');
         try {
             await saveKnowledge({ slug: slugOf(title), title: title.trim(), body: text, source_url: source.trim() || null });
-            setOk('Saved. The assistant answers from this document now.');
+            setOk(L('Saved. The assistant answers from this document now.','اتحفظ. المساعد بقى يجاوب من المستند ده.'));
             reset();
             await load();
         } catch (ex) { setErr(humanErr(ex, 'The document was not saved.')); }
@@ -74,48 +78,48 @@ export function AdminDocs() {
         setBusy(true); setErr(''); setOk('');
         try {
             await deleteKnowledge(row.id);
-            setOk('Deleted.');
+            setOk(L('Deleted.','اتمسح.'));
             await load();
         } catch (ex) { setErr(humanErr(ex, 'The document was not deleted.')); }
         finally { setBusy(false); }
     };
 
     return <div>
-        <h3 className="azu-admin-h">Assistant documents</h3>
-        <p className="azu-admin-note" dir="ltr">Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.</p>
+        <h3 className="azu-admin-h">{L('Assistant documents', 'مستندات المساعد')}</h3>
+        <p className="azu-admin-note" dir="auto">{L('Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.', 'ارفع ملف PDF أو DOCX أو TXT والمساعد هيجاوب من نصه. النص بس اللي بيتحفظ، مش الملف. كل طالب بيشوف التأثير أول ما يتحفظ.')}</p>
 
         <div className="azu-fieldset">
-            <label className="azu-field">Document name
-                <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder="Organic chemistry, second term" />
+            <label className="azu-field">{L('Document name', 'اسم المستند')}
+                <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={L('Organic chemistry, second term', 'كيمياء عضوية، الترم التاني')} />
             </label>
-            <label className="azu-field">Source link (optional)
+            <label className="azu-field">{L('Source link (optional)', 'لينك المصدر (اختياري)')}
                 <input className="azu-input" dir="ltr" value={source} maxLength={300} onChange={(e) => setSource(e.target.value)} placeholder="https://" />
             </label>
             <div className="azu-adocs-actions">
                 <label className="azu-btn azu-btn-outline azu-adocs-file">
-                    <Icon name="upload" size={16} /> {fileName || 'Choose a file (PDF, DOCX, TXT)'}
+                    <Icon name="upload" size={16} /> {fileName || L('Choose a file (PDF, DOCX, TXT)', 'اختار ملف (PDF أو DOCX أو TXT)')}
                     <input ref={fileRef} type="file" accept={DOC_ACCEPT} hidden onChange={(e) => void onFile(e.target.files?.[0])} disabled={busy || reading} />
                 </label>
                 <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy || reading || !text}>
-                    {busy ? 'Saving…' : 'Save document'}
+                    {busy ? L('Saving…', 'بيتحفظ…') : L('Save document', 'حفظ المستند')}
                 </button>
             </div>
-            {reading && <p className="azu-admin-note">Reading the file…</p>}
-            {!!text && <p className="azu-admin-note">{text.length.toLocaleString('en-US')} characters read from this file.</p>}
+            {reading && <p className="azu-admin-note">{L('Reading the file…', 'بيقرأ الملف…')}</p>}
+            {!!text && <p className="azu-admin-note">{text.length.toLocaleString(numLoc())} {L('characters read from this file.', 'حرف اتقروا من الملف ده.')}</p>}
             {err && <p className="azu-admin-err" role="alert" dir="ltr">{err}</p>}
             {ok && <p className="azu-admin-ok" role="status" dir="ltr">{ok}</p>}
         </div>
 
-        <h3 className="azu-admin-h">Documents the assistant uses ({rows ? rows.length : '…'})</h3>
-        {rows && rows.length === 0 && <p className="azu-admin-note">Nothing uploaded yet.</p>}
+        <h3 className="azu-admin-h">{L('Documents the assistant uses', 'المستندات اللي المساعد بيستخدمها')} ({rows ? rows.length : '…'})</h3>
+        {rows && rows.length === 0 && <p className="azu-admin-note">{L('Nothing uploaded yet.', 'مفيش حاجة مرفوعة لسه.')}</p>}
         {!!rows?.length && <ul className="azu-adocs">
             {rows.map((r) => <li key={r.id} className="azu-adocs-row">
                 <div className="azu-adocs-main">
                     <b>{r.title}</b>
                     <span dir="auto">{r.body.replace(/\s+/g, ' ').slice(0, 110)}…</span>
-                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString('en-GB')} · {r.body.length.toLocaleString('en-US')} characters{r.source_url ? ' · has a source link' : ''}</small>
+                    <small dir="ltr">{new Date(r.updated_at).toLocaleDateString(dateLoc())} · {r.body.length.toLocaleString(numLoc())} characters{r.source_url ? ' · has a source link' : ''}</small>
                 </div>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>Delete</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => void remove(r)} disabled={busy}>{L('Delete', 'مسح')}</button>
             </li>)}
         </ul>}
     </div>;

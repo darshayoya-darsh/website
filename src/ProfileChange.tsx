@@ -3,34 +3,17 @@ import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { FACULTIES, DEPARTMENTS, PROGRAMS, YEAR_NAMES, programsFor } from './data';
 import { bylawTracksFor } from './bylaw';
 import { humanErr } from './errs';
-import { pickLang } from './labels';
+import { pickLang, cityLabel } from './labels';
 import { Icon } from './Icon';
+import { dateLoc } from './i18n';
+import { fullPath, rpc } from './api';
 
 /* طلب تغيير البيانات الأكاديمية.
    القاعدة: الطالب مش بيعدّل كليته أو قسمه أو سنته أو شعبته بنفسه — القفل في الداتابيز
    (public.profile_save بيرفض التغيير). لو محتاج تصحيح، بيبعت طلب من هنا، ومشرف الكلية
    بيشوفه في لوحة الإدارة ويوافق أو يرفض، والموافقة هي اللي بتعدّل البروفايل فعلاً. */
 
-async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, {
-        method: 'POST',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : 'Something went wrong. Try again.');
-    }
-    return r.json();
-}
 
-async function rest<T>(path: string): Promise<T> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}${path}`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}` } });
-    if (!r.ok) throw new Error('load failed');
-    return r.json();
-}
 
 type ReqRow = {
     id: number;
@@ -54,13 +37,13 @@ export type AdminChangeRow = ReqRow & {
     track: string | null;
 };
 
-const facName = (id?: string | null) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${f.ar} - ${f.city}` : (id || '—'); };
+const facName = (id?: string | null) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${f.ar} - ${cityLabel(f.city)}` : (id || '—'); };
 const deptName = (id?: string | null) => DEPARTMENTS.find((d) => d.id === id)?.ar || PROGRAMS.find((d) => d.id === id)?.ar || id || '—';
 const yearName = (y?: number | null) => (y ? YEAR_NAMES[y] : '—');
 const trackTxt = (t?: string | null) => t || '—';
 
 const fmtDate = (iso: string) => {
-    try { return new Date(iso).toLocaleString(undefined, { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
+    try { return new Date(iso).toLocaleString(dateLoc(), { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
     catch { return iso; }
 };
 
@@ -86,7 +69,7 @@ export function MyAcademicChange() {
     const [ok, setOk] = React.useState('');
 
     const load = React.useCallback(() => {
-        rest<ReqRow[]>('/rest/v1/profile_change_requests?select=id,req_faculty,req_department,req_year,req_track,note,status,created_at,decision_note&order=created_at.desc&limit=5')
+        fullPath<ReqRow[]>('/rest/v1/profile_change_requests?select=id,req_faculty,req_department,req_year,req_track,note,status,created_at,decision_note&order=created_at.desc&limit=5')
             .then(setRows).catch(() => setRows([]));
     }, []);
     React.useEffect(() => { if (session) load(); }, [session, load]);
@@ -171,7 +154,7 @@ export function MyAcademicChange() {
             <label className="azu-field">{pickLang('Faculty', 'الكلية')}
                 <select className="azu-input" value={faculty} onChange={(e) => { setFaculty(e.target.value); setDept(''); setTrack(''); }}>
                     <option value="">{pickLang('Choose…', 'اختار…')}</option>
-                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {f.city}</option>)}
+                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {cityLabel(f.city)}</option>)}
                 </select>
             </label>
             <label className="azu-field">{pickLang('Type', 'النوع')}

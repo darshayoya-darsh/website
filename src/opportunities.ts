@@ -21,6 +21,7 @@ export interface OppRow {
 }
 export type OppInput = Omit<OppRow, 'id' | 'created_at' | 'updated_at'>;
 export const OPP_COLS = 'id,created_at,updated_at,section,title,org,kind,description,specialties,audience,conditions,opens_at,closes_at,apply_url,source_url,last_verified,status';
+const OPP_PUBLIC_COLS = OPP_COLS.split(',').filter((name) => name !== 'created_at' && name !== 'updated_at').join(',');
 
 export type OppState = 'open' | 'closing' | 'closed' | 'upcoming' | 'review';
 export const OPP_STATE_AR: Record<OppState, string> = {
@@ -54,7 +55,7 @@ let inflight: Promise<OppRow[]> | null = null;
 export function loadOpps(force = false): Promise<OppRow[]> {
     if (force) { cache = null; inflight = null; }
     if (!inflight) {
-        inflight = fetch(`${SUPA_URL}/rest/v1/opportunities?select=${OPP_COLS}&status=eq.published&order=closes_at.asc.nullslast,id.desc&limit=500`, { headers: { apikey: SUPA_KEY } })
+        inflight = fetch(`${SUPA_URL}/rest/v1/opportunities?select=${OPP_PUBLIC_COLS}&status=eq.published&deleted_at=is.null&order=closes_at.asc.nullslast,id.desc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
             .then((rows: OppRow[]) => { cache = Array.isArray(rows) ? rows.filter((x) => isHttps(x.source_url)) : []; return cache; })
             .catch(() => { inflight = null; throw new Error('load'); });

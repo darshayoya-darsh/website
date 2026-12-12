@@ -10,17 +10,17 @@ export type SchId = 'physics' | 'math' | 'chemistry' | 'astromet' | 'geology' | 
 export interface SchSection { id: SchId; ar: string; en: string; icon: string; blurb: string }
 
 export const SCH_SECTIONS: SchSection[] = [
-    { id: 'physics', ar: 'الفيزياء', en: 'Physics', icon: 'atom', blurb: 'Master and doctoral scholarships in physics, nuclear physics and theoretical physics.' },
-    { id: 'math', ar: 'الرياضيات', en: 'Mathematics', icon: 'sigma', blurb: 'Master scholarships in pure and applied mathematics and modelling.' },
-    { id: 'chemistry', ar: 'الكيمياء', en: 'Chemistry', icon: 'flask', blurb: 'Master scholarships in chemistry, theoretical chemistry and computational chemistry.' },
+    { id: 'physics', ar: 'الفيزياء', en: 'Physics', icon: 'atom', blurb: 'Scholarships in physics, nuclear physics and theoretical physics.' },
+    { id: 'math', ar: 'الرياضيات', en: 'Mathematics', icon: 'sigma', blurb: 'Scholarships in pure and applied mathematics and modelling.' },
+    { id: 'chemistry', ar: 'الكيمياء', en: 'Chemistry', icon: 'flask', blurb: 'Scholarships in chemistry, theoretical chemistry and computational chemistry.' },
     { id: 'astromet', ar: 'الفلك والأرصاد', en: 'Astronomy and Meteorology', icon: 'planet', blurb: 'Scholarships in astronomy, astrophysics, and atmospheric and Earth sciences.' },
-    { id: 'geology', ar: 'الجيولوجيا', en: 'Geology', icon: 'rock', blurb: 'Master scholarships in geology and Earth resources.' },
-    { id: 'zoology', ar: 'علم الحيوان', en: 'Zoology', icon: 'paw', blurb: 'Master scholarships in animal science, biodiversity and genomics.' },
+    { id: 'geology', ar: 'الجيولوجيا', en: 'Geology', icon: 'rock', blurb: 'Scholarships in geology and Earth resources.' },
+    { id: 'zoology', ar: 'علم الحيوان', en: 'Zoology', icon: 'paw', blurb: 'Scholarships in animal science, biodiversity and genomics.' },
     { id: 'botmicro', ar: 'النبات والميكروبيولوجي', en: 'Botany and Microbiology', icon: 'leaf', blurb: 'Scholarships in plant science, crops and microbiology.' },
 ];
 
-export type SchLevel = 'master' | 'phd' | 'diploma' | 'research';
-export const LEVEL_AR: Record<SchLevel, string> = { master: 'Master', phd: 'PhD', diploma: 'Postgraduate diploma', research: 'Research' };
+export type SchLevel = 'bachelor' | 'master' | 'phd' | 'diploma' | 'research';
+export const LEVEL_AR: Record<SchLevel, string> = { bachelor: 'Bachelor', master: 'Master', phd: 'PhD', diploma: 'Postgraduate diploma', research: 'Research' };
 
 export interface Scholarship {
     id: string;
@@ -38,6 +38,10 @@ export interface Scholarship {
     /** only text the official page states; empty means "see the official page" */
     deadline: string;
     status?: string;
+    /* English text for the body fields when the row comes from the database, which stores Arabic */
+    countryEn?: string;
+    extraLabelEn?: string;
+    coverageEn?: string[]; eligibilityEn?: string[]; conditionsEn?: string[]; deadlineEn?: string; statusEn?: string;
     url: string;
     extraUrl?: { label: string; url: string };
 }
@@ -434,8 +438,9 @@ export const COUNTRY_NOTES: CountryNote[] = [
     { country: 'Poland', countryAr: 'بولندا', text: 'The Banach (NAWA) master\'s programme for 2026/27 is limited to a list of countries that does not include Egypt.', textAr: 'برنامج Banach (NAWA) للماجستير 2026/27 محصور في قائمة دول مش من ضمنها مصر.', url: 'https://nawa.gov.pl/en/students/foreign-students/the-banach-scholarship-programme/information-for-applicants' },
 ];
 
-export function countriesOf(list: Scholarship[]): { name: string; n: number }[] {
+export function countriesOf(list: Scholarship[]): { name: string; en: string; n: number }[] {
     const m = new Map<string, number>();
-    for (const s of list) for (const c of s.cc) m.set(c, (m.get(c) || 0) + 1);
-    return [...m.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'en'));
+    const en = new Map<string, string>();
+    for (const s of list) for (const c of s.cc) { m.set(c, (m.get(c) || 0) + 1); if (s.countryEn && !en.has(c)) en.set(c, s.countryEn); }
+    return [...m.entries()].map(([name, n]) => ({ name, en: en.get(name) || name, n })).sort((a, b) => b.n - a.n || a.en.localeCompare(b.en, 'en'));
 }

@@ -1,14 +1,14 @@
 import React from 'react';
-import { SUPA_URL, SUPA_KEY } from './auth';
+import { SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
 import { useLang } from './i18n';
 
 /* Public news: items published from the admin panel (table `news`, public read of live rows).
    Built-in items live in App.tsx and are merged with these by date. */
 
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER = WORKER_BASE;
 
 export type NewsItem = {
-    chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string;
+    chip: string; date: string; title: string; text: string; image?: string; imageAlt?: string; imageAltAr?: string;
     points?: string[]; source?: { label: string; href: string }; iso?: string; subtitle?: string;
     /* Arabic variants of the built-in items. Rows published from the admin
        panel stay in whatever language the author wrote them. */
@@ -27,7 +27,7 @@ export const fmtNewsDate = (iso: string) => {
 export interface NewsRow {
     id: number; news_date: string; chip: string; title: string; body: string; points: string[];
     image_key: string | null; image_alt: string | null; source_label: string | null; source_href: string | null;
-    status: 'live' | 'hidden'; created_at?: string; updated_at?: string;
+    status: 'live' | 'hidden'; lang?: string; created_at?: string; updated_at?: string;
 }
 
 export const rowToItem = (r: NewsRow): NewsItem => ({
@@ -45,7 +45,7 @@ const cache: Record<string, NewsItem[] | null> = {};
 const inflight: Record<string, Promise<NewsItem[] | null> | null> = {};
 function load(lang: string): Promise<NewsItem[] | null> {
     if (!inflight[lang]) {
-        inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&order=news_date.desc,id.desc&limit=30`,
+        inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&news_date=lte.${(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}&order=news_date.desc,id.desc&limit=30`,
             { headers: { apikey: SUPA_KEY } })
             .then((r) => (r.ok ? r.json() : null))
             .then((rows: NewsRow[] | null) => {
@@ -87,7 +87,28 @@ export type NewsView = { items: NewsItem[]; state: 'builtin' | 'live' | 'empty' 
      content was withdrawn, so nothing from the code comes back; a failed read is
      reported as an error rather than as withdrawn content. */
 export function newsView(live: LiveNews, fixed: NewsItem[], seeded: boolean): NewsView {
-    if (!seeded) return { items: mergeNews(live.items, fixed), state: 'builtin' };
+    if (!seeded) {
+        // The dated fallback can coexist with panel news, but not with its own published copy.
+        const matches = (item: NewsItem, row: NewsItem) => !!item.iso && !!item.source?.href &&
+            row.iso === item.iso && item.source.href === row.source?.href &&
+            [item.title, item.titleAr].some((title) => title?.trim() === row.title.trim());
+        const rows = live.items.map((row) => {
+            const item = fixed.find((candidate) => matches(candidate, row));
+            if (!item) return row;
+            return {
+                ...row,
+                ...(row.title.trim() === item.titleAr?.trim() ? {
+                    chipAr: [item.chip, item.chipAr].includes(row.chip.trim()) ? item.chipAr : undefined,
+                    dateAr: item.dateAr,
+                } : {}),
+                ...(!row.image && item.image ? {
+                    image: item.image, imageAlt: item.imageAlt, imageAltAr: item.imageAltAr,
+                } : {}),
+            };
+        });
+        const fallback = fixed.filter((item) => !live.items.some((row) => matches(item, row)));
+        return { items: mergeNews(rows, fallback), state: 'builtin' };
+    }
     if (live.state === 'loading') return { items: [], state: 'loading' };
     if (live.state === 'failed') return { items: [], state: 'error' };
     return live.items.length ? { items: live.items, state: 'live' } : { items: [], state: 'empty' };

@@ -1,6 +1,7 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { uploadCourseFile, fileUrl } from './admin';
 import type { FileRow } from './admin';
+import { call } from './api';
 
 /* "جدولي": cohort timetables. Students read them publicly; admins write them
    under the same scope rules as files (enforced by the database). */
@@ -22,19 +23,6 @@ export const KIND_AR: Record<string, string> = { lecture: 'Lecture', section: 'S
 const COLS = 'id,faculty,category,department,year,track,day,start_time,end_time,course,kind,room,instructor,sched_type,exam_date';
 const hm = (t: string) => t.slice(0, 5);
 export const fmtTime = (t: string) => hm(t);
-
-async function call(path: string, init: RequestInit = {}, authed = false): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, {
-        ...init,
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) },
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(r.status === 403 || d.code === '42501' ? 'You do not have permission for this batch.' : (d.message || 'Something went wrong. Try again.'));
-    }
-    return r;
-}
 
 const q = (c: { faculty: string; category: string; department: string; year: number }) =>
     `faculty=eq.${encodeURIComponent(c.faculty)}&category=eq.${c.category}&department=eq.${encodeURIComponent(c.department)}&year=eq.${c.year}`;
@@ -95,7 +83,7 @@ export type SchedType = 'lecture' | 'exam';
 const MARK = '_schedule';
 export const SCHED_AR: Record<SchedType, string> = { lecture: 'Lecture schedule', exam: 'Exam schedule' };
 export async function loadScheduleFiles(c: { faculty: string; category: string; department: string; year: number }, type: SchedType, track: string): Promise<FileRow[]> {
-    const r = await call(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&kind=eq.sched_${type}&${q(c)}&order=created_at.desc&limit=50`);
+    const r = await call(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&kind=eq.sched_${type}&deleted_at=is.null&${q(c)}&order=created_at.desc&limit=50`);
     const rows: FileRow[] = await r.json();
     return rows.filter((f) => f.course_code === MARK || !track || f.course_code === `${MARK}:${track}`);
 }

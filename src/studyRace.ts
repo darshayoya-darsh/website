@@ -1,18 +1,8 @@
 import React from 'react';
 import { getAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { rpc } from './api';
 
 /* Study race client. Only people who joined send anything to the server; the local planner never depends on it. */
-
-async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
-    const token = await ensureFreshToken();
-    let r: Response;
-    try {
-        r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(args) });
-    } catch { throw new Error('Could not reach the server. Try again.'); }
-    const data = await r.json().catch(() => null);
-    if (!r.ok) throw new Error((data && (data.message as string)) || 'Something went wrong. Try again.');
-    return data as T;
-}
 
 export type Me = { joined: boolean; nickname: string | null; week_minutes: number; total_minutes: number };
 export type Row = { rank: number; nickname: string; minutes: number; is_me: boolean };

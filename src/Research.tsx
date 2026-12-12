@@ -3,8 +3,10 @@ import { readLang, t } from './i18n';
 import { pickLang } from './labels';
 import { DISC_AR, STAGE_AR, FORMAT_AR, TOOLFN_AR, CHECK_AR, JTYPE_AR, JOURNEY_AR, NOTE_AR } from './researchAr';
 import { RES_AR } from './researchResAr';
-const kLabel = (k: string) => { const key = 'rh.k_' + k; const v = t(key); return v === key ? (KIND_LABEL[k]?.en || k) : v; };
-const aLabel = (a: string) => { const key = 'rh.a_' + a; const v = t(key); return v === key ? (ACCESS_LABEL[a]?.en || a) : v; };
+const KIND_LOOKUP: Record<string, { ar: string; en: string } | undefined> = KIND_LABEL;
+const ACCESS_LOOKUP: Record<string, { ar: string; en: string } | undefined> = ACCESS_LABEL;
+const kLabel = (k: string) => { const key = 'rh.k_' + k; const v = t(key); return v === key ? (KIND_LOOKUP[k]?.en || k) : v; };
+const aLabel = (a: string) => { const key = 'rh.a_' + a; const v = t(key); return v === key ? (ACCESS_LOOKUP[a]?.en || a) : v; };
 const discName = (id: string, fallback: string) => pickLang(fallback, DISC_AR[id]?.name || fallback);
 const discBlurb = (id: string, fallback: string) => pickLang(fallback, DISC_AR[id]?.blurb || fallback);
 import { Link } from '@app/router';
@@ -21,17 +23,17 @@ import type { Resource, ResKind, ResAccess, Discipline, CourseLang } from './res
 
 function KindBadge({ k }: { k: ResKind }) {
     const l = KIND_LABEL[k];
-    return <span className={`azu-rh-badge azu-rh-kind ${l.cls}`}>{l.ar}</span>;
+    return <span className={`azu-rh-badge azu-rh-kind ${l.cls}`}>{pickLang(l.en, l.ar)}</span>;
 }
 
 function AccessBadge({ a }: { a: ResAccess }) {
     const l = ACCESS_LABEL[a];
-    return <span className={`azu-rh-badge ${l.cls}`}>{l.ar}</span>;
+    return <span className={`azu-rh-badge ${l.cls}`}>{pickLang(l.en, l.ar)}</span>;
 }
 
 function LevelBadge({ l }: { l: 'beginner' | 'intermediate' | 'advanced' }) {
     const x = LEVEL_LABEL[l];
-    return <span className={`azu-rh-badge azu-rh-level ${x.cls}`}>{x.ar}</span>;
+    return <span className={`azu-rh-badge azu-rh-level ${x.cls}`}>{pickLang(x.en, x.ar)}</span>;
 }
 
 function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
@@ -70,7 +72,7 @@ function HubSearch() {
         <div className="azu-rh-searchbar">
             <Icon name="search" size={18} />
             <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)}
-                placeholder="Search for a platform, field, tool, journal or topic…" aria-label="Search inside the Research Hub" />
+                placeholder={t('rh.search_ph')} aria-label={t('rh.search_aria')} />
             {q !== '' && <button type="button" className="azu-rh-searchclear" aria-label="Clear the search" onClick={() => setQ('')}>
                 <Icon name="close" size={14} />
             </button>}
@@ -301,7 +303,7 @@ export function ResearchLibrary() {
         <div className="azu-rh-filterbar">
             <div className="azu-rh-searchbar azu-rh-searchbar-inline">
                 <Icon name="search" size={17} />
-                <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)} placeholder="Search by name or topic…" aria-label="Search the library" />
+                <input className="azu-rh-searchinput" dir="auto" value={q} onChange={e => setQ(e.target.value)} placeholder={t('rh.search_lib_ph')} aria-label={t('rh.search_lib_aria')} />
                 {q !== '' && <button type="button" className="azu-rh-searchclear" aria-label="Clear" onClick={() => setQ('')}><Icon name="close" size={14} /></button>}
             </div>
             <div className="azu-rh-count">{t('rh.count_sources', { n: list.length })}</div>

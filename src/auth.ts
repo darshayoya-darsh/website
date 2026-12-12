@@ -4,18 +4,36 @@ import { readLang, t } from './i18n';
 /* Supabase auth via plain REST (no SDK): the publishable key is public by
    design; all reads/writes are gated by Row Level Security server-side. */
 
-export const SUPA_URL = 'https://nhufspxzwbtvmamukpoa.supabase.co';
-export const SUPA_KEY = 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk';
+/* The live project is the default. A local build can point somewhere else (for screenshots
+   and dry runs) with VITE_SUPA_URL and VITE_SUPA_KEY, which CI never sets. */
+const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+
+/* Build-time lane. 'live' is the default, so a build that sets nothing behaves exactly as before.
+   The test lane must never fall back to the live project: when the lane is 'test' it uses only the
+   values the build was given, so a missing override fails loudly instead of reading production. */
+declare const __AZU_LANE__: string;
+declare const __AZU_SUPA_URL__: string;
+declare const __AZU_SUPA_KEY__: string;
+const _lane = typeof __AZU_LANE__ === 'string' ? __AZU_LANE__ : 'live';
+const _url = typeof __AZU_SUPA_URL__ === 'string' ? __AZU_SUPA_URL__ : '';
+const _key = typeof __AZU_SUPA_KEY__ === 'string' ? __AZU_SUPA_KEY__ : '';
+export const LANE: 'live' | 'test' = _lane === 'test' ? 'test' : 'live';
+export const SUPA_URL = LANE === 'test' ? _url : (ENV.VITE_SUPA_URL || 'https://nhufspxzwbtvmamukpoa.supabase.co');
+export const SUPA_KEY = LANE === 'test' ? _key : (ENV.VITE_SUPA_KEY || 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk');
 
 /* Confirmation emails must return to a live site. The File viewer renders the
    app in a cross-origin iframe that can never receive the token hash, so the
    GitHub Pages site is the only valid landing page. */
-const SITE_URL = 'https://darshayoya-darsh.github.io/website/';
+const SITE_URL = 'https://darshayoya-darsh.github.io/website/' + (LANE === 'test' ? 'test/' : '');
 const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
-const LS_KEY = 'azu_auth_v1';
-const HAS_ACCOUNT_KEY = 'azu_has_account';
+const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
+const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
 
-export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; }
+export interface SignupAcad { faculty: string; dept: string; year: string; track: string; }
+export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
+    /* What the student picked at sign-up, carried on the account itself so it is still there
+       when the email is confirmed on another device. */
+    signupAcad?: SignupAcad | null; }
 export interface AuthSession { access_token: string; refresh_token: string; user: AuthUser; justConfirmed?: boolean; }
 
 let session: AuthSession | null = null;
@@ -69,14 +87,14 @@ refreshStoredSession();
    row-level security sees the student (not the anonymous role). Added once here,
    so each data call does not need to remember it. */
 /* Live and test Workers both need the student's token. */
-const WORKER_RE = /^https:\/\/azu-science-agent(-test)?\.darshayoya\.workers\.dev\//;
+const WORKER_ORIGIN = 'https://azu-science-agent' + (LANE === 'test' ? '-test' : '') + '.darshayoya.workers.dev';
 
 if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boolean }).__azuFetch) {
     (window as unknown as { __azuFetch?: boolean }).__azuFetch = true;
     const orig = window.fetch.bind(window);
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
         const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-        if (session && (url.startsWith(`${SUPA_URL}/rest/v1/`) || WORKER_RE.test(url))) {
+        if (session && (url.startsWith(`${SUPA_URL}/rest/v1/`) || url.startsWith(`${WORKER_ORIGIN}/`))) {
             const h = new Headers(init?.headers || (typeof input !== 'string' && !(input instanceof URL) ? input.headers : undefined));
             if (!h.has('Authorization') || h.get('Authorization') === `Bearer ${SUPA_KEY}`) {
                 let at = session.access_token;
@@ -101,24 +119,35 @@ export function useAuth(): AuthSession | null {
 }
 export function getAuth(): AuthSession | null { return session; }
 
+/* A dropped connection or a slow answer is retried once, so a student on a weak
+   mobile connection is not sent away with an error on the first hiccup. Retrying is
+   limited to reads and to the sign-in grant, which can safely be sent twice; anything
+   that creates something (sign-up, a code, a password change) is never repeated here. */
 async function api(path: string, body?: Record<string, unknown>, token?: string) {
-    let r: Response;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 15000);
-    try {
-        r = await fetch(`${SUPA_URL}${path}`, {
-            signal: ctl.signal,
-            method: body ? 'POST' : 'GET',
-            headers: {
-                apikey: SUPA_KEY,
-                'Content-Type': 'application/json',
-                ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-            body: body ? JSON.stringify(body) : undefined,
-        });
-    } catch {
-        throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
-    } finally { clearTimeout(timer); }
+    const tries = !body || path.startsWith('/auth/v1/token') ? 2 : 1;
+    let r: Response | null = null;
+    for (let attempt = 1; attempt <= tries; attempt++) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 15000);
+        try {
+            r = await fetch(`${SUPA_URL}${path}`, {
+                signal: ctl.signal,
+                method: body ? 'POST' : 'GET',
+                headers: {
+                    apikey: SUPA_KEY,
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: body ? JSON.stringify(body) : undefined,
+            });
+        } catch {
+            const last = attempt === tries;
+            if (last) throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
+            await new Promise((res) => setTimeout(res, 700));
+        } finally { clearTimeout(timer); }
+        if (r) break;
+    }
+    if (!r) throw new Error(t('auth.err.offline'));
     const data = await r.json().catch(() => ({}));
     if (!r.ok) {
         const code = (data.error_code || data.error || '') as string;
@@ -141,10 +170,20 @@ function arError(code: string, msg: string, status = 0): string {
     if (has('known to be weak', 'pwned', 'easy to guess')) return t('auth.err.pw_common');
     if (has('weak_password', 'at least 6', 'password should', 'password is too')) return t('auth.err.pw_weak');
     if (has('same_password')) return t('auth.err.pw_same');
+    /* The project now asks for the current password on every change. */
+    if (has('current password', 'current_password')) return t('auth.err.pw_current');
+    /* Secure password change is on: a session older than 24 hours cannot set a new
+       password without a reauthentication code, which this app does not ask for yet.
+       Say plainly that signing out and back in is the way through. */
+    if (has('reauthentication_needed', 'requires reauthentication')) return t('auth.err.reauth_needed');
     if (has('email_not_confirmed', 'not confirmed')) return t('auth.err.unconfirmed');
     if (has('otp_expired', 'token has expired', 'expired')) return t('auth.err.code_expired');
     if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return t('auth.err.code_wrong');
-    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many', 'for security purposes')) return t('auth.err.rate');
+    /* The 60 second wait and the project's hourly cap are different things and get different words:
+       in the first case the code did arrive, in the second nothing more can be sent for a while. */
+    if (has('for security purposes', 'only request this after')) return t('auth.err.code_sent_wait');
+    if (has('email rate limit exceeded')) return t('auth.err.mail_cap');
+    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many')) return t('auth.err.rate');
     if (has('signup_disabled', 'signups not allowed')) return t('auth.err.signup_closed');
     if (has('user_banned', 'banned')) return t('auth.err.banned');
     if (has('user_not_found', 'user not found')) return t('auth.err.no_user');
@@ -155,9 +194,22 @@ function arError(code: string, msg: string, status = 0): string {
     return t('auth.err.generic');
 }
 
-async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: { full_name?: string } }): Promise<AuthUser> {
+/* True when the project's own email cap stopped the send, rather than the 60 second wait.
+   Same Supabase code for both, so the message is what separates them. */
+export function mailCapHit(e: unknown): boolean {
+    const x = e as { code?: string; message?: string };
+    const s = `${x?.code || ''} ${x?.message || ''}`.toLowerCase();
+    return s.includes('email rate limit exceeded') && !s.includes('for security purposes');
+}
+
+async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): Promise<AuthUser> {
+    const meta = (user?.user_metadata || {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === 'string' ? v : '');
+    const signupAcad = str(meta.acad_faculty) && str(meta.acad_dept) && str(meta.acad_year)
+        ? { faculty: str(meta.acad_faculty), dept: str(meta.acad_dept), year: str(meta.acad_year), track: str(meta.acad_track) }
+        : null;
     let role = 'student';
-    let fullName = user?.user_metadata?.full_name || '';
+    let fullName = str(meta.full_name);
     let avatarPath: string | null = null;
     let faculty: string | null = null, department: string | null = null, year: number | null = null, track: string | null = null;
     let status = 'active';
@@ -174,11 +226,51 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
             faculty = rows[0].faculty || null; department = rows[0].department || null; year = rows[0].year || null; track = rows[0].track || null;
         }
     } catch { /* profile row may lag the signup trigger by a beat */ }
-    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status };
+    /* A supervisor is a student account with a row in admin_grants. The data gate must let
+       them in even when their own academic data is empty, exactly like the database rule,
+       so the grant is read once here instead of on every render. */
+    let supervisor = false;
+    if (role !== 'admin' && user.email) {
+        try {
+            const g = await api(`/rest/v1/admin_grants?email=eq.${encodeURIComponent(user.email)}&select=id&limit=1`, undefined, access_token);
+            supervisor = Array.isArray(g) && g.length > 0;
+        } catch { /* no grant, or the row is not readable: treated as a student */ }
+    }
+    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, supervisor, signupAcad };
+}
+
+/* Sign-in goes through the Worker, which locks an account for fifteen minutes
+   after five wrong passwords. Until the Worker that carries that route is
+   deployed it answers 404, and sign-in falls back to the project directly, so
+   the page keeps working either way. */
+export const WORKER_BASE = WORKER_ORIGIN;
+
+async function signInViaWorker(email: string, password: string): Promise<Record<string, unknown> | null> {
+    let r: Response;
+    try {
+        r = await fetch(`${WORKER_BASE}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+        });
+    } catch { return null; }
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 404) return null;
+    if (r.ok && d?.session) return d.session as Record<string, unknown>;
+    if (d?.code === 'locked') {
+        const mins = Math.max(1, Math.ceil((Number(d?.wait) || 0) / 60));
+        throw new Error(t('auth.err.locked').replace('{n}', String(mins)));
+    }
+    if (d?.code === 'busy') throw new Error(t('auth.err.busy_login'));
+    throw new Error(arError(String(d?.error_code || ''), String(d?.msg || d?.error || ''), r.status));
 }
 
 export async function signIn(email: string, password: string): Promise<AuthUser> {
-    const data = await api('/auth/v1/token?grant_type=password', { email, password });
+    const viaWorker = await signInViaWorker(email, password);
+    const data = (viaWorker || await api('/auth/v1/token?grant_type=password', { email, password })) as {
+        access_token: string; refresh_token: string;
+        user: { id: string; email?: string; user_metadata?: Record<string, unknown> };
+    };
     const u = await loadProfile(data.access_token, data.user);
     setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
     /* The sign-in log is written by the database itself (trigger on auth.sessions),
@@ -188,8 +280,14 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
 
 /* Returns 'in' when email confirmation is off (session issued right away),
    'confirm' when the project requires confirming the email first. */
-export async function signUp(fullName: string, email: string, password: string): Promise<'in' | 'confirm' | 'exists'> {
-    const data = await api(`/auth/v1/signup${REDIRECT_Q}`, { email, password, data: { full_name: fullName } });
+export async function signUp(fullName: string, email: string, password: string, acad?: SignupAcad): Promise<'in' | 'confirm' | 'exists'> {
+    const data = await api(`/auth/v1/signup${REDIRECT_Q}`, {
+        email, password,
+        data: {
+            full_name: fullName,
+            ...(acad ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
+        },
+    });
     if (data.access_token) {
         const u = await loadProfile(data.access_token, data.user);
         setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
@@ -210,7 +308,29 @@ export async function refreshSession(): Promise<void> {
     } catch { setSession(null); }
 }
 
-export function signOut() { setSession(null); }
+/* Signing out must end the session on the server too: clearing only the browser copy
+   leaves a refresh token that keeps working if it was copied. The local session is
+   cleared either way, so a failed or slow request never traps the user in. */
+export function signOut(): void {
+    const s = session;
+    setSession(null);
+    if (!s?.access_token) return;
+    void fetch(`${SUPA_URL}/auth/v1/logout`, {
+        method: 'POST',
+        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${s.access_token}` },
+    }).catch(() => { /* offline: the local session is already gone */ });
+}
+
+/* A 401 means the server no longer accepts the token even though the JWT says it is
+   still valid (revoked, password changed elsewhere, clock skew). Renew once and retry. */
+export async function forceNewToken(): Promise<string> {
+    const s = session;
+    if (!s) throw new Error(t('auth.err.session_expired'));
+    const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+    const u = await loadProfile(data.access_token, data.user);
+    setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    return data.access_token as string;
+}
 
 /* Access tokens live about an hour. Every API call goes through
    ensureFreshToken: it reads the JWT exp, renews with the refresh token when
@@ -226,7 +346,7 @@ function tokenExp(at: string): number {
 let refreshing: Promise<string> | null = null;
 export async function ensureFreshToken(): Promise<string> {
     const s = session;
-    if (!s) throw new Error('Sign in first.');
+    if (!s) throw new Error(t('auth.err.session_expired'));
     const exp = tokenExp(s.access_token);
     if (exp && exp - Date.now() / 1000 > 60) return s.access_token;
     if (!refreshing) {
@@ -238,7 +358,7 @@ export async function ensureFreshToken(): Promise<string> {
                 return data.access_token as string;
             } catch {
                 setSession(null);
-                throw new Error('Your session expired. Sign in again.');
+                throw new Error(t('auth.err.session_expired'));
             } finally { refreshing = null; }
         })();
     }
@@ -253,7 +373,7 @@ export async function ensureFreshToken(): Promise<string> {
 const AVATAR_BUCKET = 'avatars';
 
 export async function uploadAvatar(blob: Blob): Promise<string> {
-    if (!session) throw new Error('Sign in first.');
+    if (!session) throw new Error(t('auth.err.session_expired'));
     const path = `${session.user.id}/avatar.webp`;
     const at = await ensureFreshToken();
     const r = await fetch(`${SUPA_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
@@ -261,7 +381,9 @@ export async function uploadAvatar(blob: Blob): Promise<string> {
         headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'image/webp', 'x-upsert': 'true' },
         body: blob,
     });
-    if (!r.ok) throw new Error('Could not upload the image. Try again.');
+    if (!r.ok) throw new Error(t('auth.err.generic'));
+    if (session.user.avatarPath && session.user.avatarPath !== path) dropAvatarUrl(session.user.avatarPath);
+    dropAvatarUrl(path);
     await saveAvatarPath(path);
     return path;
 }
@@ -269,6 +391,7 @@ export async function uploadAvatar(blob: Blob): Promise<string> {
 export async function removeAvatar(): Promise<void> {
     if (!session || !session.user.avatarPath) return;
     const path = session.user.avatarPath;
+    dropAvatarUrl(path);
     const at = await ensureFreshToken();
     await fetch(`${SUPA_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
         method: 'DELETE',
@@ -290,7 +413,25 @@ export async function saveProfileLang(lang: 'ar' | 'en'): Promise<void> {
     await profileSave({ p_lang: lang });
 }
 
+/* Object URLs hold the decoded image in memory until they are revoked. The map used to
+   grow forever, so every avatar ever opened stayed in memory for the life of the tab. */
 const avatarCache = new Map<string, string>();
+const AVATAR_CACHE_MAX = 24;
+
+function dropAvatarUrl(path: string) {
+    const old = avatarCache.get(path);
+    if (!old) return;
+    avatarCache.delete(path);
+    try { URL.revokeObjectURL(old); } catch { /* already revoked */ }
+}
+
+function keepAvatarUrl(path: string, url: string) {
+    dropAvatarUrl(path);
+    avatarCache.set(path, url);
+    if (avatarCache.size <= AVATAR_CACHE_MAX) return;
+    const oldest = avatarCache.keys().next();
+    if (!oldest.done) dropAvatarUrl(oldest.value);
+}
 
 export async function fetchAvatarUrl(path: string): Promise<string | null> {
     if (!session) return null;
@@ -304,7 +445,7 @@ export async function fetchAvatarUrl(path: string): Promise<string | null> {
         });
         if (!r.ok) return null;
         const url = URL.createObjectURL(await r.blob());
-        avatarCache.set(key, url);
+        keepAvatarUrl(key, url);
         return url;
     } catch { return null; }
 }
@@ -403,21 +544,35 @@ export async function updateProfile(fields: { fullName?: string; faculty?: strin
     });
 }
 
-export async function changePassword(newPassword: string): Promise<void> {
-    if (!session) throw new Error('Sign in first.');
+export async function changePassword(newPassword: string, currentPassword?: string): Promise<void> {
+    if (!session) throw new Error(t('auth.err.session_expired'));
     const at = await ensureFreshToken();
     let r: Response;
     try {
         r = await fetch(`${SUPA_URL}/auth/v1/user`, {
             method: 'PUT',
             headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ password: newPassword }),
+            body: JSON.stringify(currentPassword ? { password: newPassword, current_password: currentPassword } : { password: newPassword }),
         });
     } catch { throw new Error(t('auth.err.offline')); }
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
-        throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status));
+        const code = d.error_code || '';
+        const raw = d.msg || d.message || '';
+        const e = new Error(arError(code, raw, r.status));
+        /* "Secure password change" refuses a session older than 24 hours until the
+           user proves it is them again. The screen needs to recognise this one
+           failure to offer the way through instead of a dead end. */
+        if (code === 'reauthentication_needed' || /requires reauthentication/i.test(raw)) {
+            (e as Error & { code?: string }).code = 'reauth';
+        }
+        throw e;
     }
+}
+
+/* True when the password change was refused only because the session is old. */
+export function isReauthError(e: unknown): boolean {
+    return !!e && typeof e === 'object' && (e as { code?: string }).code === 'reauth';
 }
 
 /* ---------- Mandatory TOTP step for the super admin ----------
@@ -425,7 +580,7 @@ export async function changePassword(newPassword: string): Promise<void> {
    authenticator code was verified within the last hour (see is_super() in
    db/2026-11-28-super-mfa.sql). These helpers drive the UI side of that. */
 const MFA_WINDOW_S = 3600;
-const MFA_TAB_KEY = 'azu_mfa_tab';
+const MFA_TAB_KEY = LANE === 'test' ? 'azu_test_mfa_tab' : 'azu_mfa_tab';
 
 function claims(at: string): any {
     try { return JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; }
@@ -450,13 +605,13 @@ function markTabVerified(at: string) {
 }
 export interface MfaState { factorId: string | null; }
 export async function mfaStatus(): Promise<MfaState> {
-    const s = session; if (!s) throw new Error('Sign in first.');
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
     const u = await api('/auth/v1/user', undefined, s.access_token);
     const f = (u.factors || []).find((x: any) => x.factor_type === 'totp' && x.status === 'verified');
     return { factorId: f ? f.id : null };
 }
 export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: string }> {
-    const s = session; if (!s) throw new Error('Sign in first.');
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
     const d = await api('/auth/v1/factors', { factor_type: 'totp', friendly_name: `azu-${Date.now()}` }, s.access_token);
     /* Supabase returns the QR as an unencoded svg data URI, which some browsers
        (Brave on Android) refuse to draw. Re-encode the svg safely. */
@@ -466,7 +621,7 @@ export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: str
     return { id: d.id, qr, secret: d.totp?.secret || '' };
 }
 export async function mfaVerify(factorId: string, code: string, opts?: { signIn?: boolean }): Promise<void> {
-    const s = session; if (!s) throw new Error('Sign in first.');
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
     const ch = await api(`/auth/v1/factors/${factorId}/challenge`, {}, s.access_token);
     let d: any;
     try { d = await api(`/auth/v1/factors/${factorId}/verify`, { challenge_id: ch.id, code: code.trim() }, s.access_token); }
@@ -500,4 +655,13 @@ export async function setNewPasswordWithToken(tk: { at: string; rt: string }, ne
     const u = await loadProfile(token, data);
     setSession({ access_token: token, refresh_token: tk.rt, user: u });
     return u;
+}
+/* After a password change, end the sessions on every other device so an old session
+   cannot keep working with the old password. Best effort: the password is already
+   changed, so a failure here must not be shown as a failed reset. */
+export async function signOutOtherDevices(accessToken: string): Promise<boolean> {
+    try {
+        const r = await fetch(`${SUPA_URL}/auth/v1/logout?scope=others`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${accessToken}` } });
+        return r.ok;
+    } catch { return false; }
 }

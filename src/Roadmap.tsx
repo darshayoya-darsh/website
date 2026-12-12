@@ -7,26 +7,13 @@ import { OfficialName } from './Official';
 import { humanErr } from './errs';
 import { t } from './i18n';
 import { cityLabel } from './labels';
+import { rpc } from './api';
 
 /* الخريطة الدراسية + متابعة التقدم.
    الخريطة بتتبني حرفيًا من اللائحة الداخلية المعتمدة الموجودة في المنصة، والافتراضي سنة الطالب وشعبته.
    التقدم: الطالب هو اللي بيعلّم المقرر اللي خلصه، ومحفوظ في حسابه (مش تقدير ولا درجة). */
 
 const YEARS = [1, 2, 3, 4];
-
-async function rpc<T>(name: string, body: Record<string, unknown> = {}): Promise<T> {
-    const token = await ensureFreshToken();
-    const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${name}`, {
-        method: 'POST',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(typeof d.message === 'string' ? d.message : t('common.try_again'));
-    }
-    return r.json();
-}
 
 export const courseKey = (year: number, term: number, c: BylawCourse) => `${year}|${term}|${c[0] || c[1]}`;
 

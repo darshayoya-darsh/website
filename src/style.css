@@ -301,6 +301,8 @@
 /* ===== Flow pages ===== */
 .azu-flow { min-height: 340px; }
 .azu-crumb { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px; color: var(--azu-muted); margin-bottom: 26px; }
+.azu-crumb-more { display: none; color: var(--azu-muted); }
+
 .azu-crumb-item { display: inline-flex; gap: 8px; align-items: center; }
 .azu-crumb a, .azu-crumb a:visited { color: var(--azu-accent) !important; font-weight: 500; }
 .azu-crumb a:hover { text-decoration: underline !important; }
@@ -1071,6 +1073,15 @@ dialog.azu-searchdlg::backdrop { background: rgba(var(--azu-hero-rgb),.55); }
 
 /* ---------- Auth page ---------- */
 .azu-auth-card { max-width: 480px; background: var(--azu-soft); border: 1px solid var(--azu-line); border-radius: 16px; padding: 22px; }
+/* Sign-in, sign-up and password-reset cards stack their fields and buttons: full-width
+   buttons and a real gap between each one, so nothing touches or overlaps on a phone. */
+.azu-auth-stack { display: flex; flex-direction: column; }
+.azu-auth-stack > .azu-btn { width: 100%; justify-content: center; }
+.azu-auth-stack > * + * { margin-top: 14px; }
+.azu-auth-stack > .azu-auth-tabs + * { margin-top: 14px; }
+.azu-auth-stack > .azu-btn + .azu-btn { margin-top: 10px; }
+.azu-auth-stack > .azu-auth-note { margin: 0; }
+.azu-auth-stack > .azu-auth-fine { margin-top: 16px; }
 .azu-auth-tabs { display: flex; gap: 6px; background: #eae7d5; border-radius: 999px; padding: 4px; margin-bottom: 6px; }
 .azu-auth-tab { flex: 1; border: none; background: transparent; border-radius: 999px; padding: 9px 12px; font: inherit; font-size: 14px; font-weight: 700; color: var(--azu-mid2); cursor: pointer; transition: background .15s, color .15s; }
 .azu-auth-tab.is-on { background: var(--azu-ink); color: var(--azu-bg); }
@@ -1448,8 +1459,8 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 .azu-lab-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
 .azu-lab-tabs .azu-admin-tab { min-height: 44px; }
 .azu-lab-sims { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 10px 0 14px; }
-.azu-lab-sim { text-align: right; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-height: 44px; border: 1.5px solid #e3e2d1; border-radius: 12px; background: var(--azu-soft); cursor: pointer; font: inherit; color: inherit; }
-.azu-lab-sim small { color: #3c6f70; direction: ltr; text-align: right; }
+.azu-lab-sim { text-align: start; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-height: 44px; border: 1.5px solid #e3e2d1; border-radius: 12px; background: var(--azu-soft); cursor: pointer; font: inherit; color: inherit; }
+.azu-lab-sim small { color: #3c6f70; direction: ltr; text-align: start; }
 .azu-lab-sim span { font-size: .85em; color: #3c6f70; }
 .azu-lab-sim:hover, .azu-lab-sim.is-on { border-color: var(--azu-mid); background: var(--azu-soft); }
 .azu-lab-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 6px 0; }
@@ -1683,8 +1694,6 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 
 @media (min-width: 980px) { .azu-cards:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, 1fr); } }
 
-@media (min-width: 860px) { .azu-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); } }
-.azu-stats:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, 1fr); padding-left: 14px; padding-right: 14px; }
 
 .azu-news-img { display: block; width: 100%; height: auto; background: var(--azu-soft); }
 .azu-news-card { overflow: hidden; }
@@ -1815,7 +1824,9 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-notif-link:hover { text-decoration: underline; }
 /* الجرس يضيف عنصرًا للهيدر: نمنع اسم الحساب من كسر الصف */
 .azu-topbar .azu-signin { flex: 0 1 auto; min-width: 0; }
-.azu-signin-label { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.azu-signin-label { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; vertical-align: middle; }
+@media (min-width: 621px) { .azu-signin-label { max-width: 150px; } }
+@media (min-width: 1000px) { .azu-signin-label { max-width: 190px; } }
 .azu-bell { flex: none; }
 
 /* بطاقة إشعارات الموبايل */
@@ -1858,29 +1869,8 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-cmt-actions { margin-top: 8px; display: flex; gap: 8px; align-items: center; }
 .azu-cmt-done { font-size: 12px; color: #467676; }
 
-/* عارض الخطوات (آليات الأجهزة) */
-.azu-mech-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
-.azu-mech-steps { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
-.azu-mech-step { display: inline-flex; align-items: center; gap: 8px; background: var(--azu-soft); border: 1px solid #dddecd; color: var(--azu-ink);
-  border-radius: 999px; padding: 7px 14px; font-size: 13.5px; cursor: pointer; font-family: inherit; }
-.azu-mech-step.is-on { background: var(--azu-ink); border-color: var(--azu-ink); color: var(--azu-soft); }
-.azu-mech-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
-  background: var(--azu-soft); color: var(--azu-ink); font-size: 12px; font-weight: 700; }
-.azu-mech-step.is-on .azu-mech-num { background: var(--azu-soft); }
-.azu-mech-panel { background: var(--azu-soft); border: 1px solid #dddecd; border-radius: 12px; padding: 14px 16px; }
-.azu-mech-panel-h { font-size: 14px; color: var(--azu-ink); margin-bottom: 8px; }
-.azu-mech-panel-d { margin: 0 0 8px; font-size: 14.5px; line-height: 1.95; color: var(--azu-ink); }
-.azu-mech-panel-x { margin: 0; font-size: 13px; color: #386b6e; }
-.azu-mech-nav { display: flex; gap: 8px; margin-top: 12px; }
 
-/* رسومات العارض: SVG أصلي، بيتغيّر مع كل خطوة */
-.azu-art-wrap { background: var(--azu-soft); border: 1px solid #dddecd; border-radius: 10px; padding: 10px; margin-bottom: 12px; display: flex; justify-content: center; }
-.azu-art { display: block; width: 100%; max-width: 460px; height: auto; }
-.azu-art-dot { animation: azu-dot-pulse 1.6s ease-in-out infinite; }
-@keyframes azu-dot-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
-.azu-art-flow { animation: azu-dash 2.4s linear infinite; }
 @keyframes azu-dash { to { stroke-dashoffset: -22; } }
-@media (prefers-reduced-motion: reduce) { .azu-art-dot, .azu-art-flow { animation: none; } }
 
 /* ---------- الملف العلمي (Portfolio) + الخريطة الدراسية ---------- */
 .azu-pf-lead { margin: 0 0 4px; font-size: 14.5px; line-height: 1.9; color: var(--azu-mid2); max-width: 780px; }
@@ -2016,7 +2006,6 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-int-extra { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
 .azu-int-extra .azu-input { max-width: 340px; }
 .azu-int-picked { margin-top: 10px; }
-.azu-art-dot { stroke: var(--azu-soft); stroke-width: 2px; }
 
 /* ===== Official Arabic names inside English pages ===== */
 /* A name that must stay in its official Arabic form sits on its own line under
@@ -2026,7 +2015,7 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-offname bdi { font-weight: 700; }
 .azu-offname-l { font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; opacity: .7; margin-right: 7px; font-weight: 700; }
 @media (max-width: 640px) { .azu-offname { font-size: 13px; line-height: 1.9; } }
-.azu-choice-names { display: block; margin-top: 6px; font-size: .86em; line-height: 1.9; text-align: right; }
+.azu-choice-names { display: block; margin-top: 6px; font-size: .86em; line-height: 1.9; text-align: start; }
 
 /* ===== Palette tokens =====
    One place for the colours. The three candidate palettes are selected with
@@ -2815,15 +2804,6 @@ html.pal-new .azu-cmt-when {
 html.pal-new .azu-cmt-done {
     color:#cce1e1;
 }
-html.pal-new .azu-mech-step,html.pal-new .azu-mech-panel {
-    border:1px solid #1e3838;
-}
-html.pal-new .azu-mech-panel-x {
-    color:#cae1e2;
-}
-html.pal-new .azu-art-wrap,html.pal-new .azu-pf-form,html.pal-new .azu-pf-card {
-    border:1px solid #1e3838;
-}
 html.pal-new .azu-pf-chip {
     background:#142222;
     border:1px solid #1e3838;
@@ -3006,6 +2986,8 @@ html.pal-new .azu-st-err {
     padding:44px 28px;
     box-shadow:inset 0 1px #f9f2dd0f;
 }
+/* أربعة أرقام: عمودين على الموبايل وأربعة على الديسكتوب */
+@media (min-width: 860px) { .azu-stats { grid-template-columns: repeat(4, 1fr); padding: 50px 44px; } }
 .azu-chip {
     background:linear-gradient(135deg,var(--azu-fill),var(--azu-fill2));
     color:var(--azu-onfill);
@@ -3476,11 +3458,6 @@ a.azu-termbtn,a.azu-termbtn:visited,a.azu-termbtn:hover {
     text-align:center;
     box-shadow:0 0 0 2px var(--azu-soft);
 }
-.azu-mech-step.is-on {
-    background:var(--azu-surface-strong);
-    border-color:var(--azu-ink);
-    color:var(--azu-onfill);
-}
 .azu-rm-year.on {
     background:var(--azu-surface-strong);
     border-color:var(--azu-ink);
@@ -3592,7 +3569,7 @@ a.azu-termbtn,a.azu-termbtn:visited,a.azu-termbtn:hover {
 .azu-st-cards { display: grid; gap: 12px; grid-template-columns: 1fr; }
 @media (min-width: 700px) { .azu-st-cards { grid-template-columns: 1fr 1fr; } }
 .azu-st-card {
-    display: flex; flex-direction: column; gap: 7px; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; gap: 7px; text-align: start; cursor: pointer;
     border: 1px solid var(--azu-line); border-radius: 12px; background: var(--azu-bg);
     padding: 14px; min-height: 116px; font-family: inherit; transition: border-color .2s ease, transform .2s ease;
 }
@@ -4364,15 +4341,6 @@ html.pal-mid .azu-cmt-when {
 html.pal-mid .azu-cmt-done {
     color:#cce1e1;
 }
-html.pal-mid .azu-mech-step,html.pal-mid .azu-mech-panel {
-    border:1px solid #365556;
-}
-html.pal-mid .azu-mech-panel-x {
-    color:#cae1e2;
-}
-html.pal-mid .azu-art-wrap,html.pal-mid .azu-pf-form,html.pal-mid .azu-pf-card {
-    border:1px solid #365556;
-}
 html.pal-mid .azu-pf-chip {
     background:#304848;
     border:1px solid #365556;
@@ -4720,3 +4688,95 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-pw-rules li.is-ok::before { content: '\2713'; }
 .azu-code-hint { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--azu-muted); margin-top: -4px; }
 .azu-code-hint b { font-variant-numeric: tabular-nums; color: var(--azu-ink); }
+
+/* Breadcrumb on phones: keep the last two levels and collapse the rest into "…". */
+@media (max-width: 640px) {
+    .azu-crumb { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; gap: 6px; }
+    .azu-crumb .azu-crumb-item.azu-crumb-old { display: none; }
+    .azu-crumb .azu-crumb-more { display: inline; }
+}
+
+
+/* الصفحات القانونية: خصوصية وشروط — نص طويل، فقرات متباعدة وعناوين واضحة */
+.azu-legal{max-width:760px}
+.azu-legal-updated{font-size:13px;opacity:.7;margin:0 0 18px}
+.azu-legal-block{margin:0 0 18px}
+.azu-legal-h{font-size:17px;margin:0 0 6px;color:var(--azu-ink,#1f3b3b)}
+.azu-legal-p{margin:0 0 8px;line-height:1.9}
+
+
+/* ---------- جرس إشعارات الإدارة (١١ ديسمبر ٢٠٢٦) ----------
+   جرس واحد في الهيدر: للأدمن بيبقى جرس الإدارة، وللطالب جرسه المعتاد.
+   اللوحة بتفتح تحت الجرس على الديسكتوب، وبتاخد عرض الشاشة على الموبايل. */
+.azu-anotif-wrap { position: relative; flex: none; display: inline-flex; }
+.azu-bell-admin { color: var(--azu-ink); }
+.azu-bell-admin[aria-expanded="true"] { border-color: var(--azu-accent); }
+.azu-anotif-panel {
+    position: absolute; top: calc(100% + 10px); inset-inline-end: 0;
+    width: min(400px, calc(100vw - 24px)); max-height: min(70vh, 560px);
+    display: flex; flex-direction: column;
+    background: var(--azu-soft); color: var(--azu-ink);
+    border: 1px solid var(--azu-line); border-radius: 16px;
+    box-shadow: 0 22px 60px rgba(var(--azu-hero-rgb, 36, 58, 58), .22);
+    z-index: 70; overflow: hidden; text-align: start;
+}
+.azu-anotif-panel:focus { outline: none; }
+.azu-anotif-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--azu-line); }
+.azu-anotif-headtitle { font-size: 13.5px; font-weight: 800; color: var(--azu-ink); }
+.azu-anotif-clear { border: 0; background: transparent; color: var(--azu-accent); font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 2px; }
+.azu-anotif-clear:hover { text-decoration: underline; }
+.azu-anotif-clear:disabled { opacity: .6; cursor: default; text-decoration: none; }
+.azu-anotif-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; }
+.azu-anotif-item { border-radius: 12px; }
+.azu-anotif-item + .azu-anotif-item { margin-top: 4px; }
+.azu-anotif-item.is-new { background: var(--azu-card); }
+.azu-anotif-btn {
+    display: flex; flex-direction: column; gap: 3px; width: 100%;
+    background: transparent; border: 0; border-radius: 12px; padding: 9px 10px;
+    text-align: start; cursor: pointer; color: inherit; font: inherit;
+}
+.azu-anotif-btn:hover, .azu-anotif-btn:focus-visible { background: var(--azu-card); outline: none; }
+.azu-anotif-item.is-new .azu-anotif-btn:hover { background: var(--azu-soft); }
+.azu-anotif-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.azu-anotif-kind { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--azu-accent); }
+.azu-anotif-when { font-size: 11px; color: var(--azu-muted); white-space: nowrap; }
+.azu-anotif-name { font-size: 13.5px; font-weight: 700; color: var(--azu-ink); line-height: 1.5; }
+.azu-anotif-body { font-size: 12.5px; color: var(--azu-muted); line-height: 1.6; }
+.azu-anotif-empty { padding: 20px 16px; font-size: 13px; color: var(--azu-muted); text-align: center; }
+.azu-anotif-err { margin: 10px 12px 0; padding: 8px 10px; border-radius: 10px; background: var(--azu-card); border: 1px solid var(--azu-line); color: var(--azu-ink); font-size: 12.5px; line-height: 1.6; }
+.azu-anotif-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--azu-line); }
+.azu-anotif-footlink { display: inline-flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--azu-accent); font-size: 12.5px; font-weight: 700; cursor: pointer; padding: 4px 2px; }
+.azu-anotif-footlink:hover { text-decoration: underline; }
+
+@media (max-width: 620px) {
+    .azu-anotif-panel { position: fixed; inset-inline: 8px; top: 58px; width: auto; max-height: calc(100vh - 76px); }
+    .azu-anotif-name { font-size: 14px; }
+    .azu-anotif-body { font-size: 13px; }
+}
+
+
+/* أخطاء الحقول: تحت الحقل نفسه، وملاحظات زي «مجدول» */
+.azu-field-err{display:block;margin-top:6px;font-size:12.5px;font-weight:600;color:#b3261e}
+.azu-field-note{display:block;margin-top:6px;font-size:12px;opacity:.75}
+
+/* ---------- غلاف الصفحة: نفس طبقة الرسم القديمة (بدون أي حركة) ----------
+   الغلاف ده كان بيخلي الصفحة تتّرسم على طبقة GPU، فتنعيم الحروف subpixel بيتعطّل
+   والنص شكله زي الأول بالظبط. الحركة والجلتش مش راجعين. */
+.azu-route { will-change: transform; }
+
+/* ---------- دخول تابات الهيدر واحدة ورا التانية ----------
+   كل تاب يدخل من الجنب مع fade، والفارق بينهم ٧٠ مللي. بيشتغل أول ما الصفحة تفتح
+   ولما قائمة الموبايل تتفتح (نفس المكوّن)، ومش بيتكرر على السكرول. */
+.azu-topbar > *:not(.azu-nav), .azu-nav > a, .azu-drawer-nav > a {
+    --azu-tab-slide: 20px;
+    animation: azuTabIn .35s cubic-bezier(.16, 1, .3, 1) both;
+    animation-delay: calc(var(--i, 0) * 55ms);
+}
+html[dir="rtl"] .azu-topbar > *:not(.azu-nav), html[dir="rtl"] .azu-nav > a, html[dir="rtl"] .azu-drawer-nav > a { --azu-tab-slide: -20px; }
+@keyframes azuTabIn {
+    from { opacity: 0; transform: translate3d(var(--azu-tab-slide), 0, 0); }
+    to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .azu-topbar > *:not(.azu-nav), .azu-nav > a, .azu-drawer-nav > a { animation: none !important; }
+}

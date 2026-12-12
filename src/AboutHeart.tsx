@@ -3,20 +3,11 @@ import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Icon } from './Icon';
 import { humanErr } from './errs';
+import { call } from './api';
 
 /* قلب واحد لكل مستخدم على بطاقة المؤسس في صفحة About — نفس سلوك قلب التجارب:
    العدّ والتبديل بيحصلوا في السيرفر (جدول about_hearts + دوال security definer)
    عشان محدش يقدر يزوّر العدد. الضيف يشوف العدد لكن لازم يسجّل دخول عشان يضغط. */
-
-async function call(path: string, init: RequestInit = {}, authed = false): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, { ...init, headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(init.headers || {}) } });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(d.message || 'Something went wrong. Try again.');
-    }
-    return r;
-}
 
 export function AboutHeart() {
     const session = useAuth();

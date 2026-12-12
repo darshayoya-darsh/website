@@ -2,6 +2,7 @@ import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { pickLang } from './labels';
 import { readLang } from './i18n';
 import { NTF_AR, NOTIF_EVENT_AR } from './ar3';
+import { rest } from './api';
 
 /* الإشعارات — طبقة الاتصال بالخادم.
    القراءة والتحديد عبر دوال قاعدة البيانات، والإرسال اليدوي للسوبر أدمن فقط. */
@@ -47,19 +48,6 @@ export function notifEventAr(k: string | null): string {
     return pickLang(en, ar);
 }
 
-async function rest(path: string, init?: RequestInit, authed = true): Promise<Response> {
-    const token = authed ? await ensureFreshToken() : SUPA_KEY;
-    const r = await fetch(`${SUPA_URL}/rest/v1${path}`, {
-        ...init,
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...((init && init.headers) || {}) },
-    });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        throw new Error(d.message || 'Something went wrong. Try again.');
-    }
-    return r;
-}
-
 export async function notifFeed(limit = 50): Promise<NotifRow[]> {
     const r = await rest('/rpc/notif_feed', { method: 'POST', body: JSON.stringify({ p_limit: limit }) });
     return r.json();
@@ -85,6 +73,14 @@ export async function notifSend(f: { title: string; body: string; link: string |
     return r.json();
 }
 
+
+/* عدد الحسابات اللي هتستقبل الإشعار بالنطاق المختار (بند ٣: ملخص أثر قبل الإرسال). */
+export async function notifAudience(faculty: string | null, department: string | null, year: number | null): Promise<number> {
+    const r = await rest('/rpc/notif_audience_count', { method: 'POST', body: JSON.stringify({ p_faculty: faculty, p_department: department, p_year: year }) }, true);
+    const j = await r.json().catch(() => 0);
+    return Number(j || 0);
+}
+
 export async function notifSettingsGet(): Promise<NotifSettings> {
     const r = await rest('/notify_settings?select=daily_cap,digest_enabled&id=eq.true');
     const rows = await r.json();
@@ -95,15 +91,53 @@ export async function notifSettingsSave(p: Partial<NotifSettings>): Promise<void
     await rest('/notify_settings?id=eq.true', { method: 'PATCH', body: JSON.stringify(p), headers: { Prefer: 'return=minimal' } });
 }
 
-export interface WeeklyNotice { enabled: boolean; weekday: number; at_time: string; title: string; body: string; first_at: string }
+export interface WeeklyNotice { enabled: boolean; weekday: number; at_time: string; tz: string; title: string; body: string; first_at: string }
 export async function weeklyGet(): Promise<WeeklyNotice> {
-    const r = await rest('/weekly_notice?id=eq.true&select=enabled,weekday,at_time,title,body,first_at');
+    const r = await rest('/weekly_notice?id=eq.true&select=enabled,weekday,at_time,tz,title,body,first_at');
     const rows = await r.json();
     if (!rows[0]) throw new Error('Not set up.');
     return rows[0];
 }
 export async function weeklySave(p: Partial<WeeklyNotice>): Promise<void> {
     await rest('/weekly_notice?id=eq.true', { method: 'PATCH', body: JSON.stringify(p), headers: { Prefer: 'return=minimal' } });
+}
+
+/* ---------- إشعارات مجدولة (مرة واحدة، بجمهور ووقت ومنطقة زمنية) ---------- */
+export interface ScheduledNotif {
+    id: number; created_at: string; title: string; body: string; link: string | null;
+    faculty: string | null; department: string | null; year: number | null;
+    send_at: string; tz: string; status: 'pending' | 'sent' | 'canceled'; sent_at: string | null;
+}
+export interface ScheduledInput {
+    title: string; body: string; link: string | null;
+    faculty: string | null; department: string | null; year: number | null;
+    send_at: string; tz: string;
+}
+export async function schedList(): Promise<ScheduledNotif[]> {
+    const r = await rest('/scheduled_notifications?select=id,created_at,title,body,link,faculty,department,year,send_at,tz,status,sent_at&order=send_at.desc&limit=50');
+    return r.json();
+}
+export async function schedCreate(p: ScheduledInput): Promise<number> {
+    const r = await rest('/scheduled_notifications', { method: 'POST', headers: { Prefer: 'return=representation' }, body: JSON.stringify(p) });
+    const rows = await r.json();
+    return rows[0] ? rows[0].id : 0;
+}
+/* الإلغاء مسموح قبل الإرسال فقط؛ الصف المُرسل يبقى سجل. */
+/* بيرجّع عدد الصفوف اللي اتلغت فعلًا. لو الصف اتبعت أو اتلغى قبل كده، شرط status=eq.pending
+   مش هيلاقي حاجة؛ الشاشة لازم تقول "مفيش حاجة اتغيرت" بدل ما تدّعي إنه اتلغى. */
+export async function schedCancel(id: number): Promise<number> {
+    const r = await rest(`/scheduled_notifications?id=eq.${id}&status=eq.pending`, { method: 'PATCH', body: JSON.stringify({ status: 'canceled' }), headers: { Prefer: 'return=representation' } });
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows.length : 0;
+}
+/* آخر إشعار أسبوعي اتجدول. ده وقت الجدولة مش وقت الإرسال: عمود pushed_at
+   مش متاح للقراءة من المتصفح، فالشاشة لازم تقول "اتجدول" مش "اتبعت". */
+export async function weeklyLastScheduled(): Promise<string | null> {
+    try {
+        const r = await rest('/notifications?event_key=eq.weekly.fixed&status=eq.live&select=created_at&order=created_at.desc&limit=1');
+        const rows = await r.json();
+        return rows[0] ? rows[0].created_at : null;
+    } catch { return null; }
 }
 
 /* ---------- إشعارات الموبايل (Web Push) ---------- */
@@ -196,6 +230,9 @@ export async function pushOn(onPhase?: (p: PushPhase) => void): Promise<PushResu
             body: JSON.stringify([{ endpoint: j.endpoint, p256dh: j.keys?.p256dh, auth_key: j.keys?.auth, user_agent: navigator.userAgent.slice(0, 180) }]),
         });
     } catch {
+        /* الاشتراك في المتصفح اتكوّن لكن السيرفر ما اتعرفش عليه. لو سيبناها، الشاشة
+           هتقول "مفعّل" والمستخدم مش هيوصله إشعار. بنلغي الاشتراك المحلي. */
+        await sub.unsubscribe().catch(() => { /* صامت */ });
         return 'error';
     }
     return 'on';
@@ -223,7 +260,7 @@ export function notifWhen(iso: string): string {
     const days = Math.floor(hrs / 24);
     if (days < 7) return pickLang(`${days} day${days === 1 ? '' : 's'} ago`, NTF_AR.days.replace('{n}', String(days)));
     try {
-        return d.toLocaleDateString(readLang() === 'ar' ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+        return d.toLocaleDateString(readLang() === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
     } catch {
         return d.toISOString().slice(0, 10);
     }

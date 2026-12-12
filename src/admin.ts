@@ -1,13 +1,18 @@
-import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
+import { rest, rpc } from './api';
 
 /* Admin portal API: scoped admins manage course files; the super admin also
    manages the grants themselves. Metadata calls go to PostgREST under the
    caller's own JWT so Row Level Security enforces scope server-side; the
    binary itself moves through the Cloudflare Worker, which owns the B2 key. */
 
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER = WORKER_BASE;
 
 export type Scope = 'cohort' | 'track' | 'faculty';
+
+/* هل قاعدة البيانات دي فيها عمود can_publish؟ */
+export let publishColumn = true;
+export const canPublishColumn = () => publishColumn;
 
 export interface Grant {
     id: number;
@@ -18,6 +23,7 @@ export interface Grant {
     track: string | null;
     year: number | null;
     perms: 'full' | 'upload_only';
+    can_publish?: boolean;
 }
 
 export interface FileRow {
@@ -34,6 +40,14 @@ export interface FileRow {
     created_at: string;
     ext?: string | null;
     sort_order?: number;
+}
+
+/* بند ٩: أرقام نظرة عامة من القاعدة (مش من أول ٣٠٠ ملف). */
+export type OverviewCounts = { files_scope: number; files_week: number; team: number; pending: number; by_kind: { kind: string; n: number }[]; by_faculty: { faculty: string; n: number }[] };
+export async function adminOverview(): Promise<OverviewCounts> {
+    const r = await rest('/rpc/admin_overview', { method: 'POST', body: '{}' });
+    if (!r.ok) throw new Error('overview');
+    return r.json();
 }
 
 export const FILE_KINDS: { id: string; ar: string }[] = [
@@ -60,36 +74,39 @@ const ACCEPT_EXT = /\.(pdf|docx?|pptx?|xlsx?|jpe?g|png|webp)$/i;
 /* Every call renews the access token first (ensureFreshToken); a 401 after a
    fresh token means the session is truly dead — the auth layer has already
    dropped it and the app returns to sign-in. */
-async function rest(path: string, init?: RequestInit): Promise<Response> {
-    const attempt = async () => {
-        const at = await ensureFreshToken();
-        return fetch(`${SUPA_URL}/rest/v1${path}`, {
-            ...init,
-            headers: {
-                apikey: SUPA_KEY,
-                Authorization: `Bearer ${at}`,
-                'Content-Type': 'application/json',
-                ...((init && init.headers) || {}),
-            },
-        });
-    };
-    let r = await attempt();
-    if (r.status === 401) r = await attempt(); // one retry with a renewed token
-    if (!r.ok) {
-        const data = await r.json().catch(() => ({}));
-        throw new Error(data.message || 'Something unexpected went wrong. Try again.');
-    }
-    return r;
-}
-
 /* RLS returns the caller's own grants; the super admin sees all of them. */
 export async function myGrants(): Promise<Grant[]> {
-    const r = await rest('/admin_grants?select=id,email,scope,faculty,category,track,year,perms&order=created_at.desc');
-    return r.json();
+    /* بند ٦: عمود can_publish موجود على التجربة بس لحد ما يتشغّل على الحي.
+       لو القاعدة مش فيها العمود، الطلب بيرجع خطأ — بنمسك الخطأ هنا ونقرا من غيره،
+       وبنعتبر النشر متاح زي الأصل. (rest() بيرمي استثناء على أي رد مش ناجح،
+       فالفallback لازم يكون try/catch، مش فحص r.ok.) */
+    const cols = 'id,email,scope,faculty,category,track,year,perms';
+    const q = (withPub: boolean) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}&order=created_at.desc`;
+    if (publishColumn) {
+        try {
+            const r = await rest(q(true));
+            return (await r.json()) as Grant[];
+        } catch {
+            /* العمود مش موجود على القاعدة دي — من غير ما نعرض رسالة الخطأ للمستخدم. */
+            publishColumn = false;
+        }
+    }
+    try {
+        const r = await rest(q(false));
+        const rows = (await r.json()) as Grant[];
+        return rows.map((x) => ({ ...x, can_publish: true }));
+    } catch {
+        throw new Error('grants');
+    }
 }
 
 export async function addGrant(g: Omit<Grant, 'id'>): Promise<void> {
     await rest('/admin_grants', { method: 'POST', body: JSON.stringify(g) });
+}
+/* بند ٦: صلاحية النشر منفصلة عن التعديل. السوبر أدمن بس (RLS على admin_grants). */
+export async function setGrantPublish(id: number, canPublish: boolean): Promise<void> {
+    const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ can_publish: canPublish }), headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('publish');
 }
 
 /* Atomic promote (cohort -> dept -> faculty): one DB transaction, super admin only. */
@@ -172,7 +189,7 @@ export async function listAccounts(): Promise<AccountRow[]> {
 
 export const FILES_FETCH = 300;
 export async function listFiles(offset = 0): Promise<FileRow[]> {
-    const r = await rest(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at,ext,sort_order&order=created_at.desc,id.desc&limit=${FILES_FETCH}&offset=${offset}`);
+    const r = await rest(`/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at,ext,sort_order&deleted_at=is.null&order=created_at.desc,id.desc&limit=${FILES_FETCH}&offset=${offset}`);
     return r.json();
 }
 
@@ -253,7 +270,7 @@ export async function fileUrl(id: number): Promise<string> {
 export function fmtSize(bytes: number): string {
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-    return `${bytes} bytes`;
+    return `${bytes} بايت`;
 }
 
 /* Root (original) super admin only. The database enforces it. */
@@ -269,18 +286,31 @@ export async function setSuper(email: string, on: boolean): Promise<void> {
 }
 
 /* Assistant ratings review. Super admin only (the database checks). */
-export type AgentFeedbackRow = { id: number; created_at: string; rating: 'up' | 'down'; question: string; answer: string; comment: string | null };
+export type AgentFeedbackRow = { id: number; created_at: string; rating: 'up' | 'down'; question: string; answer: string; comment: string | null; handled_at?: string | null; note?: string | null };
 export async function listAgentFeedback(rating: 'up' | 'down' | null, limit = 50): Promise<AgentFeedbackRow[]> {
     const r = await rest('/rpc/list_agent_feedback', { method: 'POST', body: JSON.stringify({ p_rating: rating, p_limit: limit }) });
     if (!r.ok) throw new Error('feedback');
     return r.json();
 }
-export async function agentFeedbackCounts(): Promise<{ up: number; down: number }> {
+/* متابعة تقييم: تعليم كمُعالج مع ملاحظة داخلية، أو إرجاعه. السوبر أدمن بس (القاعدة بتتحقق). */
+export async function handleAgentFeedback(id: number, note: string | null, handled: boolean): Promise<void> {
+    const r = await rest('/rpc/agent_feedback_handle', { method: 'POST', body: JSON.stringify({ p_id: id, p_note: note, p_handled: handled }) });
+    if (!r.ok) throw new Error('feedback_handle');
+}
+export async function agentFeedbackCounts(): Promise<{ up: number; down: number; openUp: number; openDown: number }> {
     const r = await rest('/rpc/agent_feedback_counts', { method: 'POST', body: '{}' });
     if (!r.ok) throw new Error('feedback');
     const j = await r.json();
     const row = Array.isArray(j) ? j[0] : j;
-    return { up: Number(row?.up || 0), down: Number(row?.down || 0) };
+    return { up: Number(row?.up || 0), down: Number(row?.down || 0), openUp: Number(row?.open_up || 0), openDown: Number(row?.open_down || 0) };
+}
+
+/* باب الكتابة الوحيد للمحتوى (بند ١ / م١): القاعدة بتتحقق من الصلاحية قبل أي كتابة،
+   والواجهة مبتحطش صفوف في الجداول مباشرة. لو الدالة رفضت، الخطأ بيطلع زي أي خطأ تاني. */
+export async function adminContent(op: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const r = await rest('/rpc/admin_content', { method: 'POST', body: JSON.stringify({ p_op: op, p_payload: payload }) });
+    const d = await r.json().catch(() => ({}));
+    return (d && typeof d === 'object') ? d as Record<string, unknown> : {};
 }
 
 /* Audit log (S4). Readable by the super admin only; the database checks. */
@@ -312,19 +342,43 @@ export const NEWS_CHIP_EN: Record<string, string> = {
     'تنبيه أكاديمي': 'Academic notice',
 };
 export const chipLabel = (c: string) => NEWS_CHIP_EN[c] || c;
+
+/* Arabic label for the stored chip values, so the admin selects read Arabic in Arabic mode
+   (one stored value is still the English word "scholarship" until the copy migration runs). */
+export const NEWS_CHIP_AR: Record<string, string> = {
+    'خبر': 'خبر',
+    'فرصة تمويل بحثي': 'فرصة تمويل بحثي',
+    'scholarship': 'منحة دراسية',
+    'إعلان': 'إعلان',
+    'فعالية': 'فعالية',
+    'تنبيه أكاديمي': 'تنبيه أكاديمي',
+};
+
 export type NewsInput = Omit<NewsRow, 'id' | 'created_at' | 'updated_at'>;
-const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status';
+const NEWS_COLS = 'id,created_at,updated_at,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status,lang';
 
 export async function listNewsAdmin(): Promise<NewsRow[]> {
-    const r = await rest(`/news?select=${NEWS_COLS}&order=news_date.desc,id.desc&limit=200`);
+    const r = await rest(`/news?select=${NEWS_COLS}&deleted_at=is.null&order=news_date.desc,id.desc&limit=200`);
     return r.json();
 }
 export async function saveNews(id: number | null, v: NewsInput): Promise<void> {
-    if (id === null) await rest('/news', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
-    else await rest(`/news?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ ...v, updated_at: undefined }), headers: { Prefer: 'return=minimal' } });
+    await adminContent('news.save', { ...v, id: id === null ? null : id });
 }
+/* بند ٧: الحذف بقى ناعم — الصف بيروح السلة وممكن يترجع. */
 export async function deleteNews(id: number): Promise<void> {
-    await rest(`/news?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await trashItem('news', String(id));
+}
+export type TrashKind = 'news' | 'opportunity' | 'scholarship' | 'experience' | 'suggestion' | 'file';
+export type TrashRow = { id: string; label: string; deleted_at: string };
+export async function trashItem(kind: TrashKind, id: string): Promise<void> {
+    await rpc('admin_trash', { p_op: 'trash', p_kind: kind, p_id: id });
+}
+export async function trashRestore(kind: TrashKind, id: string): Promise<void> {
+    await rpc('admin_trash', { p_op: 'restore', p_kind: kind, p_id: id });
+}
+export async function trashList(kind: TrashKind): Promise<TrashRow[]> {
+    const r = await rpc<TrashRow[]>('admin_trash', { p_op: 'list', p_kind: kind });
+    return Array.isArray(r) ? r : [];
 }
 export const NEWS_IMG_MAX = 3 * 1024 * 1024;
 export function validateNewsImage(f: File): string {
@@ -350,70 +404,60 @@ export async function deleteNewsImage(key: string): Promise<void> {
 import type { OppRow, OppInput } from './opportunities';
 import { OPP_COLS } from './opportunities';
 export async function listOppsAdmin(): Promise<OppRow[]> {
-    const r = await rest(`/opportunities?select=${OPP_COLS}&order=created_at.desc,id.desc&limit=500`);
+    const r = await rest(`/opportunities?select=${OPP_COLS}&deleted_at=is.null&order=created_at.desc,id.desc&limit=500`);
     if (!r.ok) throw new Error('opps');
     return r.json();
 }
 export async function saveOpp(id: number | null, v: OppInput): Promise<void> {
-    const r = id === null
-        ? await rest('/opportunities', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } })
-        : await rest(`/opportunities?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('save');
+    await adminContent('opp.save', { ...v, id: id === null ? null : id });
 }
 export async function deleteOpp(id: number): Promise<void> {
-    const r = await rest(`/opportunities?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('delete');
+    await adminContent('opp.delete', { id });
 }
 
 /* ---------- scholarships (super admin only; RLS enforces it) ---------- */
 import { SCH_COLS, type SchRow } from './schStore';
 export type SchInput = Omit<SchRow, never>;
 export async function listSchAdmin(): Promise<SchRow[]> {
-    const r = await rest(`/scholarships?select=${SCH_COLS}&order=sort.asc,id.asc&limit=500`);
+    const r = await rest(`/scholarships?select=${SCH_COLS}&deleted_at=is.null&order=sort.asc,id.asc&limit=500`);
     if (!r.ok) throw new Error('sch');
     return r.json();
 }
 export async function saveSch(isNew: boolean, v: SchRow): Promise<void> {
-    const { id, ...rest_ } = v;
-    const r = isNew
-        ? await rest('/scholarships', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } })
-        : await rest(`/scholarships?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(rest_), headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('save');
+    /* الباب الواحد للكتابة (بند ١): الدالة بتتحقق من is_super جوه القاعدة. */
+    await rpc('admin_sch', { p_op: 'save', p_payload: { ...v, is_new: isNew } });
 }
 export async function deleteSch(id: string): Promise<void> {
-    const r = await rest(`/scholarships?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('delete');
+    await rpc('admin_sch', { p_op: 'delete', p_payload: { id } });
 }
 
 /* ---------- experiences moderation (super admin only; RLS enforces it) ---------- */
 export type ExpAdminRow = { id: number; created_at: string; title: string; field: string; place: string; body: string; author_name: string | null; author_kind: string; status: string };
 export async function listExpAdmin(): Promise<ExpAdminRow[]> {
-    const r = await rest('/experiences?select=id,created_at,title,field,place,body,author_name,author_kind,status&order=created_at.desc&limit=300');
+    const r = await rest('/experiences?select=id,created_at,title,field,place,body,author_name,author_kind,status&deleted_at=is.null&order=created_at.desc&limit=300');
     if (!r.ok) throw new Error('exp');
     return r.json();
 }
 export async function setExpStatus(id: number, status: 'published' | 'rejected' | 'pending'): Promise<void> {
-    const r = await rest(`/experiences?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status, reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('status');
+    await rpc('admin_exp', { p_op: 'status', p_payload: { id, status } });
 }
 export async function deleteExp(id: number): Promise<void> {
-    const r = await rest(`/experiences?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('delete');
+    await rpc('admin_exp', { p_op: 'delete', p_payload: { id } });
 }
 
 /* ---------- academic courses and divisions (super admin only; RLS enforces it) ---------- */
 export type AcadAdminRow = { id: number; faculty: string; dept: string; year: number; track: string; track_pos: number; term: number; pos: number; code: string; name: string };
 const acadQ = (f: string, d: string, y: number) => `faculty=eq.${encodeURIComponent(f)}&dept=eq.${encodeURIComponent(d)}&year=eq.${y}`;
 /* Resource categories (course-page buttons): super admin manages them, everyone reads. */
-export interface ResCatRow { id: string; ar: string; icon: string; pos: number; }
+export interface ResCatRow { id: string; ar: string; en?: string | null; icon: string; pos: number; }
 export async function resCatsList(): Promise<ResCatRow[]> {
-    const r = await rest('/resource_categories?select=id,ar,icon,pos&order=pos.asc');
+    const r = await rest('/resource_categories?select=id,ar,en,icon,pos&order=pos.asc');
     return r.json();
 }
 export async function resCatAdd(row: ResCatRow): Promise<void> {
     await rest('/resource_categories', { method: 'POST', body: JSON.stringify(row) });
 }
-export async function resCatUpdate(id: string, patch: { ar?: string; icon?: string; pos?: number }): Promise<void> {
+export async function resCatUpdate(id: string, patch: { ar?: string; en?: string | null; icon?: string; pos?: number }): Promise<void> {
     await rest(`/resource_categories?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
 }
 export async function resCatDelete(id: string): Promise<void> {
@@ -473,9 +517,8 @@ export async function acadSwapPos(a: AcadAdminRow, b: AcadAdminRow): Promise<voi
 }
 
 export async function patchFile(id: number, patch: { title?: string; sort_order?: number }): Promise<void> {
-    const r = await rest(`/files?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=representation' } });
-    const rows = await r.json().catch(() => []);
-    if (!Array.isArray(rows) || rows.length === 0) throw new Error('Nothing was changed. Check your permissions.');
+    /* الدالة بتتحقق من صلاحية النطاق (can_manage_cat) جوه القاعدة قبل أي كتابة. */
+    await rpc('admin_file', { p_op: 'patch', p_payload: { id, ...patch } });
 }
 
 /* ---------- Site content editor (M1) ---------- */
@@ -499,19 +542,15 @@ export async function draftList(): Promise<ContentDraft[]> {
     return r.json();
 }
 export async function draftSave(key: string, value: string): Promise<void> {
-    await rest('/site_content_draft?on_conflict=key', {
-        method: 'POST',
-        body: JSON.stringify({ key, value }),
-        headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
-    });
+    await adminContent('content.save', { key, value });
 }
 export async function draftDrop(key: string): Promise<void> {
-    await rest(`/site_content_draft?key=eq.${encodeURIComponent(key)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await adminContent('content.discard', { key });
 }
 export async function contentPublish(): Promise<number> {
-    const r = await rest('/rpc/content_publish', { method: 'POST', body: '{}' });
-    const n = await r.json().catch(() => 0);
-    return typeof n === 'number' ? n : 0;
+    const d = await adminContent('content.publish', {});
+    const n = Number(d.published ?? 0);
+    return Number.isFinite(n) ? n : 0;
 }
 export async function faqListAdmin(): Promise<FaqRow[]> {
     const r = await rest('/site_faq?select=id,pos,q,a,status&order=pos.asc,id.asc&limit=300');

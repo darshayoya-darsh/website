@@ -40,26 +40,26 @@ export type SiteState = {
     ready: boolean;
 };
 
-export type TextDef = { key: string; label: string; def: string; max: number; multi?: boolean; url?: boolean; hint?: string };
+export type TextDef = { key: string; label: string; ar?: string; def: string; max: number; multi?: boolean; url?: boolean; hint?: string; hintAr?: string };
 
 /* Editable site text. Keep these keys in sync with the panel and the DB regex
    ^[a-z0-9_]{2,40}(\.[a-z0-9_]{1,40}){0,3}$ */
 export const SITE_TEXT: TextDef[] = [
-    { key: 'contact.email', label: 'Contact email', def: CONTACT_EMAIL, max: 120, hint: 'The address that messages from the Contact us page are sent to.' },
-    { key: 'contact.whatsapp', label: 'WhatsApp number', def: '201225728551', max: 20, hint: 'Digits only in international format, for example 201225728551. Leave it empty to hide the line.' },
-    { key: 'contact.whatsapp_label', label: 'WhatsApp number as displayed', def: '+20 122 572 8551', max: 40 },
-    { key: 'contact.facebook', label: 'Facebook page link', def: 'https://www.facebook.com/da.r.sh.415963/', max: 300, url: true },
-    { key: 'contact.facebook_label', label: 'Facebook link as displayed', def: 'facebook.com/da.r.sh.415963', max: 80 },
-    { key: 'contact.note', label: 'Note at the bottom of the Contact page', def: '', max: 500, multi: true, hint: 'Optional. It appears under the contact details, for example reply times.' },
-    { key: 'footer.rights', label: 'Copyright line in the footer', def: '© 2026 AZU Science Team', max: 120 },
+    { key: 'contact.email', label: 'Contact email', ar: 'إيميل التواصل', def: CONTACT_EMAIL, max: 120, hint: 'The address that messages from the Contact us page are sent to.', hintAr: 'العنوان اللي بتوصل عليه رسايل صفحة تواصل معنا.' },
+    { key: 'contact.whatsapp', label: 'WhatsApp number', ar: 'رقم واتساب', def: '201225728551', max: 20, hint: 'Digits only in international format, for example 201225728551. Leave it empty to hide the line.', hintAr: 'أرقام بس بالصيغة الدولية، مثل 201225728551. سيبه فاضي عشان تخفي السطر.' },
+    { key: 'contact.whatsapp_label', label: 'WhatsApp number as displayed', ar: 'رقم واتساب زي ما بيظهر', def: '+20 122 572 8551', max: 40 },
+    { key: 'contact.facebook', label: 'Facebook page link', ar: 'لينك صفحة فيسبوك', def: 'https://www.facebook.com/da.r.sh.415963/', max: 300, url: true },
+    { key: 'contact.facebook_label', label: 'Facebook link as displayed', ar: 'لينك فيسبوك زي ما بيظهر', def: 'facebook.com/da.r.sh.415963', max: 80 },
+    { key: 'contact.note', label: 'Note at the bottom of the Contact page', ar: 'ملاحظة تحت صفحة التواصل', def: '', max: 500, multi: true, hint: 'Optional. It appears under the contact details, for example reply times.', hintAr: 'اختياري. بتظهر تحت بيانات التواصل، مثل مواعيد الرد.' },
+    { key: 'footer.rights', label: 'Copyright line in the footer', ar: 'سطر حقوق النشر في الفوتر', def: '© 2026 AZU Science Team', max: 120 },
 ];
 
-export type SwitchDef = { key: string; label: string; def: boolean; where: string };
+export type SwitchDef = { key: string; label: string; ar?: string; def: boolean; where: string; whereAr?: string };
 export const SITE_SWITCHES: SwitchDef[] = [
-    { key: 'community', label: 'Community', def: true, where: 'the /community page and the Community link in the menu' },
-    { key: 'opportunities', label: 'Opportunities', def: true, where: 'the /opportunities page and the Opportunities link' },
-    { key: 'experiences', label: 'Experiences', def: true, where: 'the /experiences page and the Experiences link' },
-    { key: 'lab', label: 'Virtual lab', def: true, where: 'the /tools/lab page' },
+    { key: 'community', label: 'Community', ar: 'المجتمع', def: true, where: 'the /community page and the Community link in the menu', whereAr: 'صفحة المجتمع ولينك المجتمع في القائمة' },
+    { key: 'opportunities', label: 'Opportunities', ar: 'الفرص', def: true, where: 'the /opportunities page and the Opportunities link', whereAr: 'صفحة الفرص ولينك الفرص' },
+    { key: 'experiences', label: 'Experiences', ar: 'التجارب', def: true, where: 'the /experiences page and the Experiences link', whereAr: 'صفحة التجارب ولينك التجارب' },
+    { key: 'lab', label: 'Virtual lab', ar: 'المعمل الافتراضي', def: true, where: 'the /tools/lab page', whereAr: 'صفحة المعمل في الأدوات' },
 ];
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };

@@ -1,10 +1,11 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { ensureFreshToken } from './auth';
+import { ensureFreshToken, WORKER_BASE } from './auth';
 import { fileUrl } from './admin';
 import { humanErr } from './errs';
+import { pickLang } from './labels';
 
-const WORKER = 'https://azu-science-agent.darshayoya.workers.dev';
+const WORKER = WORKER_BASE;
 
 export interface ViewItem { id: number; title: string; ext: string | null; }
 export const VIEWABLE = new Set(['pdf', 'jpg', 'jpeg', 'png', 'webp']);
@@ -107,14 +108,14 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                     setImg(obj); setState('ready');
                 }
             } catch (e) {
-                if (!dead) { setErr('Could not open the file inside the site. Try the download button.'); setState('error'); }
+                if (!dead) { setErr(pickLang('Could not open the file inside the site. Try the download button.','مش قادرين نفتح الملف جوّه الموقع. جرّب زر التحميل.')); setState('error'); }
             }
         })();
         return () => { dead = true; if (pdf) { try { pdf.destroy(); } catch { /* ignore */ } } if (obj) URL.revokeObjectURL(obj); };
     }, [item.id, isPdf]);
 
     const download = async () => {
-        try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(humanErr(e, 'Could not download.')); }
+        try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(humanErr(e, pickLang('Could not download.','مش قادرين نحمّل الملف.'))); }
     };
     const onVisible = React.useCallback((n: number) => setCur(n), []);
     const total = doc ? doc.numPages : 0;
@@ -122,19 +123,19 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
 
     return createPortal(<div className="azu-viewer" role="dialog" aria-modal="true" aria-label={item.title} dir="auto">
         <div className="azu-viewer-bar">
-            <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>Close</button>
+            <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>{pickLang('Close','إغلاق')}</button>
             <span className="azu-viewer-title">{item.title}</span>
             <div className="azu-viewer-tools">
                 {isPdf && state === 'ready' && total > 0 && <span className="azu-viewer-pg" dir="ltr">{cur} / {total}</span>}
                 {state === 'ready' && <>
-                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label="Zoom out" onClick={() => zoomBy(-0.2)}>-</button>
-                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label="Zoom in" onClick={() => zoomBy(0.2)}>+</button>
+                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label={pickLang('Zoom out','تصغير')} onClick={() => zoomBy(-0.2)}>-</button>
+                    <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label={pickLang('Zoom in','تكبير')} onClick={() => zoomBy(0.2)}>+</button>
                 </>}
-                <button type="button" className="azu-btn azu-btn-outline" onClick={download}>Download</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={download}>{pickLang('Download','تحميل')}</button>
             </div>
         </div>
         <div className="azu-viewer-body" ref={body}>
-            {state === 'loading' && <p className="azu-admin-note" role="status">Opening the file…</p>}
+            {state === 'loading' && <p className="azu-admin-note" role="status">{pickLang('Opening the file…','بيفتح الملف…')}</p>}
             {state === 'error' && <p className="azu-admin-err" role="alert">{err}</p>}
             {state === 'ready' && isPdf && doc && <div className="azu-pdf-col">
                 {Array.from({ length: total }, (_, i) => <div key={i} data-pg={i + 1}><PdfPage doc={doc} n={i + 1} width={width} zoom={zoom} ratio={ratio} onVisible={onVisible} /></div>)}

@@ -15,7 +15,9 @@ import { loadBatchLinks, saveBatchLinks, extractUrl, checkWhatsapp, checkTelegra
 import type { FileRow } from './admin';
 import { humanErr } from './errs';
 import { t } from './i18n';
-import { pickLang } from './labels';
+import { pickLang, cityLabel } from './labels';
+
+const L = (en: string, ar: string) => pickLang(en, ar);
 
 const dayName = (d: number) => pickLang(DAY_AR[d], t('sch.day_' + d));
 const kindName = (k: string) => pickLang(KIND_AR[k], t('sch.k_' + k));
@@ -46,7 +48,7 @@ export function CohortPicker({ value, onChange, yearFilter }: {
     return <div className="azu-admin-grid" dir="auto">
         <Field label={t('sch.faculty')} value={v.faculty} onChange={(x) => onChange({ ...v, faculty: x, department: '', year: '', track: '' })}>
             <option value="">{t('sch.choose_faculty')}</option>
-            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {f.city}</option>)}
+            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {cityLabel(f.city)}</option>)}
         </Field>
         <Field label={t('sch.type')} value={v.category} onChange={(x) => onChange({ ...v, category: x as 'basic' | 'special', department: '', year: '', track: '' })}>
             <option value="basic">{t('sch.core')}</option>
@@ -72,7 +74,7 @@ const blank = { faculty: '', category: 'basic' as 'basic' | 'special', departmen
 function cohortTitle(c: { faculty: string; category: string; department: string; year: string | number; track: string | null }) {
     const f = FACULTIES.find((x) => x.id === c.faculty);
     const d = [...DEPARTMENTS, ...PROGRAMS].find((x) => x.id === c.department);
-    return [d?.ar, YEAR_NAMES[Number(c.year)], f ? `${f.ar} ${f.city}` : '', c.track || ''].filter(Boolean).join(' - ');
+    return [d?.ar, YEAR_NAMES[Number(c.year)], f ? `${f.ar} ${cityLabel(f.city)}` : '', c.track || ''].filter(Boolean).join(' - ');
 }
 
 export function ScheduleTool() {
@@ -263,8 +265,8 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
     const typed = rows.filter((r) => r.sched_type === stype);
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Upload schedule</h3>
-        <p className="azu-admin-note">Choose the batch within your permissions and the schedule type, and upload a file (PDF or image) and/or add the sessions one by one. The exam schedule stays empty until it is uploaded, then it shows for every student in the batch. If the batch has tracks and you do not choose one, the schedule shows for all tracks.</p>
+        <h3 className="azu-admin-h">{L('Upload schedule', 'رفع الجدول')}</h3>
+        <p className="azu-admin-note">{L('Choose the batch within your permissions and the schedule type, and upload a file (PDF or image) and/or add the sessions one by one. The exam schedule stays empty until it is uploaded, then it shows for every student in the batch. If the batch has tracks and you do not choose one, the schedule shows for all tracks.', 'اختار الدفعة اللي في نطاق صلاحيتك ونوع الجدول، وارفع ملف (PDF أو صورة) و/أو ضيف المحاضرات واحدة واحدة. جدول الامتحانات بيفضل فاضي لحد ما يترفع، وبعدها بيظهر لكل طالب في الدفعة. لو الدفعة فيها مسارات ومشترتش، الجدول بيظهر لكل المسارات.')}</p>
         <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
         <div className="azu-lab-tabs" role="tablist">
             {(['lecture', 'exam'] as SchedType[]).map((t) => <button key={t} type="button" role="tab" aria-selected={stype === t} className={`azu-admin-tab${stype === t ? ' is-on' : ''}`} onClick={() => setStype(t)}>{schedName(t)}</button>)}
@@ -275,13 +277,13 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 <label className="azu-field">File (PDF or image, up to 10 MB)
                     <input ref={fileRef} className="azu-input" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 </label>
-                <label className="azu-field">Title (optional)<input className="azu-input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+                <label className="azu-field">{L('Title (optional)', 'العنوان (اختياري)')}<input className="azu-input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
             </div>
-            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={upload}>Upload schedule</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={upload}>{L('Upload schedule', 'رفع الجدول')}</button></p>
             {files.length > 0 && <div className="azu-sched">
                 {files.map((f) => <div key={f.id} className="azu-sched-slot">
                     <span className="azu-sched-course">{f.title}<small> {f.course_code.includes(':') ? `· ${f.course_code.split(':')[1]}` : ''}</small></span>
-                    {confirmDel === `f${f.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => delFile(f.id)}>Confirm delete</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>Cancel</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`f${f.id}`)}>حذف</button>}
+                    {confirmDel === `f${f.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => delFile(f.id)}>{L('Confirm delete', 'تأكيد المسح')}</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>{L('Cancel', 'إلغاء')}</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`f${f.id}`)}>حذف</button>}
                 </div>)}
             </div>}
 
@@ -290,26 +292,26 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
             <div className="azu-admin-grid">
                 {stype === 'lecture'
                     ? <Field label="Day" value={day} onChange={setDay}>{DAY_ORDER.map((d) => <option key={d} value={d}>{DAY_AR[d]}</option>)}</Field>
-                    : <label className="azu-field">Exam date<input className="azu-input azu-input-num" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
+                    : <label className="azu-field">{L('Exam date', 'تاريخ الامتحان')}<input className="azu-input azu-input-num" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>}
                 {stype === 'lecture' && <Field label="Type" value={kind} onChange={(x) => setKind(x as 'lecture' | 'section' | 'lab')}>
                     {Object.entries(KIND_AR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                 </Field>}
-                <Field label="From" value={start} onChange={setStart}><option value="">Choose time…</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
-                <Field label="To" value={end} onChange={setEnd}><option value="">Choose time…</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
-                <label className="azu-field">Course<input className="azu-input" maxLength={120} value={course} onChange={(e) => setCourse(e.target.value)} /></label>
-                <label className="azu-field">Room (optional)<input className="azu-input" maxLength={60} value={room} onChange={(e) => setRoom(e.target.value)} /></label>
-                {stype === 'lecture' && <label className="azu-field">Instructor (optional)<input className="azu-input" maxLength={80} value={inst} onChange={(e) => setInst(e.target.value)} /></label>}
+                <Field label={L('From', 'من')} value={start} onChange={setStart}><option value="">{L('Choose time…', 'اختار الوقت…')}</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
+                <Field label={L('To', 'إلى')} value={end} onChange={setEnd}><option value="">Choose time…</option>{TIME_OPTS.map((t) => <option key={t} value={t}>{fmtTime(t)}</option>)}</Field>
+                <label className="azu-field">{L('Course', 'المقرر')}<input className="azu-input" maxLength={120} value={course} onChange={(e) => setCourse(e.target.value)} /></label>
+                <label className="azu-field">{L('Room (optional)', 'القاعة (اختياري)')}<input className="azu-input" maxLength={60} value={room} onChange={(e) => setRoom(e.target.value)} /></label>
+                {stype === 'lecture' && <label className="azu-field">{L('Instructor (optional)', 'المحاضر (اختياري)')}<input className="azu-input" maxLength={80} value={inst} onChange={(e) => setInst(e.target.value)} /></label>}
             </div>
-            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={add}>Add</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={add}>{L('Add', 'إضافة')}</button></p>
             </>}
             {err && <p className="azu-admin-err" role="alert">{err}</p>}
             {ok && <p className="azu-sched-ok" role="status">{ok}</p>}
-            <div className="azu-minihead">Current sessions</div>
+            <div className="azu-minihead">{L('Current sessions', 'المحاضرات الحالية')}</div>
             {typed.length === 0 ? <p className="azu-sched-empty">{EMPTY_TEXT}</p> : <div className="azu-sched">
                 {typed.map((s) => <div key={s.id} className="azu-sched-slot">
                     <span className="azu-sched-time">{stype === 'exam' ? <bdi dir="ltr">{s.exam_date}</bdi> : DAY_AR[s.day]} <bdi dir="ltr">{fmtTime(s.start_time)}-{fmtTime(s.end_time)}</bdi></span>
                     <span className="azu-sched-course">{s.course}<small> {stype === 'lecture' ? KIND_AR[s.kind] : ''}{s.track ? ` · ${s.track}` : ''}{s.room ? ` · ${s.room}` : ''}</small></span>
-                    {confirmDel === `s${s.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => del(s.id)}>Confirm delete</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>Cancel</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`s${s.id}`)}>حذف</button>}
+                    {confirmDel === `s${s.id}` ? <><button type="button" className="azu-btn azu-btn-danger azu-sched-del" onClick={() => del(s.id)}>{L('Confirm delete', 'تأكيد المسح')}</button> <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel('')}>Cancel</button></> : <button type="button" className="azu-btn azu-btn-outline azu-sched-del" onClick={() => setConfirmDel(`s${s.id}`)}>حذف</button>}
                 </div>)}
             </div>}
         </>}
@@ -335,7 +337,7 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
         setErr(''); setOk(''); setWa(''); setTg('');
         if (!ready) return;
         let live = true;
-        loadBatchLinks(key).then((r) => { if (live) { setWa(r?.whatsapp_url ?? ''); setTg(r?.telegram_url ?? ''); } }).catch(() => { if (live) setErr('Could not load the links.'); });
+        loadBatchLinks(key).then((r) => { if (live) { setWa(r?.whatsapp_url ?? ''); setTg(r?.telegram_url ?? ''); } }).catch(() => { if (live) setErr(L('Could not load the links.', 'مش قادرين نحمل اللينكات. جرّب تاني.')); });
         return () => { live = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pick.faculty, pick.category, pick.department, pick.year, pick.track, ready]);
@@ -349,15 +351,15 @@ export function BatchLinksAdmin({ canEdit }: { canEdit: (f: string, d: string, y
         catch (ex) { setErr(humanErr(ex, 'Could not save.')); } finally { setBusy(false); }
     };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Batch community links</h3>
-        <p className="azu-admin-note">Choose the batch and track within your permissions, and paste the WhatsApp community link and the Telegram bot link. The icon shows to students only if the link exists. Leave both fields empty to clear the links.</p>
+        <h3 className="azu-admin-h">{L('Batch community links', 'روابط مجتمع الدفعة')}</h3>
+        <p className="azu-admin-note">{L('Choose the batch and track within your permissions, and paste the WhatsApp community link and the Telegram bot link. The icon shows to students only if the link exists. Leave both fields empty to clear the links.', 'اختار الدفعة والمسار اللي في نطاق صلاحيتك، والصق لينك مجتمع واتساب ولينك بوت تليجرام. الأيقونة بتظهر للطلبة بس لو اللينك موجود. سيب الحقلين فاضيين عشان تمسح اللينكات.')}</p>
         <CohortPicker value={pick} onChange={setPick} yearFilter={canEdit} />
         {ready && <>
             <div className="azu-admin-grid">
-                <label className="azu-field">WhatsApp community link<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://chat.whatsapp.com/..." value={wa} onChange={(e) => setWa(e.target.value)} /></label>
-                <label className="azu-field">Telegram bot link<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://t.me/..." value={tg} onChange={(e) => setTg(e.target.value)} /></label>
+                <label className="azu-field">{L('WhatsApp community link', 'لينك مجتمع واتساب')}<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://chat.whatsapp.com/..." value={wa} onChange={(e) => setWa(e.target.value)} /></label>
+                <label className="azu-field">{L('Telegram bot link', 'لينك بوت تليجرام')}<input className="azu-input" dir="ltr" inputMode="url" maxLength={300} placeholder="https://t.me/..." value={tg} onChange={(e) => setTg(e.target.value)} /></label>
             </div>
-            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>Save</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>{L('Save', 'حفظ')}</button></p>
             {err && <p className="azu-admin-err" role="alert">{err}</p>}
             {ok && <p className="azu-sched-ok" role="status">{ok}</p>}
         </>}

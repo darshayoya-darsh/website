@@ -11,8 +11,8 @@ workers_dev = true
 MODELS = "openai/gpt-oss-120b,qwen/qwen3.8-27b"
 SUPA_URL = "https://jmasuuflxbpomzodiyqo.supabase.co"
 SUPA_KEY = "sb_publishable_l1dz5LarW7RJkrCdRH2-Ug_X5D0Orn_"
-B2_BUCKET_ID = "e69baea92d961b41af2b021d"
-B2_BUCKET_NAME = "azu-science-files"
+B2_BUCKET_ID = "067bde29fd665bf1af2b021d"
+B2_BUCKET_NAME = "azu-science-test-files"
 
 
 [[kv_namespaces]]
@@ -20,4 +20,5 @@ binding = "AZU_CACHE"
 id = "c5dd8a036aaa490d91e1b67c1d3cb41f"
 
 # ملاحظة: مفيش crons في نسخة الاختبار، فمش هتشغل أي مجدول.
-# التخزين B2 لسه على نفس باكت الحي (azu-science-files) — محتاج باكت منفصل للاختبار.
+# التخزين على باكت اختبار منفصل (azu-science-test-files) — مالوش علاقة بملفات الحي.
+# الأسرار B2_KEY_ID و B2_APPLICATION_KEY لازم يكونوا مفتاح مخصص للباكت ده بس (مش مفتاح الحي).
