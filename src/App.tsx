@@ -1552,8 +1552,8 @@ function GuestApp() {
                     </span>
                 </Link>
                 <nav className="azu-nav" aria-label={t('nav.main')}>
-                    <Link to="/contact">{t('nav.contact')}</Link>
-                    <Link to="/report">{t('nav.report')}</Link>
+                    <Link to="/contact" style={{ '--i': 0 } as React.CSSProperties}>{t('nav.contact')}</Link>
+                    <Link to="/report" style={{ '--i': 1 } as React.CSSProperties}>{t('nav.report')}</Link>
                 </nav>
                 <ThemeSwitch />
                 <LangSwitch />
