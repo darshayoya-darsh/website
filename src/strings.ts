@@ -1147,6 +1147,7 @@ Object.assign(STRINGS, {
     'mfa.preparing': { en: 'Preparing…', ar: 'بنجهّز…' },
     'mfa.verify': { en: 'Verify', ar: 'تأكيد' },
     'mfa.err_six': { en: 'Enter the six-digit code.', ar: 'اكتب الكود المكوّن من 6 أرقام.' },
+    'mfa.retry': { en: 'Try again', ar: 'حاول تاني' },
     'files.heading': { en: 'Files', ar: 'ملفات' },
     'files.loading': { en: 'Loading files…', ar: 'بنجهّز قائمة الملفات…' },
     'files.empty': { en: 'No files have been uploaded here yet. Department moderators add them as soon as they are uploaded.', ar: 'لسه مفيش ملفات مرفوعة هنا. مشرفو الأقسام بيضيفوها أول ما تترفع.' },

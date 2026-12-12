@@ -12,19 +12,25 @@ export function MfaGate() {
     const [enroll, setEnroll] = React.useState<{ id: string; qr: string; secret: string } | null>(null);
     const [code, setCode] = React.useState('');
     const [err, setErr] = React.useState('');
+    const [loadErr, setLoadErr] = React.useState('');
+    const [attempt, setAttempt] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
     React.useEffect(() => { const i = setInterval(tick, 30000); return () => clearInterval(i); }, []);
     const gated = needsMfa(session);
     React.useEffect(() => {
         if (!gated) { setFactor(undefined); setEnroll(null); setCode(''); return; }
         let live = true;
+        setLoadErr('');
         mfaStatus().then(async (m) => {
             if (!live) return;
             if (m.factorId) setFactor(m.factorId);
             else { setFactor(null); setEnroll(await mfaEnroll()); }
-        }).catch((e) => live && setErr(e.message));
+        }).catch((e) => live && setLoadErr(humanErr(e, t('auth.err.mfa'))));
         return () => { live = false; };
-    }, [gated]);
+    }, [gated, attempt]);
+    /* لو طلب حالة التحقق نفسه فشل (توكن قديم مثلًا) لازم يبقى فيه مخرج غير تسجيل الخروج:
+       إعادة المحاولة بدل شاشة واقفة من غير خانة إدخال. */
+    const retry = () => { setErr(''); setLoadErr(''); setFactor(undefined); setEnroll(null); setAttempt((n) => n + 1); };
     if (!gated) return null;
     const fid = enroll?.id || factor;
     const submit = async (e: React.FormEvent) => {
@@ -46,7 +52,8 @@ export function MfaGate() {
                 : <p>{t('mfa.code_note')}</p>}
             {fid
                 ? <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" autoFocus />
-                : !err && <p>{t('mfa.preparing')}</p>}
+                : !loadErr && <p>{t('mfa.preparing')}</p>}
+            {loadErr && <div role="alert"><p style={{ color: '#255e63' }}>{loadErr}</p><button type="button" className="azu-btn azu-btn-outline" onClick={retry}>{t('mfa.retry')}</button></div>}
             {err && <p role="alert" style={{ color: '#255e63' }}>{err}</p>}
             <div className="azu-modal-actions">
                 <button type="submit" className="azu-btn" disabled={busy || !fid}>{t('mfa.verify')}</button>
