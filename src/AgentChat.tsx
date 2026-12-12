@@ -1,6 +1,7 @@
 import React from 'react';
 import { CopyButton } from '@app/router';
 import { useAuth } from './auth';
+import { useLang } from './i18n';
 import { agentProvider, AgentMessage, AgentSource } from './agent';
 
 /* An embedded full-height viewer renders the page in a full-height frame where
@@ -70,21 +71,23 @@ const loadSaved = (): AgentMessage[] => {
 };
 
 /* Site tools the student can open from inside the chat. */
-const TOOL_LINKS: { label: string; to: string }[] = [
-    { label: 'القاموس العلمي', to: '/tools/dictionary' },
-    { label: 'حاسبة التقدير', to: '/tools/calculator' },
-    { label: 'الجداول', to: '/tools/schedule' },
-    { label: 'المعمل الافتراضي', to: '/tools/lab' },
-    { label: 'مكتبة البرامج', to: '/tools/software' },
+const TOOL_LINKS: { ar: string; en: string; to: string }[] = [
+    { ar: 'القاموس العلمي', en: 'Science dictionary', to: '/tools/dictionary' },
+    { ar: 'حاسبة التقدير', en: 'Academic calculator', to: '/tools/calculator' },
+    { ar: 'الجداول', en: 'Timetables', to: '/tools/schedule' },
+    { ar: 'المعمل الافتراضي', en: 'Virtual lab', to: '/tools/lab' },
+    { ar: 'مكتبة البرامج', en: 'Software hub', to: '/tools/software' },
 ];
 
-const SUGGESTIONS = [
-    'فيه محاضرات إيه لمقرري؟',
-    'اعملي خطة مذاكرة',
-    'إيه مقررات سنتي في اللائحة؟',
-    'اشرحلي مصطلح علمي',
-    'المنصة فيها أدوات إيه؟',
-    'أجيب ملفات المقرر منين؟',
+/* Suggested questions follow the interface language; the chat itself answers in the
+   language the student writes in. */
+const SUGGESTIONS: { ar: string; en: string }[] = [
+    { ar: 'فيه محاضرات إيه لمقرري؟', en: 'What lectures are in my course?' },
+    { ar: 'اعملي خطة مذاكرة', en: 'Make me a study plan' },
+    { ar: 'إيه مقررات سنتي في اللائحة؟', en: 'Which courses does my year have in the bylaw?' },
+    { ar: 'اشرحلي مصطلح علمي', en: 'Explain a scientific term' },
+    { ar: 'المنصة فيها أدوات إيه؟', en: 'What tools does the platform have?' },
+    { ar: 'أجيب ملفات المقرر منين؟', en: 'Where do I get my course files?' },
 ];
 
 function AgentIcon({ name, size = 20 }: { name: string; size?: number }) {
@@ -106,6 +109,8 @@ let msgSeq = 0;
 const nextId = (p: string) => `${p}${Date.now()}-${msgSeq++}`;
 
 export function AgentChat() {
+    const lang = useLang();
+    const L = (x: { ar: string; en: string }) => (lang === 'ar' ? x.ar : x.en);
     const [open, setOpen] = React.useState(false);
     const [fabHide, setFabHide] = React.useState(false);
     /* On phones the floating button slides away while scrolling down and returns on scroll up or after a short pause, so it never sits on top of controls. */
@@ -197,37 +202,37 @@ export function AgentChat() {
             if (started) setMessages((m: AgentMessage[]) => m.map(x => x.id === aid ? { ...x, text: reply.text, sources: reply.sources } : x));
             else setMessages((m: AgentMessage[]) => [...m, { id: aid, role: 'assistant', text: reply.text, sources: reply.sources }]);
         } catch {
-            setMessages((m: AgentMessage[]) => [...m, { id: nextId('a'), role: 'assistant', text: 'المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.' }]);
+            setMessages((m: AgentMessage[]) => [...m, { id: nextId('a'), role: 'assistant', text: L({ ar: 'المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.', en: 'The assistant is unavailable right now. Try again shortly.' }) }]);
         } finally {
             setBusy(false);
         }
     };
 
     return <>
-        {!isFileEnv() && <button type="button" className={'azu-agent-fab' + (fabHide && !open ? ' is-away' : '')} aria-label="مساعد AZU Science الذكي" aria-expanded={open} onClick={() => setOpen((o: boolean) => !o)}>
+        {!isFileEnv() && <button type="button" className={'azu-agent-fab' + (fabHide && !open ? ' is-away' : '')} aria-label={L({ ar: 'مساعد AZU Science الذكي', en: 'AZU Science assistant' })} aria-expanded={open} onClick={() => setOpen((o: boolean) => !o)}>
             <AgentIcon name={open ? 'close' : 'spark'} size={open ? 22 : 26} />
         </button>}
-        <dialog ref={dialogRef} className="azu-agent" aria-label="مساعد AZU Science الذكي"
+        <dialog ref={dialogRef} className="azu-agent" aria-label={L({ ar: 'مساعد AZU Science الذكي', en: 'AZU Science assistant' })}
             onClose={() => setOpen(false)}
             onClick={e => { if (e.target === dialogRef.current) setOpen(false); }}>
             <div className="azu-agent-shell" dir="rtl">
                 <div className="azu-agent-head">
                     <span className="azu-agent-badge"><AgentIcon name="spark" size={16} /></span>
                     <div className="azu-agent-titles">
-                        <div className="azu-agent-title" dir="auto">مساعد AZU Science</div>
-                        <div className="azu-agent-sub">المساعد الذكي</div>
+                        <div className="azu-agent-title" dir="auto">{L({ ar: 'مساعد AZU Science', en: 'AZU Science assistant' })}</div>
+                        <div className="azu-agent-sub">{L({ ar: 'المساعد الذكي', en: 'The study assistant' })}</div>
                     </div>
-                    {messages.length > 0 && <button type="button" className="azu-agent-new" onClick={newChat} disabled={busy}>محادثة جديدة</button>}
-                    <button type="button" className="azu-agent-x" aria-label="إغلاق" onClick={() => setOpen(false)}><AgentIcon name="close" size={16} /></button>
+                    {messages.length > 0 && <button type="button" className="azu-agent-new" onClick={newChat} disabled={busy}>{L({ ar: 'محادثة جديدة', en: 'New chat' })}</button>}
+                    <button type="button" className="azu-agent-x" aria-label={L({ ar: 'إغلاق', en: 'Close' })} onClick={() => setOpen(false)}><AgentIcon name="close" size={16} /></button>
                 </div>
                 <div className="azu-agent-body" ref={bodyRef}>
                     {messages.length === 0 && <div className="azu-agent-chips" dir="auto">
-                        {SUGGESTIONS.map(s => <button key={s} type="button" className="azu-agent-chip" onClick={() => send(s)}>{s}</button>)}
+                        {SUGGESTIONS.map(s => <button key={s.en} type="button" className="azu-agent-chip" onClick={() => send(L(s))}>{L(s)}</button>)}
                         <div className="azu-agent-toolrow">
-                            <span>افتح أداة على الموقع</span>
-                            {TOOL_LINKS.map(t => <button key={t.to} type="button" className="azu-agent-chip azu-agent-toolchip" onClick={() => openTool(t.to)}>{t.label}</button>)}
+                            <span>{L({ ar: 'افتح أداة على الموقع', en: 'Open a tool on the site' })}</span>
+                            {TOOL_LINKS.map(t => <button key={t.to} type="button" className="azu-agent-chip azu-agent-toolchip" onClick={() => openTool(t.to)}>{L(t)}</button>)}
                         </div>
-                        <p className="azu-agent-privacy">المحادثة محفوظة على جهازك بس عشان ترجع لها، وبتتمسح بزر «محادثة جديدة». لو قيّمت رد أو بلّغت عنه، السؤال والرد بيتبعتوا من غير اسمك أو حسابك.</p>
+                        <p className="azu-agent-privacy">{L({ ar: 'المحادثة محفوظة على جهازك بس عشان ترجع لها، وبتتمسح بزر «محادثة جديدة». لو قيّمت رد أو بلّغت عنه، السؤال والرد بيتبعتوا من غير اسمك أو حسابك.', en: 'The chat is saved on your device only so you can come back to it, and the "New chat" button clears it. If you rate or report a reply, the question and the reply are sent without your name or account.' })}</p>
                     </div>}
                     {messages.map((m: AgentMessage) => <div key={m.id} className={`azu-agent-msg ${m.role}`}>
                         <div className="azu-agent-bubble" dir="auto">{m.role === 'assistant' ? <ReplyText text={m.text} /> : m.text}</div>
