@@ -4759,19 +4759,24 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-field-err{display:block;margin-top:6px;font-size:12.5px;font-weight:600;color:#b3261e}
 .azu-field-note{display:block;margin-top:6px;font-size:12px;opacity:.75}
 
+/* ---------- غلاف الصفحة: نفس طبقة الرسم القديمة (بدون أي حركة) ----------
+   الغلاف ده كان بيخلي الصفحة تتّرسم على طبقة GPU، فتنعيم الحروف subpixel بيتعطّل
+   والنص شكله زي الأول بالظبط. الحركة والجلتش مش راجعين. */
+.azu-route { will-change: transform; }
+
 /* ---------- دخول تابات الهيدر واحدة ورا التانية ----------
    كل تاب يدخل من الجنب مع fade، والفارق بينهم ٧٠ مللي. بيشتغل أول ما الصفحة تفتح
    ولما قائمة الموبايل تتفتح (نفس المكوّن)، ومش بيتكرر على السكرول. */
-.azu-nav > a, .azu-drawer-nav > a {
+.azu-topbar > *:not(.azu-nav), .azu-nav > a, .azu-drawer-nav > a {
     --azu-tab-slide: 20px;
     animation: azuTabIn .35s cubic-bezier(.16, 1, .3, 1) both;
-    animation-delay: calc(var(--i, 0) * 70ms);
+    animation-delay: calc(var(--i, 0) * 55ms);
 }
-html[dir="rtl"] .azu-nav > a, html[dir="rtl"] .azu-drawer-nav > a { --azu-tab-slide: -20px; }
+html[dir="rtl"] .azu-topbar > *:not(.azu-nav), html[dir="rtl"] .azu-nav > a, html[dir="rtl"] .azu-drawer-nav > a { --azu-tab-slide: -20px; }
 @keyframes azuTabIn {
     from { opacity: 0; transform: translate3d(var(--azu-tab-slide), 0, 0); }
     to   { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .azu-nav > a, .azu-drawer-nav > a { animation: none !important; }
+    .azu-topbar > *:not(.azu-nav), .azu-nav > a, .azu-drawer-nav > a { animation: none !important; }
 }

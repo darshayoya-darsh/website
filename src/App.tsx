@@ -11,6 +11,7 @@ import { AboutHeart } from './AboutHeart';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
 import { OfficialName } from './Official';
 import { ThemeSwitch } from './ThemeSwitch';
+import { useHeaderStagger } from './headerStagger';
 import { PortfolioPage, CvPage } from './Portfolio';
 import { RoadmapPage } from './Roadmap';
 import { RecommendationsPage } from './Recommendations';
@@ -193,8 +194,10 @@ function TopBar() {
     React.useEffect(() => {
         return onVp(() => setScrolled(vp.top > 40));
     }, []);
+    const headerRef = React.useRef<HTMLElement | null>(null);
+    useHeaderStagger(headerRef);
     return <>
-        <header className={`azu-topbar${scrolled ? ' is-scrolled' : ''}`}>
+        <header ref={headerRef} className={`azu-topbar${scrolled ? ' is-scrolled' : ''}`}>
             <button type="button" className="azu-iconbtn azu-menu-btn" aria-label="Menu" title="Menu"
                 onClick={() => setMenuOpen(true)}>
                 <Icon name="menu" size={19} />
@@ -1438,6 +1441,7 @@ function MemberApp() {
             <PwChangedBanner />
             <TrackNotice />
             <MfaGate />
+            <div className="azu-route">
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/academic" element={<Academic />} />
@@ -1520,6 +1524,7 @@ function MemberApp() {
                 <Route path="/year-status" element={<YearStatusPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title={t('p404.title')} icon="search"><p>{t('p404.text')}</p><p><Link to="/" className="azu-btn azu-btn-outline">{t('p404.back')}</Link></p></SimplePage>} />
             </Routes>
+            </div>
             <Footer />
             <AgentChat />
         </div>
@@ -1540,10 +1545,12 @@ function ScrollToTop() {
 function GuestApp() {
     useLang();
     useRouteTitle();
+    const guestHeaderRef = React.useRef<HTMLElement | null>(null);
+    useHeaderStagger(guestHeaderRef);
     return <FileCard>
         <div className="azu-page">
             <ScrollToTop />
-            <header className="azu-topbar">
+            <header className="azu-topbar" ref={guestHeaderRef}>
                 <Link to="/" className="azu-brand">
                     <img src={logo128} srcSet={`${logo64} 64w, ${logo128} 128w, ${logo256} 256w`} sizes="(max-width: 640px) 38px, 46px" alt="AZU Science logo" className="azu-brand-logo" width={46} height={46} />
                     <span className="azu-brand-text">
@@ -1558,6 +1565,7 @@ function GuestApp() {
                 <ThemeSwitch />
                 <LangSwitch />
             </header>
+            <div className="azu-route">
             <Routes>
                 <Route path="/" element={<Welcome />} />
                 <Route path="/signin" element={<Welcome />} />
@@ -1568,6 +1576,7 @@ function GuestApp() {
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </div>
             <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link> · <Link to="/privacy">{pickLang('Privacy', 'الخصوصية')}</Link> · <Link to="/terms">{pickLang('Terms', 'الشروط')}</Link></span></div></footer>
         </div>
     </FileCard>;

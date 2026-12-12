@@ -7,6 +7,7 @@ import { useAcad } from './acadStore';
 import { Avatar } from './Avatar';
 import { useSite, switchOn } from './siteStore';
 import { t, useLang } from './i18n';
+import { useHeaderStagger } from './headerStagger';
 
 /* Native <dialog> modals: they live in the browser top layer, so they stay
    pinned to the screen even inside the full-height File viewer iframe. */
@@ -55,11 +56,13 @@ export function TopNavLinks({ onNavigate }: { onNavigate?: () => void }) {
     const site = useSite();
     useLang();
     return <>{NAV_ITEMS.filter(n => { const k = SWITCH_OF[n.to]; return !k || switchOn(site, k); })
-        .map((n, i) => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate} style={{ '--i': i } as React.CSSProperties}>{t(n.k)}</NavLink>)}</>;
+        .map((n) => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{t(n.k)}</NavLink>)}</>;
 }
 
 export function MobileNav({ onClose, onSearch }: { onClose: () => void; onSearch?: () => void }) {
     const ref = useModal(onClose);
+    const navRef = React.useRef<HTMLDivElement | null>(null);
+    useHeaderStagger(navRef);
     return <dialog ref={ref} className="azu-drawer" aria-label={t('header.menu')}>
         <div className="azu-drawer-head">
             <span className="azu-drawer-title">AZU Science</span>
@@ -68,9 +71,11 @@ export function MobileNav({ onClose, onSearch }: { onClose: () => void; onSearch
         {onSearch && <button type="button" className="azu-drawer-search" onClick={() => { onClose(); onSearch(); }}>
             <Icon name="search" size={17} /><span>{t('header.search')}</span>
         </button>}
+        <div ref={navRef} style={{ display: 'contents' }}>
         <nav className="azu-drawer-nav" aria-label={t('nav.home')}>
             <TopNavLinks onNavigate={onClose} />
         </nav>
+        </div>
         <div className="azu-drawer-support">
             <Link to="/faq" onClick={onClose}>{t('nav.faq')}</Link>
             <Link to="/contact" onClick={onClose}>{t('nav.contact')}</Link>
