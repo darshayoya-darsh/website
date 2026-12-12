@@ -1,6 +1,6 @@
 # حالة النسخ الاحتياطي
 
-- آخر نسخة: 2026-12-12T02:42Z (UTC) — azu-2026-12-12T0242Z.tar.gpg — 234245 بايت
+- آخر نسخة: 2026-12-12T03:00Z (UTC) — azu-2026-12-12T0300Z.tar.gpg — 234238 بايت
 - المكان: مستودع خاص darshayoya-darsh/azu-science-backups (مش المستودع العام)
 - اختبار الاسترجاع: tables=63 profiles=37 courses=3699 files=0 faq=26 news=0 errors=72 auth_users=37
 - قراءة رجوعًا من المستودع الخاص: profiles=37 courses=3699 auth_users=37
