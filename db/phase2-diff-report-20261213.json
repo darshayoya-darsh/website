@@ -1,0 +1,43 @@
+{
+  "checked_at": "2026-12-13T11:49:05.617Z",
+  "target": "https://jmasuuflxbpomzodiyqo.supabase.co",
+  "rows": [
+    {
+      "name": "scholarships (published)",
+      "code": 41,
+      "db": 59,
+      "result": "DRIFT",
+      "source": "database"
+    },
+    {
+      "name": "news (live, en)",
+      "code": 1,
+      "db": 3,
+      "result": "DRIFT",
+      "source": "database"
+    },
+    {
+      "name": "news (live, ar)",
+      "code": 1,
+      "db": 4,
+      "result": "DRIFT",
+      "source": "database"
+    },
+    {
+      "name": "site_faq (ar)",
+      "code": 13,
+      "db": 13,
+      "result": "match",
+      "source": "code (admin edits do not reach the page yet)"
+    },
+    {
+      "name": "program_settings",
+      "code": 8,
+      "db": 8,
+      "result": "match",
+      "source": "database"
+    }
+  ],
+  "drift": 3,
+  "unreadable": 0
+}
