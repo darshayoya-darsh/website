@@ -4780,3 +4780,15 @@ html[dir="rtl"] .azu-topbar > *:not(.azu-nav), html[dir="rtl"] .azu-nav > a, htm
 @media (prefers-reduced-motion: reduce) {
     .azu-topbar > *:not(.azu-nav), .azu-nav > a, .azu-drawer-nav > a { animation: none !important; }
 }
+
+/* ---------- بانر «بياناتك ناقصة» في صفحات الدراسة ----------
+   بيظهر لما الطالب يدخل الدراسة وبياناته مش كاملة، وبيقول أول خطوة ناقصة
+   مع لينك لصفحة الحساب. */
+.azu-study-notice {
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    margin: 0 0 16px; padding: 11px 14px; border-radius: 12px;
+    border: 1px solid var(--azu-line); background: rgba(16, 90, 80, .06);
+    color: var(--azu-ink); font-size: 14px; line-height: 1.6;
+}
+.azu-study-notice-link { margin-inline-start: auto; font-weight: 700; color: var(--azu-accent); text-decoration: none; }
+.azu-study-notice-link:hover { text-decoration: underline; }

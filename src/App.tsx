@@ -415,10 +415,60 @@ function Home() {
 
 /* ---------- Academic flow ---------- */
 
-function Academic() {
+/* ---------- دخول «الدراسة» ----------
+   الطالب بيدخل على طول على شعبته: كلية → قسم → سنة → شعبة → ترم.
+   لو بياناته ناقصة بيروح على أول خطوة ناقصة برسالة واضحة، مش صفحة فاضية.
+   التصفح الحر لأي دفعة/شعبة تانية زي ما هو: كل المسارات شغالة.
+   الأدمن والمشرف والزائر مالهمش دعوة بالتحويل ده. */
+function studyTarget(u: { role?: string; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }): { to: string; notice: string } {
+    const fac = FACULTIES.find((f) => f.id === u.faculty);
+    if (!fac) return { to: '', notice: t('study.notice.faculty') };
+    const prog = programsFor(fac.id).find((x) => x.id === u.department);
+    if (prog) return { to: `/academic/${fac.id}/special/${prog.id}`, notice: '' };
+    const dept = DEPARTMENTS.find((d) => d.id === u.department && (!d.onlyFaculties || d.onlyFaculties.includes(fac.id)));
+    if (!dept) return { to: `/academic/${fac.id}`, notice: t('study.notice.dept') };
+    if (!u.year) return { to: `/academic/${fac.id}/basic/${dept.id}`, notice: t('study.notice.year') };
+    const base = `/academic/${fac.id}/basic/${dept.id}/year/${u.year}`;
+    const tracks = bylawTracks(fac.id, dept.id, u.year);
+    if (tracks.length > 1) {
+        const ti = tracks.findIndex((x) => x.track === u.track);
+        if (ti < 0) return { to: base, notice: t('study.notice.track') };
+        return { to: `${base}/track/${ti}/term/1`, notice: '' };
+    }
+    return { to: `${base}/term/1`, notice: '' };
+}
+
+/* بانر قصير: أول خطوة ناقصة، مع لينك لصفحة الحساب. */
+function StudyNotice({ text }: { text?: string }) {
+    useLang();
+    const loc = useLocation();
+    const msg = text ?? (loc.state as { studyNotice?: string } | null)?.studyNotice;
+    if (!msg) return null;
+    return <div className="azu-study-notice" role="status">
+        <Icon name="spark" size={16} />
+        <span>{msg}</span>
+        <Link to="/account" className="azu-study-notice-link">{t('study.notice.update')}</Link>
+    </div>;
+}
+
+/* مدخل /academic: بيحوّل الطالب على شعبته، ويسيب الأدمن والزائر على شبكة الكليات. */
+function AcademicEntry() {
+    const session = useAuth();
+    useLang();
+    const u = session?.user;
+    if (u && u.role === 'student') {
+        const { to, notice } = studyTarget(u);
+        if (to) return <Navigate to={to} replace state={notice ? { studyNotice: notice } : undefined} />;
+        return <Academic notice={notice} />;
+    }
+    return <Academic />;
+}
+
+function Academic({ notice }: { notice?: string }) {
     useLang();
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic') }]} />
+        {notice ? <StudyNotice text={notice} /> : null}
         <div className="azu-kicker">{t('acad.kicker')}</div>
         <h1 className="azu-title">{t('acad.title')}</h1>
         <p className="azu-lead">{t('acad.lead')}</p>
@@ -449,6 +499,7 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
     useLang();
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}` }]} />
+        <StudyNotice />
         <div className="azu-kicker">{pickLang(`${faculty.en.toUpperCase()} — ${faculty.city.toUpperCase()}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</div>
         <h1 className="azu-title"><bdi dir="auto">{pickLang(`${faculty.en} — ${cityLabel(faculty.city)}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</bdi></h1>
         <p className="azu-lead">{t('acad.choose_type')}</p>
@@ -474,6 +525,7 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
     useLang();
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.core_depts') }]} />
+        <StudyNotice />
         <div className="azu-kicker">{t('acad.basic_kicker')}</div>
         <h1 className="azu-title">{t('acad.core_depts')}</h1>
         <p className="azu-lead">{t('acad.choose_dept')}</p>
@@ -646,6 +698,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
     useLang();
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.core_depts'), to: `/academic/${faculty.id}/basic` }, { label: dept.ar }]} />
+        <StudyNotice />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)}</div>
         <h1 className="azu-title">{t('acad.dept_label')}<bdi dir="rtl">{dept.ar}</bdi></h1>
         {dept.intro && <p className="azu-intro" dir="auto">{pickLang(dept.intro, dept.introAr)}</p>}
@@ -725,6 +778,7 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
+        <StudyNotice />
         <p className="azu-lead">{t('acad.choose_track')}</p>
         <div className="azu-termbtns" dir="auto">
             {tracks.map((tr, ti) => <Link key={tr.track} to={`${base}/track/${ti}`} className="azu-termbtn"><Icon name="cap" size={20} /> {t('acad.track_label')}<bdi dir="rtl">{tr.track}</bdi></Link>)}
@@ -740,6 +794,7 @@ function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year:
     const base = yearBase(faculty, dept, year);
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
+        <StudyNotice />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
         <div className="azu-termbtns" dir="auto">
@@ -1444,7 +1499,7 @@ function MemberApp() {
             <div className="azu-route">
             <Routes>
                 <Route path="/" element={<Home />} />
-                <Route path="/academic" element={<Academic />} />
+                <Route path="/academic" element={<AcademicEntry />} />
                 {academicRoutes}
                 <Route path="/tools" element={<ToolsHub />} />
                 <Route path="/tools/calculator" element={<Calculator />} />

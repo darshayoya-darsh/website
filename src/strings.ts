@@ -1216,3 +1216,12 @@ Object.assign(STRINGS, {
     'sch.lvl_diploma': { en: 'Postgraduate diploma', ar: 'دبلومة دراسات عليا' },
     'sch.lvl_research': { en: 'Research', ar: 'بحثي' },
 });
+
+/* دخول «الدراسة» الأوتوماتيكي: رسالة أول خطوة ناقصة في بيانات الطالب. */
+Object.assign(STRINGS, {
+    'study.notice.faculty': { en: 'Your academic data is incomplete. Choose your faculty first, and we will take you straight to your own track from then on.', ar: 'بياناتك الأكاديمية ناقصة. اختار كليتك الأول، ومن بعدها هنجيبك على شعبتك على طول.' },
+    'study.notice.dept': { en: 'Your academic data is incomplete. Choose your department (or programme) first, and we will take you straight to your own track from then on.', ar: 'بياناتك الأكاديمية ناقصة. اختار قسمك (أو برنامجك) الأول، ومن بعدها هنجيبك على شعبتك على طول.' },
+    'study.notice.year': { en: 'Your academic data is incomplete. Choose your academic year first, and we will take you straight to your own track from then on.', ar: 'بياناتك الأكاديمية ناقصة. اختار سنتك الدراسية الأول، ومن بعدها هنجيبك على شعبتك على طول.' },
+    'study.notice.track': { en: 'Choose your track so we can open it for you automatically next time.', ar: 'اختار شعبتك عشان نفتحهالك أوتوماتيك المرة الجاية.' },
+    'study.notice.update': { en: 'Update my data', ar: 'حدّث بياناتي' },
+});
