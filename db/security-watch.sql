@@ -17,7 +17,7 @@ select 'admin_without_totp' as alert, p.email from profiles p
    select 1 from auth.mfa_factors f where f.user_id = p.id and f.factor_type = 'totp' and f.status = 'verified');
 
 -- 3. Sensitive changes in the last 26 hours (role changes, grants, approvals): list who/what/when only.
-select 'sensitive_change' as alert, ts, actor_email, action, target from admin_audit
+select 'sensitive_change' as alert, ts, actor_email, action, target, detail->>'ip' as ip from admin_audit
  where ts > now() - interval '26 hours'
    and (action like 'profiles.role%' or action like 'admin_grants.%' or action like 'admin_requests.%' or action like 'root_admins.%')
  order by ts;
@@ -36,6 +36,8 @@ select 'audit_actor_not_admin' as alert, a.ts, a.actor_email, a.action from admi
    and not exists (select 1 from profiles p where p.id = a.actor and p.role = 'admin')
    and not exists (select 1 from admin_grants g where lower(g.email) = lower(a.actor_email))
    and a.actor is not null
+   -- a student editing their own profile is normal, not suspicious (the row's target is that same profile)
+   and a.target is distinct from ('profile ' || a.actor::text)
    -- not someone who was promoted to admin before this action (later demotions are caught by check 3)
    and not exists (select 1 from admin_audit r where r.action = 'profiles.role_change' and r.detail->>'to' = 'admin'
                    and r.target = 'profile ' || a.actor::text and r.ts <= a.ts);
