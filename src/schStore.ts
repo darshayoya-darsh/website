@@ -1,6 +1,8 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
 import { SCHOLARSHIPS, setScholarships } from './scholarships';
+import { FALLBACK_UPDATED } from './fallback';
+import fallbackScholarships from './fallback/scholarships.json';
 import type { Scholarship, SchId, SchLevel } from './scholarships';
 
 /* Scholarships published from the admin panel (table `scholarships`, public read of published rows).
@@ -36,17 +38,31 @@ export const rowToSch = (r: SchRow): Scholarship => {
 
 let cache: Scholarship[] | null = null;
 let inflight: Promise<Scholarship[]> | null = null;
+/* True when the last read failed and the page is showing the dated read-only copy instead. */
+let fromFallback = false;
+export const fallbackUpdated = () => FALLBACK_UPDATED;
 function load(): Promise<Scholarship[]> {
     if (!inflight) {
         inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&deleted_at=is.null&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('sch'); return r.json(); })
             .then((rows: SchRow[]) => { if (!Array.isArray(rows)) throw new Error('sch'); cache = rows.map(rowToSch); setScholarships(cache); return cache; })
-            .catch(() => { cache = SCHOLARSHIPS; return cache; });
+            .catch(() => {
+                /* The dated copy taken from the database beats the built-in list: it carries every
+                   scholarship the panel has published, not only the ones the code shipped with. */
+                const fb = (fallbackScholarships as unknown as SchRow[]).map(rowToSch);
+                if (fb.length) { fromFallback = true; cache = fb; setScholarships(fb); return fb; }
+                cache = SCHOLARSHIPS;
+                return cache;
+            });
     }
     return inflight;
 }
 
 /* Returns the current list and re-renders the caller when the published list arrives. */
+export function useScholarshipsFallback(): { fallback: boolean; updated: string } {
+    return { fallback: fromFallback, updated: FALLBACK_UPDATED };
+}
+
 export function useScholarships(): Scholarship[] {
     const [list, setList] = React.useState<Scholarship[]>(cache || SCHOLARSHIPS);
     React.useEffect(() => { let live = true; load().then((v) => { if (live) setList(v); }); return () => { live = false; }; }, []);

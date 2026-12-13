@@ -7,7 +7,7 @@ import { SCH_AR } from './scholarshipsAr';
 import { Reveal, Crumb } from './ui';
 import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll, currentScholarships } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
-import { useScholarships } from './schStore';
+import { useScholarships, useScholarshipsFallback } from './schStore';
 
 const lvlLabel = (l: string) => t('sch.lvl_' + l);
 
@@ -65,6 +65,13 @@ function pass(s: Scholarship, cty: string, lvl: string) {
     return (!cty || s.cc.includes(cty)) && (!lvl || s.levels.includes(lvl as SchLevel));
 }
 
+/* Shown only when the database read failed: the list on screen is the dated read-only copy. */
+function FallbackNote() {
+    const { fallback, updated } = useScholarshipsFallback();
+    if (!fallback) return null;
+    return <p className="azu-sch-note azu-fallback-note" dir="auto" role="status">{t('sch.fallback_note', { date: updated })}</p>;
+}
+
 function Note() {
     return <p className="azu-sch-note" dir="auto">{t('sch.page_note', { date: t('sch.checked') })}</p>;
 }
@@ -84,6 +91,7 @@ export function ScholarshipsHub() {
             <p className="azu-sch-note" dir="auto">{t('sch.total', { n: currentScholarships().length })}</p>
         </div>
         <Note />
+        <FallbackNote />
         <Reveal stagger className="azu-rh-discgrid">
             {SCH_SECTIONS.map((d: SchSection) => <Link key={d.id} to={`/scholarships/${d.id}`} className="azu-rh-disc">
                 <span className="azu-rh-disc-icon"><Icon name={d.icon} size={22} /></span>

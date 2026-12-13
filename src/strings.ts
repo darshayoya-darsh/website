@@ -928,6 +928,7 @@ Object.assign(STRINGS, {
     'sch.notes': { en: 'Notes', ar: 'ملاحظات' },
     'sch.not_documented': { en: 'Not documented here. Check the official page.', ar: 'مش موثق هنا. راجع الصفحة الرسمية.' },
     'sch.page_note': { en: "Every statement on this page is taken from the scholarship's official page as of {date}. Dates and conditions change, so check the official link before applying. Anything not stated in the official source is left out rather than guessed.", ar: 'كل معلومة في الصفحة دي مأخوذة من الصفحة الرسمية للمنحة بتاريخ {date}. المواعيد والشروط بتتغير، فراجع اللينك الرسمي قبل ما تقدم. وأي حاجة مش مذكورة في المصدر الرسمي بتتساب من غير تخمين.' },
+    'sch.fallback_note': { en: 'The database could not be reached, so this list is the read-only copy saved on {date}. Nothing is missing from the published list as it stood that day.', ar: 'مقدرناش نوصل لقاعدة البيانات، فالقائمة المعروضة هي نسخة محفوظة بتاريخ {date}. مفيش حاجة ناقصة من اللي كان منشور في اليوم ده.' },
     'sch.checked': { en: '29 November 2026', ar: '29 نوفمبر 2026' },
     'sch.total': { en: '{n} scholarships in the list, from official sources.', ar: '{n} منحة في القايمة، من مصادر رسمية.' },
 });
