@@ -4888,3 +4888,35 @@ html[dir="rtl"] .azu-topbar > *:not(.azu-nav), html[dir="rtl"] .azu-nav > a, htm
     .azu-btn:hover, .azu-item:hover, .azu-choice:hover, .azu-dept:hover, .azu-year:hover,
     .azu-faculty-card:hover, .azu-res-open:hover, .azu-lecture:hover, .azu-coursebtn:hover, .azu-termbtn:hover { transform: none !important; }
 }
+
+/* Periodic table: card layout for phones, and exam mode that hides the name */
+.azu-pt-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin: 10px 0 18px; }
+.azu-pt-card { display: flex; align-items: center; gap: 10px; text-align: start; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--azu-card); background: var(--azu-soft); color: #14262a; font: inherit; cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.azu-pt-card:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(var(--azu-hero-rgb), .10); }
+.azu-pt-card:focus-visible { outline: 3px solid #0c3a34; outline-offset: 1px; }
+.azu-pt-card.is-sel { outline: 3px solid #0c3a34; }
+.azu-pt-card-sym { flex: 0 0 42px; height: 42px; display: grid; place-items: center; border-radius: 9px; font-weight: 700; font-size: 17px; border: 1px solid rgba(0, 0, 0, .12); background: #eceff1; }
+.azu-pt-card-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.azu-pt-card-name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; }
+.azu-pt-card.is-exam .azu-pt-card-name { font-weight: 500; color: #6f8486; }
+.azu-pt-card-meta { font-size: 11.5px; color: #3a6d6f; }
+.azu-pt-exam.is-on { background: #0c3a34; color: var(--azu-soft); border-color: #0c3a34; }
+.azu-pt-exam-note { background: #fff6e0; border: 1px solid #e8d9ac; border-radius: 10px; padding: 10px 12px; margin: 8px 0 0; color: #5c4a15; }
+.azu-pt-reveal { margin-top: 6px; font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: 8px; border: 1px solid #0c3a34; background: transparent; color: #0c3a34; cursor: pointer; }
+.azu-pt-reveal:hover { background: #0c3a34; color: var(--azu-soft); }
+@media (max-width: 719px) {
+    .azu-pt-cards { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 7px; }
+    .azu-pt-card { padding: 9px 10px; }
+    .azu-pt-card-sym { flex: 0 0 38px; height: 38px; font-size: 16px; }
+    .azu-pt-detail { padding: 14px 14px; }
+    .azu-pt-detail h3 { font-size: 17px; }
+    .azu-pt-detail dl { grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+}
+html.pal-new .azu-pt-card { background: #0e1818; color: #cadee2; border-color: rgba(31, 31, 31, .12); }
+html.pal-new .azu-pt-card-sym { background: #142222; color: #cadee2; border-color: rgba(31, 31, 31, .12); }
+html.pal-new .azu-pt-card-meta { color: #cae1e2; }
+html.pal-new .azu-pt-card.is-exam .azu-pt-card-name { color: #9fb6b6; }
+html.pal-new .azu-pt-exam.is-on { background: #275c55; border-color: #275c55; color: #f4edda; }
+html.pal-new .azu-pt-exam-note { background: #1a2a28; border-color: #2c4a46; color: #e6e0c6; }
+html.pal-new .azu-pt-reveal { border-color: #275c55; color: #cadee2; }
+html.pal-new .azu-pt-reveal:hover { background: #275c55; color: #0e1818; }

@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import puppeteer from 'puppeteer-core';
+const store = JSON.parse(fs.readFileSync('/downloads/study.full-auth.json','utf8'));
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
+const ctx = await b.createBrowserContext(); const p = await ctx.newPage();
+await p.setViewport({ width: 390, height: 844 });
+await p.evaluateOnNewDocument((st)=>{ localStorage.setItem('azu-lang','ar'); localStorage.setItem('azu_test_auth_v1', JSON.stringify(st)); localStorage.setItem('azu_test_has_account','1'); }, store);
+await p.goto('https://darshayoya-darsh.github.io/website/test/#/tools/periodic', { waitUntil: 'load' });
+await new Promise(r=>setTimeout(r,7000));
+await p.evaluate(()=>{ document.querySelector('.azu-pt-cards')?.scrollIntoView({block:'start'}); });
+await new Promise(r=>setTimeout(r,700));
+await p.screenshot({ path: '/downloads/pt-mobile-cards.png' });
+await p.evaluate(()=>{ const el=document.querySelector('.azu-pt-exam'); el && el.click(); });
+await new Promise(r=>setTimeout(r,700));
+await p.evaluate(()=>{ document.querySelector('.azu-pt-cards')?.scrollIntoView({block:'start'}); });
+await new Promise(r=>setTimeout(r,500));
+await p.screenshot({ path: '/downloads/pt-mobile-cards-exam.png' });
+await b.close(); console.log('done');

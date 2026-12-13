@@ -45,6 +45,12 @@ export function PeriodicTablePage() {
     const [mode, setMode] = React.useState<Mode>('cat');
     const [cat, setCat] = React.useState('');
     const [T, setT] = React.useState(298);
+    /* On a phone the 18-column grid is only usable by swiping, so the page opens as a
+       list of element cards there and the full table stays one tap away. */
+    const [view, setView] = React.useState<'table' | 'list'>(() => (typeof window !== 'undefined' && window.innerWidth < 720 ? 'list' : 'table'));
+    const [exam, setExam] = React.useState(false);
+    const [revealed, setRevealed] = React.useState(false);
+    React.useEffect(() => { setRevealed(false); }, [sel, exam]);
 
     const site = useSite();
     const ovRef = React.useRef<Record<number, string>>({});
@@ -95,11 +101,21 @@ export function PeriodicTablePage() {
        The full Arabic name is in the detail panel and the button's accessible name. */
     const ar = readLang() === 'ar';
     const cell = (e: El) => <button type="button" key={e.z} className={cls(e)} style={{ gridRow: e.r, gridColumn: e.c, ...tint(e) }}
-        onClick={() => setSel(e)} aria-label={`${ar ? e.ar : e.en} ${e.z}`} title={ar ? e.ar : e.en} aria-pressed={sel?.z === e.z}>
+        onClick={() => setSel(e)} aria-label={exam ? `${e.s} ${e.z}` : `${ar ? e.ar : e.en} ${e.z}`} title={exam ? e.s : (ar ? e.ar : e.en)} aria-pressed={sel?.z === e.z}>
         <span className="azu-pt-z">{e.z}</span>
         <span className="azu-pt-s">{e.s}</span>
-        {!ar && <span className="azu-pt-n">{e.en}</span>}
+        {!ar && !exam && <span className="azu-pt-n">{e.en}</span>}
     </button>;
+
+    const card = (e: El) => <button type="button" key={e.z} className={'azu-pt-card' + (exam ? ' is-exam' : '') + (sel && sel.z === e.z ? ' is-sel' : '')}
+        onClick={() => setSel(e)} aria-pressed={sel?.z === e.z} aria-label={exam ? `${e.s} ${e.z}` : `${ar ? e.ar : e.en} ${e.z}`}>
+        <span className={'azu-pt-card-sym' + (mode === 'cat' ? ' pt-' + CAT[e.cat].c : '')} style={tint(e)} dir="ltr">{e.s}</span>
+        <span className="azu-pt-card-main">
+            <span className="azu-pt-card-name">{exam ? t('pt.name_hidden') : pickLang(e.en, e.ar || e.en)}</span>
+            <span className="azu-pt-card-meta" dir="auto">{t('pt.atomic_n', { z: e.z, c: pickLang(CAT[e.cat].en, CAT[e.cat].arn) })}</span>
+        </span>
+    </button>;
+    const shown = els.filter((e) => !cat || e.cat === cat);
 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('pt.crumb') }]} />
@@ -113,6 +129,11 @@ export function PeriodicTablePage() {
                 {([['cat', t('pt.mode_cat')], ['state', t('pt.mode_state')], ['en', t('pt.mode_en')]] as [Mode, string][]).map(([k, l]) =>
                     <button key={k} type="button" className={'azu-pt-mode' + (mode === k ? ' is-on' : '')} onClick={() => setMode(k)} aria-pressed={mode === k}>{l}</button>)}
             </div>
+            <div className="azu-pt-modes" role="group" aria-label={t('pt.view')}>
+                {([['table', t('pt.view_table')], ['list', t('pt.view_list')]] as ['table' | 'list', string][]).map(([k, l]) =>
+                    <button key={k} type="button" className={'azu-pt-mode' + (view === k ? ' is-on' : '')} onClick={() => setView(k)} aria-pressed={view === k}>{l}</button>)}
+            </div>
+            <button type="button" className={'azu-pt-mode azu-pt-exam' + (exam ? ' is-on' : '')} onClick={() => setExam(!exam)} aria-pressed={exam}>{t('pt.exam')}</button>
         </div>
 
         {mode === 'state' && <div className="azu-pt-temp" dir="auto">
@@ -130,21 +151,31 @@ export function PeriodicTablePage() {
 
         {mode === 'en' && <p className="azu-pt-note" dir="auto">{t('pt.en_note')}</p>}
 
-        <p className="azu-pt-hint azu-pt-note" dir="auto">{t('pt.hint')}</p>
-        <div className="azu-pt-scroll" dir="ltr">
-            <div className="azu-pt-grid">
-                {els.map(cell)}
-                <div className="azu-pt-ph" style={{ gridRow: 6, gridColumn: 3 }}>57-71</div>
-                <div className="azu-pt-ph" style={{ gridRow: 7, gridColumn: 3 }}>89-103</div>
+        {exam && <p className="azu-pt-note azu-pt-exam-note" dir="auto" role="status">{t('pt.exam_on')}</p>}
+
+        {view === 'table' ? <>
+            <p className="azu-pt-hint azu-pt-note" dir="auto">{t('pt.hint')}</p>
+            <div className="azu-pt-scroll" dir="ltr">
+                <div className="azu-pt-grid">
+                    {els.map(cell)}
+                    <div className="azu-pt-ph" style={{ gridRow: 6, gridColumn: 3 }}>57-71</div>
+                    <div className="azu-pt-ph" style={{ gridRow: 7, gridColumn: 3 }}>89-103</div>
+                </div>
             </div>
-        </div>
+        </> : <>
+            <p className="azu-pt-hint azu-pt-note" dir="auto">{t('pt.list_hint')}</p>
+            <div className="azu-pt-cards">{shown.map(card)}</div>
+        </>}
 
         {sel && <article className="azu-pt-detail" dir="auto" aria-live="polite">
             <header>
                 <span className={'azu-pt-bigsym' + (mode === 'cat' ? ' pt-' + CAT[sel.cat].c : '')}>{sel.s}</span>
                 <div>
-                    <h3>{pickLang(sel.en, sel.ar || sel.en)} <span dir="ltr">({sel.s})</span></h3>
+                    <h3>{exam && !revealed ? t('pt.name_hidden') : pickLang(sel.en, sel.ar || sel.en)} <span dir="ltr">({sel.s})</span></h3>
                     <p>{t('pt.atomic_n', { z: sel.z, c: pickLang(CAT[sel.cat].en, CAT[sel.cat].arn) })}</p>
+                    {exam && <button type="button" className="azu-pt-reveal" onClick={() => setRevealed(!revealed)} aria-pressed={revealed}>
+                        {revealed ? t('pt.hide_again') : t('pt.reveal')}
+                    </button>}
                 </div>
             </header>
             <dl>
