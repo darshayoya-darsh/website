@@ -31,6 +31,18 @@ jobs:
       - name: تثبيت المكتبات
         working-directory: web
         run: npm ci
+      - name: فاحص فروق البيانات قبل النشر
+        # المرحلة الثانية خطوة ٤: النشر بيقف لو بيانات القاعدة اختلفت عن اللي الكود بيعرضه.
+        # المفتاح لازم يكون موجود؛ لو مش موجود الفاحص بيرجع بكود 2 والنشر بيفشل بصوت عالي.
+        env:
+          SUPA_URL: ${{ secrets.SUPA_URL }}
+          SUPA_KEY: ${{ secrets.SUPA_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPA_URL:-}" ] || [ -z "${SUPA_KEY:-}" ]; then
+            echo "::error::data-diff needs the SUPA_URL and SUPA_KEY repository secrets"; exit 2
+          fi
+          node scripts/data-diff.mjs
       - name: بناء نسخة الحي
         working-directory: web
         env:

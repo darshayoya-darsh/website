@@ -20,6 +20,13 @@ jobs:
         working-directory: web
         run: npm ci
 
+      - name: فاحص فروق البيانات (المرحلة ٢ خطوة ٤)
+        # قراءة فقط بمفتاح التجربة العام: بيفشل لو فيه صف في الكود مش موجود في القاعدة.
+        env:
+          SUPA_URL: https://jmasuuflxbpomzodiyqo.supabase.co
+          SUPA_KEY: sb_publishable_l1dz5LarW7RJkrCdRH2-Ug_X5D0Orn_
+        run: node scripts/data-diff.mjs
+
       - name: بناء نسخة الاختبار والتأكد من منع الأرشفة
         working-directory: web
         env:
