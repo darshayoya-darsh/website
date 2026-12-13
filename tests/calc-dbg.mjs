@@ -1,0 +1,20 @@
+import { fresh } from './auth-refresh.mjs';
+import puppeteer from 'puppeteer-core';
+const store = await fresh('/downloads/study.full-auth.json');
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
+const ctx = await b.createBrowserContext(); const p = await ctx.newPage();
+await p.setViewport({ width: 1100, height: 900 });
+await p.evaluateOnNewDocument((st)=>{ localStorage.setItem('azu-lang','en'); localStorage.setItem('azu_test_auth_v1', JSON.stringify(st)); localStorage.setItem('azu_test_has_account','1'); }, store);
+await p.goto('https://darshayoya-darsh.github.io/website/test/#/tools/calculator', { waitUntil: 'load' });
+await new Promise(r=>setTimeout(r,9000));
+await p.evaluate(() => { window.print = () => {}; const ex=[...document.querySelectorAll('.azu-calc-save button')].find(b=>/PDF/i.test(b.textContent)); ex && ex.click(); });
+await new Promise(r=>setTimeout(r,1200));
+await p.emulateMediaType('print');
+await new Promise(r=>setTimeout(r,300));
+console.log(JSON.stringify(await p.evaluate(() => {
+  const el = document.querySelector('.azu-print-sheet');
+  if (!el) return { found: false };
+  const cs = getComputedStyle(el);
+  return { found: true, parent: el.parentElement.tagName, display: cs.display, vis: cs.visibility, h: el.getBoundingClientRect().height, text: el.textContent.slice(0,60), rootDisplay: getComputedStyle(document.getElementById('root')).display };
+}), null, 1));
+await b.close();

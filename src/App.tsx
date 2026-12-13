@@ -25,6 +25,7 @@ import { useAcad } from './acadStore';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
+import { createPortal } from 'react-dom';
 import { rpc, call } from './api';
 import { PrivacyPage, TermsPage } from './Legal';
 import { AuthPage } from './AuthPage';
@@ -45,7 +46,7 @@ import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 import { useSite, siteText, switchOn, progCfg, faqView, newsSeeded } from './siteStore';
 import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
-import { t, useLang } from './i18n';
+import { t, useLang, readLang } from './i18n';
 import { LangSwitch } from './LangSwitch';
 import { cityLabel, pickLang, pickList, hoursLabel, langLabel } from './labels';
 import { SW_AR } from './softwareAr';
@@ -1148,7 +1149,7 @@ function Calculator() {
                </tbody></table>`
             : `<h2>${esc(t('calc.required'))}: ${isFinite(needed) ? needed.toFixed(2) : '—'}</h2>
                <p>${esc(t('calc.cur_cgpa'))}: ${esc(tCgpa || '—')} · ${esc(t('calc.done_hours'))}: ${esc(tDone || '—')} · ${esc(t('calc.upcoming_hours'))}: ${esc(tPlanned || '—')}</p>`;
-        setPrintHtml(`<h1>AZU Science — ${esc(t('nav.calc'))}</h1><p dir="ltr" style="text-align:right;font-size:11px;color:#6a7d7e">${new Date().toLocaleString('ar-EG')}</p>${body}<p style="margin-top:18px;font-size:11px;color:#6a7d7e">${esc(t('calc.note'))}</p>`);
+        setPrintHtml(`<h1>AZU Science — ${esc(t('nav.calc'))}</h1><p dir="${readLang() === 'ar' ? 'rtl' : 'ltr'}" style="text-align:right;font-size:11px;color:#6a7d7e">${new Date().toLocaleString(readLang() === 'ar' ? 'ar-EG' : 'en-GB')}</p>${body}<p style="margin-top:18px;font-size:11px;color:#6a7d7e">${esc(t('calc.note'))}</p>`);
         setTimeout(() => window.print(), 250);
     };
     const tabBtn = (id: 'gpa' | 'target', label: string, icon: string) =>
@@ -1266,7 +1267,7 @@ function Calculator() {
             <span className="azu-tag">{t('calc.note_tag')}</span>
             <p>{pickLang(CALC_NOTE, t('calc.note'))}</p>
         </div>
-        {printHtml && <div className="azu-print-sheet" dir="rtl" dangerouslySetInnerHTML={{ __html: printHtml }} />}
+        {printHtml && createPortal(<div className="azu-print-sheet" dir="rtl" dangerouslySetInnerHTML={{ __html: printHtml }} />, document.body)}
     </section>;
 }
 

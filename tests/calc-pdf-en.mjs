@@ -1,0 +1,25 @@
+import { fresh } from './auth-refresh.mjs';
+import puppeteer from 'puppeteer-core';
+const store = await fresh('/downloads/study.full-auth.json');
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
+const ctx = await b.createBrowserContext(); const p = await ctx.newPage();
+await p.setViewport({ width: 1100, height: 900 });
+await p.evaluateOnNewDocument((st)=>{ localStorage.setItem('azu-lang','en'); localStorage.setItem('azu_test_auth_v1', JSON.stringify(st)); localStorage.setItem('azu_test_has_account','1'); }, store);
+await p.goto('https://darshayoya-darsh.github.io/website/test/#/tools/calculator', { waitUntil: 'load' });
+await new Promise(r=>setTimeout(r,9000));
+const btns = await p.evaluate(() => [...document.querySelectorAll('.azu-calc-save button')].map(b=>b.textContent.trim()));
+console.log('buttons', JSON.stringify(btns));
+await p.evaluate(() => {
+  const names = ['General physics','Organic chemistry','Mathematics'];
+  const inputs = [...document.querySelectorAll('.azu-calc-row input.azu-input:not(.azu-input-num)')];
+  inputs.forEach((inp,i)=>{ const s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set; s.call(inp,names[i]||''); inp.dispatchEvent(new Event('input',{bubbles:true})); });
+  window.print = () => { window.__p=(window.__p||0)+1; };
+});
+await new Promise(r=>setTimeout(r,500));
+await p.evaluate(() => { const ex=[...document.querySelectorAll('.azu-calc-save button')].find(b=>/PDF/i.test(b.textContent)); ex && ex.click(); });
+await new Promise(r=>setTimeout(r,1500));
+console.log('sheet', JSON.stringify(await p.evaluate(() => ({ sheet: !!document.querySelector('.azu-print-sheet'), printed: window.__p||0 }))));
+await p.emulateMediaType('print');
+await new Promise(r=>setTimeout(r,400));
+await p.pdf({ path: '/downloads/calc-en.pdf', format: 'A4', printBackground: true });
+await b.close();

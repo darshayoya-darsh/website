@@ -649,7 +649,7 @@ Object.assign(STRINGS, {
     'calc.th_grade': { en: 'Grade', ar: 'التقدير' },
     'calc.below50': { en: 'Below 50%', ar: 'أقل من 50%' },
     'calc.note_tag': { en: 'Note', ar: 'ملاحظة' },
-    'calc.note': { en: '', ar: 'النتائج للاسترشاد بس وليست بديل عن النتائج الرسمية. الحاسبة ماشية على النموذج المستخدم في لائحة الساعات المعتمدة بكليات العلوم المصرية، وتفاصيل لائحة كليتك أو برنامجك ممكن تختلف. اتأكد من شؤون الطلاب بالكلية.' },
+    'calc.note': { en: 'Results are for guidance only and are not a substitute for the official record. The calculator follows the credit-hours model used by Egyptian science faculties; the bylaw of your own faculty or programme may differ, so check with the students affairs office.', ar: 'النتائج للاسترشاد بس وليست بديل عن النتائج الرسمية. الحاسبة ماشية على النموذج المستخدم في لائحة الساعات المعتمدة بكليات العلوم المصرية، وتفاصيل لائحة كليتك أو برنامجك ممكن تختلف. اتأكد من شؤون الطلاب بالكلية.' },
     'calc.g_excellent': { en: 'Excellent', ar: 'ممتاز' },
     'calc.g_verygood': { en: 'Very good', ar: 'جيد جدا' },
     'calc.g_good': { en: 'Good', ar: 'جيد' },
