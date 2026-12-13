@@ -4920,3 +4920,9 @@ html.pal-new .azu-pt-exam.is-on { background: #275c55; border-color: #275c55; co
 html.pal-new .azu-pt-exam-note { background: #1a2a28; border-color: #2c4a46; color: #e6e0c6; }
 html.pal-new .azu-pt-reveal { border-color: #275c55; color: #cadee2; }
 html.pal-new .azu-pt-reveal:hover { background: #275c55; color: #0e1818; }
+
+/* Dictionary: the Arabic and English names of a term are links to each other's search */
+.azu-dict-linkterm { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; border-bottom: 1px dashed transparent; }
+.azu-dict-linkterm:hover { border-bottom-color: currentColor; }
+.azu-dict-linkterm:focus-visible { outline: 2px solid #0c3a34; outline-offset: 2px; border-radius: 3px; }
+html.pal-new .azu-dict-linkterm:focus-visible { outline-color: #275c55; }

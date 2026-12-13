@@ -22,7 +22,60 @@ const subName = (id: string, ar?: string) => pickLang(SUB_EN[id] || id, ar || id
 
 type Row = { id: number; subject: Subject; area: string; en: string; ar: string; def: string; status: 'pending' | 'accepted' | 'rejected' };
 
-const normAr = (s: string) => s.toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+/* Arabic search has to survive what students actually type: diacritics, tatweel,
+   hamza forms and the ta-marbuta/ha and ya/alef-maqsura swaps. */
+const normAr = (s: string) => s
+    .toLowerCase()
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/\u0629/g, '\u0647')
+    .replace(/\u0624/g, '\u0648')
+    .replace(/\u0626/g, '\u064A')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/* One or two letters apart still counts as the same word, so "كيمياء" finds "كمياء"
+   and "physis" finds "physics". Short words stay exact to avoid noise. A word inside a
+   longer one counts too, because Arabic names carry the article and prefixes: "كيمياء"
+   has to reach "الجيوكيمياء". */
+function lev(a: string, b: string, lim: number): boolean {
+    if (Math.abs(a.length - b.length) > lim) return false;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const cur = [i];
+        let best = i;
+        for (let j = 1; j <= b.length; j++) {
+            const v = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+            cur.push(v);
+            if (v < best) best = v;
+        }
+        if (best > lim) return false;
+        prev = cur;
+    }
+    return prev[b.length] <= lim;
+}
+
+function near(a: string, b: string): boolean {
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const lim = b.length >= 8 ? 2 : b.length >= 4 ? 1 : 0;
+    if (lim === 0) return false;
+    if (lev(a, b, lim)) return true;
+    if (a.length <= b.length + lim) return false;
+    for (let len = Math.max(2, b.length - lim); len <= b.length + lim; len++) {
+        for (let i = 0; i + len <= a.length; i++) if (lev(a.slice(i, i + len), b, lim)) return true;
+    }
+    return false;
+}
+
+function hit(field: string, needle: string): boolean {
+    if (!needle) return true;
+    if (field.includes(needle)) return true;
+    const words = field.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    const parts = needle.split(' ').filter(Boolean);
+    return parts.every((p) => words.some((w) => near(w, p)));
+}
 const PAGE = 40;
 
 function Card({ term, all, onRel, tag, signedIn }: { term: Term; all: Term[]; onRel: (en: string) => void; tag?: string; signedIn: boolean }) {
@@ -43,8 +96,12 @@ function Card({ term, all, onRel, tag, signedIn }: { term: Term; all: Term[]; on
     };
     return <article className="azu-dict-card">
         <div className="azu-dict-head">
-            <bdi dir="ltr" className="azu-dict-en">{term.en}</bdi>
-            <span className="azu-dict-ar">{term.ar}</span>
+            <bdi dir="ltr" className="azu-dict-en">
+                <button type="button" className="azu-dict-linkterm" title={t('dict.search_this')} onClick={() => onRel(term.en)}>{term.en}</button>
+            </bdi>
+            <span className="azu-dict-ar">
+                <button type="button" className="azu-dict-linkterm" title={t('dict.search_this')} onClick={() => onRel(term.ar)}>{term.ar}</button>
+            </span>
         </div>
         {term.lat && <div className="azu-dict-lat"><span>{t('dict.sci_name')} </span><bdi dir="ltr"><i>{term.lat}</i></bdi></div>}
         <p className="azu-dict-def">{term.def}</p>
@@ -244,11 +301,28 @@ export function DictionaryPage() {
     }, [session?.user.faculty, session?.user.department, session?.user.year, acadV]);
     const mineOn = mine && !!myAreas && myAreas.size > 0;
     const nq = normAr(q.trim());
-    const list = all.filter((t) =>
-        (subject === 'all' || t.subject === subject) && (area === 'all' || t.area === area) &&
-        (!mineOn || myAreas!.has(t.subject + '|' + t.area)) &&
-        (letter === 'all' || t.en[0].toUpperCase() === letter) &&
-        (!nq || normAr(t.en).includes(nq) || normAr(t.ar).includes(nq) || normAr(t.def).includes(nq)));
+    /* Relevance first: the term itself, then names that start with what was typed,
+       then names that contain it, then a near spelling, and only then the definition.
+       Without this, a near-spelling search buried the obvious answer in the alphabet. */
+    const rank = (t: Term): number => {
+        if (!nq) return 0;
+        const en = normAr(t.en), ar = normAr(t.ar);
+        if (en === nq || ar === nq) return 0;
+        if (en.startsWith(nq) || ar.startsWith(nq)) return 1;
+        if (en.includes(nq) || ar.includes(nq)) return 2;
+        if (hit(en, nq) || hit(ar, nq)) return 3;
+        if (hit(normAr(t.def), nq)) return 4;
+        return 99;
+    };
+    const list = all
+        .filter((t) =>
+            (subject === 'all' || t.subject === subject) && (area === 'all' || t.area === area) &&
+            (!mineOn || myAreas!.has(t.subject + '|' + t.area)) &&
+            (letter === 'all' || t.en[0].toUpperCase() === letter))
+        .map((t) => ({ t, r: rank(t) }))
+        .filter((x) => x.r < 99)
+        .sort((a, b) => a.r - b.r || a.t.en.localeCompare(b.t.en, 'en', { sensitivity: 'base' }))
+        .map((x) => x.t);
     React.useEffect(() => {
         const k = q.trim().toLowerCase();
         if (loading || loadErr || k.length < 2 || list.length > 0 || loggedRef.current.has(k)) return;
@@ -273,6 +347,7 @@ export function DictionaryPage() {
             <label className="azu-field">{t('dict.search_label')}
                 <input className="azu-input" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} placeholder={t('dict.search_ph')} />
             </label>
+            <p className="azu-admin-note" dir="auto">{t('dict.fuzzy_note')}</p>
             <div className="azu-lab-tabs" role="tablist">
                 {chip(mineOn, t('dict.my_courses'), () => { setMine(!mine); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-mine')}
                 {chip(subject === 'all' && !mineOn, t('dict.all'), () => { setMine(false); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); }, 's-all')}

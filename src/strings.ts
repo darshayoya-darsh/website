@@ -465,6 +465,8 @@ Object.assign(STRINGS, {
     'dict.lead': { en: 'Physics and chemistry terms in English and Arabic with a short definition. The definitions are written for this site and are reviewed; they are not a substitute for the textbook and the lecture. It covers physics, chemistry, astronomy, meteorology, botany, microbiology, mathematics, computer science, geology and zoology.', ar: 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف مختصر. التعريفات مكتوبة للمنصة دي ومراجَعة، وهي مش بديل عن الكتاب والمحاضرة. المعجم بيغطي الفيزياء والكيمياء والفلك والأرصاد والنبات والميكروبيولوجيا والرياضيات وعلوم الحاسب والجيولوجيا وعلم الحيوان.' },
     'dict.search_label': { en: 'Search in Arabic or English', ar: 'ابحث بالعربي أو الإنجليزي' },
     'dict.search_ph': { en: 'Example: entropy or capacitor', ar: 'مثال: إنتروبي أو مكثف' },
+    'dict.search_this': { en: 'Search for this term', ar: 'ابحث عن المصطلح ده' },
+    'dict.fuzzy_note': { en: 'Search forgives small spelling mistakes and Arabic diacritics, and finds the term from either its Arabic or English name.', ar: 'البحث بيتسامح مع الأخطاء الإملائية الصغيرة والتشكيل، وبيوصل للمصطلح من اسمه العربي أو الإنجليزي.' },
     'dict.my_courses': { en: 'My courses', ar: 'مقرراتي' },
     'dict.all': { en: 'All', ar: 'الكل' },
     'dict.all_fields': { en: 'All fields', ar: 'كل المجالات' },
