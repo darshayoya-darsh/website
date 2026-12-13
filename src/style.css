@@ -4806,3 +4806,84 @@ html[dir="rtl"] .azu-topbar > *:not(.azu-nav), html[dir="rtl"] .azu-nav > a, htm
     box-shadow: 0 6px 18px rgba(var(--azu-hero-rgb), .18);
 }
 .azu-page a.azu-browse-fac-btn:hover { filter: brightness(1.08); color: #f4edda !important; transform: translateY(-1px); }
+   نظام الحركة الموحّد (motion tokens)
+   كل حركة في الموقع بتاخد مدتها وإيزينج ومسافتها من هنا، عشان الإحساس
+   يبقى واحد من أول زرار لآخر صفحة. transform و opacity بس (مفيش blur
+   ولا خصائص layout)، وكل حاجة بتتوقف لو المستخدم طالب تقليل الحركة.
+   ===================================================================== */
+:root {
+    --m-dur-1: 120ms;   /* لمسة سريعة: hover / press */
+    --m-dur-2: 200ms;   /* الحركة القياسية: كارت، زرار، قايمة */
+    --m-dur-3: 320ms;   /* دخول: صفحة، مودال، درج */
+    --m-ease: cubic-bezier(.2, .7, .3, 1);
+    --m-ease-out: cubic-bezier(.16, 1, .3, 1);
+    --m-rise: 10px;     /* مسافة الدخول من تحت */
+    --m-slide: 16px;    /* مسافة الدخول من الجنب */
+    --m-step: 45ms;     /* الفارق بين عنصر وعنصر في التسلسل */
+}
+
+/* دخول الصفحة: fade + رفعة صغيرة، بنفس المدة في كل الصفحات */
+@keyframes azu-enter {
+    from { opacity: 0; transform: translate3d(0, var(--m-rise), 0); }
+    to   { opacity: 1; transform: none; }
+}
+.azu-flow { animation: azu-enter var(--m-dur-3) var(--m-ease-out) both; }
+
+/* الظهور عند السكرول: نفس الحركة بالظبط */
+.azu-reveal { opacity: 0; transform: translate3d(0, var(--m-rise), 0); transition: opacity var(--m-dur-3) var(--m-ease-out), transform var(--m-dur-3) var(--m-ease-out); }
+.azu-reveal.is-in { opacity: 1; transform: none; }
+.azu-stagger > * { opacity: 0; transform: translate3d(0, var(--m-rise), 0); transition: opacity var(--m-dur-3) var(--m-ease-out), transform var(--m-dur-3) var(--m-ease-out); }
+.azu-reveal.is-in.azu-stagger > * { opacity: 1; transform: none; }
+.azu-reveal.is-in.azu-stagger > *:nth-child(1) { transition-delay: calc(var(--m-step) * 0); }
+.azu-reveal.is-in.azu-stagger > *:nth-child(2) { transition-delay: calc(var(--m-step) * 1); }
+.azu-reveal.is-in.azu-stagger > *:nth-child(3) { transition-delay: calc(var(--m-step) * 2); }
+.azu-reveal.is-in.azu-stagger > *:nth-child(4) { transition-delay: calc(var(--m-step) * 3); }
+.azu-reveal.is-in.azu-stagger > *:nth-child(5) { transition-delay: calc(var(--m-step) * 4); }
+.azu-reveal.is-in.azu-stagger > *:nth-child(6) { transition-delay: calc(var(--m-step) * 5); }
+.azu-reveal.is-in.azu-stagger > *:nth-child(n+7) { transition-delay: calc(var(--m-step) * 6); }
+
+/* تابات الهيدر: نفس مسافة الجنب ونفس الإيزينج، والفارق من الـtoken */
+.azu-topbar > *:not(.azu-nav), .azu-nav > a, .azu-drawer-nav > a {
+    --azu-tab-slide: var(--m-slide);
+    animation: azuTabIn var(--m-dur-3) var(--m-ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--m-step));
+}
+@keyframes azuTabIn {
+    from { opacity: 0; transform: translate3d(calc(var(--azu-tab-slide) * -1), 0, 0); }
+    to   { opacity: 1; transform: none; }
+}
+html[dir="rtl"] .azu-topbar > *:not(.azu-nav), html[dir="rtl"] .azu-nav > a, html[dir="rtl"] .azu-drawer-nav > a { --azu-tab-slide: var(--m-slide); }
+
+/* الزراير والكروت واللينكات: نفس مدة اللمسة ونفس الرفعة */
+.azu-btn, .azu-item, .azu-choice, .azu-dept, .azu-year, .azu-faculty-card, .azu-res, .azu-lecture,
+.azu-coursebtn, .azu-termbtn, .azu-chip2, .azu-tag, .azu-lect-row, .azu-admin-tab, .azu-theme-btn {
+    transition: transform var(--m-dur-1) var(--m-ease), box-shadow var(--m-dur-2) var(--m-ease),
+        background-color var(--m-dur-1) linear, border-color var(--m-dur-1) linear, color var(--m-dur-1) linear;
+}
+.azu-btn:hover, .azu-item:hover, .azu-choice:hover, .azu-dept:hover, .azu-year:hover,
+.azu-faculty-card:hover, .azu-res-open:hover, .azu-lecture:hover, .azu-coursebtn:hover, .azu-termbtn:hover {
+    transform: translate3d(0, -2px, 0);
+}
+.azu-btn:active, .azu-item:active, .azu-choice:active, .azu-lecture:active, .azu-coursebtn:active, .azu-termbtn:active {
+    transform: translate3d(0, 0, 0) scale(.99);
+}
+
+/* المودالات والدرج والقوايم المنسدلة: نفس الدخول */
+.azu-search-panel, .azu-drawer, dialog[open], .azu-menu-pop {
+    animation: azu-enter var(--m-dur-2) var(--m-ease-out) both;
+}
+
+/* حالات التحميل: نفس الدوران في كل مكان */
+.azu-spin, .azu-st-spin { animation-duration: .8s; }
+
+@media (prefers-reduced-motion: reduce) {
+    .azu-flow, .azu-reveal, .azu-stagger > *, .azu-topbar > *:not(.azu-nav), .azu-nav > a, .azu-drawer-nav > a,
+    .azu-search-panel, .azu-drawer, dialog[open] {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+    .azu-btn:hover, .azu-item:hover, .azu-choice:hover, .azu-dept:hover, .azu-year:hover,
+    .azu-faculty-card:hover, .azu-res-open:hover, .azu-lecture:hover, .azu-coursebtn:hover, .azu-termbtn:hover { transform: none !important; }
+}
