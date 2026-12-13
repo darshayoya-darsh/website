@@ -36,6 +36,8 @@ select 'audit_actor_not_admin' as alert, a.ts, a.actor_email, a.action from admi
    and not exists (select 1 from profiles p where p.id = a.actor and p.role = 'admin')
    and not exists (select 1 from admin_grants g where lower(g.email) = lower(a.actor_email))
    and a.actor is not null
+   -- database-level writes carry the system marker, not a person
+   and coalesce(a.actor_email,'') <> 'النظام'
    -- a student editing their own profile is normal, not suspicious (the row's target is that same profile)
    and a.target is distinct from ('profile ' || a.actor::text)
    -- not someone who was promoted to admin before this action (later demotions are caught by check 3)
