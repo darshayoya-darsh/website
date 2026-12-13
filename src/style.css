@@ -4949,3 +4949,48 @@ html.pal-new .azu-dict-linkterm:focus-visible { outline-color: #275c55; }
 .azu-lab-fallback p { margin: 0 0 8px; }
 .azu-lab-fallback p:last-child { margin-bottom: 0; }
 html.pal-new .azu-lab-fallback { background: #1a2a28; border-color: #2c4a46; color: #e6e0c6; }
+
+/* Range sliders in the platform palette instead of the browser's default blue */
+.azu-pl-hours input[type=range], .azu-pt-temp input[type=range] {
+    -webkit-appearance: none; appearance: none; height: 22px; background: transparent; cursor: pointer;
+}
+.azu-pl-hours input[type=range]::-webkit-slider-runnable-track, .azu-pt-temp input[type=range]::-webkit-slider-runnable-track {
+    height: 6px; border-radius: 999px;
+    background: linear-gradient(90deg, var(--azu-mid), var(--azu-accent));
+}
+.azu-pl-hours input[type=range]::-webkit-slider-thumb, .azu-pt-temp input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%;
+    background: var(--azu-soft); border: 3px solid var(--azu-accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .25);
+}
+.azu-pl-hours input[type=range]::-moz-range-track, .azu-pt-temp input[type=range]::-moz-range-track {
+    height: 6px; border-radius: 999px; background: var(--azu-mid);
+}
+.azu-pl-hours input[type=range]::-moz-range-progress, .azu-pt-temp input[type=range]::-moz-range-progress {
+    height: 6px; border-radius: 999px; background: var(--azu-accent);
+}
+.azu-pl-hours input[type=range]::-moz-range-thumb, .azu-pt-temp input[type=range]::-moz-range-thumb {
+    width: 14px; height: 14px; border-radius: 50%; background: var(--azu-soft); border: 3px solid var(--azu-accent);
+}
+.azu-pl-hours input[type=range]:focus-visible::-webkit-slider-thumb, .azu-pt-temp input[type=range]:focus-visible::-webkit-slider-thumb {
+    outline: 3px solid rgba(12, 58, 52, .35); outline-offset: 2px;
+}
+/* native date/time picker icons, tinted to match instead of the browser default */
+.azu-pl-form input[type=date]::-webkit-calendar-picker-indicator,
+.azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { opacity: .5; cursor: pointer; }
+.azu-pl-form select { appearance: none; -webkit-appearance: none; padding-right: 34px;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230c3a34' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: left 12px center; }
+html[dir=ltr] .azu-pl-form select { background-position: right 12px center; }
+html.pal-new .azu-pl-hours input[type=range]::-webkit-slider-runnable-track,
+html.pal-new .azu-pt-temp input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #1f3333, #275c55); }
+html.pal-new .azu-pl-hours input[type=range]::-webkit-slider-thumb,
+html.pal-new .azu-pt-temp input[type=range]::-webkit-slider-thumb { background: #0e1818; border-color: #4f9a90; }
+html.pal-new .azu-pl-hours input[type=range]::-moz-range-thumb,
+html.pal-new .azu-pt-temp input[type=range]::-moz-range-thumb { background: #0e1818; border-color: #4f9a90; }
+html.pal-new .azu-pl-hours input[type=range]::-moz-range-track,
+html.pal-new .azu-pt-temp input[type=range]::-moz-range-track { background: #1f3333; }
+html.pal-new .azu-pl-hours input[type=range]::-moz-range-progress,
+html.pal-new .azu-pt-temp input[type=range]::-moz-range-progress { background: #275c55; }
+html.pal-new .azu-pl-form input[type=date]::-webkit-calendar-picker-indicator,
+html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .6; }
+html.pal-new .azu-pl-form select { background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cadee2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
