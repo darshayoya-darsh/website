@@ -32,30 +32,32 @@ jobs:
         working-directory: web
         run: npm ci
       - name: توليد النسخة الاحتياطية من قاعدة الحي
-        # النسخة اللي بتتشحن مع الكود لازم تتولد من قاعدة الحي نفسها، مش من التجريبي.
-        # القاعدة دي مش مقروءة بالمفتاح العام (جدول news مالوش SELECT لـanon)، فالتوليد بيقرا
-        # بتوكن إدارة المشروع. لو التوكن مش موجود الخطوة بتفشل بصوت عالي ومفيش نشر بنسخة قديمة.
+        # النسخة اللي بتتشحن مع الكود بتتولد من قاعدة الحي نفسها، مش من التجريبي.
+        # بتقرا بالمفتاح العام (نفس المفتاح اللي في المتصفح) وده كفاية لأن الحي بيدّي anon
+        # قراءة الصفوف المنشورة بس في الجداول الأربعة (db/grants/). مفيش توكن إدارة في الريبو:
+        # توكن الإدارة بيقدر يكتب في قاعدة الحي، وأي تسريب ليه بيلغي حصانة مسار النشر.
+        # لو القراءة فشلت (صلاحية ناقصة) السكربت بيكتب صفر ملفات والخطوة بتفشل بصوت عالي.
         env:
-          SUPA_MGMT_TOKEN: ${{ secrets.SUPA_MGMT_TOKEN }}
-          SUPA_PROJECT_REF: ${{ secrets.SUPA_PROJECT_REF }}
+          SUPA_URL: ${{ secrets.SUPA_URL }}
+          SUPA_KEY: ${{ secrets.SUPA_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${SUPA_MGMT_TOKEN:-}" ] || [ -z "${SUPA_PROJECT_REF:-}" ]; then
-            echo "::error::the fallback snapshot needs the SUPA_MGMT_TOKEN and SUPA_PROJECT_REF repository secrets"; exit 2
+          if [ -z "${SUPA_URL:-}" ] || [ -z "${SUPA_KEY:-}" ]; then
+            echo "::error::the fallback snapshot needs the SUPA_URL and SUPA_KEY repository secrets"; exit 2
           fi
           node scripts/snapshot-fallback.mjs
           git --no-pager diff --stat -- src/fallback || true
       - name: فاحص فروق البيانات قبل النشر
         # المرحلة الثانية خطوة ٤: النشر بيقف لو بيانات القاعدة اختلفت عن اللي الكود بيعرضه.
-        # نفس وضع القراءة بتاع النسخة الاحتياطية: على الحي المفتاح العام مش قادر يقرا news،
-        # فالفاحص بيقرا بتوكن الإدارة. من غير التوكن الفاحص بيرجع بكود 2 والنشر بيفشل بصوت عالي.
+        # نفس وضع القراءة بتاع النسخة الاحتياطية: المفتاح العام، من غير أي توكن إدارة.
+        # لو المفتاح مش موجود أو مش قادر يقرا، الفاحص بيرجع بكود 2 والنشر بيفشل بصوت عالي.
         env:
-          SUPA_MGMT_TOKEN: ${{ secrets.SUPA_MGMT_TOKEN }}
-          SUPA_PROJECT_REF: ${{ secrets.SUPA_PROJECT_REF }}
+          SUPA_URL: ${{ secrets.SUPA_URL }}
+          SUPA_KEY: ${{ secrets.SUPA_KEY }}
         run: |
           set -euo pipefail
-          if [ -z "${SUPA_MGMT_TOKEN:-}" ] || [ -z "${SUPA_PROJECT_REF:-}" ]; then
-            echo "::error::data-diff needs the SUPA_MGMT_TOKEN and SUPA_PROJECT_REF repository secrets"; exit 2
+          if [ -z "${SUPA_URL:-}" ] || [ -z "${SUPA_KEY:-}" ]; then
+            echo "::error::data-diff needs the SUPA_URL and SUPA_KEY repository secrets"; exit 2
           fi
           node scripts/data-diff.mjs
       - name: بناء نسخة الحي
