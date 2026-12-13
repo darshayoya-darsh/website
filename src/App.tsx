@@ -141,11 +141,14 @@ const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties
 /* أربعة أرقام: الكليات والأقسام والبرامج من بيانات المنصة نفسها،
    وعدد الطلاب من القاعدة (عدد بس، من غير أي بيانات شخصية). لو الطلب فشل
    بيظهر شرطة مكان الرقم، والشكل بيفضل زي ما هو من غير أي رسالة خطأ. */
-const statsFor = (nStudents: number | null) => [
-    { icon: 'landmark', value: String(FACULTIES.length), label: t('home.stat.faculties') },
-    { icon: 'cap', value: String(DEPARTMENTS.length), label: t('home.stat.departments') },
-    { icon: 'spark', value: String(PROGRAMS.length), label: t('home.stat.programs') },
-    { icon: 'users', value: nStudents === null ? '—' : String(nStudents), label: t('home.stat.students') },
+/* The four numbers come from public.home_stats() so they always agree with the content.
+   The constants in the code stay only as the fallback for a failed call. */
+type HomeStats = { faculties: number; departments: number; programs: number; students: number };
+const statsFor = (stats: HomeStats | null) => [
+    { icon: 'landmark', value: stats ? String(stats.faculties) : String(FACULTIES.length), label: t('home.stat.faculties') },
+    { icon: 'cap', value: stats ? String(stats.departments) : String(DEPARTMENTS.length), label: t('home.stat.departments') },
+    { icon: 'spark', value: stats ? String(stats.programs) : String(PROGRAMS.length), label: t('home.stat.programs') },
+    { icon: 'users', value: stats ? String(stats.students) : '—', label: t('home.stat.students') },
 ];
 
 /* ---------- Count-up stat ---------- */
@@ -302,12 +305,12 @@ const CATEGORIES = [
 function Home() {
     const lang = useLang();
     const schList = useScholarships();
-    const [nStudents, setNStudents] = React.useState<number | null>(null);
+    const [stats, setStats] = React.useState<HomeStats | null>(null);
     React.useEffect(() => {
         let dead = false;
-        rpc<number>('student_count')
-            .then((n) => { if (!dead && typeof n === 'number' && isFinite(n)) setNStudents(n); })
-            .catch(() => { /* الشبكة أو الصلاحية: الرقم يفضل شرطة، مفيش رسالة للمستخدم */ });
+        rpc<HomeStats>('home_stats')
+            .then((v) => { if (!dead && v && typeof v.faculties === 'number') setStats(v); })
+            .catch(() => { /* الشبكة أو الصلاحية: الأرقام ترجع لثوابت الكود، مفيش رسالة للمستخدم */ });
         return () => { dead = true; };
     }, []);
     const site = useSite();
@@ -369,7 +372,7 @@ function Home() {
         </section>
 
         <Reveal stagger className="azu-stats">
-            {statsFor(nStudents).map(s => <div key={s.label} className="azu-stat">
+            {statsFor(stats).map(s => <div key={s.label} className="azu-stat">
                 <Icon name={s.icon} size={26} />
                 <div className="azu-stat-value"><CountUp value={s.value} /></div>
                 <div className="azu-stat-label">{s.label}</div>

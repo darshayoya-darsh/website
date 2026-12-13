@@ -18,6 +18,8 @@ export interface OppRow {
     specialties: string[]; audience: string | null; conditions: string | null;
     opens_at: string | null; closes_at: string | null; apply_url: string | null; source_url: string;
     last_verified: string; status: 'published' | 'hidden'; created_at?: string; updated_at?: string;
+    /* Worked out by the database (public.opp_state) so the browser clock cannot change it. */
+    state?: OppState; days_left?: number | null;
 }
 export type OppInput = Omit<OppRow, 'id' | 'created_at' | 'updated_at'>;
 export const OPP_COLS = 'id,created_at,updated_at,section,title,org,kind,description,specialties,audience,conditions,opens_at,closes_at,apply_url,source_url,last_verified,status';
@@ -38,7 +40,10 @@ const dayNum = (iso: string) => { const [y, m, d] = iso.split('-').map(Number); 
 
 /* Rules: not started yet = upcoming. Closed before today = closed. A close date within 7 days
    (today included) = closing soon. No close date = "review source": never counted as open. */
-export function oppState(r: Pick<OppRow, 'opens_at' | 'closes_at'>, today: string = todayCairo()): OppState {
+export function oppState(r: Pick<OppRow, 'opens_at' | 'closes_at'> & { state?: OppState }, today: string = todayCairo()): OppState {
+    /* The database is the source of truth for the state; the date rules below are the fallback for
+       a row that arrived without it (an older cached response, or the admin preview form). */
+    if (r.state && ['open', 'closing', 'closed', 'upcoming', 'review'].includes(r.state)) return r.state;
     if (r.closes_at && r.closes_at < today) return 'closed';
     if (r.opens_at && r.opens_at > today) return 'upcoming';
     if (!r.closes_at) return 'review';
@@ -55,7 +60,7 @@ let inflight: Promise<OppRow[]> | null = null;
 export function loadOpps(force = false): Promise<OppRow[]> {
     if (force) { cache = null; inflight = null; }
     if (!inflight) {
-        inflight = fetch(`${SUPA_URL}/rest/v1/opportunities?select=${OPP_PUBLIC_COLS}&status=eq.published&deleted_at=is.null&order=closes_at.asc.nullslast,id.desc&limit=500`, { headers: { apikey: SUPA_KEY } })
+        inflight = fetch(`${SUPA_URL}/rest/v1/opportunities_live?select=${OPP_PUBLIC_COLS},state,days_left&order=closes_at.asc.nullslast,id.desc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('load'); return r.json(); })
             .then((rows: OppRow[]) => { cache = Array.isArray(rows) ? rows.filter((x) => isHttps(x.source_url)) : []; return cache; })
             .catch(() => { inflight = null; throw new Error('load'); });
