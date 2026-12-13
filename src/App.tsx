@@ -25,7 +25,7 @@ import { useAcad } from './acadStore';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
-import { rpc } from './api';
+import { rpc, call } from './api';
 import { PrivacyPage, TermsPage } from './Legal';
 import { AuthPage } from './AuthPage';
 import { AdminPage } from './AdminPage';
@@ -1078,6 +1078,16 @@ function Calculator() {
     const [tDone, setTDone] = React.useState('');
     const [tPlanned, setTPlanned] = React.useState('18');
     const [tTarget, setTTarget] = React.useState('3.7');
+    const session = useAuth();
+    const [savedRows, setSavedRows] = React.useState<{ id: number; kind: string; summary: string; created_at: string }[]>([]);
+    const [saveMsg, setSaveMsg] = React.useState('');
+    const [saving, setSaving] = React.useState(false);
+    const loadSaved = React.useCallback(() => {
+        if (!session) { setSavedRows([]); return; }
+        call('/calc_saves?select=id,kind,summary,created_at&order=created_at.desc&limit=20', {}, true)
+            .then((r) => r.json()).then(setSavedRows).catch(() => setSavedRows([]));
+    }, [session?.user.id]);
+    React.useEffect(() => { loadSaved(); }, [loadSaved]);
 
     const setRow = (i: number, patch: Partial<CourseRow>) => setRows(rs => rs.map((r, j) => j === i ? { ...r, ...patch } : r));
 
@@ -1098,6 +1108,49 @@ function Calculator() {
     const tgt = parseFloat(tTarget) || 0;
     const needed = d >= 0 && g >= 0 && p > 0 ? (tgt * (d + p) - g * d) / p : NaN;
 
+    const saveCalc = async () => {
+        if (!session) return;
+        setSaving(true); setSaveMsg('');
+        try {
+            const body = tab === 'gpa'
+                ? {
+                    kind: 'gpa',
+                    summary: `${t('calc.sem_gpa')}: ${semHours ? gpa.toFixed(2) : '—'} · ${t('calc.cgpa')}: ${(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}`,
+                    detail: { rows: rows.filter((r) => parseFloat(r.hours) > 0), priorHours, priorGpa, gpa: semHours ? Number(gpa.toFixed(2)) : null, cgpa: (hasPrior || semHours) ? Number(cgpa.toFixed(2)) : null, semHours },
+                }
+                : {
+                    kind: 'target',
+                    summary: `${t('calc.required')}: ${isFinite(needed) ? needed.toFixed(2) : '—'} · ${t('calc.upcoming_hours')}: ${p}`,
+                    detail: { tCgpa, tDone, tPlanned, tTarget, needed: isFinite(needed) ? Number(needed.toFixed(2)) : null },
+                };
+            await call('/calc_saves', { method: 'POST', body: JSON.stringify(body), headers: { Prefer: 'return=minimal' } }, true);
+            setSaveMsg(t('calc.saved'));
+            loadSaved();
+        } catch (e) { setSaveMsg(humanErr(e, t('calc.save_err'))); }
+        setSaving(false);
+    };
+    const delSaved = async (id: number) => {
+        try { await call(`/calc_saves?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); loadSaved(); }
+        catch (e) { setSaveMsg(humanErr(e, t('calc.save_err'))); }
+    };
+    /* A real PDF file would need an Arabic font embedded inside it. The browser's own
+       print-to-PDF already has the font and shapes the Arabic correctly, so the export
+       fills a hidden print sheet with the current result and opens the print dialog,
+       where "Save as PDF" gives a clean one-page file. */
+    const [printHtml, setPrintHtml] = React.useState('');
+    const exportPdf = () => {
+        const esc = (v: string) => v.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
+        const body = tab === 'gpa'
+            ? `<h2>${esc(t('calc.sem_gpa'))}: ${semHours ? gpa.toFixed(2) : '—'}</h2>
+               <p>${esc(t('calc.sem_hours'))}: ${semHours || '—'} · ${esc(t('calc.cgpa'))}: ${(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}</p>
+               <table><thead><tr><th>${esc(t('calc.course_ph', { n: 1 }).replace('1', '').trim() || 'Course')}</th><th>${esc(t('calc.hours'))}</th><th>${esc(t('calc.grade'))}</th></tr></thead><tbody>
+               ${rows.filter((r) => parseFloat(r.hours) > 0).map((r) => `<tr><td>${esc(r.name || '—')}</td><td>${esc(r.hours)}</td><td>${esc(r.letter)}</td></tr>`).join('')}
+               </tbody></table>`
+            : `<h2>${esc(t('calc.required'))}: ${isFinite(needed) ? needed.toFixed(2) : '—'}</h2>
+               <p>${esc(t('calc.cur_cgpa'))}: ${esc(tCgpa || '—')} · ${esc(t('calc.done_hours'))}: ${esc(tDone || '—')} · ${esc(t('calc.upcoming_hours'))}: ${esc(tPlanned || '—')}</p>`;
+        setPrintHtml(`<h1>AZU Science — ${esc(t('nav.calc'))}</h1><p dir="ltr" style="text-align:right;font-size:11px;color:#6a7d7e">${new Date().toLocaleString('ar-EG')}</p>${body}<p style="margin-top:18px;font-size:11px;color:#6a7d7e">${esc(t('calc.note'))}</p>`);
+        setTimeout(() => window.print(), 250);
+    };
     const tabBtn = (id: 'gpa' | 'target', label: string, icon: string) =>
         <button type="button" className={`azu-tab${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>
             <Icon name={icon} size={16} /> {label}
@@ -1171,6 +1224,27 @@ function Calculator() {
             </div>}
         </>}
 
+        <div className="azu-calc-card azu-calc-save">
+            <h3>{t('calc.saved_h')}</h3>
+            {!session && <p className="azu-admin-note">{t('calc.save_signin')}</p>}
+            {session && <>
+                <p>
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={saving} onClick={saveCalc}>{t('calc.save')}</button>{' '}
+                    <button type="button" className="azu-btn azu-btn-outline" onClick={exportPdf}>{t('calc.export_pdf')}</button>
+                </p>
+                <p className="azu-admin-note">{t('calc.pdf_hint')}</p>
+                {saveMsg && <p className="azu-admin-note" role="status">{saveMsg}</p>}
+                <p className="azu-admin-note">{t('calc.saved_note')}</p>
+                {savedRows.length === 0 ? <p className="azu-sched-empty">{t('calc.saved_empty')}</p> :
+                    <ul className="azu-ticks">
+                        {savedRows.map((r) => <li key={r.id}>
+                            <bdi>{r.summary}</bdi> · <span dir="ltr">{new Date(r.created_at).toLocaleDateString('ar-EG')}</span>{' '}
+                            <button type="button" className="azu-dict-relbtn" onClick={() => delSaved(r.id)}>{t('calc.saved_del')}</button>
+                        </li>)}
+                    </ul>}
+            </>}
+        </div>
+
         <Reveal className="azu-speccard">
             <h3>{t('calc.scale')}</h3>
             <div className="azu-calc-table-wrap">
@@ -1192,6 +1266,7 @@ function Calculator() {
             <span className="azu-tag">{t('calc.note_tag')}</span>
             <p>{pickLang(CALC_NOTE, t('calc.note'))}</p>
         </div>
+        {printHtml && <div className="azu-print-sheet" dir="rtl" dangerouslySetInnerHTML={{ __html: printHtml }} />}
     </section>;
 }
 

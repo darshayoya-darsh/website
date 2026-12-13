@@ -4926,3 +4926,17 @@ html.pal-new .azu-pt-reveal:hover { background: #275c55; color: #0e1818; }
 .azu-dict-linkterm:hover { border-bottom-color: currentColor; }
 .azu-dict-linkterm:focus-visible { outline: 2px solid #0c3a34; outline-offset: 2px; border-radius: 3px; }
 html.pal-new .azu-dict-linkterm:focus-visible { outline-color: #275c55; }
+
+/* Print-only sheet for the calculator export (the browser's Save as PDF has Arabic fonts) */
+.azu-print-sheet { display: none; }
+@media print {
+    body * { visibility: hidden !important; }
+    .azu-print-sheet, .azu-print-sheet * { visibility: visible !important; }
+    .azu-print-sheet { display: block !important; position: absolute; inset: 0; padding: 18px 22px; background: #fff; color: #14262a; }
+    .azu-print-sheet h1 { font-size: 18px; margin: 0 0 2px; }
+    .azu-print-sheet h2 { font-size: 26px; margin: 14px 0 4px; color: #0c3a34; }
+    .azu-print-sheet p { margin: 0 0 10px; color: #3a6d6f; }
+    .azu-print-sheet table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    .azu-print-sheet th, .azu-print-sheet td { border-bottom: 1px solid #ddd; padding: 6px; text-align: right; font-size: 13px; }
+    .azu-print-sheet th { background: #f4edda; }
+}
