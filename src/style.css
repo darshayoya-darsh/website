@@ -4792,3 +4792,13 @@ html[dir="rtl"] .azu-topbar > *:not(.azu-nav), html[dir="rtl"] .azu-nav > a, htm
 }
 .azu-study-notice-link { margin-inline-start: auto; font-weight: 700; color: var(--azu-accent); text-decoration: none; }
 .azu-study-notice-link:hover { text-decoration: underline; }
+
+/* ---------- زرار «تصفح كليات تانية» تحت عنوان صفحة الدراسة ---------- */
+.azu-browse-fac { margin: 4px 0 18px; }
+.azu-browse-fac-btn {
+    display: inline-flex; align-items: center; gap: 9px;
+    padding: 11px 18px; border-radius: 12px;
+    border: 1px solid var(--azu-accent); background: var(--azu-accent); color: #fff;
+    font-weight: 800; font-size: 15px; text-decoration: none;
+}
+.azu-browse-fac-btn:hover { filter: brightness(1.08); color: #fff; }

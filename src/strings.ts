@@ -1225,3 +1225,7 @@ Object.assign(STRINGS, {
     'study.notice.track': { en: 'Choose your track so we can open it for you automatically next time.', ar: 'اختار شعبتك عشان نفتحهالك أوتوماتيك المرة الجاية.' },
     'study.notice.update': { en: 'Update my data', ar: 'حدّث بياناتي' },
 });
+
+Object.assign(STRINGS, {
+    'study.browse_faculties': { en: 'Browse other faculties', ar: 'تصفح كليات تانية' },
+});
