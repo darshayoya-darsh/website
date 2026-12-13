@@ -38,8 +38,11 @@ jobs:
         # توكن الإدارة بيقدر يكتب في قاعدة الحي، وأي تسريب ليه بيلغي حصانة مسار النشر.
         # لو القراءة فشلت (صلاحية ناقصة) السكربت بيكتب صفر ملفات والخطوة بتفشل بصوت عالي.
         env:
-          SUPA_URL: ${{ secrets.SUPA_URL }}
-          SUPA_KEY: ${{ secrets.SUPA_KEY }}
+          # المفتاح العام (publishable) مش سر: هو أصلًا متحمّل في المتصفح لكل زائر،
+          # فمكتوب هنا كقيمة افتراضية عشان النشر ما يقفش لو الأسرار مش متظبطة.
+          # لو حبيت تغيّره، ضيف SUPA_URL وSUPA_KEY كأسرار وهما هياخدوا الأولوية.
+          SUPA_URL: ${{ secrets.SUPA_URL || 'https://nhufspxzwbtvmamukpoa.supabase.co' }}
+          SUPA_KEY: ${{ secrets.SUPA_KEY || 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk' }}
         run: |
           set -euo pipefail
           if [ -z "${SUPA_URL:-}" ] || [ -z "${SUPA_KEY:-}" ]; then
@@ -52,8 +55,11 @@ jobs:
         # نفس وضع القراءة بتاع النسخة الاحتياطية: المفتاح العام، من غير أي توكن إدارة.
         # لو المفتاح مش موجود أو مش قادر يقرا، الفاحص بيرجع بكود 2 والنشر بيفشل بصوت عالي.
         env:
-          SUPA_URL: ${{ secrets.SUPA_URL }}
-          SUPA_KEY: ${{ secrets.SUPA_KEY }}
+          # المفتاح العام (publishable) مش سر: هو أصلًا متحمّل في المتصفح لكل زائر،
+          # فمكتوب هنا كقيمة افتراضية عشان النشر ما يقفش لو الأسرار مش متظبطة.
+          # لو حبيت تغيّره، ضيف SUPA_URL وSUPA_KEY كأسرار وهما هياخدوا الأولوية.
+          SUPA_URL: ${{ secrets.SUPA_URL || 'https://nhufspxzwbtvmamukpoa.supabase.co' }}
+          SUPA_KEY: ${{ secrets.SUPA_KEY || 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk' }}
         run: |
           set -euo pipefail
           if [ -z "${SUPA_URL:-}" ] || [ -z "${SUPA_KEY:-}" ]; then
