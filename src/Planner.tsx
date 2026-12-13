@@ -12,6 +12,9 @@ const KEY_EXAMS = 'azu.planner.exams.v1';
 const KEY_HOURS = 'azu.planner.hours.v1';
 const KEY_POMO = 'azu.planner.pomo.v1';
 const LEVEL_KEY = { 1: 'pl.easy', 2: 'pl.medium', 3: 'pl.hard' } as const;
+/* A plan nobody can follow is worse than a shorter one. Eight hours is the ceiling;
+   the slider stops there and the page says why. */
+const MAX_DAY = 8;
 
 function load<T>(k: string, d: T): T {
     try { const v = localStorage.getItem(k); return v ? (JSON.parse(v) as T) : d; } catch { return d; }
@@ -64,7 +67,7 @@ function makePlan(exams: Exam[], hours: number, from: Date) {
 function ExamsAndPlan() {
     const now = useNow();
     const [exams, setExams] = React.useState<Exam[]>(() => load<Exam[]>(KEY_EXAMS, []));
-    const [hours, setHours] = React.useState<number>(() => load<number>(KEY_HOURS, 4));
+    const [hours, setHours] = React.useState<number>(() => Math.min(MAX_DAY, Math.max(1, load<number>(KEY_HOURS, 4))));
     const [name, setName] = React.useState('');
     const [date, setDate] = React.useState('');
     const [time, setTime] = React.useState('09:00');
@@ -116,9 +119,10 @@ function ExamsAndPlan() {
 
         <h3 className="azu-pl-h">{t('pl.plan_h')}</h3>
         <div className="azu-pl-hours" dir="auto">
-            <label htmlFor="pl-h">{t('pl.hours', { n: hours })}</label>
-            <input id="pl-h" type="range" min={1} max={12} step={0.5} value={hours} onChange={(e) => setHours(Number(e.target.value))} />
+            <label htmlFor="pl-h">{t('pl.hours', { n: hours })} <small>{t('pl.cap_max', { n: MAX_DAY })}</small></label>
+            <input id="pl-h" type="range" min={1} max={MAX_DAY} step={0.5} value={hours} onChange={(e) => setHours(Math.min(MAX_DAY, Number(e.target.value)))} />
         </div>
+        <p className="azu-pt-note" dir="auto">{hours >= MAX_DAY ? t('pl.cap_hit', { n: MAX_DAY }) : t('pl.cap_note', { n: MAX_DAY })}</p>
         {!upcoming.length ? <p className="azu-pt-note" dir="auto">{t('pl.plan_empty')}</p> : <div className="azu-pl-plan" dir="auto">
             {plan.map((r, i) => <div key={i} className="azu-pl-day">
                 <b>{i === 0 ? t('pl.today') : fmtDay(r.date)}</b>

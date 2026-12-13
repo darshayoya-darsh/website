@@ -4943,3 +4943,9 @@ html.pal-new .azu-dict-linkterm:focus-visible { outline-color: #275c55; }
     .azu-print-sheet th, .azu-print-sheet td { border-bottom: 1px solid #ddd; padding: 6px; text-align: right; font-size: 13px; }
     .azu-print-sheet th { background: #f4edda; }
 }
+
+/* Virtual lab: the message and the direct link shown when the simulation cannot be framed */
+.azu-lab-fallback { border: 1px solid #e8d9ac; background: #fff6e0; border-radius: 12px; padding: 14px 16px; margin: 10px 0 4px; }
+.azu-lab-fallback p { margin: 0 0 8px; }
+.azu-lab-fallback p:last-child { margin-bottom: 0; }
+html.pal-new .azu-lab-fallback { background: #1a2a28; border-color: #2c4a46; color: #e6e0c6; }

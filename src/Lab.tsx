@@ -53,6 +53,17 @@ export function LabPage() {
     const [lang, setLang] = React.useState<'ar' | 'en'>('ar');
     const [active, setActive] = React.useState<Active | null>(null);
     const viewerRef = React.useRef<HTMLDivElement>(null);
+    /* Embedding is not guaranteed: a few of these sites refuse to be framed, and a slow
+       connection looks identical. If the frame has not reported a load in time, say so
+       plainly and give the direct link instead of leaving an empty box. */
+    const [frame, setFrame] = React.useState<'load' | 'ok' | 'fail'>('load');
+    const [frameTry, setFrameTry] = React.useState(0);
+    React.useEffect(() => {
+        if (!active) return;
+        setFrame('load');
+        const timer = setTimeout(() => setFrame((v) => (v === 'load' ? 'fail' : v)), 12000);
+        return () => clearTimeout(timer);
+    }, [active, frameTry]);
     const [subId, setSubId] = React.useState('');
     const sec = SECTIONS.find((s) => s.id === tab)!;
     const sub = sec.subs.find((x) => x.id === subId) || sec.subs[0];
@@ -81,6 +92,7 @@ export function LabPage() {
         const a = activeFor(c, lang);
         if (!a) return;
         setActive(a);
+        setFrameTry(0);
         setTimeout(() => viewerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     };
     const src = active && active.kind === 'phet' ? active.src.replace(/_(ar|en)\.html$/, `_${active.ar ? lang : 'en'}.html`) : active?.src;
@@ -106,8 +118,20 @@ export function LabPage() {
                 <button type="button" className="azu-btn azu-btn-outline azu-lab-lang" onClick={() => setActive(null)}>{t('lab.close')}</button>
             </div>
             <div className="azu-lab-frame">
-                <iframe key={src} title={active.title} loading="lazy" allowFullScreen src={src} />
+                <iframe key={src + ':' + frameTry} title={active.title} loading="lazy" allowFullScreen src={src}
+                    onLoad={() => setFrame('ok')} onError={() => setFrame('fail')} />
             </div>
+            {frame === 'fail' && <div className="azu-lab-fallback" dir="auto" role="status">
+                <p><strong>{t('lab.fail_h')}</strong></p>
+                <p>{t('lab.fail_note')}</p>
+                <p>
+                    <a className="azu-btn azu-btn-primary" href={src} target="_blank" rel="noopener noreferrer">{t('lab.open_tab')}</a>{' '}
+                    <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setFrame('load'); setFrameTry((n) => n + 1); }}>{t('lab.retry')}</button>
+                </p>
+            </div>}
+            {frame !== 'fail' && <p className="azu-admin-note azu-lab-hint" dir="auto">
+                {t('lab.not_showing')} <a href={src} target="_blank" rel="noopener noreferrer">{t('lab.open_tab')}</a>
+            </p>}
             <p className="azu-admin-note" dir="ltr" style={{ textAlign: 'left', marginTop: 12 }}>{CREDIT[active.kind]}</p>
         </div>}
 
