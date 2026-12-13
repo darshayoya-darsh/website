@@ -433,9 +433,10 @@ function studyTarget(u: { role?: string; faculty?: string | null; department?: s
     if (tracks.length > 1) {
         const ti = tracks.findIndex((x) => x.track === u.track);
         if (ti < 0) return { to: base, notice: t('study.notice.track') };
-        return { to: `${base}/track/${ti}/term/1`, notice: '' };
+        /* بنوقّفه عند اختيار الترم: الترم الأول ولا التاني، هو اللي يختار. */
+        return { to: `${base}/track/${ti}`, notice: '' };
     }
-    return { to: `${base}/term/1`, notice: '' };
+    return { to: base, notice: '' };
 }
 
 /* بانر قصير: أول خطوة ناقصة، مع لينك لصفحة الحساب. */
@@ -513,7 +514,6 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
         <StudyNotice />
         <div className="azu-kicker">{pickLang(`${faculty.en.toUpperCase()} — ${faculty.city.toUpperCase()}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</div>
         <h1 className="azu-title"><bdi dir="auto">{pickLang(`${faculty.en} — ${cityLabel(faculty.city)}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</bdi></h1>
-        <BrowseFaculties />
         <p className="azu-lead">{t('acad.choose_type')}</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-choice-grid">
@@ -530,6 +530,7 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>
         </Reveal>
+        <BrowseFaculties />
     </section>;
 }
 
@@ -540,7 +541,6 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
         <StudyNotice />
         <div className="azu-kicker">{t('acad.basic_kicker')}</div>
         <h1 className="azu-title">{t('acad.core_depts')}</h1>
-        <BrowseFaculties />
         <p className="azu-lead">{t('acad.choose_dept')}</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-dept-list">
@@ -554,6 +554,7 @@ function BasicDepartments({ faculty }: { faculty: Faculty }) {
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
             </Link>)}
         </Reveal>
+        <BrowseFaculties />
     </section>;
 }
 
@@ -714,7 +715,6 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
         <StudyNotice />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)}</div>
         <h1 className="azu-title">{t('acad.dept_label')}<bdi dir="rtl">{dept.ar}</bdi></h1>
-        <BrowseFaculties />
         {dept.intro && <p className="azu-intro" dir="auto">{pickLang(dept.intro, dept.introAr)}</p>}
         <p className="azu-lead azu-lead-space">{t('acad.choose_year')}</p>
         <Reveal stagger className="azu-year-grid">
@@ -749,6 +749,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
             <div className="azu-minihead" dir="auto">{l.title}</div>
             <ul className="azu-ticks" dir="auto">{l.items.map(x => <li key={x}>{x}</li>)}</ul>
         </div>)}
+        <BrowseFaculties />
     </section>;
 }
 
@@ -792,12 +793,12 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
-        <BrowseFaculties />
         <StudyNotice />
         <p className="azu-lead">{t('acad.choose_track')}</p>
         <div className="azu-termbtns" dir="auto">
             {tracks.map((tr, ti) => <Link key={tr.track} to={`${base}/track/${ti}`} className="azu-termbtn"><Icon name="cap" size={20} /> {t('acad.track_label')}<bdi dir="rtl">{tr.track}</bdi></Link>)}
         </div>
+        <BrowseFaculties />
     </section>;
 }
 
@@ -812,12 +813,12 @@ function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year:
         <StudyNotice />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
-        <BrowseFaculties />
         <div className="azu-termbtns" dir="auto">
             <Link to={`${base}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${base}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
         </div>
         <BatchBar faculty={faculty.id} dept={dept.id} year={year} section="" />
+        <BrowseFaculties />
     </section>;
 }
 
@@ -871,12 +872,12 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
         <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
         <h1 className="azu-title">{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</h1>
-        <BrowseFaculties />
         <div className="azu-termbtns" dir="auto">
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${tbase}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
         </div>
         <BatchBar faculty={faculty.id} dept={dept.id} year={year} section={track.track} />
+        <BrowseFaculties />
     </section>;
 }
 
@@ -901,7 +902,6 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: ti ?? 0, name: track.track } : undefined, term)} />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
         <h1 className="azu-title">{tracks.length > 1 ? <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</h1>
-        <BrowseFaculties />
         {courses.length === 0
             ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
             : <div className="azu-course-grid">
@@ -910,6 +910,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
                     {c[0] && <span className="azu-coursebtn-code">{c[0]}</span>}
                 </Link>)}
             </div>}
+        <BrowseFaculties />
     </section>;
 }
 
@@ -970,7 +971,6 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: trackIdx, name: track.track } : undefined, term, course[1])} />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
         <h1 className="azu-title" dir="auto">{course[1]}</h1>
-        <BrowseFaculties />
         {course[0] && <div dir="auto"><span className="azu-coursebtn-code">{course[0]}</span></div>}
         {!cat && <div className="azu-res-grid" dir="auto">
             {resCats.map(r => {
@@ -1009,6 +1009,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         {live.needSignIn && <p className="azu-admin-note" role="status">{t('files.open_need')} <Link to="/signin">{t('files.signin_link')}</Link> {t('files.try_again')}</p>}
         {live.msg && <p className="azu-admin-err" dir="auto" role="alert">{live.msg}</p>}
         {viewing && <ItemViewer item={viewing} onClose={() => setViewing(null)} />}
+        <BrowseFaculties />
     </section>;
 }
 
