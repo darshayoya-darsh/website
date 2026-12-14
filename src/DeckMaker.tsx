@@ -9,6 +9,8 @@ import {
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
     cleanTable, TABLE_MAX_ROWS, TABLE_MAX_COLS, TABLE_MIN_ROWS, TABLE_MIN_COLS,
+    cleanChart, chartTypeOf, CHART_MIN_ROWS, CHART_MAX_ROWS, type DeckChart,
+    cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
@@ -24,7 +26,8 @@ const DRAFT = 'azu.deck.v1';
 
 /* جدول الشريحة بيتفتح على التجريبي بس لحد ما يتأكد تصديره. */
 declare const __AZU_LANE__: string;
-const TABLE_UI = (typeof __AZU_LANE__ === 'string' ? __AZU_LANE__ : 'live') === 'test';
+/* محرّرات الجدول والرسم والألوان: مفتوحة على الحي والتجريبي (اتأكدت واتصورت قبل الرفع). */
+const TABLE_UI = true;
 
 const today = (lang: DeckLang) => new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -61,6 +64,8 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
                 bullets: typeof x.bullets === 'string' ? x.bullets : '',
                 image: typeof x.image === 'string' && x.image.startsWith('data:image/') ? x.image : undefined,
                 table: cleanTable(x.table),
+                chart: cleanChart(x.chart),
+                colors: cleanColors(x.colors),
                 imgShape: imgShapeOf(x.imgShape),
                 imgPos: imgPosOf(x.imgPos),
                 imgShadow: shadowOf(x.imgShadow),
@@ -129,26 +134,36 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
 
     const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0, logoBody);
     const bandH = 92;
-    const hasBand = tpl.band !== tpl.bg;
+    /* ألوان الشريحة لو المستخدم اختارها، وإلا ألوان القالب. */
+    const cBg = p.colors?.bg || tpl.bg;
+    const cInk = p.colors?.ink || tpl.ink;
+    const cAcc = p.colors?.accent || tpl.accent;
+    const cBand = p.colors?.bg && tpl.band === tpl.bg ? cBg : tpl.band;
+    const cFrame = p.colors?.frame;
+    const hasBand = cBand !== cBg;
     const hasTable = !!(p.table && p.table.rows.length);
-    return <div style={{ position: 'absolute', inset: 0, background: `#${tpl.bg}`, overflow: 'hidden' }}>
+    const hasChart = !!(p.chart && p.chart.rows.length);
+    return <div style={{ position: 'absolute', inset: 0, background: `#${cBg}`, overflow: 'hidden' }}>
         {hasBand
-            ? <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bandH, background: `#${tpl.band}` }} />
+            ? <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bandH, background: `#${cBand}` }} />
             : <div style={{ position: 'absolute', top: bandH, left: 0, right: 0, height: 2.5, background: `#${tpl.line}` }} />}
         <div style={{ ...box, top: 16, left: 90, width: 820, height: bandH - 30, display: 'flex', alignItems: 'center', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
-            <span style={{ fontSize: pt(fitHeading(p.title)), fontWeight: 700, color: `#${hasBand ? tpl.bandInk : tpl.ink}`, lineHeight: 1.15 }}>{p.title}</span>
+            <span style={{ fontSize: pt(fitHeading(p.title)), fontWeight: 700, color: `#${hasBand ? tpl.bandInk : cInk}`, lineHeight: 1.15 }}>{p.title}</span>
         </div>
-        <div style={{ position: 'absolute', top: bandH + 18, [side]: 90, width: 220, height: 5, background: `#${tpl.accent}` }} />
+        <div style={{ position: 'absolute', top: bandH + 18, [side]: 90, width: 220, height: 5, background: `#${cAcc}` }} />
         {p.image ? <img src={p.image} alt="" onPointerDown={onMove ? (e) => startDrag(e, p, onMove) : undefined} style={{
             position: 'absolute',
             top: imgClamp.y,
             left: imgClamp.x,
             width: imgClamp.w,
-            height: imgClamp.h,
+            /* مع إطار ملوّن بنخلي الارتفاع طبيعي عشان الإطار يلزق في الصورة نفسها مش في الصندوق. */
+            height: cFrame ? 'auto' : imgClamp.h,
             objectFit: imgShapeOf(p.imgShape) === 'circle' ? 'cover' : 'contain',
             borderRadius: imgShapeOf(p.imgShape) === 'circle' ? '50%' : imgShapeOf(p.imgShape) === 'round' ? 36 : 0,
             transform: p.imgPos?.rot ? `rotate(${p.imgPos.rot}deg)` : undefined,
             zIndex: p.imgPos?.z === 'front' ? 5 : undefined,
+            border: cFrame ? `3px solid #${cFrame}` : undefined,
+            boxSizing: 'border-box',
             filter: shadowOf(p.imgShadow) > 0
                 ? `drop-shadow(0 ${Math.round(2 + shadowOf(p.imgShadow) * 0.09)}px ${Math.round(2 + shadowOf(p.imgShadow) * 0.38)}px rgba(0,0,0,${Math.min(0.6, 0.15 + shadowOf(p.imgShadow) * 0.004).toFixed(2)}))`
                 : undefined,
@@ -162,10 +177,10 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             margin: 0,
             paddingInlineStart: 24, paddingInlineEnd: 0,
             fontSize: pt(fitBody(p.bullets.length, p.bullets.map((b) => b.text), font.css)), lineHeight: 1.15, listStyle: p.numbered ? 'decimal' : 'disc',
-            maxHeight: hasTable ? 150 : undefined, overflow: hasTable ? 'hidden' : undefined,
+            maxHeight: hasTable || hasChart ? 150 : undefined, overflow: hasTable || hasChart ? 'hidden' : undefined,
         }}>
             {p.bullets.map((b, i) => <li key={i} style={{
-                marginBottom: pt(12), color: `#${b.hot ? tpl.accent : tpl.ink}`,
+                marginBottom: pt(12), color: `#${b.hot ? cAcc : cInk}`,
                 fontWeight: b.hot ? 700 : 400, paddingInlineStart: 4,
             }}>{b.text}</li>)}
         </ul> : null}
@@ -175,26 +190,95 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             return <table style={{
                 position: 'absolute', top, left: 90, width: 820, height: 562 - top - 38,
                 borderCollapse: 'collapse', tableLayout: 'fixed',
-                fontSize: pt(10), color: `#${tpl.ink}`, direction: rtl ? 'rtl' : 'ltr',
+                fontSize: pt(10), color: `#${cInk}`, direction: rtl ? 'rtl' : 'ltr',
             }}>
                 <tbody>
                     {tb.rows.map((row, ri) => <tr key={ri}>
                         {row.map((cell, ci) => <td key={ci} style={{
                             border: `1px solid #${tpl.line}`, padding: '6px 8px',
                             textAlign: rtl ? 'right' : 'left', verticalAlign: 'middle',
-                            background: ri === 0 && tb.header ? `#${tpl.accent}` : 'transparent',
-                            color: ri === 0 && tb.header ? `#${tpl.bandInk}` : `#${tpl.ink}`,
+                            background: ri === 0 && tb.header ? `#${cAcc}` : 'transparent',
+                            color: ri === 0 && tb.header ? `#${tpl.bandInk}` : `#${cInk}`,
                             fontWeight: ri === 0 && tb.header ? 700 : 400, overflow: 'hidden',
                         }}>{cell}</td>)}
                     </tr>)}
                 </tbody>
             </table>;
         })() : null}
+        {hasChart ? (() => {
+            const top = bandH + 48 + (p.bullets.length ? 120 : 0);
+            /* الرسم بيشارك الشريحة مع الصورة زي النقط: عمود جنبها، مش فوقها. */
+            const cw = p.image ? 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) : 820;
+            const cx = p.image && rtl ? 90 + (820 - cw) : 90;
+            const chh = Math.max(140, 440 - top);
+            return <div style={{ position: 'absolute', top, left: cx, width: cw, height: chh }}>
+                <ChartView ch={p.chart!} accent={cAcc} ink={cInk} line={tpl.line} dim={tpl.dim} fontCss={font.css} width={cw} height={chh} />
+            </div>;
+        })() : null}
         {s.numbers ? <div style={{ ...box, top: 562 - 45, [rtl ? 'left' : 'right']: 55, width: 50, fontSize: pt(10), color: `#${tpl.dim}`, textAlign: rtl ? 'left' : 'right' }}>{p.page}</div> : null}
         <img src={logo} alt="" style={logoBox(logoBody)} />
     </div>;
 }
 
+
+/* رسم بياني بالـSVG للمعاينة — نفس البيانات اللي بتتصدّر في الملف كرسم حقيقي. */
+function ChartView({ ch, accent, ink, line, dim, fontCss, width, height }: { ch: DeckChart; accent: string; ink: string; line: string; dim: string; fontCss: string; width?: number; height?: number }) {
+    const W = width || 820, H = height || 300;
+    const A = `#${accent}`, I = `#${ink}`, L = `#${line}`, D = `#${dim}`;
+    const rows = ch.rows.slice(0, CHART_MAX_ROWS);
+    const colors = [A, I, L, D, A, I, L, D];
+    const base = H - 34;
+    if (ch.type === 'pie') {
+        const total = rows.reduce((a, r) => a + Math.max(0, r.value), 0) || 1;
+        const cx = 250, cy = H / 2, rad = 125;
+        let acc = 0;
+        return <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ fontFamily: fontCss }}>
+            {rows.map((r, i) => {
+                const frac = Math.max(0, r.value) / total;
+                const a0 = acc * 2 * Math.PI - Math.PI / 2;
+                acc += frac;
+                const a1 = acc * 2 * Math.PI - Math.PI / 2;
+                const x0 = cx + rad * Math.cos(a0), y0 = cy + rad * Math.sin(a0);
+                const x1 = cx + rad * Math.cos(a1), y1 = cy + rad * Math.sin(a1);
+                const large = frac > 0.5 ? 1 : 0;
+                const d = frac >= 0.999
+                    ? `M ${cx} ${cy - rad} A ${rad} ${rad} 0 1 1 ${cx - 0.01} ${cy - rad} Z`
+                    : `M ${cx} ${cy} L ${x0} ${y0} A ${rad} ${rad} 0 ${large} 1 ${x1} ${y1} Z`;
+                return <path key={i} d={d} fill={colors[i % colors.length]} />;
+            })}
+            {rows.map((r, i) => <g key={`l${i}`}>
+                <rect x={500} y={26 + i * 32} width={16} height={16} fill={colors[i % colors.length]} />
+                <text x={526} y={40 + i * 32} fontSize={17} fill={I}>{`${r.label}  ${r.value}`}</text>
+            </g>)}
+        </svg>;
+    }
+    const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1);
+    const bw = W / Math.max(rows.length, 1);
+    if (ch.type === 'line') {
+        const y = (v: number) => base - (Math.abs(v) / max) * (base - 50);
+        const pts = rows.map((r, i) => `${bw * i + bw / 2},${y(r.value)}`).join(' ');
+        return <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ fontFamily: fontCss }}>
+            <line x1={0} y1={base} x2={W} y2={base} stroke={L} strokeWidth={2} />
+            <polyline points={pts} fill="none" stroke={A} strokeWidth={4} />
+            {rows.map((r, i) => <g key={i}>
+                <circle cx={bw * i + bw / 2} cy={y(r.value)} r={6} fill={A} />
+                <text x={bw * i + bw / 2} y={base + 24} fontSize={16} textAnchor="middle" fill={I}>{r.label}</text>
+            </g>)}
+        </svg>;
+    }
+    return <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ fontFamily: fontCss }}>
+        <line x1={0} y1={base} x2={W} y2={base} stroke={L} strokeWidth={2} />
+        {rows.map((r, i) => {
+            const h = (Math.abs(r.value) / max) * (base - 50);
+            const x = bw * i + bw * 0.2, w = bw * 0.6;
+            return <g key={i}>
+                <rect x={x} y={base - h} width={w} height={h} fill={A} rx={4} />
+                <text x={x + w / 2} y={base + 24} fontSize={16} textAnchor="middle" fill={I}>{r.label}</text>
+                <text x={x + w / 2} y={base - h - 10} fontSize={15} textAnchor="middle" fill={D}>{r.value}</text>
+            </g>;
+        })}
+    </svg>;
+}
 
 /* تحريك الصورة بإيدك في المعاينة: بنحوّل حركة الماوس لوحدات تصميم الشريحة. */
 function startDrag(e: React.PointerEvent<HTMLImageElement>, p: PlanSlide, onMove: (v: ImgPos) => void) {
@@ -477,6 +561,23 @@ function DeckMakerInner() {
     const delRow = (id: string, tb: DeckTable, ri: number) => {
         if (tb.rows.length <= TABLE_MIN_ROWS) return;
         setTable(id, { ...tb, rows: tb.rows.filter((_, i) => i !== ri) });
+    };
+    const setColor = (id: string, k: keyof SlideColors, v: string) => {
+        const cur = slides.find((x) => x.id === id)?.colors || {};
+        patch(id, { colors: cleanColors({ ...cur, [k]: v }) });
+    };
+    const newChart = (): DeckChart => ({ type: 'bar', title: '', rows: [{ label: '', value: 0 }, { label: '', value: 0 }] });
+    const setChart = (id: string, c: DeckChart | undefined) => patch(id, { chart: cleanChart(c) });
+    const setChartRow = (id: string, c: DeckChart, ri: number, v: { label?: string; value?: number }) => {
+        setChart(id, { ...c, rows: c.rows.map((r, i) => (i === ri ? { ...r, ...v } : r)) });
+    };
+    const addChartRow = (id: string, c: DeckChart) => {
+        if (c.rows.length >= CHART_MAX_ROWS) return;
+        setChart(id, { ...c, rows: [...c.rows, { label: '', value: 0 }] });
+    };
+    const delChartRow = (id: string, c: DeckChart, ri: number) => {
+        if (c.rows.length <= CHART_MIN_ROWS) return;
+        setChart(id, { ...c, rows: c.rows.filter((_, i) => i !== ri) });
     };
     const delCol = (id: string, tb: DeckTable, ci: number) => {
         if (tb.rows[0].length <= TABLE_MIN_COLS) return;
@@ -855,6 +956,58 @@ function DeckMakerInner() {
                                         <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { table: undefined })}>{t('deck.remove_table')}</button>
                                     </div>
                                     <p className="azu-dk-tnote">{t('deck.table_note')}</p>
+                                </>}
+                            </div> : null}
+                            {TABLE_UI ? <div className="azu-dk-logorow" dir="ltr">
+                                <span><b>{t('deck.colors')}</b></span>
+                                <div className="azu-dk-logobtns">
+                                    {([['ink', 'deck.color_ink'], ['bg', 'deck.color_bg'], ['accent', 'deck.color_accent'], ['frame', 'deck.color_frame']] as const).map(([k, label]) => {
+                                        const tplc = tplOf(settings.template);
+                                        const def = k === 'ink' ? tplc.ink : k === 'bg' ? tplc.bg : k === 'accent' ? tplc.accent : tplc.line;
+                                        return <label key={k} className="azu-dk-chip" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                            <input type="color" value={`#${sl.colors?.[k] || def}`} aria-label={t(label)}
+                                                onChange={(e) => setColor(sl.id, k, e.target.value)} />
+                                            <span>{t(label)}</span>
+                                        </label>;
+                                    })}
+                                    <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { colors: undefined })}>{t('deck.color_reset')}</button>
+                                </div>
+                            </div> : null}
+                            {TABLE_UI ? <div className="azu-dk-tablerow">
+                                {!sl.chart ? <button type="button" className="azu-dk-imgadd" onClick={() => patch(sl.id, { chart: newChart() })}>
+                                    {t('deck.add_chart')}
+                                </button> : <>
+                                    <div className="azu-dk-logorow">
+                                        <span><b>{t('deck.chart_type')}</b></span>
+                                        <div className="azu-dk-logobtns">
+                                            {(['bar', 'line', 'pie'] as const).map((k) => <button key={k} type="button"
+                                                className={chartTypeOf(sl.chart!.type) === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                                onClick={() => setChart(sl.id, { ...sl.chart!, type: k })}>{t(`deck.chart_${k}`)}</button>)}
+                                        </div>
+                                    </div>
+                                    <input className="azu-dk-cell" type="text" dir="auto" maxLength={60} value={sl.chart.title}
+                                        placeholder={t('deck.chart_title_ph')} aria-label={t('deck.chart_title_ph')}
+                                        onChange={(e) => setChart(sl.id, { ...sl.chart!, title: e.target.value })} />
+                                    <div className="azu-dk-tgrid" dir="ltr">
+                                        {sl.chart.rows.map((r, ri) => <div key={ri} className="azu-dk-tline">
+                                            <span className="azu-dk-tnum">{ri + 1}</span>
+                                            <input className="azu-dk-cell" type="text" dir="auto" maxLength={24} value={r.label}
+                                                aria-label={t('deck.chart_label', { r: ri + 1 })}
+                                                onChange={(e) => setChartRow(sl.id, sl.chart!, ri, { label: e.target.value })} />
+                                            <input className="azu-dk-cell" type="number" value={String(r.value)}
+                                                aria-label={t('deck.chart_value', { r: ri + 1 })}
+                                                onChange={(e) => setChartRow(sl.id, sl.chart!, ri, { value: Number(e.target.value) })} />
+                                            <button type="button" className="azu-dk-iconbtn azu-dk-del" onClick={() => delChartRow(sl.id, sl.chart!, ri)}
+                                                disabled={sl.chart!.rows.length <= CHART_MIN_ROWS} aria-label={t('deck.del_row')} title={t('deck.del_row')}>
+                                                <Icon name="close" size={13} />
+                                            </button>
+                                        </div>)}
+                                    </div>
+                                    <div className="azu-dk-tbar">
+                                        <button type="button" className="azu-dk-btn" onClick={() => addChartRow(sl.id, sl.chart!)} disabled={sl.chart.rows.length >= CHART_MAX_ROWS}>{t('deck.add_row')}</button>
+                                        <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { chart: undefined })}>{t('deck.remove_chart')}</button>
+                                    </div>
+                                    <p className="azu-dk-tnote">{t('deck.chart_note')}</p>
                                 </>}
                             </div> : null}
                             <div className="azu-dk-under" dir="auto">

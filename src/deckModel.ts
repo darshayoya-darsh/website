@@ -31,6 +31,42 @@ export function cleanTable(v: unknown): DeckTable | undefined {
     return { header: !!tb.header, rows: rows.map((r) => Array.from({ length: cols }, (_, j) => r[j] ?? '')) };
 }
 
+/* رسم بياني في الشريحة: أعمدة أو خط أو دائري، ببيانات بيدخلها المستخدم. */
+export type DeckChart = { type: 'bar' | 'line' | 'pie'; title: string; rows: { label: string; value: number }[] };
+export const CHART_MIN_ROWS = 2;
+export const CHART_MAX_ROWS = 8;
+export function chartTypeOf(v: unknown): DeckChart['type'] { return v === 'line' || v === 'pie' ? v : 'bar'; }
+export function cleanChart(v: unknown): DeckChart | undefined {
+    const c = v as { type?: unknown; title?: unknown; rows?: unknown } | null | undefined;
+    if (!c || !Array.isArray(c.rows)) return undefined;
+    const rows = (c.rows as unknown[]).slice(0, CHART_MAX_ROWS).map((r) => {
+        const rr = (r || {}) as { label?: unknown; value?: unknown };
+        const n = Number(rr.value);
+        return { label: typeof rr.label === 'string' ? rr.label.slice(0, 24) : '', value: Number.isFinite(n) ? n : 0 };
+    });
+    if (rows.length < CHART_MIN_ROWS) return undefined;
+    return { type: chartTypeOf(c.type), title: typeof c.title === 'string' ? c.title.slice(0, 60) : '', rows };
+}
+
+/* ألوان اختيارية للشريحة: نص، خلفية، لون التمييز، وإطار الصورة. بتغلب ألوان القالب. */
+export type SlideColors = { ink?: string; bg?: string; accent?: string; frame?: string };
+const HEX6 = /^#?([0-9a-fA-F]{6})$/;
+export function cleanHex(v: unknown): string | undefined {
+    if (typeof v !== 'string') return undefined;
+    const m = HEX6.exec(v.trim());
+    return m ? m[1].toLowerCase() : undefined;
+}
+export function cleanColors(v: unknown): SlideColors | undefined {
+    const c = (v || {}) as Record<string, unknown>;
+    const out: SlideColors = {};
+    const ink = cleanHex(c.ink), bg = cleanHex(c.bg), accent = cleanHex(c.accent), frame = cleanHex(c.frame);
+    if (ink) out.ink = ink;
+    if (bg) out.bg = bg;
+    if (accent) out.accent = accent;
+    if (frame) out.frame = frame;
+    return Object.keys(out).length ? out : undefined;
+}
+
 export type ImgShape = 'rect' | 'round' | 'circle';
 /* موضع الصورة وحجمها داخل الشريحة بوحدات التصميم (1000×562). */
 export type ImgPos = { x?: number; y?: number; w?: number; rot?: number; z?: 'front' | 'back' };
@@ -83,7 +119,7 @@ export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0, logo
     return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h };
 }
 
-export type DeckSlide = { id: string; title: string; bullets: string; image?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; table?: DeckTable };
+export type DeckSlide = { id: string; title: string; bullets: string; image?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; table?: DeckTable; chart?: DeckChart; colors?: SlideColors };
 export function imgShapeOf(v: unknown): ImgShape { return v === 'circle' || v === 'round' ? v : 'rect'; }
 export function shadowOf(v: unknown): number {
     const n = typeof v === 'number' ? v : Number(v);
@@ -237,6 +273,8 @@ export type PlanSlide = {
     imgShadow?: number;
     imgPos?: ImgPos;
     table?: DeckTable;
+    chart?: DeckChart;
+    colors?: SlideColors;
 };
 
 export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
@@ -250,7 +288,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
         const title = sl.title.trim();
         const bs = bulletLines(sl.bullets);
         if (!bs.length) {
-            if (title || sl.table) out.push({ kind: 'body', title, bullets: [], page: page++, table: sl.table });
+            if (title || sl.table || sl.chart) out.push({ kind: 'body', title, bullets: [], page: page++, table: sl.table, chart: sl.chart, colors: sl.colors });
             continue;
         }
         /* Points that cannot fit on one slide at the smallest readable size move to a
@@ -267,7 +305,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
             const head = c === 0 ? title : `${title}${cont}`.trim();
             const chunk = chunks[c];
             if (!s.progressive) {
-                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? sl.table : undefined });
+                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? sl.table : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
                 continue;
             }
             for (let k = 0; k < chunk.length; k++) {
@@ -281,6 +319,8 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
                     imgShadow: c === 0 && k === 0 ? sl.imgShadow : undefined,
                     imgPos: c === 0 && k === 0 ? sl.imgPos : undefined,
                     table: c === 0 && k === 0 ? sl.table : undefined,
+                    chart: c === 0 && k === 0 ? sl.chart : undefined,
+                    colors: c === 0 && k === 0 ? sl.colors : undefined,
                 });
             }
         }
@@ -572,18 +612,24 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
     /* ---------- body slides ---------- */
     for (const p of plan.filter((x) => x.kind === 'body')) {
         const sl = pptx.addSlide();
-        sl.background = { color: tpl.bg };
+        /* ألوان الشريحة لو المستخدم اختارها، وإلا ألوان القالب. */
+        const cBg = p.colors?.bg || tpl.bg;
+        const cInk = p.colors?.ink || tpl.ink;
+        const cAcc = p.colors?.accent || tpl.accent;
+        const cBand = p.colors?.bg && tpl.band === tpl.bg ? cBg : tpl.band;
+        sl.background = { color: cBg };
         const bandH = 0.92;
-        const hasBand = tpl.band !== tpl.bg;
-        if (hasBand) rect(sl, 0, 0, W, bandH, tpl.band);
+        const hasBand = cBand !== cBg;
+        if (hasBand) rect(sl, 0, 0, W, bandH, cBand);
         else rect(sl, 0, bandH, W, 0.025, tpl.line);
         sl.addText(p.title || ' ', {
             x: 0.9, y: 0.16, w: W - 1.8, h: bandH - 0.3, fontFace: font.head, fontSize: fitHeading(p.title),
-            bold: true, color: hasBand ? tpl.bandInk : tpl.ink, align, rtlMode: rtl, lang: langTag, valign: 'middle',
+            bold: true, color: hasBand ? tpl.bandInk : cInk, align, rtlMode: rtl, lang: langTag, valign: 'middle',
         });
-        rect(sl, rtl ? W - 3.1 : 0.9, bandH + 0.18, 2.2, 0.05, tpl.accent);
+        rect(sl, rtl ? W - 3.1 : 0.9, bandH + 0.18, 2.2, 0.05, cAcc);
         const hasImg = !!p.image;
         const hasTable = !!(p.table && p.table.rows.length);
+        const hasChart = !!(p.chart && p.chart.rows.length);
         const imgW = hasImg ? (imgShapeOf(p.imgShape) === 'circle' ? 2.95 : 4.05) : 0;
         const textW = hasImg ? W - 2.0 - imgW : W - 1.8;
         /* الصورة بتترسم قبل النص أو بعده حسب ترتيبها. */
@@ -602,6 +648,15 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 ...(ip.rot ? { rotate: Math.round(ip.rot) } : {}),
                 ...(sh > 0 ? { shadow: { type: 'outer', blur: Math.round(2 + sh * 0.38), offset: Math.round(1 + sh * 0.09), angle: 90, opacity: Math.min(0.6, 0.15 + sh * 0.004) } } : {}),
             });
+            /* إطار الصورة: مستطيل من غير تعبئة فوق الصورة — pptxgenjs مش بيرسم line على الصورة نفسها. */
+            if (p.colors?.frame) {
+                sl.addShape(pptx.ShapeType.rect, {
+                    x: pxX, y: pxY, w: pxW, h: pxW * (2.95 / imgW),
+                    ...(ip.rot ? { rotate: Math.round(ip.rot) } : {}),
+                    fill: { color: p.colors.frame, transparency: 100 },
+                    line: { color: p.colors.frame, width: 1.5 },
+                });
+            }
         };
         if (!(p.imgPos?.z === 'front')) await drawImage();
         if (p.bullets.length) {
@@ -610,7 +665,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 options: {
                     fontFace: font.body,
                     fontSize: fitBody(p.bullets.length, p.bullets.map((b) => b.text), font.css),
-                    color: b.hot ? tpl.accent : tpl.ink,
+                    color: b.hot ? cAcc : cInk,
                     bold: b.hot,
                     bullet: p.numbered ? { type: 'number' } : { code: '25CF' },
                     breakLine: true,
@@ -620,8 +675,8 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 },
             }));
             sl.addText(runs, {
-                x: rtl && hasImg ? W - 0.9 - textW : 0.9, y: bandH + 0.48, w: textW, h: hasTable ? 1.6 : H - bandH - 1.0,
-                fontFace: font.body, color: tpl.ink, align, rtlMode: rtl, lang: langTag,
+                x: rtl && hasImg ? W - 0.9 - textW : 0.9, y: bandH + 0.48, w: textW, h: hasTable || hasChart ? 1.6 : H - bandH - 1.0,
+                fontFace: font.body, color: cInk, align, rtlMode: rtl, lang: langTag,
                 valign: 'top', lineSpacingMultiple: 1.15,
             });
         }
@@ -635,9 +690,9 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 options: {
                     fontFace: font.body,
                     fontSize: 11,
-                    color: ri === 0 && tb.header ? tpl.bandInk : tpl.ink,
+                    color: ri === 0 && tb.header ? tpl.bandInk : cInk,
                     bold: ri === 0 && tb.header,
-                    fill: ri === 0 && tb.header ? { color: tpl.accent } : { color: tpl.bg },
+                    fill: ri === 0 && tb.header ? { color: cAcc } : { color: cBg },
                     align,
                     rtlMode: rtl,
                     lang: langTag,
@@ -647,8 +702,25 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
             sl.addTable(cellRows, {
                 x: 0.9, y: top, w: W - 1.8, h: Math.max(0.8, H - top - 0.55),
                 border: { type: 'solid', color: tpl.line, pt: 0.75 },
-                fontFace: font.body, fontSize: 11, color: tpl.ink,
+                fontFace: font.body, fontSize: 11, color: cInk,
                 align, rtlMode: rtl, lang: langTag, valign: 'middle', autoPage: false,
+            });
+        }
+        /* الرسم البياني: chart حقيقي جوه الملف (ppt/charts/chartN.xml) مش صورة. */
+        if (hasChart) {
+            const ch = p.chart!;
+            const top = bandH + 0.48 + (p.bullets.length ? 1.2 : 0);
+            /* الرسم بيشارك الشريحة مع الصورة زي النقط: عمود جنبها، مش فوقها. */
+            const chartW = hasImg ? W - 2.0 - imgW : W - 1.8;
+            const chartX = rtl && hasImg ? W - 0.9 - chartW : 0.9;
+            const ctype = ch.type === 'line' ? pptx.ChartType.line : ch.type === 'pie' ? pptx.ChartType.pie : pptx.ChartType.bar;
+            sl.addChart(ctype, [{ name: ch.title || 'Data', labels: ch.rows.map((r) => r.label), values: ch.rows.map((r) => r.value) }], {
+                x: chartX, y: top, w: chartW, h: Math.max(1.2, 4.4 - top),
+                chartColors: [cAcc, cInk, tpl.line, tpl.dim],
+                showLegend: ch.type === 'pie', legendPos: 'b', legendColor: cInk, legendFontFace: font.body, legendFontSize: 10,
+                showTitle: !!ch.title, title: ch.title, titleFontFace: font.head, titleFontSize: 12, titleColor: cInk,
+                catAxisLabelFontFace: font.body, catAxisLabelColor: cInk, catAxisLabelFontSize: 10,
+                valAxisLabelFontFace: font.body, valAxisLabelColor: tpl.dim, valAxisLabelFontSize: 10,
             });
         }
         if (s.numbers) {
