@@ -8,6 +8,17 @@ import type { Lang } from './i18n';
 type Row = Record<Lang, string>;
 export const STRINGS: Record<string, Row> = {
     /* ---------- navigation and header ---------- */
+
+    /* ---------- «يومي» — the student's day card on the home page ---------- */
+    'day.kicker': { en: 'Your day', ar: 'يومك' },
+    'day.title': { en: 'My day', ar: 'يومي' },
+    'day.today_lectures': { en: "Today's lectures", ar: 'محاضرات النهاردة' },
+    'day.no_lectures': { en: 'No lectures today.', ar: 'مفيش محاضرات النهاردة.' },
+    'day.next_exam': { en: 'Next exam', ar: 'أقرب امتحان' },
+    'day.days_left': { en: '{n} days left', ar: 'فاضل {n} يوم' },
+    'day.exam_today': { en: 'Today', ar: 'النهاردة' },
+    'day.year_status': { en: 'Year status', ar: 'حالتك الدراسية' },
+    'day.open_schedule': { en: 'Open my schedule', ar: 'افتح جدولي' },
     'nav.home': { en: 'Home', ar: 'الرئيسية' },
     'nav.academic': { en: 'Academic', ar: 'الدراسة' },
     'nav.tools': { en: 'Tools', ar: 'الأدوات' },

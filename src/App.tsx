@@ -8,6 +8,7 @@ import logo128 from './photos/azu-logo-128.webp';
 import logo256 from './photos/azu-logo-256.webp';
 import aboutPhoto from './photos/founder-mustafa.jpg';
 import { AboutHeart } from './AboutHeart';
+import { DayCard } from './DayCard';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
 import { OfficialName } from './Official';
 import { ThemeSwitch } from './ThemeSwitch';
@@ -352,6 +353,8 @@ function Home() {
             </div>
             <div className="azu-hero-quote">{t('home.quote_hero')}</div>
         </section>
+
+        <DayCard />
 
         <section className="azu-section">
             <div className="azu-section-head">

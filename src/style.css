@@ -5238,3 +5238,30 @@ html.pal-new .azu-pl-form select { background-image: url("data:image/svg+xml;cha
     .azu-dk-slidebar .azu-dk-stitle { order: 2; flex: 1 1 100%; }
     .azu-dk-slidebar .azu-dk-iconbtn { order: 3; }
 }
+
+/* ===== «يومي» — the student's day card ===== */
+.azu-day {
+    margin: 0 auto 8px; padding: 22px 22px 24px; max-width: 1180px;
+    background: var(--azu-soft); border: 1px solid var(--azu-card); border-radius: 16px;
+    box-shadow: 0 6px 22px rgba(var(--azu-hero-rgb),.06);
+}
+.azu-day-head { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: baseline; justify-content: space-between; margin-bottom: 16px; }
+.azu-day-title { font-size: clamp(22px, 3.4vw, 30px); margin: 2px 0 0; }
+.azu-day-date { font-size: 13px; letter-spacing: .04em; color: var(--azu-muted, #6b7280); }
+.azu-day-grid { display: grid; gap: 14px; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .azu-day-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); } }
+.azu-day-block { background: rgba(var(--azu-hero-rgb),.03); border: 1px solid var(--azu-card); border-radius: 12px; padding: 14px 16px 16px; }
+.azu-day-label { display: flex; align-items: center; gap: 8px; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--azu-muted, #6b7280); margin-bottom: 10px; }
+.azu-day-label svg { color: var(--azu-accent, #2f6b4f); }
+.azu-day-empty { font-size: 14.5px; color: var(--azu-muted, #6b7280); }
+.azu-day-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.azu-day-item { display: grid; gap: 2px; padding-inline-start: 10px; border-inline-start: 3px solid var(--azu-accent, #2f6b4f); }
+.azu-day-time { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--azu-muted, #6b7280); }
+.azu-day-course { font-size: 15px; font-weight: 600; }
+.azu-day-meta { font-size: 12.5px; color: var(--azu-muted, #6b7280); }
+.azu-day-exam { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; margin-top: 6px; }
+.azu-day-when { font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.azu-day-left { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: rgba(var(--azu-hero-rgb),.07); }
+.azu-day-year { font-size: 15px; font-weight: 600; }
+.azu-day-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13.5px; color: var(--azu-accent, #2f6b4f); text-decoration: none; }
+.azu-day-link:hover { text-decoration: underline; }
