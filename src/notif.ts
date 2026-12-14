@@ -29,6 +29,7 @@ export const NOTIF_EVENT_LABEL: Record<string, string> = {
     file: 'New file',
     schedule: 'New schedule',
     schedule_change: 'Schedule change',
+    exam: 'Exam reminder',
     scholarship: 'Scholarship',
     opportunity: 'Opportunity',
     news: 'News',

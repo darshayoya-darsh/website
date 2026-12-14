@@ -236,6 +236,7 @@ export const NOTIF_EVENT_AR: Record<string, string> = {
     file: 'ملف جديد',
     schedule: 'جدول جديد',
     schedule_change: 'تغيير في الجدول',
+    exam: 'تنبيه امتحان',
     scholarship: 'منحة',
     opportunity: 'فرصة',
     news: 'خبر',
