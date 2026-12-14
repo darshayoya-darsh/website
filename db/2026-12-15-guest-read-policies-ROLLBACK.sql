@@ -1,0 +1,14 @@
+begin;
+drop policy if exists program_settings_read_guest on public.program_settings;
+drop policy if exists site_switches_read_guest on public.site_switches;
+drop policy if exists resource_categories_read_guest on public.resource_categories;
+drop policy if exists experiences_read_guest on public.experiences;
+drop policy if exists scholarships_read_guest on public.scholarships;
+drop policy if exists news_read_guest on public.news;
+drop policy if exists site_faq_read_guest on public.site_faq;
+drop policy if exists opportunities_read_guest on public.opportunities;
+drop policy if exists research_resources_read_guest on public.research_resources;
+drop policy if exists lab_sims_read_guest on public.lab_sims;
+drop policy if exists site_dict_read_guest on public.site_dict;
+drop policy if exists el_names_read_guest on public.el_names;
+commit;
