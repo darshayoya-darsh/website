@@ -8,6 +8,13 @@
 -- Audience comes from the exam's own row (faculty, department, year, track), so only the
 -- cohort that actually sits that exam sees it. The reminder moment is Cairo's 09:00 on the
 -- due day; the hour and the on/off switch live in notif_exam_settings (super admin only).
+--
+-- ONE language per student, not both: the reminder is written twice, once in Arabic and once
+-- in English, and notifications.lang + notif_matches() show each student only the row that
+-- matches the language on their profile. A student who has never chosen is Arabic: the
+-- profiles.lang default is 'ar', and the app writes the column whenever the language is
+-- switched (auth.saveProfileLang). Rows with lang = null stay visible to everyone, so every
+-- notification written before this migration behaves exactly as it did.
 -- Rollback: db/2026-12-15-exam-reminders-ROLLBACK.sql
 begin;
 
@@ -28,6 +35,30 @@ create policy nes_super_select on public.notif_exam_settings for select to authe
 drop policy if exists nes_super_update on public.notif_exam_settings;
 create policy nes_super_update on public.notif_exam_settings for update to authenticated using (public.is_super()) with check (public.is_super());
 
+alter table public.profiles alter column lang set default 'ar';
+
+alter table public.notifications add column if not exists lang text;
+do $$ begin
+  if not exists (select 1 from pg_constraint where conname = 'notifications_lang_check') then
+    alter table public.notifications add constraint notifications_lang_check
+      check (lang is null or lang in ('ar', 'en'));
+  end if;
+end $$;
+
+create or replace function public.notif_matches(n notifications)
+returns boolean language sql stable security definer set search_path to 'public' as $fn$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid()
+      and (n.user_id is null or n.user_id = p.id)
+      and coalesce(n.faculty, p.faculty) = p.faculty
+      and (n.department is null or n.department = p.department)
+      and (n.year is null or n.year = p.year)
+      and (n.track is null or n.track = coalesce(p.track, ''))
+      and (n.lang is null or n.lang = coalesce(p.lang, 'ar'))
+  );
+$fn$;
+
 create or replace function public.notif_exam_ensure() returns void
 language plpgsql security definer set search_path to 'public' as $$
 declare
@@ -36,6 +67,7 @@ declare
   r record;
   days int;
   due_at timestamptz;
+  lg text;
   ttl text;
   bdy text;
 begin
@@ -51,23 +83,21 @@ begin
     if days not in (1, 3) then continue; end if;
     due_at := ((r.exam_date - days)::timestamp + cfg.due_hour) at time zone 'Africa/Cairo';
     if now() < due_at then continue; end if;
-    if days = 3 then
-      ttl := 'امتحانك بعد ٣ أيام · Exam in 3 days';
-      bdy := 'امتحان ' || r.course || ' يوم ' || to_char(r.exam_date, 'DD/MM/YYYY') || ' الساعة ' || substr(r.start_time::text, 1, 5)
-             || coalesce(' في ' || r.room, '') || '. راجع من صفحة المادة.' || chr(10) || chr(10)
-             || r.course || ' exam in 3 days — ' || to_char(r.exam_date, 'DD/MM/YYYY') || ' at ' || substr(r.start_time::text, 1, 5)
-             || coalesce(', ' || r.room, '') || '. Review from the course page.';
-    else
-      ttl := 'امتحانك بكرة · Exam tomorrow';
-      bdy := 'امتحان ' || r.course || ' بكرة ' || to_char(r.exam_date, 'DD/MM/YYYY') || ' الساعة ' || substr(r.start_time::text, 1, 5)
-             || coalesce(' في ' || r.room, '') || '. راجع من صفحة المادة.' || chr(10) || chr(10)
-             || r.course || ' exam tomorrow — ' || to_char(r.exam_date, 'DD/MM/YYYY') || ' at ' || substr(r.start_time::text, 1, 5)
-             || coalesce(', ' || r.room, '') || '. Review from the course page.';
-    end if;
-    insert into public.notifications (source, event_key, title, body, link, faculty, department, year, track, dedupe_key, created_by, created_at, pushed_at)
-    values ('auto', 'exam', ttl, bdy, '/tools/schedule', r.faculty, r.department, r.year, r.track,
-            'exam:' || r.id || ':d' || days, null, due_at, now())
-    on conflict (dedupe_key) do nothing;
+    foreach lg in array array['ar','en'] loop
+      if lg = 'ar' then
+        ttl := case when days = 3 then 'امتحانك بعد ٣ أيام' else 'امتحانك بكرة' end;
+        bdy := 'امتحان ' || r.course || case when days = 3 then ' يوم ' else ' بكرة ' end || to_char(r.exam_date, 'DD/MM/YYYY')
+               || ' الساعة ' || substr(r.start_time::text, 1, 5) || coalesce(' في ' || r.room, '') || '. راجع من صفحة المادة.';
+      else
+        ttl := case when days = 3 then 'Exam in 3 days' else 'Exam tomorrow' end;
+        bdy := r.course || case when days = 3 then ' exam in 3 days — ' else ' exam tomorrow — ' end || to_char(r.exam_date, 'DD/MM/YYYY')
+               || ' at ' || substr(r.start_time::text, 1, 5) || coalesce(', ' || r.room, '') || '. Review from the course page.';
+      end if;
+      insert into public.notifications (source, event_key, title, body, link, faculty, department, year, track, lang, dedupe_key, created_by, created_at, pushed_at)
+      values ('auto', 'exam', ttl, bdy, '/tools/schedule', r.faculty, r.department, r.year, r.track, lg,
+              'exam:' || r.id || ':d' || days || ':' || lg, null, due_at, now())
+      on conflict (dedupe_key) do nothing;
+    end loop;
   end loop;
 end $$;
 revoke all on function public.notif_exam_ensure() from public, anon, authenticated;
