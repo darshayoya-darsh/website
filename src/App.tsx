@@ -585,6 +585,13 @@ function ProgramGate({ faculty, program }: { faculty: Faculty; program: Program 
     return <ProgramPage faculty={faculty} program={program} />;
 }
 
+/* صفحات للطلبة المسجلين بس: الزائر بيتحوّل للرئيسية زي باقي الصفحات الداخلية. */
+function SignedInGate({ children }: { children: React.ReactNode }) {
+    const session = useAuth();
+    if (!session) return <Navigate to="/" replace />;
+    return <>{children}</>;
+}
+
 /* Section switches from the panel: a hidden section leaves the menu and its page says it is paused. */
 function SectionGate({ k, children }: { k: string; children: React.ReactNode }) {
     useLang();
@@ -1629,7 +1636,7 @@ function MemberApp() {
                 <Route path="/scholarships" element={<ScholarshipsHub />} />
                 {SCH_SECTIONS.map(d => <Route key={d.id} path={`/scholarships/${d.id}`} element={<ScholarshipSection sec={d} />} />)}
                 <Route path="/opportunities" element={<SectionGate k="opportunities"><OpportunitiesPage /></SectionGate>} />
-                <Route path="/news" element={<section className="azu-section azu-flow">
+                <Route path="/news" element={<SignedInGate><section className="azu-section azu-flow">
                     <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.news') }]} />
                     <div className="azu-kicker">{t('home.news_kicker')}</div>
                     <h1 className="azu-title">{t('home.news_title')}</h1>
@@ -1649,7 +1656,7 @@ function MemberApp() {
                         </article>)}
                     </Reveal>
                     
-                </section>} />
+                </section></SignedInGate>} />
                 <Route path="/experiences" element={<SectionGate k="experiences"><ExperiencesPage /></SectionGate>} />
                 <Route path="/community" element={<SectionGate k="community"><SimplePage kicker={pickLang('COMMUNITY', 'المجتمع')} title={t('community.title')} icon="users"><p>{t('acad.coming_soon')}</p></SimplePage></SectionGate>} />
                 <Route path="/about" element={<section className="azu-section azu-flow">

@@ -1,5 +1,5 @@
 import React from 'react';
-import { SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
+import { SUPA_URL, SUPA_KEY, WORKER_BASE, LS_KEY } from './auth';
 import { useLang } from './i18n';
 
 /* Public news: items published from the admin panel (table `news`, public read of live rows).
@@ -43,10 +43,20 @@ export const rowToItem = (r: NewsRow): NewsItem => ({
    successful read that returned no rows (cache[lang] === []). */
 const cache: Record<string, NewsItem[] | null> = {};
 const inflight: Record<string, Promise<NewsItem[] | null> | null> = {};
+/* الأخبار للطلبة المسجلين بس: بنبعت توكن الجلسة، ومن غيره الطلب بيترفض (ومش بنكسّر الصفحة). */
+function newsToken(): string | null {
+    try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return null;
+        const s = JSON.parse(raw);
+        return s && s.access_token ? String(s.access_token) : null;
+    } catch { return null; }
+}
+
 function load(lang: string): Promise<NewsItem[] | null> {
     if (!inflight[lang]) {
         inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&news_date=lte.${(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}&order=news_date.desc,id.desc&limit=30`,
-            { headers: { apikey: SUPA_KEY } })
+            { headers: { apikey: SUPA_KEY, ...(newsToken() ? { Authorization: `Bearer ${newsToken()}` } : {}) } })
             .then((r) => (r.ok ? r.json() : null))
             .then((rows: NewsRow[] | null) => {
                 if (!Array.isArray(rows)) { inflight[lang] = null; cache[lang] = null; return null; }

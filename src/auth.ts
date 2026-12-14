@@ -26,7 +26,7 @@ export const SUPA_KEY = LANE === 'test' ? _key : (ENV.VITE_SUPA_KEY || 'sb_publi
    GitHub Pages site is the only valid landing page. */
 const SITE_URL = 'https://darshayoya-darsh.github.io/website/' + (LANE === 'test' ? 'test/' : '');
 const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
-const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
+export const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
 
 export interface SignupAcad { faculty: string; dept: string; year: string; track: string; }
