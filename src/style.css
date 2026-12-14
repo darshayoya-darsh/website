@@ -4704,6 +4704,8 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-legal-h{font-size:17px;margin:0 0 6px;color:var(--azu-ink,#1f3b3b)}
 .azu-legal-p{margin:0 0 8px;line-height:1.9}
 /* صفحتا الخصوصية والشروط بنص مصطفى (١٤ ديسمبر ٢٠٢٦) */
+/* توسيط الحاوية: قبل كده كانت بتلزق في حرف الشاشة من ناحية واحدة في RTL. */
+.azu-legal{margin-inline:auto}
 .azu-legal-sub{margin:-4px 0 2px;font-size:15px;font-weight:600;opacity:.85}
 .azu-legal-h3{margin:14px 0 4px;font-size:15px;font-weight:700;color:var(--azu-ink,#1f3b3b)}
 .azu-legal-list{margin:4px 0 10px;padding-inline-start:22px}
