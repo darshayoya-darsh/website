@@ -17,7 +17,6 @@
       "3dmol": ["node_modules/3dmol/build/types/index.d.ts"],
       "@google/model-viewer": ["node_modules/@google/model-viewer/lib/model-viewer.d.ts"],
       "pdf-lib": ["node_modules/pdf-lib/cjs/index.d.ts"],
-      "pptxgenjs": ["node_modules/pptxgenjs/types/index.d.ts"],
       "react": ["node_modules/@types/react"],
       "react/jsx-runtime": ["node_modules/@types/react/jsx-runtime"],
       "react-dom/client": ["node_modules/@types/react-dom/client"],

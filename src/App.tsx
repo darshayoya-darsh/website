@@ -31,7 +31,6 @@ import { AuthPage } from './AuthPage';
 import { AdminPage } from './AdminPage';
 import { MfaGate } from './MfaGate';
 import { ScheduleTool } from './ScheduleTool';
-import { DeckMakerPage } from './DeckMaker';
 import { LabPage } from './Lab';
 import { DictionaryPage } from './Dictionary';
 import { Icon, BrandIcon } from './Icon';
@@ -947,7 +946,6 @@ function ToolsHub() {
     useLang();
     const ready = [
         ...(STUDY_ENABLED ? [{ to: '/tools/study', icon: 'spark', title: 'Study Helper', en: '', titleAr: 'مساعد المذاكرة', textAr: 'ارفع محاضرة PDF وتاخد ملخص وأسئلة على شكل امتحان وكروت مراجعة مبنية من نصها هي.', text: 'Upload a lecture PDF and get a summary, exam-style questions and flashcards built from its own text.' }] : []),
-        { to: '/tools/deck', icon: 'slide', title: 'Presentation Builder', en: '', titleAr: 'منشئ العرض التقديمي', textAr: 'اكتب عناوينك ونقطك، اختار القالب والخط، ونزّل ملف PowerPoint جاهز للعرض — كله في متصفحك من غير سيرفر.', text: 'Write your headings and points, pick a template and font, and download a ready PowerPoint file — all in your browser, no server.' },
         { to: '/tools/calculator', icon: 'calc', title: 'Academic Calculator', en: '', titleAr: 'الحاسبة الأكاديمية', textAr: 'احسب GPA للترم والتراكمي والدرجة المتوقعة، وشوف الدرجات اللي محتاجها للدرجة اللي بتستهدفها.', text: 'Calculate your semester and cumulative GPA and expected grade, and see the marks you need to reach your target grade.' },
         { to: '/tools/schedule', icon: 'clock', title: 'My Schedule', en: '', titleAr: 'جدولي', textAr: 'شوف جدول دفعتك بالقسم والسنة والشعبة، احفظه على حسابك، أو ضيفه لجوجل كالندر على موبايلك.', text: 'See your batch timetable by department, year and track, save it to your account, or add it to Google Calendar on your phone.' },
         { to: '/tools/lab', icon: 'atom', title: 'Virtual Lab', en: '', titleAr: 'المعمل الافتراضي', textAr: 'تجارب محاكاة في الفيزياء والكيمياء والأحياء والتشريح والنبات من مصادر مجانية متعددة، شغالة جوه الموقع أو بروابط لأصحابها.', text: 'Simulated experiments in physics, chemistry, biology, anatomy and botany from several free sources, running inside the site or linking to their owners.' },
@@ -1457,7 +1455,6 @@ function MemberApp() {
                 <Route path="/tools/models" element={<Models3DPage />} />
                 <Route path="/tools/planner" element={<PlannerPage />} />
                 {STUDY_ENABLED && <Route path="/tools/study" element={<StudyHelperPage />} />}
-                <Route path="/tools/deck" element={<DeckMakerPage />} />
                 <Route path="/tools/software" element={<SoftwareHub />} />
                 <Route path="/tools/roadmap" element={<RoadmapPage />} />
                 <Route path="/tools/portfolio" element={<PortfolioPage />} />
