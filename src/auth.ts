@@ -301,12 +301,13 @@ export async function signUp(fullName: string, email: string, password: string, 
 }
 
 export async function refreshSession(): Promise<void> {
-    if (!session) return;
+    const started = session;
+    if (!started) return;
     try {
-        const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token });
+        const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: started.refresh_token });
         const u = await loadProfile(data.access_token, data.user);
         setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
-    } catch (e) { if (tokenRejected(e)) setSession(null); }
+    } catch (e) { if (tokenRejected(e)) clearSessionIfCurrent(started.refresh_token); }
 }
 
 /* Signing out must end the session on the server too: clearing only the browser copy
@@ -354,6 +355,14 @@ function tokenRejected(e: unknown): boolean {
     return /invalid_grant|refresh_token_not_found|already used|invalid refresh token|token has been revoked/i.test(`${err?.code || ''} ${err?.message || ''}`);
 }
 
+/* A failed refresh must only end the session it started from. If the token changed
+   while the request was in flight (another tab or a parallel call rotated it), the
+   current session is newer and has to stay: clearing it here is what dropped a
+   student back to the guest page right after signing in. */
+function clearSessionIfCurrent(refreshToken: string | undefined) {
+    if (session && refreshToken && session.refresh_token === refreshToken) setSession(null);
+}
+
 export async function ensureFreshToken(): Promise<string> {
     const s = session;
     if (!s) throw new Error(t('auth.err.session_expired'));
@@ -381,10 +390,10 @@ export async function ensureFreshToken(): Promise<string> {
                     if (attempt < 2) await new Promise((res) => setTimeout(res, 900));
                 }
             }
-            if (tokenRejected(lastErr)) { setSession(null); throw new Error(t('auth.err.session_expired')); }
+            if (tokenRejected(lastErr)) { clearSessionIfCurrent(s.refresh_token); throw new Error(t('auth.err.session_expired')); }
             /* Offline or a slow server: the session stays, the call fails, the next one retries. */
             throw new Error(t('auth.err.offline'));
-        })();
+        })().finally(() => { refreshing = null; });
     }
     return refreshing;
 }
