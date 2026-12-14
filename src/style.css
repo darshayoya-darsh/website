@@ -4703,6 +4703,14 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-legal-block{margin:0 0 18px}
 .azu-legal-h{font-size:17px;margin:0 0 6px;color:var(--azu-ink,#1f3b3b)}
 .azu-legal-p{margin:0 0 8px;line-height:1.9}
+/* صفحتا الخصوصية والشروط بنص مصطفى (١٤ ديسمبر ٢٠٢٦) */
+.azu-legal-sub{margin:-4px 0 2px;font-size:15px;font-weight:600;opacity:.85}
+.azu-legal-h3{margin:14px 0 4px;font-size:15px;font-weight:700;color:var(--azu-ink,#1f3b3b)}
+.azu-legal-list{margin:4px 0 10px;padding-inline-start:22px}
+.azu-legal-item{margin:0 0 5px;line-height:1.9;font-size:15px}
+.azu-legal-foot{margin-top:26px;padding-top:14px;border-top:1px solid rgba(0,0,0,.08)}
+.azu-legal-brand{margin:0;font-weight:700;font-size:15px}
+.azu-legal-tag{margin:2px 0 0;font-size:13px;opacity:.75}
 
 
 /* ---------- جرس إشعارات الإدارة (١١ ديسمبر ٢٠٢٦) ----------
