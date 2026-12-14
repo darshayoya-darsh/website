@@ -9,7 +9,7 @@ import {
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
     cleanTable, TABLE_MAX_ROWS, TABLE_MAX_COLS, TABLE_MIN_ROWS, TABLE_MIN_COLS,
-    LOGO_PX, logoSize, logoRect, imgShapeOf, shadowOf, imgPosOf, clampImg,
+    LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 
@@ -76,18 +76,21 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
 const PX = 100;
 const pt = (n: number) => (n * PX) / 72;
 
-function SlideView({ p, s, onMove }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void }) {
+function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void; logoSrc?: string }) {
     const tpl = tplOf(s.template);
     const font = fontOf(s.font);
     const rtl = s.lang === 'ar';
     const side = rtl ? 'right' : 'left';
     const box: React.CSSProperties = { position: 'absolute', fontFamily: font.css, direction: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' };
-    const logo = `${import.meta.env.BASE_URL}icon-192.png`;
+    /* لو معانا نسخة اللوجو الدائرية الشفافة (نفس اللي بتتحط في الملف) بنستخدمها كصورة
+       عادية بدون border-radius ولا object-fit — الشكل ده هو اللي بيتكسر في طباعة الـPDF. */
+    const logo = logoSrc || `${import.meta.env.BASE_URL}icon-192.png`;
     const lsz = LOGO_PX[logoSize(s.logoSz)];
     /* اللوجو دايرة بس، من غير أي خلفية مربعة. مكانه جاي من logoRect — نفس دالة الملف. */
     const logoBox = (r: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
         position: 'absolute', top: r.y, left: r.x,
-        width: r.w, height: r.h, borderRadius: '50%', objectFit: 'cover',
+        width: r.w, height: r.h,
+        borderRadius: logoSrc ? 0 : '50%', objectFit: logoSrc ? 'fill' : 'cover',
         background: 'transparent', display: 'block',
     });
     const logoBody = logoRect(rtl, s.logoSz);
@@ -224,7 +227,7 @@ function startDrag(e: React.PointerEvent<HTMLImageElement>, p: PlanSlide, onMove
     el.addEventListener('pointercancel', up);
 }
 
-function Stage({ p, s, onMove }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void }) {
+function Stage({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void; logoSrc?: string }) {
     const ref = React.useRef<HTMLDivElement>(null);
     const [k, setK] = React.useState(0.5);
     React.useEffect(() => {
@@ -238,7 +241,7 @@ function Stage({ p, s, onMove }: { p: PlanSlide; s: DeckSettings; onMove?: (v: I
     }, []);
     return <div ref={ref} className="azu-dk-stage">
         <div className="azu-dk-frame" style={{ transform: `scale(${k})` }}>
-            <SlideView p={p} s={s} onMove={onMove} />
+            <SlideView p={p} s={s} onMove={onMove} logoSrc={logoSrc} />
         </div>
     </div>;
 }
@@ -281,6 +284,9 @@ function DeckMakerInner() {
     /* تصدير PDF: بنعرض كل الشرائح في حاوية طباعة مخفية وبعدين بنفتح حوار الطباعة،
        والنص بيفضل نص حقيقي (مش صورة) عشان يطلع منه PDF نضيف. */
     const [printing, setPrinting] = React.useState(false);
+    /* اللوجو الدائري الشفاف نفسه اللي بيروح في الملف — صورة عادية عشان الطباعة. */
+    const [logoCircle, setLogoCircle] = React.useState('');
+    React.useEffect(() => { logoCircleData().then((d) => { if (d) setLogoCircle(d); }).catch(() => { /* الأيقونة العادية تكفي */ }); }, []);
     /* الشريط الثابت بيختفي وقت الكتابة عشان ما يغطّيش الحقل اللي بيتكتب فيه. */
     const [typing, setTyping] = React.useState(false);
     /* لو الشريط الثابت واقع فوق أي حقل، بينزل برة الشاشة — عشان ما يمنعش الضغط عليه
@@ -610,7 +616,7 @@ function DeckMakerInner() {
     const printNode = printing ? createPortal(
         <div className="azu-dk-print" aria-hidden="true">
             {plan.map((p, i) => <div className="azu-dk-print-page" key={i}>
-                <div className="azu-dk-print-inner"><SlideView p={p} s={settings} /></div>
+                <div className="azu-dk-print-inner"><SlideView p={p} s={settings} logoSrc={logoCircle || undefined} /></div>
             </div>)}
         </div>, document.body) : null;
 
@@ -918,7 +924,7 @@ function DeckMakerInner() {
                         <span>{t('deck.preview')}</span>
                         <span className="azu-dk-count">{t('deck.of', { i: Math.min(at + 1, plan.length), n: plan.length })}</span>
                     </div>
-                    {cur ? <Stage p={cur} s={settings} onMove={moveImage} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
+                    {cur ? <Stage p={cur} s={settings} onMove={moveImage} logoSrc={logoCircle || undefined} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
                     <div className="azu-dk-nav">
                         <button type="button" className="azu-dk-iconbtn" onClick={() => setAt((v) => Math.max(0, v - 1))} disabled={at === 0}
                             aria-label={t('deck.prev')} title={t('deck.prev')}><Icon name="back" size={16} /></button>
