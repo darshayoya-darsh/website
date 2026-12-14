@@ -705,14 +705,27 @@ export async function verifyResetCode(email: string, code: string): Promise<{ at
 }
 export async function setNewPasswordWithToken(tk: { at: string; rt: string }, newPassword: string): Promise<AuthUser> {
     const token = tk.at;
-    const data = await api('/auth/v1/user', undefined, token).then(async (u) => {
-        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error(t('auth.err.offline')); });
-        if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status)); }
-        return u;
-    });
-    const u = await loadProfile(token, data);
-    setSession({ access_token: token, refresh_token: tk.rt, user: u });
-    return u;
+    /* الحفظ الأول: ده الطلب اللي بيهم الطالب. قبل كده كان فيه GET زيادة بالتوكن،
+       ولو الـGET اترفض بـ401 كانت الصفحة تقول «الجلسة انتهت» من غير ما نعرف
+       هو الرفض من الـGET ولا من الحفظ نفسه. */
+    const r = await fetch(`${SUPA_URL}/auth/v1/user`, {
+        method: 'PUT',
+        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: newPassword }),
+    }).catch(() => { throw new Error(t('auth.err.offline')); });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        const code = (d.error_code || d.error || '') as string;
+        const msg = (d.msg || d.message || d.error_description || '') as string;
+        const e = new Error(arError(code, msg, r.status)) as Error & { code?: string; status?: number };
+        e.code = `${code} ${msg}`.trim() || `http_${r.status}`;
+        e.status = r.status;
+        throw e;
+    }
+    const u = await api('/auth/v1/user', undefined, token);
+    const prof = await loadProfile(token, u);
+    setSession({ access_token: token, refresh_token: tk.rt, user: prof });
+    return prof;
 }
 /* After a password change, end the sessions on every other device so an old session
    cannot keep working with the old password. Best effort: the password is already
