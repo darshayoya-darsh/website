@@ -13,6 +13,8 @@ SUPA_URL = "https://jmasuuflxbpomzodiyqo.supabase.co"
 SUPA_KEY = "sb_publishable_l1dz5LarW7RJkrCdRH2-Ug_X5D0Orn_"
 B2_BUCKET_ID = "067bde29fd665bf1af2b021d"
 B2_BUCKET_NAME = "azu-science-test-files"
+# عمر رابط التنزيل على التجريبي: دقيقة واحدة (طلب مصطفى، ١٥ ديسمبر).
+FILE_URL_TTL = "60"
 
 
 [[kv_namespaces]]

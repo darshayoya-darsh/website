@@ -217,8 +217,14 @@ function splitSources(text, docs) {
 
 async function handleFeedback(request, env) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    /* تسجيل دخول مطلوب: الملاحظات بتيجي من طلبة المنصة بس، مش من أي حد على الإنترنت. */
+    const fbToken = bearer(request);
+    const fbUser = fbToken ? await verifyUser(env, fbToken) : null;
+    if (!fbUser?.id) return json({ error: 'سجّل دخولك أولًا.' }, 401);
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (await rateHit(env, `fb:${ip}`, 30, 3_600_000)) return json({ ok: true });
+    const fbGate = await userRateGate(env, `fb:${fbUser.id}`, 30, 3_600_000, fbToken);
+    if (fbGate === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+    if (fbGate === 'limited') return json({ ok: true });
     let body;
     try { body = await request.json(); } catch { return json({ error: 'bad request' }, 400); }
     const rating = body?.rating === 'down' ? 'down' : body?.rating === 'up' ? 'up' : null;
@@ -278,33 +284,57 @@ async function kindMap(env, token) {
    rate_hit RPC), so limits hold across all worker isolates. Fails open on a
    database error: availability beats strictness at launch scale. */
 async function rateHit(env, key, cap, windowMs, token) {
+    /* محاولة واحدة زيادة قبل ما نقرر: خطأ عابر في القاعدة مش المفروض يقفل الطلبة.
+       ولو فشل مرتين بنرمي خطأ — الحدود مش بتتفتح في السكوت (fail closed). */
+    let last = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/rate_hit`, {
+                method: 'POST',
+                headers: {
+                    apikey: env.SUPA_KEY,
+                    Authorization: `Bearer ${token || env.SUPA_KEY}`,
+                    'x-azu-rl': env.RL_SECRET || '',
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({ p_key: key, p_cap: cap, p_window_ms: windowMs }),
+            });
+            if (!r.ok) { last = new Error('rate rpc ' + r.status); continue; }
+            return (await r.json()) === true;
+        } catch (e) { last = e; }
+    }
+    throw last || new Error('rate limiter unavailable');
+}
+
+/* نتيجة الحدود: ok / limited / down. down معناها إن الحدود نفسها مش شغالة، وبنرفض. */
+async function rateGate(env, key, cap, windowMs, token) {
     try {
-        const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/rate_hit`, {
-            method: 'POST',
-            headers: {
-                apikey: env.SUPA_KEY,
-                Authorization: `Bearer ${token || env.SUPA_KEY}`,
-                'x-azu-rl': env.RL_SECRET || '',
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({ p_key: key, p_cap: cap, p_window_ms: windowMs }),
-        });
-        if (!r.ok) return false;
-        return (await r.json()) === true;
-    } catch { return false; }
+        return (await rateHit(env, key, cap, windowMs, token)) ? 'limited' : 'ok';
+    } catch {
+        return 'down';
+    }
 }
 
 async function rateLimited(env, ip) {
-    const [min, day] = await Promise.all([
-        rateHit(env, `ip:${ip}:m`, RATE_IP_PER_MIN, 60_000),
-        rateHit(env, `ip:${ip}:d`, RATE_IP_PER_DAY, 86_400_000),
-    ]);
-    return min || day;
+    try {
+        const [min, day] = await Promise.all([
+            rateHit(env, `ip:${ip}:m`, RATE_IP_PER_MIN, 60_000),
+            rateHit(env, `ip:${ip}:d`, RATE_IP_PER_DAY, 86_400_000),
+        ]);
+        return min || day ? 'limited' : 'ok';
+    } catch {
+        return 'down';
+    }
 }
 
 /* key: per-user bucket name, cap: max hits per windowMs. Returns true when limited. */
 async function userRateLimited(env, key, cap, windowMs, token) {
     return rateHit(env, `u:${key}`, cap, windowMs, token);
+}
+
+/* نفس الفكرة للمستخدم: بنفصل «وصل للحد» عن «الحدود واقعة». */
+async function userRateGate(env, key, cap, windowMs, token) {
+    return rateGate(env, `u:${key}`, cap, windowMs, token);
 }
 
 const ALLOWED_ORIGIN = 'https://darshayoya-darsh.github.io';
@@ -477,7 +507,8 @@ async function magicOk(file) {
         case 'webp': return webp;
         case 'docx': case 'pptx': case 'xlsx': return zip;
         case 'doc': case 'ppt': case 'xls': return ole || zip;
-        default: return pdf || zip || ole || jpg || png || webp;
+        /* امتداد مش معروف: بنرفض بدل ما نقبل أي عائلة. */
+        default: return false;
     }
 }
 
@@ -490,8 +521,10 @@ async function handleUpload(request, env) {
     if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
     const user = await verifyUser(env, token);
     if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
-    if (await userRateLimited(env, `${user.id}:up`, 30, 3_600_000, token)) {
-        return json({ error: 'عدد الرفوع كبير الآن. جرّب بعد قليل.' }, 429);
+    {
+        const g = await userRateGate(env, `${user.id}:up`, 30, 3_600_000, token);
+        if (g === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+        if (g === 'limited') return json({ error: 'عدد الرفوع كبير الآن. جرّب بعد قليل.' }, 429);
     }
 
     let form;
@@ -576,8 +609,10 @@ async function handleDelete(request, env) {
     if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
     const user = await verifyUser(env, token);
     if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
-    if (await userRateLimited(env, `${user.id}:del`, 60, 3_600_000, token)) {
-        return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
+    {
+        const g = await userRateGate(env, `${user.id}:del`, 60, 3_600_000, token);
+        if (g === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+        if (g === 'limited') return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
     }
 
     let body;
@@ -606,8 +641,10 @@ async function handleFileUrl(request, env, url) {
     if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
     const user = await verifyUser(env, token);
     if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
-    if (await userRateLimited(env, `${user.id}:url`, 120, 3_600_000, token)) {
-        return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
+    {
+        const g = await userRateGate(env, `${user.id}:url`, 120, 3_600_000, token);
+        if (g === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+        if (g === 'limited') return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
     }
 
     const id = Number(url.searchParams.get('id'));
@@ -623,7 +660,7 @@ async function handleFileUrl(request, env, url) {
     const auth = await b2Call(env, 'b2_get_download_authorization', {
         bucketId: env.B2_BUCKET_ID,
         fileNamePrefix: row.b2_key,
-        validDurationInSeconds: 300,
+        validDurationInSeconds: Number(env.FILE_URL_TTL || 300),
     });
     const a = await b2Authorize(env);
     const name = row.b2_key.split('/').map(encodeURIComponent).join('/');
@@ -639,8 +676,10 @@ async function handleFileView(request, env, url) {
     if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
     const user = await verifyUser(env, token);
     if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
-    if (await userRateLimited(env, `${user.id}:view`, 600, 3_600_000, token)) {
-        return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
+    {
+        const g = await userRateGate(env, `${user.id}:view`, 600, 3_600_000, token);
+        if (g === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+        if (g === 'limited') return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
     }
     const id = Number(url.searchParams.get('id'));
     if (!id) return json({ error: 'معرّف غير صالح.' }, 400);
@@ -693,7 +732,11 @@ async function newsAuth(request, env, tag, cap) {
     const user = await verifyUser(env, token);
     if (!user) return { res: json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401) };
     if (!(await isSuperUser(env, token))) return { res: json({ error: 'هذه العملية للسوبر أدمن فقط.' }, 403) };
-    if (await userRateLimited(env, `${user.id}:${tag}`, cap, 3_600_000, token)) return { res: json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429) };
+    {
+        const g = await userRateGate(env, `${user.id}:${tag}`, cap, 3_600_000, token);
+        if (g === 'down') return { res: json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503) };
+        if (g === 'limited') return { res: json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429) };
+    }
     return { token, user };
 }
 
@@ -726,7 +769,11 @@ async function handleSuggImageUpload(request, env) {
     if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
     const user = await verifyUser(env, token);
     if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
-    if (await userRateLimited(env, `${user.id}:suggimg`, 20, 3_600_000, token)) return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
+    {
+        const g = await userRateGate(env, `${user.id}:suggimg`, 20, 3_600_000, token);
+        if (g === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+        if (g === 'limited') return json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429);
+    }
     let form;
     try { form = await request.formData(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
     const file = form.get('file');
@@ -925,7 +972,6 @@ async function handleFilesList(request, url, env) {
     } else {
         q = `files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&faculty=eq.${f}&department=eq.${d}&status=eq.live&order=year.asc,created_at.desc&limit=200`;
     }
-    const key = 'fl:' + q;
     const hdr = { 'Content-Type': 'application/json; charset=utf-8' };
     let r;
     try { r = await fetch(`${env.SUPA_URL}/rest/v1/${q}`, { headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${tk}` } }); }
@@ -940,9 +986,11 @@ async function handleFilesList(request, url, env) {
 /* ---------- AI answer cache: repeated single-turn questions cost no model quota ---------- */
 async function aiCacheKey(question, profile) {
     const norm = question.toLowerCase().replace(/[\s،؟?.,!]+/g, ' ').trim().slice(0, 300);
-    const raw = `${norm}|${profile?.faculty || ''}|${profile?.department || ''}|${profile?.year || ''}`;
+    /* الشعبة جزء من المفتاح: إجابة اتولدت لشعبة ما تروحش لشعبة تانية. */
+    const raw = `${norm}|${profile?.faculty || ''}|${profile?.department || ''}|${profile?.year || ''}|${profile?.track || ''}`;
     const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(raw));
-    return 'ai:' + [...new Uint8Array(buf)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
+    /* ai2: بادئة جديدة — أي إجابة متخزنة بالمفتاح القديم (من غير الشعبة) مابقتش تتقرأ خالص. */
+    return 'ai2:' + [...new Uint8Array(buf)].slice(0, 16).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 async function aiCachePut(env, key, fin) {
     if (!key || !fin || !fin.text || fin.text.length < 30 || /غير متاح|تعذر/.test(fin.text)) return;
@@ -964,7 +1012,9 @@ function aiLog(env, provider, model, status, ms, answered) {
 
 async function handleAgent(request, env, ctx) {
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (await rateLimited(env, ip)) {
+    const ipGate = await rateLimited(env, ip);
+    if (ipGate === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+    if (ipGate === 'limited') {
         return json({ text: 'عدد الطلبات كبير الآن. جرّب مرة أخرى بعد قليل.', sources: [] }, 200);
     }
     /* No guests: the assistant answers signed-in students only. */
@@ -972,9 +1022,14 @@ async function handleAgent(request, env, ctx) {
     const agentUser = agentToken ? await verifyUser(env, agentToken) : null;
     if (!agentUser?.id) return json({ error: 'سجّل دخولك لاستخدام المساعد.' }, 401);
     /* A per-student ceiling as well: one account cannot drain the free model quota for everyone. */
-    if (await userRateLimited(env, `${agentUser.id}:ai`, AI_PER_MIN, 60_000, agentToken)
-        || await userRateLimited(env, `${agentUser.id}:ai:d`, AI_PER_DAY, 86_400_000, agentToken)) {
-        return json({ text: 'وصلت لحد الرسائل في الوقت الحالي. جرّب بعد شوية.', sources: [] }, 200);
+    {
+        const g1 = await userRateGate(env, `${agentUser.id}:ai`, AI_PER_MIN, 60_000, agentToken);
+        const g2 = await userRateGate(env, `${agentUser.id}:ai:d`, AI_PER_DAY, 86_400_000, agentToken);
+        if (g1 === 'down' || g2 === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+        /* حاجز تاني مستقل عن القاعدة: لو القاعدة بطيئة الكاش بيوقف الطالب الغريب. */
+        if (g1 === 'limited' || g2 === 'limited' || await kvLimit(env, `${agentUser.id}:ai:m`, AI_PER_MIN, 60)) {
+            return json({ text: 'وصلت لحد الرسائل في الوقت الحالي. جرّب بعد شوية.', sources: [] }, 200);
+        }
     }
 
     // POST carries { messages: [{role, text}] } in the body. No GET variant:
