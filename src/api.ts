@@ -25,6 +25,10 @@ async function send(path: string, init: RequestInit | undefined, authed: boolean
         try { await forceNewToken(); } catch { /* fall through to the error below */ }
         r = await attempt();
     }
+    /* جلسة مرفوضة بعد محاولة التجديد: إشارة واحدة لكل الشاشات، وشريط الدخول بيظهر فوق. */
+    if (r.status === 401 && authed) {
+        try { window.dispatchEvent(new Event('azu:session-expired')); } catch { /* SSR */ }
+    }
     if (!r.ok) {
         const d = await r.json().catch(() => ({} as Record<string, unknown>));
         const msg = String((d as Record<string, unknown>).message || '');

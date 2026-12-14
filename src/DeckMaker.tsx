@@ -1,12 +1,16 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
 import { t, useLang, readLang } from './i18n';
 import {
     TEMPLATES, FONTS, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
-    buildPlan, bulletLines, parseOutline, exportPptx, safeFileName, fitTitle, fitBody, fitHeading,
+    buildPlan, bulletLines, extraBullets, longestPoint, splitExtra, pointLines,
+    MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
+    fitTitle, fitBody, fitHeading, tplOf, fontOf,
+    cleanTable, TABLE_MAX_ROWS, TABLE_MAX_COLS, TABLE_MIN_ROWS, TABLE_MIN_COLS,
 } from './deckModel';
-import type { DeckSettings, DeckSlide, PlanSlide, TemplateId, FontId, DeckLang } from './deckModel';
+import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang } from './deckModel';
 
 /* "منشئ العرض التقديمي": the student writes headings and points, picks a template,
    and gets a .pptx built in the browser. No server, no upload, nothing leaves the device.
@@ -17,6 +21,10 @@ import type { DeckSettings, DeckSlide, PlanSlide, TemplateId, FontId, DeckLang }
 
 const DRAFT = 'azu.deck.v1';
 
+/* جدول الشريحة بيتفتح على التجريبي بس لحد ما يتأكد تصديره. */
+declare const __AZU_LANE__: string;
+const TABLE_UI = (typeof __AZU_LANE__ === 'string' ? __AZU_LANE__ : 'live') === 'test';
+
 const today = (lang: DeckLang) => new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const newSlide = (): DeckSlide => ({ id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`, title: '', bullets: '' });
@@ -25,14 +33,36 @@ const starter = (): DeckSlide[] => [{ ...newSlide(), title: '', bullets: '' }];
 
 type Draft = { settings: DeckSettings; slides: DeckSlide[]; paste: string };
 
-function loadDraft(): Draft | null {
+/* A draft saved by an older build can name a template or a font this build does not
+   have. Reading it must never break the page: unknown values fall back to the default
+   and the student is told once. */
+function loadDraft(): { draft: Draft | null; fixed: boolean } {
     try {
         const raw = localStorage.getItem(DRAFT);
-        if (!raw) return null;
+        if (!raw) return { draft: null, fixed: false };
         const d = JSON.parse(raw) as Draft;
-        if (!d || !d.settings || !Array.isArray(d.slides)) return null;
-        return d;
-    } catch { return null; }
+        if (!d || !d.settings || !Array.isArray(d.slides)) return { draft: null, fixed: false };
+        let fixed = false;
+        const st = d.settings as any;
+        if (!TEMPLATES[st.template as TemplateId]) { st.template = 'cream'; fixed = true; }
+        if (!FONTS[st.font as FontId]) { st.font = 'cairo'; fixed = true; }
+        if (st.lang !== 'ar' && st.lang !== 'en') { st.lang = readLang(); fixed = true; }
+        /* مسودة من نسخة قديمة مفيهاش حقول الغلاف المتقدم: بتتقري كفاضية، مش بتكسر الصفحة. */
+        for (const k of ['university', 'faculty', 'department', 'supervisor', 'refs'] as const) {
+            if (typeof st[k] !== 'string') st[k] = '';
+        }
+        d.slides = d.slides
+            .filter((x) => x && typeof x === 'object')
+            .map((x: any) => ({
+                id: typeof x.id === 'string' && x.id ? x.id : newSlide().id,
+                title: typeof x.title === 'string' ? x.title : '',
+                bullets: typeof x.bullets === 'string' ? x.bullets : '',
+                image: typeof x.image === 'string' && x.image.startsWith('data:image/') ? x.image : undefined,
+                table: cleanTable(x.table),
+            }));
+        if (!d.slides.length) d.slides = starter();
+        return { draft: d, fixed };
+    } catch { return { draft: null, fixed: false }; }
 }
 
 /* ---------- preview ----------
@@ -42,22 +72,26 @@ const PX = 100;
 const pt = (n: number) => (n * PX) / 72;
 
 function SlideView({ p, s }: { p: PlanSlide; s: DeckSettings }) {
-    const tpl = TEMPLATES[s.template];
-    const font = FONTS[s.font];
+    const tpl = tplOf(s.template);
+    const font = fontOf(s.font);
     const rtl = s.lang === 'ar';
     const side = rtl ? 'right' : 'left';
     const box: React.CSSProperties = { position: 'absolute', fontFamily: font.css, direction: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' };
     const logo = `${import.meta.env.BASE_URL}icon-192.png`;
 
     if (p.kind === 'cover') {
+        const head = [s.university.trim(), s.faculty.trim(), s.department.trim()].filter(Boolean);
+        const sup = s.supervisor.trim();
         return <div style={{ position: 'absolute', inset: 0, background: `#${tpl.bg}`, overflow: 'hidden' }}>
             <div style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 20, background: `#${tpl.accent}` }} />
             {s.logo && <img src={logo} alt="" style={{ position: 'absolute', top: 45, [rtl ? 'left' : 'right']: 62, width: 70, height: 70, borderRadius: '50%' }} />}
+            {head.length ? <div style={{ ...box, top: 50, left: 90, width: 820, height: 55, fontSize: pt(11.5), color: `#${tpl.dim}`, lineHeight: 1.35 }}>{head.join('  ·  ')}</div> : null}
             <div style={{ ...box, top: 155, left: 90, width: 820, height: 145, display: 'flex', alignItems: 'flex-end', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
                 <span style={{ fontSize: pt(fitTitle(p.title)), fontWeight: 700, lineHeight: 1.05, color: `#${tpl.ink}` }}>{p.title}</span>
             </div>
             <div style={{ position: 'absolute', top: 312, [side]: 90, width: 170, height: 5.5, background: `#${tpl.accent}` }} />
             {p.subtitle ? <div style={{ ...box, top: 328, left: 90, width: 820, fontSize: pt(17), color: `#${tpl.dim}` }}>{p.subtitle}</div> : null}
+            {sup ? <div style={{ ...box, top: 562 - 120, left: 90, width: 820, fontSize: pt(12.5), color: `#${tpl.ink}` }}>{`${rtl ? 'إشراف' : 'Supervisor'}: ${sup}`}</div> : null}
             {[s.author.trim(), s.date].filter(Boolean).length ? <div style={{ ...box, top: 562 - 85, left: 90, width: 820, fontSize: pt(12.5), color: `#${tpl.dim}` }}>
                 {[s.author.trim(), s.date].filter(Boolean).join('  ·  ')}
             </div> : null}
@@ -77,6 +111,7 @@ function SlideView({ p, s }: { p: PlanSlide; s: DeckSettings }) {
 
     const bandH = 92;
     const hasBand = tpl.band !== tpl.bg;
+    const hasTable = !!(p.table && p.table.rows.length);
     return <div style={{ position: 'absolute', inset: 0, background: `#${tpl.bg}`, overflow: 'hidden' }}>
         {hasBand
             ? <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bandH, background: `#${tpl.band}` }} />
@@ -85,16 +120,39 @@ function SlideView({ p, s }: { p: PlanSlide; s: DeckSettings }) {
             <span style={{ fontSize: pt(fitHeading(p.title)), fontWeight: 700, color: `#${hasBand ? tpl.bandInk : tpl.ink}`, lineHeight: 1.15 }}>{p.title}</span>
         </div>
         <div style={{ position: 'absolute', top: bandH + 18, [side]: 90, width: 220, height: 5, background: `#${tpl.accent}` }} />
+        {p.image ? <img src={p.image} alt="" style={{ position: 'absolute', top: bandH + 55, [rtl ? 'left' : 'right']: 70, width: 405, height: 295, objectFit: 'contain' }} /> : null}
         {p.bullets.length ? <ul style={{
-            ...box, top: bandH + 48, left: 90, width: 820, margin: 0,
+            ...box, top: bandH + 48, left: 90, width: p.image ? 450 : 820, margin: 0,
             paddingInlineStart: 24, paddingInlineEnd: 0,
-            fontSize: pt(fitBody(p.bullets.length)), lineHeight: 1.15, listStyle: 'disc',
+            fontSize: pt(fitBody(p.bullets.length, p.bullets.map((b) => b.text), font.css)), lineHeight: 1.15, listStyle: p.numbered ? 'decimal' : 'disc',
+            maxHeight: hasTable ? 150 : undefined, overflow: hasTable ? 'hidden' : undefined,
         }}>
             {p.bullets.map((b, i) => <li key={i} style={{
                 marginBottom: pt(12), color: `#${b.hot ? tpl.accent : tpl.ink}`,
                 fontWeight: b.hot ? 700 : 400, paddingInlineStart: 4,
             }}>{b.text}</li>)}
         </ul> : null}
+        {hasTable ? (() => {
+            const tb = p.table!;
+            const top = bandH + 48 + (p.bullets.length ? 160 : 0);
+            return <table style={{
+                position: 'absolute', top, left: 90, width: 820, height: 562 - top - 38,
+                borderCollapse: 'collapse', tableLayout: 'fixed',
+                fontSize: pt(10), color: `#${tpl.ink}`, direction: rtl ? 'rtl' : 'ltr',
+            }}>
+                <tbody>
+                    {tb.rows.map((row, ri) => <tr key={ri}>
+                        {row.map((cell, ci) => <td key={ci} style={{
+                            border: `1px solid #${tpl.line}`, padding: '6px 8px',
+                            textAlign: rtl ? 'right' : 'left', verticalAlign: 'middle',
+                            background: ri === 0 && tb.header ? `#${tpl.accent}` : 'transparent',
+                            color: ri === 0 && tb.header ? `#${tpl.bandInk}` : `#${tpl.ink}`,
+                            fontWeight: ri === 0 && tb.header ? 700 : 400, overflow: 'hidden',
+                        }}>{cell}</td>)}
+                    </tr>)}
+                </tbody>
+            </table>;
+        })() : null}
         {s.numbers ? <div style={{ ...box, top: 562 - 45, [rtl ? 'right' : 'left']: 55, width: 50, fontSize: pt(10), color: `#${tpl.dim}` }}>{p.page}</div> : null}
     </div>;
 }
@@ -120,11 +178,32 @@ function Stage({ p, s }: { p: PlanSlide; s: DeckSettings }) {
 
 /* ---------- the page ---------- */
 
-export function DeckMakerPage() {
+/* وضع طباعة/مشاركة من الرابط: #/tools/deck?print=1&d=<base64(settings+slides)>
+   بيرسم الشرائح من غير ما يعتمد على مسودة محفوظة — بيستخدمه اختبار PDF، وبيبقى مشاركة عرض برابط. */
+function deckFromUrl(): { deck: Draft | null; autoPrint: boolean; bad: boolean } {
+    /* المعاملات ممكن تيجي قبل الـhash (؟print=1&d=…#/tools/deck) لأن الراوتر بيمسح أي
+       query جوه الـhash ويرجّع المسار لـ#/. بنقرا الاتنين. */
+    const hashQ = (typeof location !== 'undefined' ? location.hash.split('?')[1] : '') || '';
+    const searchQ = (typeof location !== 'undefined' ? location.search.replace(/^\?/, '') : '') || '';
+    const p = new URLSearchParams(searchQ || hashQ);
+    const autoPrint = p.get('print') === '1';
+    const d = p.get('d');
+    if (!d) return { deck: null, autoPrint, bad: false };
+    try {
+        const j = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(d)))));
+        if (j && j.settings && Array.isArray(j.slides) && j.slides.length) return { deck: j as Draft, autoPrint, bad: false };
+    } catch { /* رابط تالف */ }
+    return { deck: null, autoPrint, bad: true };
+}
+
+function DeckMakerInner() {
     const lang = useLang();
-    const draft = React.useMemo(() => loadDraft(), []);
+    const loaded = React.useMemo(() => loadDraft(), []);
+    const fromUrl = React.useMemo(() => deckFromUrl(), []);
+    const draft = fromUrl.deck ?? loaded.draft;
     const [settings, setSettings] = React.useState<DeckSettings>(() => draft?.settings ?? {
         title: '', subtitle: '', author: '', date: today(readLang()),
+        university: '', faculty: '', department: '', supervisor: '', refs: '',
         lang: readLang(), template: 'cream', font: 'cairo',
         progressive: true, numbers: true, closing: true, logo: true,
     });
@@ -132,7 +211,19 @@ export function DeckMakerPage() {
     const [paste, setPaste] = React.useState(draft?.paste ?? '');
     const [at, setAt] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
-    const [msg, setMsg] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+    /* تصدير PDF: بنعرض كل الشرائح في حاوية طباعة مخفية وبعدين بنفتح حوار الطباعة،
+       والنص بيفضل نص حقيقي (مش صورة) عشان يطلع منه PDF نضيف. */
+    const [printing, setPrinting] = React.useState(false);
+    /* الشريط الثابت بيختفي وقت الكتابة عشان ما يغطّيش الحقل اللي بيتكتب فيه. */
+    const [typing, setTyping] = React.useState(false);
+    /* لو الشريط الثابت واقع فوق أي حقل، بينزل برة الشاشة — عشان ما يمنعش الضغط عليه
+       وما يغطيهوش وهو ظاهر. بيرجع أول ما مفيش حقل تحته. */
+    const [hideBar, setHideBar] = React.useState(false);
+    const [msg, setMsg] = React.useState<{ kind: 'ok' | 'err'; key: string; params?: Record<string, string | number> } | null>(null);
+    /* Said once, when a saved draft had to be corrected so the page could open.
+       The text is resolved at render, not at load: at load the site language may not
+       be applied yet, and the message came out in English on an Arabic page. */
+    const [notice, setNotice] = React.useState<boolean>(loaded.fixed);
 
     const set = <K extends keyof DeckSettings>(k: K, v: DeckSettings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
@@ -141,6 +232,8 @@ export function DeckMakerPage() {
     React.useEffect(() => { if (autoDate.current) setSettings((s) => ({ ...s, date: today(s.lang) })); }, [settings.lang]);
 
     React.useEffect(() => {
+        /* عرض جاي من رابط ما يكتبش فوق مسودة صاحبه. */
+        if (fromUrl.deck) return;
         const d: Draft = { settings, slides, paste };
         try { localStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* storage full or blocked */ }
     }, [settings, slides, paste]);
@@ -149,7 +242,35 @@ export function DeckMakerPage() {
     const plan = React.useMemo(() => buildPlan(settings, filled), [settings, filled.length, JSON.stringify(filled.map((f) => [f.title, f.bullets]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
 
+    React.useEffect(() => { if (fromUrl.autoPrint) setPrinting(true); }, []);
+
+
+    React.useEffect(() => {
+        if (!printing) return;
+        /* في وضع الرابط بنسيب حاوية الطباعة موجودة: الطباعة الهيدلس (PDF) بتحتاج الـDOM
+           وقت الطباعة نفسه، والزرار العادي بيقفلها بعد الحوار. */
+        const id = setTimeout(() => {
+            try { window.print(); } catch { /* blocked */ }
+            if (!fromUrl.autoPrint) setPrinting(false);
+        }, 120);
+        return () => clearTimeout(id);
+    }, [printing, fromUrl.autoPrint]);
+
+    /* اقتراح القالب بقواعد بسيطة على نوع المحتوى — اقتراح بس، مش تغيير تلقائي. */
+    const suggested: TemplateId = React.useMemo(() => {
+        const text = [settings.title, settings.subtitle, ...filled.map((f) => `${f.title} ${f.bullets}`)].join(' ').toLowerCase();
+        const academic = /جامعة|كلية|قسم|بحث|رسالة|مشروع تخرج|أطروحة|مشرف|university|faculty|thesis|dissertation|supervisor/.test(text);
+        const dataish = /بيانات|نتائج|جدول|رسم بياني|إحصاء|data|results|table|chart|statistic/.test(text);
+        const many = plan.filter((p) => p.kind === 'body').length >= 14;
+        if (academic) return 'neutral';
+        if (dataish || many) return 'white';
+        return 'cream';
+    }, [settings.title, settings.subtitle, JSON.stringify(filled), plan.length]);
+
     React.useEffect(() => { if (at > plan.length - 1) setAt(Math.max(0, plan.length - 1)); }, [plan.length]);
+
+    /* An error must not stay on screen after the student fixes what caused it. */
+    React.useEffect(() => { setMsg((m) => (m && m.kind === 'err' ? null : m)); }, [settings, slides]);
 
     const patch = (id: string, p: Partial<DeckSlide>) => setSlides((all) => all.map((s) => (s.id === id ? { ...s, ...p } : s)));
     const move = (i: number, by: number) => setSlides((all) => {
@@ -160,7 +281,74 @@ export function DeckMakerPage() {
         return next;
     });
     const remove = (id: string) => setSlides((all) => (all.length > 1 ? all.filter((s) => s.id !== id) : all));
+    /* النقط الزيادة متنفعش تتشال في السكوت: بتتفتح في شريحة «(تابع)» بنفس العنوان. */
+    const autoSplit = (id: string) => setSlides((all) => {
+        const i = all.findIndex((s) => s.id === id);
+        if (i < 0) return all;
+        const src = all[i];
+        const pts = pointLines(src.bullets);
+        if (pts.length <= MAX_BULLETS) return all;
+        const base = src.title.trim();
+        const made: DeckSlide[] = [{ ...src, bullets: pts.slice(0, MAX_BULLETS).join('\n') }];
+        let left = pts.slice(MAX_BULLETS);
+        let k = 0;
+        while (left.length) {
+            k++;
+            made.push({
+                id: `${Date.now().toString(36)}${k}${Math.random().toString(36).slice(2, 6)}`,
+                title: base ? `${base} ${t('deck.cont')}` : t('deck.cont'),
+                bullets: left.slice(0, MAX_BULLETS).join('\n'),
+            });
+            left = left.slice(MAX_BULLETS);
+        }
+        return [...all.slice(0, i), ...made, ...all.slice(i + 1)].slice(0, MAX_INPUT_SLIDES);
+    });
     const addSlide = () => setSlides((all) => (all.length >= MAX_INPUT_SLIDES ? all : [...all, newSlide()]));
+    /* نسخ الشريحة: نفس العنوان والنقط، بعدها مباشرة. */
+    const duplicate = (id: string) => setSlides((all) => {
+        const i = all.findIndex((s) => s.id === id);
+        if (i < 0 || all.length >= MAX_INPUT_SLIDES) return all;
+        const copy: DeckSlide = { id: newSlide().id, title: all[i].title, bullets: all[i].bullets };
+        return [...all.slice(0, i + 1), copy, ...all.slice(i + 1)];
+    });
+
+    /* تراجع وإعادة: بنحفظ لقطة قبل كل تعديل، والكتابة المتتابعة بتتجمّع في خطوة واحدة. */
+    const past = React.useRef<{ settings: DeckSettings; slides: DeckSlide[] }[]>([]);
+    const future = React.useRef<{ settings: DeckSettings; slides: DeckSlide[] }[]>([]);
+    const lastSnap = React.useRef({ settings, slides });
+    const lastPush = React.useRef(0);
+    const [, bump] = React.useState(0);
+    React.useEffect(() => {
+        const prev = lastSnap.current;
+        if (JSON.stringify(prev) === JSON.stringify({ settings, slides })) return;
+        const now = Date.now();
+        if (now - lastPush.current > 700) {
+            past.current.push(prev);
+            if (past.current.length > 80) past.current.shift();
+            lastPush.current = now;
+            bump((n) => n + 1);
+        }
+        future.current = [];
+        lastSnap.current = { settings, slides };
+    }, [settings, slides]);
+    const undo = () => {
+        const p = past.current.pop();
+        if (!p) return;
+        future.current.push({ settings, slides });
+        lastSnap.current = p;
+        setSettings(p.settings);
+        setSlides(p.slides);
+        bump((n) => n + 1);
+    };
+    const redo = () => {
+        const f = future.current.pop();
+        if (!f) return;
+        past.current.push({ settings, slides });
+        lastSnap.current = f;
+        setSettings(f.settings);
+        setSlides(f.slides);
+        bump((n) => n + 1);
+    };
 
     const importOutline = () => {
         const parsed = parseOutline(paste);
@@ -171,36 +359,187 @@ export function DeckMakerPage() {
         setMsg(null);
     };
 
-    const reset = () => { setSettings((s) => ({ ...s, title: '', subtitle: '', author: '' })); setSlides(starter()); setPaste(''); setAt(0); setMsg(null); };
+    /* صورة الشريحة: بتتصغّر في المتصفح قبل التخزين (أقصى عرض 1400 بكسل، JPEG)
+       عشان المسودة المحفوظة ما تتقلش وتضرب سقف التخزين. */
+    const addImage = (id: string, file: File) => {
+        if (!file || !file.type.startsWith('image/')) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+            const img = new Image();
+            img.onload = () => {
+                const maxW = 1400;
+                const scale = Math.min(1, maxW / img.width);
+                const c = document.createElement('canvas');
+                c.width = Math.round(img.width * scale);
+                c.height = Math.round(img.height * scale);
+                const ctx = c.getContext('2d');
+                if (!ctx) return;
+                ctx.drawImage(img, 0, 0, c.width, c.height);
+                patch(id, { image: c.toDataURL('image/jpeg', 0.82) });
+            };
+            img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+    };
+
+    /* جدول الشريحة: خلايا نصية بس، بحد أقصى ٦ أعمدة و١٠ صفوف. */
+    const newTable = (): DeckTable => ({ header: true, rows: [['', '', ''], ['', '', ''], ['', '', '']] });
+    const setTable = (id: string, tb: DeckTable | undefined) => patch(id, { table: cleanTable(tb) });
+    const setCell = (id: string, tb: DeckTable, ri: number, ci: number, v: string) => {
+        setTable(id, { ...tb, rows: tb.rows.map((r, i) => (i === ri ? r.map((c, j) => (j === ci ? v : c)) : r)) });
+    };
+    const addRow = (id: string, tb: DeckTable) => {
+        if (tb.rows.length >= TABLE_MAX_ROWS) return;
+        setTable(id, { ...tb, rows: [...tb.rows, tb.rows[0].map(() => '')] });
+    };
+    const addCol = (id: string, tb: DeckTable) => {
+        if (tb.rows[0].length >= TABLE_MAX_COLS) return;
+        setTable(id, { ...tb, rows: tb.rows.map((r) => [...r, '']) });
+    };
+    const delRow = (id: string, tb: DeckTable, ri: number) => {
+        if (tb.rows.length <= TABLE_MIN_ROWS) return;
+        setTable(id, { ...tb, rows: tb.rows.filter((_, i) => i !== ri) });
+    };
+    const delCol = (id: string, tb: DeckTable, ci: number) => {
+        if (tb.rows[0].length <= TABLE_MIN_COLS) return;
+        setTable(id, { ...tb, rows: tb.rows.map((r) => r.filter((_, j) => j !== ci)) });
+    };
+
+    const reset = () => { setSettings((s) => ({ ...s, title: '', subtitle: '', author: '', university: '', faculty: '', department: '', supervisor: '', refs: '' })); setSlides(starter()); setPaste(''); setAt(0); setMsg(null); };
+
+    /* الملف الجاهز بيفضل متاح كرابط حقيقي الطالب يدوس عليه بنفسه.
+       التنزيل بالكود (a.click) بيتلغى على أندرويد ومتصفحات التطبيقات، وكمان كان
+       بيتمسح بعد 5 ثواني والرابط بيتشال من الصفحة على طول — فالتنزيل كان بيفشل. */
+    const [file, setFile] = React.useState<{ url: string; name: string; blob: Blob; size: number } | null>(null);
+    const oldUrl = React.useRef<string>('');
+    const anchorRef = React.useRef<HTMLAnchorElement | null>(null);
+
+    const dropFile = React.useCallback(() => {
+        if (oldUrl.current) { URL.revokeObjectURL(oldUrl.current); oldUrl.current = ''; }
+        setFile(null);
+    }, []);
+    React.useEffect(() => () => { if (oldUrl.current) URL.revokeObjectURL(oldUrl.current); }, []);
 
     const onBuild = async () => {
-        if (!settings.title.trim()) { setMsg({ kind: 'err', text: t('deck.err_title') }); return; }
-        if (!filled.length) { setMsg({ kind: 'err', text: t('deck.err_empty') }); return; }
-        if (plan.length > MAX_PLAN_SLIDES) { setMsg({ kind: 'err', text: t('deck.err_big', { n: MAX_PLAN_SLIDES }) }); return; }
-        setBusy(true); setMsg(null);
+        if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return; }
+        if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return; }
+        if (plan.length > MAX_PLAN_SLIDES) { setMsg({ kind: 'err', key: 'deck.err_big', params: { n: MAX_PLAN_SLIDES } }); return; }
+        setBusy(true); setMsg(null); setNotice(false);
         try {
             const { blob, fileName } = await exportPptx(plan, settings);
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = fileName;
-            document.body.appendChild(a); a.click(); a.remove();
-            window.setTimeout(() => URL.revokeObjectURL(url), 5000);
-            setMsg({ kind: 'ok', text: t('deck.ok', { f: fileName }) });
+            /* النوع لازم يكون بتاع باور بوينت: ملف بنوع فاضي بيتفتح غلط على أندرويد. */
+            const typed = new Blob([blob], { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+            if (oldUrl.current) URL.revokeObjectURL(oldUrl.current);
+            const url = URL.createObjectURL(typed);
+            oldUrl.current = url;
+            setFile({ url, name: fileName, blob: typed, size: typed.size });
+            setMsg({ kind: 'ok', key: 'deck.ok', params: { f: fileName } });
+            /* على الديسكتوب بنحاول التنزيل التلقائي كمان؛ على الموبايل الطالب بيدوس بنفسه
+               لأن أندرويد بيرفض التنزيل اللي مش جاي من لمسة حقيقية. */
+            if (!narrow && anchorRef.current) anchorRef.current.click();
         } catch {
-            setMsg({ kind: 'err', text: t('deck.err_fail') });
+            setMsg({ kind: 'err', key: 'deck.err_fail' });
         }
         setBusy(false);
     };
 
+    const shareFile = async () => {
+        if (!file) return;
+        const f = new File([file.blob], file.name, { type: file.blob.type });
+        try {
+            if (navigator.canShare && navigator.canShare({ files: [f] })) {
+                await navigator.share({ files: [f], title: settings.title.trim() || file.name });
+            }
+        } catch { /* المستخدم قفل المشاركة */ }
+    };
+    const canShare = !!file && typeof navigator !== 'undefined' && !!navigator.canShare && navigator.canShare({ files: [new File([file.blob], file.name, { type: file.blob.type })] });
+
     const TPL: { id: TemplateId; k: string }[] = [
         { id: 'cream', k: 'deck.tpl.cream' }, { id: 'white', k: 'deck.tpl.white' },
         { id: 'dark', k: 'deck.tpl.dark' }, { id: 'graphite', k: 'deck.tpl.graphite' },
+        { id: 'neutral', k: 'deck.tpl.neutral' },
     ];
     const FNT: { id: FontId; k: string }[] = [
         { id: 'cairo', k: 'deck.font.cairo' }, { id: 'almarai', k: 'deck.font.almarai' }, { id: 'office', k: 'deck.font.office' },
     ];
 
-    return <section className="azu-section azu-flow">
+    /* على الموبايل زرار التوليد بيتعلق تحت الشاشة. الأداة جوه حاوية عليها transform،
+       وده بيمنع position:fixed، فبنطلّع الزرار لجسم الصفحة نفسه. */
+    const [narrow, setNarrow] = React.useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 1023px)').matches);
+
+    React.useEffect(() => {
+        if (!narrow) return;
+        const check = () => {
+            const bar = document.querySelector('.azu-dk-actions');
+            if (!bar) return;
+            const b = bar.getBoundingClientRect();
+            if (!b.height) return;
+            const els = document.querySelectorAll('.azu-dk-page input, .azu-dk-page textarea, .azu-dk-page select, .azu-dk-page .azu-dk-btn');
+            let hit = false;
+            for (const el of Array.from(els)) {
+                const r = el.getBoundingClientRect();
+                if (r.height && r.bottom > b.top + 4 && r.top < b.bottom - 4) { hit = true; break; }
+            }
+            setHideBar(hit);
+        };
+        check();
+        window.addEventListener('scroll', check, { passive: true });
+        window.addEventListener('resize', check);
+        const id = window.setInterval(check, 700);
+        return () => { window.removeEventListener('scroll', check); window.removeEventListener('resize', check); window.clearInterval(id); };
+    }, [narrow, plan.length]);
+    React.useEffect(() => {
+        const mq = window.matchMedia('(max-width: 1023px)');
+        const on = () => setNarrow(mq.matches);
+        mq.addEventListener('change', on);
+        return () => mq.removeEventListener('change', on);
+    }, []);
+
+    const actionsInner = <>
+            <button type="button" className="azu-dk-build" onClick={onBuild} disabled={busy}>
+                <Icon name="download" size={17} />{busy ? t('deck.building') : t('deck.build')}
+            </button>
+            {msg && <p className={msg.kind === 'ok' ? 'azu-dk-msg ok' : 'azu-dk-msg err'} role="status" dir="auto">
+                <span>{t(msg.key, msg.params)}</span>
+                <button type="button" className="azu-dk-msgx" aria-label={t('deck.close')} onClick={() => setMsg(null)}>×</button>
+            </p>}
+            {file && <div className="azu-dk-file" dir="auto">
+                <a ref={anchorRef} className="azu-dk-dl" href={file.url} download={file.name}>
+                    <Icon name="download" size={16} />{t('deck.download')}
+                </a>
+                {canShare && <button type="button" className="azu-dk-share" onClick={shareFile}>
+                    <Icon name="upload" size={16} />{t('deck.share')}
+                </button>}
+                <span className="azu-dk-filemeta">{file.name} · {Math.max(1, Math.round(file.size / 1024))} {t('deck.kb')}</span>
+            </div>}
+            {notice && <p className="azu-dk-msg note" role="status" dir="auto">
+                <span>{t('deck.fixed_draft')}</span>
+                <button type="button" className="azu-dk-msgx" aria-label={t('deck.close')} onClick={() => setNotice(false)}>×</button>
+            </p>}
+            <p className="azu-dk-note azu-dk-note-save">{t('deck.saved')}</p>
+
+    </>;
+    // الموبايل: الشريط السفلي ثابت، فبنحجز مساحة تحته عشان ما يغطّيش آخر الصفحة (حقوق النشر).
+    const printNode = printing ? createPortal(
+        <div className="azu-dk-print" aria-hidden="true">
+            {plan.map((p, i) => <div className="azu-dk-print-page" key={i}>
+                <div className="azu-dk-print-inner"><SlideView p={p} s={settings} /></div>
+            </div>)}
+        </div>, document.body) : null;
+
+    const actionsNode = narrow
+        ? createPortal(<><div className="azu-dk-gap" aria-hidden="true" /><div className={'azu-dk-actions' + ((typing || hideBar) ? ' is-away' : '')}>{actionsInner}</div></>, document.body)
+        : <div className={'azu-dk-actions' + ((typing || hideBar) ? ' is-away' : '')}>{actionsInner}</div>;
+
+    /* رابط مش مكتمل: رسالة بسيطة، مش شاشة خطأ. */
+    if (fromUrl.bad) return <section className="azu-section azu-flow azu-dk-page">
+        <p className="azu-dk-note">{t('deck.bad_link')}</p>
+    </section>;
+
+    return <section className="azu-section azu-flow azu-dk-page"
+        onFocusCapture={(e) => { const t = e.target as HTMLElement; if (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)) setTyping(true); }}
+        onBlurCapture={() => setTyping(false)}>
+        {printNode}
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('deck.title') }]} />
         <div className="azu-kicker">{t('deck.kicker')}</div>
         <h1 className="azu-title">{t('deck.title')}</h1>
@@ -227,6 +566,36 @@ export function DeckMakerPage() {
                                 placeholder={t('deck.f_author_ph')} onChange={(e) => set('author', e.target.value)} />
                         </div>
                     </div>
+                    <details className="azu-dk-paste">
+                        <summary>{t('deck.adv')}</summary>
+                        <div className="azu-dk-grid2">
+                            <div className="azu-dk-field">
+                                <label htmlFor="dk-uni">{t('deck.f_uni')}</label>
+                                <input id="dk-uni" type="text" dir="auto" maxLength={70} value={settings.university}
+                                    placeholder={t('deck.f_uni_ph')} onChange={(e) => set('university', e.target.value)} />
+                            </div>
+                            <div className="azu-dk-field">
+                                <label htmlFor="dk-fac">{t('deck.f_faculty')}</label>
+                                <input id="dk-fac" type="text" dir="auto" maxLength={70} value={settings.faculty}
+                                    placeholder={t('deck.f_faculty_ph')} onChange={(e) => set('faculty', e.target.value)} />
+                            </div>
+                            <div className="azu-dk-field">
+                                <label htmlFor="dk-dept">{t('deck.f_dept')}</label>
+                                <input id="dk-dept" type="text" dir="auto" maxLength={70} value={settings.department}
+                                    placeholder={t('deck.f_dept_ph')} onChange={(e) => set('department', e.target.value)} />
+                            </div>
+                            <div className="azu-dk-field">
+                                <label htmlFor="dk-sup">{t('deck.f_super')}</label>
+                                <input id="dk-sup" type="text" dir="auto" maxLength={70} value={settings.supervisor}
+                                    placeholder={t('deck.f_super_ph')} onChange={(e) => set('supervisor', e.target.value)} />
+                            </div>
+                        </div>
+                        <div className="azu-dk-field" style={{ marginTop: 12 }}>
+                            <label htmlFor="dk-refs">{t('deck.f_refs')}</label>
+                            <textarea id="dk-refs" dir="auto" rows={3} maxLength={1200} value={settings.refs}
+                                placeholder={t('deck.f_refs_ph')} onChange={(e) => set('refs', e.target.value)} />
+                        </div>
+                    </details>
                 </div>
 
                 <div className="azu-dk-card">
@@ -247,6 +616,10 @@ export function DeckMakerPage() {
                         })}
                     </div>
 
+                    {suggested !== settings.template && filled.length ? <p className="azu-dk-note azu-dk-suggest">
+                        {t('deck.tpl_suggest')}: <b>{t(`deck.tpl.${suggested}`)}</b>
+                        <button type="button" className="azu-dk-btn" onClick={() => set('template', suggested)}>{t('deck.tpl_use')}</button>
+                    </p> : null}
                     <div className="azu-dk-grid2" style={{ marginTop: 16 }}>
                         <div className="azu-dk-field">
                             <label htmlFor="dk-font">{t('deck.font')}</label>
@@ -266,7 +639,14 @@ export function DeckMakerPage() {
                 </div>
 
                 <div className="azu-dk-card">
-                    <h2 className="azu-dk-h"><span className="azu-dk-n">3</span>{t('deck.s3')}</h2>
+                    <h2 className="azu-dk-h"><span className="azu-dk-n">3</span>{t('deck.s3')}
+                        <span className="azu-dk-hist">
+                            <button type="button" className="azu-dk-iconbtn" onClick={undo} disabled={!past.current.length}
+                                aria-label={t('deck.undo')} title={t('deck.undo')}><Icon name="undo" size={15} /></button>
+                            <button type="button" className="azu-dk-iconbtn" onClick={redo} disabled={!future.current.length}
+                                aria-label={t('deck.redo')} title={t('deck.redo')}><Icon name="redo" size={15} /></button>
+                        </span>
+                    </h2>
                     <div className="azu-dk-list">
                         {slides.map((sl, i) => <div key={sl.id} className="azu-dk-slidecard">
                             <div className="azu-dk-slidebar">
@@ -278,11 +658,78 @@ export function DeckMakerPage() {
                                     aria-label={t('deck.up')} title={t('deck.up')}><Icon name="up" size={15} /></button>
                                 <button type="button" className="azu-dk-iconbtn" onClick={() => move(i, 1)} disabled={i === slides.length - 1}
                                     aria-label={t('deck.down')} title={t('deck.down')}><Icon name="down" size={15} /></button>
+                                <button type="button" className="azu-dk-iconbtn" onClick={() => duplicate(sl.id)} disabled={slides.length >= MAX_INPUT_SLIDES}
+                                    aria-label={t('deck.dup')} title={t('deck.dup')}><Icon name="copy" size={15} /></button>
                                 <button type="button" className="azu-dk-iconbtn azu-dk-del" onClick={() => remove(sl.id)} disabled={slides.length === 1}
                                     aria-label={t('deck.del')} title={t('deck.del')}><Icon name="close" size={15} /></button>
                             </div>
                             <textarea dir="auto" rows={3} maxLength={1200} value={sl.bullets} placeholder={t('deck.bullets_ph')}
                                 aria-label={t('deck.bullets_aria', { n: i + 1 })} onChange={(e) => patch(sl.id, { bullets: e.target.value })} />
+                            <div className="azu-dk-imgrow">
+                                <label className="azu-dk-imgadd">
+                                    <Icon name="upload" size={14} />{t('deck.add_image')}
+                                    <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) addImage(sl.id, f); e.currentTarget.value = ''; }} />
+                                </label>
+                                {sl.image ? <>
+                                    <img className="azu-dk-imgthumb" src={sl.image} alt="" />
+                                    <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { image: undefined })}>{t('deck.remove_image')}</button>
+                                </> : null}
+                            </div>
+                            {TABLE_UI ? <div className="azu-dk-tablerow">
+                                {!sl.table ? <button type="button" className="azu-dk-imgadd" onClick={() => patch(sl.id, { table: newTable() })}>
+                                    {t('deck.add_table')}
+                                </button> : <>
+                                    <div className="azu-dk-tgrid" dir="ltr">
+                                        {sl.table.rows.map((row, ri) => <div key={ri} className="azu-dk-tline">
+                                            <span className="azu-dk-tnum">{ri + 1}</span>
+                                            {row.map((cell, ci) => <input key={ci} className="azu-dk-cell" type="text" dir="auto" maxLength={40}
+                                                value={cell} aria-label={t('deck.cell_aria', { r: ri + 1, c: ci + 1 })}
+                                                placeholder={ri === 0 && sl.table!.header ? t('deck.th_ph') : ''}
+                                                onChange={(e) => setCell(sl.id, sl.table!, ri, ci, e.target.value)} />)}
+                                            <button type="button" className="azu-dk-iconbtn azu-dk-del" onClick={() => delRow(sl.id, sl.table!, ri)}
+                                                disabled={sl.table!.rows.length <= TABLE_MIN_ROWS} aria-label={t('deck.del_row')} title={t('deck.del_row')}>
+                                                <Icon name="close" size={13} />
+                                            </button>
+                                        </div>)}
+                                    </div>
+                                    <div className="azu-dk-tbar">
+                                        <button type="button" className="azu-dk-btn" onClick={() => addRow(sl.id, sl.table!)} disabled={sl.table.rows.length >= TABLE_MAX_ROWS}>{t('deck.add_row')}</button>
+                                        <button type="button" className="azu-dk-btn" onClick={() => addCol(sl.id, sl.table!)} disabled={sl.table.rows[0].length >= TABLE_MAX_COLS}>{t('deck.add_col')}</button>
+                                        <button type="button" className="azu-dk-btn" onClick={() => delCol(sl.id, sl.table!, sl.table!.rows[0].length - 1)} disabled={sl.table!.rows[0].length <= TABLE_MIN_COLS}>{t('deck.del_col')}</button>
+                                        <label className="azu-dk-check">
+                                            <input type="checkbox" checked={sl.table.header} onChange={(e) => setTable(sl.id, { ...sl.table!, header: e.target.checked })} />
+                                            {t('deck.table_header')}
+                                        </label>
+                                        <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { table: undefined })}>{t('deck.remove_table')}</button>
+                                    </div>
+                                    <p className="azu-dk-tnote">{t('deck.table_note')}</p>
+                                </>}
+                            </div> : null}
+                            <div className="azu-dk-under" dir="auto">
+                                <span className={longestPoint(sl.bullets) > MAX_POINT_CHARS ? 'azu-dk-len over' : 'azu-dk-len'}>
+                                    {t('deck.point_len', { n: longestPoint(sl.bullets) })}
+                                    {splitExtra(sl.bullets) > 0 ? ` ${t('deck.point_split', { k: splitExtra(sl.bullets) + 1 })}` : ''}
+                                </span>
+                                {(() => {
+                                    const pts = bulletLines(sl.bullets);
+                                    if (!pts.length) return null;
+                                    const css = FONTS[settings.font].css;
+                                    if (bodyFits(pts, css)) return null;
+                                    let k = 0;
+                                    let rest = pts;
+                                    while (rest.length) {
+                                        let take = rest.length;
+                                        while (take > 1 && !bodyFits(rest.slice(0, take), css)) take--;
+                                        rest = rest.slice(take);
+                                        k++;
+                                    }
+                                    return <span className="azu-dk-note-inline">{t('deck.will_split', { k })}</span>;
+                                })()}
+                                {extraBullets(sl.bullets) > 0 && <span className="azu-dk-warn">
+                                    {t('deck.too_many', { n: MAX_BULLETS, extra: extraBullets(sl.bullets) })}
+                                    <button type="button" className="azu-dk-split" onClick={() => autoSplit(sl.id)}>{t('deck.split')}</button>
+                                </span>}
+                            </div>
                         </div>)}
                     </div>
                     <button type="button" className="azu-dk-add" onClick={addSlide} disabled={slides.length >= MAX_INPUT_SLIDES}>
@@ -316,6 +763,7 @@ export function DeckMakerPage() {
             <aside className="azu-dk-side">
                 <div className="azu-dk-preview">
                     <div className="azu-dk-preview-head">
+                        <button type="button" className="azu-dk-btn azu-dk-pdf" onClick={() => setPrinting(true)}>{t('deck.pdf')}</button>
                         <span>{t('deck.preview')}</span>
                         <span className="azu-dk-count">{t('deck.of', { i: Math.min(at + 1, plan.length), n: plan.length })}</span>
                     </div>
@@ -329,12 +777,33 @@ export function DeckMakerPage() {
                     </div>
                 </div>
 
-                <button type="button" className="azu-dk-build" onClick={onBuild} disabled={busy}>
-                    <Icon name="download" size={17} />{busy ? t('deck.building') : t('deck.build')}
-                </button>
-                {msg && <p className={msg.kind === 'ok' ? 'azu-dk-msg ok' : 'azu-dk-msg err'} role="status" dir="auto">{msg.text}</p>}
-                <p className="azu-dk-note azu-dk-note-save">{t('deck.saved')}</p>
+                {actionsNode}
             </aside>
         </div>
     </section>;
+}
+
+/* Whatever goes wrong inside the tool, the page keeps its shape. A blank screen with no
+   way out is the worst outcome for a student who is already writing their presentation. */
+class DeckBoundary extends React.Component<{ children: React.ReactNode }, { broken: boolean }> {
+    state = { broken: false };
+    static getDerivedStateFromError() { return { broken: true }; }
+    render() {
+        if (!this.state.broken) return this.props.children;
+        const en = readLang() === 'en';
+        return <section className="azu-section azu-flow azu-dk-page">
+            <h1 className="azu-title">{en ? 'The builder hit a problem' : 'حصلت مشكلة في منشئ العرض'}</h1>
+            <p className="azu-lead">{en
+                ? 'Your saved draft could not be read. Start over to clear it and open a clean page.'
+                : 'مسودتك المحفوظة مقدرتش تتقرا. ابدأ من جديد عشان تتمسح وتفتح صفحة نضيفة.'}</p>
+            <button type="button" className="azu-dk-build" onClick={() => {
+                try { localStorage.removeItem(DRAFT); } catch { /* التخزين مقفول */ }
+                location.reload();
+            }}>{en ? 'Start over' : 'ابدأ من جديد'}</button>
+        </section>;
+    }
+}
+
+export function DeckMakerPage() {
+    return <DeckBoundary><DeckMakerInner /></DeckBoundary>;
 }

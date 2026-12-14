@@ -36,6 +36,9 @@ export function Icon({ name, size = 24 }: { name: string; size?: number }) {
         case 'check': return <svg {...p}><path d="M20 6L9 17l-5-5" /></svg>;
         case 'bell': return <svg {...p}><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.7 21a2 2 0 0 1-3.4 0" /></svg>;
         case 'menu': return <svg {...p}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
+        case 'copy': return <svg {...p}><rect x="9" y="9" width="12" height="12" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>;
+        case 'undo': return <svg {...p}><path d="M9 14L4 9l5-5" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" /></svg>;
+        case 'redo': return <svg {...p}><path d="M15 14l5-5-5-5" /><path d="M20 9H10a6 6 0 0 0 0 12h3" /></svg>;
         case 'close': return <svg {...p}><path d="M18 6L6 18M6 6l12 12" /></svg>;
         case 'mail': return <svg {...p}><rect x="2" y="4" width="20" height="16" rx="2" /><path d="M22 7l-10 6L2 7" /></svg>;
         case 'facebook': return <svg {...p}><path d="M15 3h-2.5A4.5 4.5 0 0 0 8 7.5V10H5.5v4H8v7h4v-7h3l.5-4H12V7.5c0-.8.7-1.5 1.5-1.5H15z" /></svg>;

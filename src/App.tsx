@@ -25,6 +25,7 @@ import { useAcad } from './acadStore';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
+import SessionExpired from './SessionExpired';
 import { createPortal } from 'react-dom';
 import { rpc, call } from './api';
 import { PrivacyPage, TermsPage } from './Legal';
@@ -1741,10 +1742,12 @@ function GuestApp() {
 
 export function App() {
     const session = useAuth();
-    if (!session) return <GuestApp />;
+    /* الشريط بره الشلّين: لما الجلسة تنتهي التطبيق بيرجّع للواجهة العامة،
+       ولو الشريط جوه شل العضو كان هيختفي في نفس اللحظة اللي محتاجينه فيها. */
+    if (!session) return <><SessionExpired /><GuestApp /></>;
     if (session.user.status === 'suspended') return <FileCard><div className="azu-page"><Suspended /></div></FileCard>;
     /* Only students are held at the data gate: an admin, or a supervisor (an account with
        an admin grant), keeps working even if its own profile has no faculty. */
     if (session.user.role !== 'admin' && !session.user.supervisor && !profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
-    return <MemberApp />;
+    return <><SessionExpired /><MemberApp /></>;
 }

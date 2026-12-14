@@ -15,6 +15,13 @@ export interface AgentProvider {
 }
 export type SendOpts = { profile?: Record<string, unknown>; onDelta?: (t: string) => void };
 
+/* The chat UI needs to tell apart three very different failures: the test copy
+   has the assistant switched off, the session expired, or the service is down. */
+export class AgentError extends Error {
+    code: 'off' | 'auth' | 'down';
+    constructor(code: 'off' | 'auth' | 'down', message?: string) { super(message || code); this.code = code; }
+}
+
 /* No backend is connected yet: every question gets one honest, minimal answer. */
 class SoonProvider implements AgentProvider {
     name = 'soon';
@@ -36,7 +43,7 @@ class HttpProvider implements AgentProvider {
     async send(history: AgentMessage[], signal?: AbortSignal, opts?: SendOpts): Promise<AgentReply> {
         /* Hard stop on the test lane: until its own worker points at the test project, any request
            here would reach the live database through the live worker. */
-        if (LANE === 'test') throw new Error('المساعد متوقف على نسخة الاختبار');
+        if (LANE === 'test') throw new AgentError('off', 'المساعد متوقف على نسخة الاختبار');
         // text/plain keeps this a CORS simple request (no preflight), which some
         // mobile browsers/proxies mishandle; the Worker parses the body as JSON
         // regardless of content type. One automatic retry rides out transient
@@ -57,7 +64,7 @@ class HttpProvider implements AgentProvider {
                     body,
                     signal,
                 });
-                if (!res.ok) throw new Error(`agent endpoint returned ${res.status}`);
+                if (!res.ok) throw new AgentError(res.status === 401 ? 'auth' : 'down', `agent endpoint returned ${res.status}`);
                 if ((res.headers.get('content-type') || '').includes('text/event-stream') && res.body) {
                     const reader = res.body.getReader(); const dec = new TextDecoder();
                     let buf = '', acc = '', final: AgentReply | null = null;
