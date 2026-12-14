@@ -443,6 +443,43 @@ function DeckMakerInner() {
         return next;
     });
     const remove = (id: string) => setSlides((all) => (all.length > 1 ? all.filter((s) => s.id !== id) : all));
+    /* سحب الشريحة نفسها بترتيبها: مؤشر واحد بيشتغل بالماوس واللمس، والأزرار فاضلة موجودة. */
+    const [dragIdx, setDragIdx] = React.useState<number | null>(null);
+    const [overIdx, setOverIdx] = React.useState<number | null>(null);
+    const reorder = (from: number, to: number) => setSlides((all) => {
+        if (from === to || from < 0 || to < 0 || from >= all.length || to >= all.length) return all;
+        const next = all.slice();
+        const [it] = next.splice(from, 1);
+        next.splice(to, 0, it);
+        return next;
+    });
+    const startSlideDrag = (e: React.PointerEvent, i: number) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        setDragIdx(i);
+        setOverIdx(i);
+        const idxAt = (y: number) => {
+            const cards = Array.from(document.querySelectorAll('[data-sidx]')) as HTMLElement[];
+            for (const c of cards) {
+                const r = c.getBoundingClientRect();
+                if (y >= r.top && y <= r.bottom) return Number(c.dataset.sidx);
+            }
+            return null;
+        };
+        const mv = (ev: PointerEvent) => { const k = idxAt(ev.clientY); if (k !== null) setOverIdx(k); };
+        const up = (ev: PointerEvent) => {
+            window.removeEventListener('pointermove', mv);
+            window.removeEventListener('pointerup', up);
+            window.removeEventListener('pointercancel', up);
+            const k = idxAt(ev.clientY);
+            if (k !== null) reorder(i, k);
+            setDragIdx(null);
+            setOverIdx(null);
+        };
+        window.addEventListener('pointermove', mv);
+        window.addEventListener('pointerup', up);
+        window.addEventListener('pointercancel', up);
+    };
     /* النقط الزيادة متنفعش تتشال في السكوت: بتتفتح في شريحة «(تابع)» بنفس العنوان. */
     const autoSplit = (id: string) => setSlides((all) => {
         const i = all.findIndex((s) => s.id === id);
@@ -856,8 +893,12 @@ function DeckMakerInner() {
                         </span>
                     </h2>
                     <div className="azu-dk-list">
-                        {slides.map((sl, i) => <div key={sl.id} className="azu-dk-slidecard">
+                        {slides.map((sl, i) => <div key={sl.id} data-sidx={i} className="azu-dk-slidecard"
+                            style={{ opacity: dragIdx === i ? 0.5 : 1, outline: dragIdx !== null && overIdx === i && overIdx !== dragIdx ? '2px dashed #2a5c55' : undefined, outlineOffset: 2 }}>
                             <div className="azu-dk-slidebar">
+                                <span className="azu-dk-grip" onPointerDown={(e) => startSlideDrag(e, i)} role="button" tabIndex={-1}
+                                    aria-label={t('deck.drag_slide')} title={t('deck.drag_slide')}
+                                    style={{ cursor: 'grab', touchAction: 'none', userSelect: 'none', padding: '0 4px', opacity: 0.6 }}>⋮⋮</span>
                                 <span className="azu-dk-idx">{i + 1}</span>
                                 <input className="azu-dk-stitle" type="text" dir="auto" maxLength={90} value={sl.title}
                                     placeholder={t('deck.slide_title_ph')} aria-label={t('deck.slide_n', { n: i + 1 })}

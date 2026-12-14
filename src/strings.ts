@@ -258,6 +258,7 @@ Object.assign(STRINGS, {
     'deck.img_reset': { en: 'Reset position and size', ar: 'رجّع المكان والحجم' },
     'deck.img_drag': { en: 'Drag the image in the preview to move it.', ar: 'اسحب الصورة في المعاينة عشان تحرّكها.' },
     'deck.add_table': { en: 'Add a table', ar: 'أضف جدول' },
+    'deck.drag_slide': { en: 'Drag to reorder this slide', ar: 'اسحب لتغيير ترتيب الشريحة' },
     'deck.colors': { en: 'Slide colours', ar: 'ألوان الشريحة' },
     'deck.color_ink': { en: 'Text', ar: 'النص' },
     'deck.color_bg': { en: 'Background', ar: 'الخلفية' },
