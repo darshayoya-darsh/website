@@ -27,6 +27,7 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
 
     push('الصفحات', 'Interactive periodic table', 'العناصر الـ118 وخصائصها وتلوين حسب الفئة والحالة والسالبية', '/tools/periodic', 'جدول دوري عناصر periodic table elements chemistry');
     push('الصفحات', '3D models', 'جزيئات البروتين والـDNA ومجسمات مراصد ومركبات ناسا', '/tools/models', 'مجسمات 3d ثلاثي الأبعاد جزيئات بروتين dna نموذج ناسا هابل molecule model');
+    push('الصفحات', 'منشئ العرض التقديمي', 'توليد ملف PowerPoint من عناوينك ونقطك بقالب وخط وألوان متناسقة', '/tools/deck', 'powerpoint pptx عرض تقديمي بوربوينت presentation slides سلايدات');
     push('الصفحات', 'المنظم الدراسي', 'عد تنازلي للامتحانات وخطة مذاكرة ومؤقت بومودورو', '/tools/planner', 'منظم دراسي امتحانات مذاكرة بومودورو planner pomodoro countdown exam study');
     push('الصفحات', 'Science dictionary', 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف', '/tools/dictionary', 'قاموس مصطلحات dictionary glossary terms');
     push('الصفحات', 'المعمل', 'محاكاة فيزياء وكيمياء تفاعلية ومعامل افتراضية للنبات والحيوان والتشريح', '/tools/lab', 'معمل محاكاة PhET virtual lab simulation تجارب');
