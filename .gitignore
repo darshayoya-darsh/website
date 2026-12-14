@@ -11,3 +11,8 @@ web/dist/
 
 worker/.wrangler/
 .wrangler/
+
+# local test-lane build (never deployed from the repo)
+web/dist-test/
+web/dist-local/
+web/dist-local2/
