@@ -48,6 +48,9 @@ export function Icon({ name, size = 24 }: { name: string; size?: number }) {
         case 'brain': return <svg {...p}><path d="M12 5a3 3 0 0 0-3 3 2.6 2.6 0 0 0-1 5v3a3 3 0 0 0 4 2.8V5z" /><path d="M12 5a3 3 0 0 1 3 3 2.6 2.6 0 0 1 1 5v3a3 3 0 0 1-4 2.8V5z" /></svg>;
         case 'database': return <svg {...p}><ellipse cx="12" cy="6" rx="8" ry="3" /><path d="M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6" /><path d="M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" /></svg>;
         case 'journal': return <svg {...p}><path d="M12 6.5C10 5 7.5 4.5 4 5v13c3.5-.5 6 0 8 1.5 2-1.5 4.5-2 8-1.5V5c-3.5-.5-6 0-8 1.5z" /><path d="M12 6.5v13" /></svg>;
+        case 'slide': return <svg {...p}><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M12 17v4" /><path d="M8 21h8" /><path d="M7 9h6" /><path d="M7 12.5h4" /></svg>;
+        case 'up': return <svg {...p}><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></svg>;
+        case 'add': return <svg {...p}><path d="M12 5v14" /><path d="M5 12h14" /></svg>;
         default: return null;
     }
 }
