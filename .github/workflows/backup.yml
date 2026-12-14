@@ -151,8 +151,11 @@ jobs:
           rm -f /tmp/pass
           sz=$(stat -c%s "/tmp/$name"); echo "archive_bytes=$sz"
           if [ "$sz" -lt 2000 ]; then echo "::error::archive is too small ($sz bytes)"; exit 1; fi
+          # فحص الفك: بنقرا القايمة كلها في ملف الأول. استخدام grep -q جوه pipe مع pipefail
+          # بيقفل الأنبوب بدري فبيطلع tar: stdout: write error ويفشل التشغيل من غير سبب حقيقي.
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" \
-              --decrypt "/tmp/$name" | tar -tzf - | grep -q 'public.sql' || { echo "::error::archive does not decrypt"; exit 1; }
+              --decrypt "/tmp/$name" | tar -tzf - > /tmp/archive-list.txt
+          grep -q 'public.sql' /tmp/archive-list.txt || { echo "::error::archive does not decrypt"; exit 1; }
           echo "ARCHIVE_BYTES=$sz" >> "$GITHUB_ENV"
           echo "BACKUP_FILE=$name" >> "$GITHUB_ENV"
 
