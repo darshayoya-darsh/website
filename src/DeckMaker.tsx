@@ -14,6 +14,7 @@ import {
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
+import { importFile, IMPORT_MAX_LINES } from './deckImport';
 
 /* "منشئ العرض التقديمي": the student writes headings and points, picks a template,
    and gets a .pptx built in the browser. No server, no upload, nothing leaves the device.
@@ -549,6 +550,18 @@ function DeckMakerInner() {
         bump((n) => n + 1);
     };
 
+    /* استيراد ملف: بنحوّله لمخطط نصي في مربع اللصق، والمستخدم بيراجعه قبل البناء. */
+    const [importMsg, setImportMsg] = React.useState<string | null>(null);
+    const importFromFile = async (f: File) => {
+        setImportMsg(t('deck.import_working'));
+        const r = await importFile(f);
+        if (!r.ok) {
+            setImportMsg(t(`deck.import_${r.reason}`));
+            return;
+        }
+        setPaste(r.outline);
+        setImportMsg(`${t('deck.import_done', { h: r.headings, p: r.points })}${r.truncated ? ' ' + t('deck.import_trunc', { n: IMPORT_MAX_LINES }) : ''}`);
+    };
     const importOutline = () => {
         const parsed = parseOutline(paste);
         if (!parsed.length) return;
@@ -1085,6 +1098,11 @@ function DeckMakerInner() {
                     <details className="azu-dk-paste">
                         <summary>{t('deck.paste')}</summary>
                         <p className="azu-dk-note">{t('deck.paste_hint')}</p>
+                        <label className="azu-dk-imgadd" style={{ marginBottom: 10 }}>
+                            <Icon name="upload" size={14} />{t('deck.import_file')}
+                            <input type="file" accept=".docx,.pdf" onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) void importFromFile(f); e.currentTarget.value = ''; }} />
+                        </label>
+                        {importMsg ? <p className="azu-dk-note" dir="auto">{importMsg}</p> : null}
                         <textarea dir="auto" rows={5} value={paste} placeholder={'# عنوان الشريحة\n- النقطة الأولى\n- النقطة التانية'}
                             aria-label={t('deck.paste')} onChange={(e) => setPaste(e.target.value)} />
                         <button type="button" className="azu-dk-btn" onClick={importOutline} disabled={!paste.trim()}>{t('deck.paste_btn')}</button>
