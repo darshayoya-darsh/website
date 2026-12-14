@@ -463,7 +463,7 @@ async function shapeImage(dataUrl: string, shape: ImgShape): Promise<string> {
     } catch { return dataUrl; }
 }
 
-export async function logoCircleData(): Promise<string> {
+async function logoData(): Promise<string> {
     try {
         const res = await fetch(`${import.meta.env.BASE_URL}icon-192.png`);
         if (!res.ok) return '';
@@ -520,7 +520,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
     const W = 10;
     const H = 5.625;
     const align = rtl ? 'right' : 'left';
-    const logo = await logoCircleData();
+    const logo = await logoData();
     const logoSz = LOGO_IN[logoSize(s.logoSz)];
 
     const rect = (slide: any, x: number, y: number, w: number, h: number, color: string) =>
