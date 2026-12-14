@@ -4,13 +4,14 @@ import { Crumb } from './ui';
 import { Icon } from './Icon';
 import { t, useLang, readLang } from './i18n';
 import {
-    TEMPLATES, FONTS, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
+    TEMPLATES, FONTS, FONT_ORDER, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
     buildPlan, bulletLines, extraBullets, longestPoint, splitExtra, pointLines,
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
     cleanTable, TABLE_MAX_ROWS, TABLE_MAX_COLS, TABLE_MIN_ROWS, TABLE_MIN_COLS,
+    LOGO_PX, logoSize, imgShapeOf, shadowOf, imgPosOf, clampImg,
 } from './deckModel';
-import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang } from './deckModel';
+import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 
 /* "منشئ العرض التقديمي": the student writes headings and points, picks a template,
    and gets a .pptx built in the browser. No server, no upload, nothing leaves the device.
@@ -47,6 +48,7 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
         if (!TEMPLATES[st.template as TemplateId]) { st.template = 'cream'; fixed = true; }
         if (!FONTS[st.font as FontId]) { st.font = 'cairo'; fixed = true; }
         if (st.lang !== 'ar' && st.lang !== 'en') { st.lang = readLang(); fixed = true; }
+        st.logoSz = logoSize(st.logoSz);
         /* مسودة من نسخة قديمة مفيهاش حقول الغلاف المتقدم: بتتقري كفاضية، مش بتكسر الصفحة. */
         for (const k of ['university', 'faculty', 'department', 'supervisor', 'refs'] as const) {
             if (typeof st[k] !== 'string') st[k] = '';
@@ -59,6 +61,9 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
                 bullets: typeof x.bullets === 'string' ? x.bullets : '',
                 image: typeof x.image === 'string' && x.image.startsWith('data:image/') ? x.image : undefined,
                 table: cleanTable(x.table),
+                imgShape: imgShapeOf(x.imgShape),
+                imgPos: imgPosOf(x.imgPos),
+                imgShadow: shadowOf(x.imgShadow),
             }));
         if (!d.slides.length) d.slides = starter();
         return { draft: d, fixed };
@@ -71,20 +76,27 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
 const PX = 100;
 const pt = (n: number) => (n * PX) / 72;
 
-function SlideView({ p, s }: { p: PlanSlide; s: DeckSettings }) {
+function SlideView({ p, s, onMove }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void }) {
     const tpl = tplOf(s.template);
     const font = fontOf(s.font);
     const rtl = s.lang === 'ar';
     const side = rtl ? 'right' : 'left';
     const box: React.CSSProperties = { position: 'absolute', fontFamily: font.css, direction: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' };
     const logo = `${import.meta.env.BASE_URL}icon-192.png`;
+    const lsz = LOGO_PX[logoSize(s.logoSz)];
+    /* اللوجو دايرة بس، من غير أي خلفية مربعة. */
+    const logoBox = (top: number, edge: number, gutter = false): React.CSSProperties => ({
+        position: 'absolute', top, [gutter ? side : (rtl ? 'left' : 'right')]: edge,
+        width: lsz, height: lsz, borderRadius: '50%', objectFit: 'cover',
+        background: 'transparent', display: 'block',
+    });
 
     if (p.kind === 'cover') {
         const head = [s.university.trim(), s.faculty.trim(), s.department.trim()].filter(Boolean);
         const sup = s.supervisor.trim();
         return <div style={{ position: 'absolute', inset: 0, background: `#${tpl.bg}`, overflow: 'hidden' }}>
             <div style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 20, background: `#${tpl.accent}` }} />
-            {s.logo && <img src={logo} alt="" style={{ position: 'absolute', top: 45, [rtl ? 'left' : 'right']: 62, width: 70, height: 70, borderRadius: '50%' }} />}
+            <img src={logo} alt="" style={logoBox(45, 62)} />
             {head.length ? <div style={{ ...box, top: 50, left: 90, width: 820, height: 55, fontSize: pt(11.5), color: `#${tpl.dim}`, lineHeight: 1.35 }}>{head.join('  ·  ')}</div> : null}
             <div style={{ ...box, top: 155, left: 90, width: 820, height: 145, display: 'flex', alignItems: 'flex-end', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
                 <span style={{ fontSize: pt(fitTitle(p.title)), fontWeight: 700, lineHeight: 1.05, color: `#${tpl.ink}` }}>{p.title}</span>
@@ -103,12 +115,14 @@ function SlideView({ p, s }: { p: PlanSlide; s: DeckSettings }) {
             <div style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 20, background: `#${tpl.accent}` }} />
             <div style={{ position: 'absolute', top: 235, [side]: 90, width: 170, height: 5.5, background: `#${tpl.accent}` }} />
             <div style={{ ...box, top: 245, left: 90, width: 820, fontSize: pt(40), fontWeight: 700, color: `#${tpl.ink}` }}>{rtl ? 'شكرًا' : 'Thank you'}</div>
+            <img src={logo} alt="" style={logoBox(562 - 30 - lsz, 45, true)} />
             {[p.title, s.author.trim()].filter(Boolean).length ? <div style={{ ...box, top: 355, left: 90, width: 820, fontSize: pt(14), color: `#${tpl.dim}` }}>
                 {[p.title, s.author.trim()].filter(Boolean).join('  ·  ')}
             </div> : null}
         </div>;
     }
 
+    const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0);
     const bandH = 92;
     const hasBand = tpl.band !== tpl.bg;
     const hasTable = !!(p.table && p.table.rows.length);
@@ -120,9 +134,27 @@ function SlideView({ p, s }: { p: PlanSlide; s: DeckSettings }) {
             <span style={{ fontSize: pt(fitHeading(p.title)), fontWeight: 700, color: `#${hasBand ? tpl.bandInk : tpl.ink}`, lineHeight: 1.15 }}>{p.title}</span>
         </div>
         <div style={{ position: 'absolute', top: bandH + 18, [side]: 90, width: 220, height: 5, background: `#${tpl.accent}` }} />
-        {p.image ? <img src={p.image} alt="" style={{ position: 'absolute', top: bandH + 55, [rtl ? 'left' : 'right']: 70, width: 405, height: 295, objectFit: 'contain' }} /> : null}
+        {p.image ? <img src={p.image} alt="" onPointerDown={onMove ? (e) => startDrag(e, p, onMove) : undefined} style={{
+            position: 'absolute',
+            top: imgClamp.y,
+            left: imgClamp.x,
+            width: imgClamp.w,
+            height: imgClamp.h,
+            objectFit: imgShapeOf(p.imgShape) === 'circle' ? 'cover' : 'contain',
+            borderRadius: imgShapeOf(p.imgShape) === 'circle' ? '50%' : imgShapeOf(p.imgShape) === 'round' ? 36 : 0,
+            transform: p.imgPos?.rot ? `rotate(${p.imgPos.rot}deg)` : undefined,
+            zIndex: p.imgPos?.z === 'front' ? 5 : undefined,
+            filter: shadowOf(p.imgShadow) > 0
+                ? `drop-shadow(0 ${Math.round(2 + shadowOf(p.imgShadow) * 0.09)}px ${Math.round(2 + shadowOf(p.imgShadow) * 0.38)}px rgba(0,0,0,${Math.min(0.6, 0.15 + shadowOf(p.imgShadow) * 0.004).toFixed(2)}))`
+                : undefined,
+        }} /> : null}
         {p.bullets.length ? <ul style={{
-            ...box, top: bandH + 48, left: 90, width: p.image ? 450 : 820, margin: 0,
+            ...box, top: bandH + 48,
+            ...(p.image
+                ? (rtl ? { right: 90, left: 'auto', width: 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) }
+                       : { left: 90, width: 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) })
+                : { left: 90, width: 820 }),
+            margin: 0,
             paddingInlineStart: 24, paddingInlineEnd: 0,
             fontSize: pt(fitBody(p.bullets.length, p.bullets.map((b) => b.text), font.css)), lineHeight: 1.15, listStyle: p.numbered ? 'decimal' : 'disc',
             maxHeight: hasTable ? 150 : undefined, overflow: hasTable ? 'hidden' : undefined,
@@ -153,11 +185,44 @@ function SlideView({ p, s }: { p: PlanSlide; s: DeckSettings }) {
                 </tbody>
             </table>;
         })() : null}
-        {s.numbers ? <div style={{ ...box, top: 562 - 45, [rtl ? 'right' : 'left']: 55, width: 50, fontSize: pt(10), color: `#${tpl.dim}` }}>{p.page}</div> : null}
+        {s.numbers ? <div style={{ ...box, top: 562 - 45, [rtl ? 'left' : 'right']: 55, width: 50, fontSize: pt(10), color: `#${tpl.dim}`, textAlign: rtl ? 'left' : 'right' }}>{p.page}</div> : null}
+        <img src={logo} alt="" style={logoBox(562 - 30 - lsz, 45, true)} />
     </div>;
 }
 
-function Stage({ p, s }: { p: PlanSlide; s: DeckSettings }) {
+
+/* تحريك الصورة بإيدك في المعاينة: بنحوّل حركة الماوس لوحدات تصميم الشريحة. */
+function startDrag(e: React.PointerEvent<HTMLImageElement>, p: PlanSlide, onMove: (v: ImgPos) => void) {
+    const el = e.currentTarget;
+    const parent = el.parentElement;
+    if (!parent) return;
+    const pr = parent.getBoundingClientRect();
+    const designW = p.imgPos?.w ?? (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405);
+    const scale = pr.width / 1000;
+    const er = el.getBoundingClientRect();
+    const baseX = (er.left - pr.left) / scale;
+    const baseY = (er.top - pr.top) / scale;
+    const sx = e.clientX, sy = e.clientY;
+    const designH = designW * (295 / (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405));
+    const clamp = (v: number, max: number) => Math.max(0, Math.min(max, Math.round(v)));
+    try { el.setPointerCapture(e.pointerId); } catch { /* المؤشر مش حقيقي */ }
+    const move = (ev: PointerEvent) => {
+        onMove({
+            x: clamp(baseX + (ev.clientX - sx) / scale, 1000 - designW),
+            y: clamp(baseY + (ev.clientY - sy) / scale, 562 - designH),
+        });
+    };
+    const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+}
+
+function Stage({ p, s, onMove }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void }) {
     const ref = React.useRef<HTMLDivElement>(null);
     const [k, setK] = React.useState(0.5);
     React.useEffect(() => {
@@ -171,7 +236,7 @@ function Stage({ p, s }: { p: PlanSlide; s: DeckSettings }) {
     }, []);
     return <div ref={ref} className="azu-dk-stage">
         <div className="azu-dk-frame" style={{ transform: `scale(${k})` }}>
-            <SlideView p={p} s={s} />
+            <SlideView p={p} s={s} onMove={onMove} />
         </div>
     </div>;
 }
@@ -205,7 +270,7 @@ function DeckMakerInner() {
         title: '', subtitle: '', author: '', date: today(readLang()),
         university: '', faculty: '', department: '', supervisor: '', refs: '',
         lang: readLang(), template: 'cream', font: 'cairo',
-        progressive: true, numbers: true, closing: true, logo: true,
+        progressive: true, numbers: true, closing: true, logo: true, logoSz: 'md',
     });
     const [slides, setSlides] = React.useState<DeckSlide[]>(() => (draft?.slides?.length ? draft.slides : starter()));
     const [paste, setPaste] = React.useState(draft?.paste ?? '');
@@ -404,6 +469,24 @@ function DeckMakerInner() {
         if (tb.rows[0].length <= TABLE_MIN_COLS) return;
         setTable(id, { ...tb, rows: tb.rows.map((r) => r.filter((_, j) => j !== ci)) });
     };
+
+    /* أي شريحة معروضة بتحمل نفس صورة المصدر، فبنرجّع التعديل لصاحبها. */
+    const moveImage = React.useCallback((v: ImgPos) => {
+        setSlides((list) => list.map((sl) => {
+            if (!(cur && sl.image && cur.image === sl.image)) return sl;
+            const base = imgShapeOf(sl.imgShape) === 'circle' ? 295 : 405;
+            const w = Math.max(120, Math.min(900, v.w ?? sl.imgPos?.w ?? base));
+            const h = w * (295 / base);
+            /* الحد بيتحسب هنا كمان، مش في السحب بس، فالصورة ما تطلعش برّه الشريحة في أي حال. */
+            const x = Math.max(0, Math.min(1000 - w, Math.round(v.x ?? sl.imgPos?.x ?? 0)));
+            const maxY = 562 - h;
+            let y = Math.max(92, Math.min(maxY, Math.round(v.y ?? sl.imgPos?.y ?? 0)));
+            /* الركن اللي فيه الشعار محجوز: الصورة بتتحرك فوقه مش عليه. */
+            const logoX0 = 1000 - 45 - 70, logoY0 = 562 - 30 - 70;
+            if (x + w > logoX0 && y + h > logoY0 && maxY >= logoY0 - h) y = Math.max(92, logoY0 - h);
+            return { ...sl, imgPos: { ...sl.imgPos, ...v, x, y, w } };
+        }));
+    }, [cur]);
 
     const reset = () => { setSettings((s) => ({ ...s, title: '', subtitle: '', author: '', university: '', faculty: '', department: '', supervisor: '', refs: '' })); setSlides(starter()); setPaste(''); setAt(0); setMsg(null); };
 
@@ -620,14 +703,25 @@ function DeckMakerInner() {
                         {t('deck.tpl_suggest')}: <b>{t(`deck.tpl.${suggested}`)}</b>
                         <button type="button" className="azu-dk-btn" onClick={() => set('template', suggested)}>{t('deck.tpl_use')}</button>
                     </p> : null}
-                    <div className="azu-dk-grid2" style={{ marginTop: 16 }}>
+                    <div style={{ marginTop: 16 }}>
                         <div className="azu-dk-field">
-                            <label htmlFor="dk-font">{t('deck.font')}</label>
-                            <select id="dk-font" value={settings.font} onChange={(e) => set('font', e.target.value as FontId)}>
-                                {FNT.map((f) => <option key={f.id} value={f.id}>{t(f.k)}</option>)}
-                            </select>
+                            <label>{t('deck.font')}</label>
+                            <div className="azu-dk-fontgrid" role="group" aria-label={t('deck.font')}>
+                                {FONT_ORDER.map((id) => (
+                                    <button key={id} type="button"
+                                        className={settings.font === id ? 'azu-dk-fontbtn on' : 'azu-dk-fontbtn'}
+                                        style={{ fontFamily: FONTS[id].css }}
+                                        aria-pressed={settings.font === id}
+                                        onClick={() => set('font', id)}>
+                                        <span className="azu-dk-fsamp">{t('deck.font_sample')}</span>
+                                        <span className="azu-dk-fname" style={{ fontFamily: 'inherit', opacity: 0.7, fontSize: 11 }}>
+                                            {id === 'office' ? t('deck.font.office') : FONTS[id].head}
+                                        </span>
+                                    </button>
+                                ))}
+                            </div>
                         </div>
-                        <div className="azu-dk-field">
+                        <div className="azu-dk-field" style={{ marginTop: 14, maxWidth: 420 }}>
                             <label>{t('deck.lang')}</label>
                             <div className="azu-dk-seg" role="group" aria-label={t('deck.lang')}>
                                 <button type="button" aria-pressed={settings.lang === 'ar'} onClick={() => set('lang', 'ar')}>{t('deck.lang.ar')}</button>
@@ -671,10 +765,55 @@ function DeckMakerInner() {
                                     <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) addImage(sl.id, f); e.currentTarget.value = ''; }} />
                                 </label>
                                 {sl.image ? <>
-                                    <img className="azu-dk-imgthumb" src={sl.image} alt="" />
+                                    <img className="azu-dk-imgthumb" src={sl.image} alt="" style={{
+                                        borderRadius: imgShapeOf(sl.imgShape) === 'circle' ? '50%' : imgShapeOf(sl.imgShape) === 'round' ? 10 : 0,
+                                    }} />
                                     <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { image: undefined })}>{t('deck.remove_image')}</button>
                                 </> : null}
                             </div>
+                            {sl.image ? <div className="azu-dk-imgopts">
+                                <div className="azu-dk-logorow">
+                                    <span><b>{t('deck.img_shape')}</b></span>
+                                    <div className="azu-dk-logobtns">
+                                        {(['rect', 'round', 'circle'] as const).map((k) => (
+                                            <button key={k} type="button" className={imgShapeOf(sl.imgShape) === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                                onClick={() => patch(sl.id, { imgShape: k })}>{t(`deck.shape_${k}`)}</button>
+                                        ))}
+                                    </div>
+                                </div>
+                                <label className="azu-dk-shadow">
+                                    <span><b>{t('deck.img_shadow')}</b></span>
+                                    <input type="range" min={0} max={100} step={5} value={shadowOf(sl.imgShadow)}
+                                        onChange={(e) => patch(sl.id, { imgShadow: Number(e.target.value) })} />
+                                    <span className="azu-dk-shadowval">{shadowOf(sl.imgShadow)}</span>
+                                </label>
+                                <label className="azu-dk-shadow">
+                                    <span><b>{t('deck.img_size')}</b></span>
+                                    <input type="range" min={120} max={820} step={10}
+                                        value={sl.imgPos?.w ?? (imgShapeOf(sl.imgShape) === 'circle' ? 295 : 405)}
+                                        onChange={(e) => patch(sl.id, { imgPos: { ...sl.imgPos, w: Number(e.target.value) } })} />
+                                    <span className="azu-dk-shadowval">{sl.imgPos?.w ?? (imgShapeOf(sl.imgShape) === 'circle' ? 295 : 405)}</span>
+                                </label>
+                                <label className="azu-dk-shadow">
+                                    <span><b>{t('deck.img_rot')}</b></span>
+                                    <input type="range" min={-180} max={180} step={5} value={sl.imgPos?.rot ?? 0}
+                                        onChange={(e) => patch(sl.id, { imgPos: { ...sl.imgPos, rot: Number(e.target.value) } })} />
+                                    <span className="azu-dk-shadowval">{sl.imgPos?.rot ?? 0}</span>
+                                </label>
+                                <div className="azu-dk-logorow">
+                                    <span><b>{t('deck.img_order')}</b></span>
+                                    <div className="azu-dk-logobtns">
+                                        <button type="button" className={(sl.imgPos?.z ?? 'back') === 'front' ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                            onClick={() => patch(sl.id, { imgPos: { ...sl.imgPos, z: 'front' } })}>{t('deck.img_front')}</button>
+                                        <button type="button" className={(sl.imgPos?.z ?? 'back') === 'back' ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                            onClick={() => patch(sl.id, { imgPos: { ...sl.imgPos, z: 'back' } })}>{t('deck.img_back')}</button>
+                                    </div>
+                                </div>
+                                <div className="azu-dk-logorow">
+                                    <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { imgPos: undefined })}>{t('deck.img_reset')}</button>
+                                    <span className="azu-dk-tnote">{t('deck.img_drag')}</span>
+                                </div>
+                            </div> : null}
                             {TABLE_UI ? <div className="azu-dk-tablerow">
                                 {!sl.table ? <button type="button" className="azu-dk-imgadd" onClick={() => patch(sl.id, { table: newTable() })}>
                                     {t('deck.add_table')}
@@ -753,8 +892,16 @@ function DeckMakerInner() {
                         <span><b>{t('deck.opt_numbers')}</b></span></label>
                     <label className="azu-dk-check"><input type="checkbox" checked={settings.closing} onChange={(e) => set('closing', e.target.checked)} />
                         <span><b>{t('deck.opt_closing')}</b></span></label>
-                    <label className="azu-dk-check"><input type="checkbox" checked={settings.logo} onChange={(e) => set('logo', e.target.checked)} />
-                        <span><b>{t('deck.opt_logo')}</b></span></label>
+                    <div className="azu-dk-logorow">
+                        <span><b>{t('deck.opt_logo')}</b></span>
+                        <div className="azu-dk-logobtns">
+                            {(['sm', 'md', 'lg'] as const).map((k) => (
+                                <button key={k} type="button" className={logoSize(settings.logoSz) === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                    onClick={() => set('logoSz', k)}>{t(`deck.logo_${k}`)}</button>
+                            ))}
+                        </div>
+                    </div>
+                    <p className="azu-dk-note">{t('deck.logo_note')}</p>
                     <p className="azu-dk-note">{t('deck.note_anim')}</p>
                     <button type="button" className="azu-dk-reset" onClick={reset}>{t('deck.reset')}</button>
                 </div>
@@ -767,7 +914,7 @@ function DeckMakerInner() {
                         <span>{t('deck.preview')}</span>
                         <span className="azu-dk-count">{t('deck.of', { i: Math.min(at + 1, plan.length), n: plan.length })}</span>
                     </div>
-                    {cur ? <Stage p={cur} s={settings} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
+                    {cur ? <Stage p={cur} s={settings} onMove={moveImage} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
                     <div className="azu-dk-nav">
                         <button type="button" className="azu-dk-iconbtn" onClick={() => setAt((v) => Math.max(0, v - 1))} disabled={at === 0}
                             aria-label={t('deck.prev')} title={t('deck.prev')}><Icon name="back" size={16} /></button>

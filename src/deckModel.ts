@@ -8,7 +8,7 @@
      splitting the content across more slides. */
 
 export type TemplateId = 'cream' | 'white' | 'dark' | 'graphite' | 'neutral';
-export type FontId = 'cairo' | 'almarai' | 'office';
+export type FontId = 'cairo' | 'almarai' | 'office' | 'tajawal' | 'amiri' | 'notokufi' | 'notonaskh' | 'readex' | 'plex' | 'messiri' | 'changa' | 'lalezar' | 'mada' | 'rubik' | 'alexandria';
 export type DeckLang = 'ar' | 'en';
 
 /* جدول الشريحة: صفوف من خلايا نصية، وأول صف ممكن يكون عنوان. */
@@ -31,7 +31,59 @@ export function cleanTable(v: unknown): DeckTable | undefined {
     return { header: !!tb.header, rows: rows.map((r) => Array.from({ length: cols }, (_, j) => r[j] ?? '')) };
 }
 
-export type DeckSlide = { id: string; title: string; bullets: string; image?: string; table?: DeckTable };
+export type ImgShape = 'rect' | 'round' | 'circle';
+/* موضع الصورة وحجمها داخل الشريحة بوحدات التصميم (1000×562). */
+export type ImgPos = { x?: number; y?: number; w?: number; rot?: number; z?: 'front' | 'back' };
+export function imgPosOf(v: unknown): ImgPos | undefined {
+    const o = v as ImgPos | null | undefined;
+    if (!o || typeof o !== 'object') return undefined;
+    const num = (n: unknown) => (typeof n === 'number' && Number.isFinite(n) ? Math.round(n) : undefined);
+    const out: ImgPos = {};
+    const x = num(o.x), y = num(o.y), w = num(o.w), rot = num(o.rot);
+    if (x !== undefined) out.x = Math.max(0, Math.min(1000, x));
+    if (y !== undefined) out.y = Math.max(0, Math.min(562, y));
+    if (w !== undefined) out.w = Math.max(80, Math.min(1000, w));
+    if (rot !== undefined) out.rot = Math.max(-180, Math.min(180, rot));
+    if (o.z === 'front' || o.z === 'back') out.z = o.z;
+    return Object.keys(out).length ? out : undefined;
+}
+
+/* حد الصورة النهائي: جوّه الشريحة، تحت شريط العنوان، وبرّه ركن الشعار.
+   بيتحسب وقت العرض والتصدير كمان، مش وقت السحب بس. */
+export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0): { x: number; y: number; w: number; h: number } {
+    const base = shape === 'circle' ? 295 : 405;
+    const w = Math.max(120, Math.min(900, pos?.w ?? base));
+    const h = w * (295 / base);
+    /* الإطار بعد التدوير: نلفّ الصندوق حول مركزه، فالحدود والركن تُحسب على الامتداد الفعلي. */
+    const rad = (Math.abs(rot) % 180) * Math.PI / 180;
+    const cs = Math.abs(Math.cos(rad));
+    const sn = Math.abs(Math.sin(rad));
+    const bw = w * cs + h * sn;
+    const bh = w * sn + h * cs;
+    const minCx = bw / 2;
+    const maxCx = 1000 - bw / 2;
+    const minCy = 92 + bh / 2;
+    const maxCy = 562 - bh / 2;
+    let cx = Math.max(minCx, Math.min(maxCx, (pos?.x ?? (1000 - 70 - w)) + w / 2));
+    let cy = Math.max(minCy, Math.min(maxCy, (pos?.y ?? 147) + h / 2));
+    const logoX0 = 1000 - 45 - 70;
+    const logoY0 = 562 - 30 - 70;
+    const gap = 14;
+    if (cx + bw / 2 > logoX0 - gap && cy + bh / 2 > logoY0 - gap) {
+        /* فوق الركن لو المساحة فوقه كفاية، وإلا نزحلق للشمال بتاع الركن — مش فوقه. */
+        const upCy = logoY0 - gap - bh / 2;
+        if (upCy >= minCy) cy = Math.min(maxCy, upCy);
+        else cx = Math.max(minCx, Math.min(cx, logoX0 - gap - bw / 2));
+    }
+    return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h };
+}
+
+export type DeckSlide = { id: string; title: string; bullets: string; image?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; table?: DeckTable };
+export function imgShapeOf(v: unknown): ImgShape { return v === 'circle' || v === 'round' ? v : 'rect'; }
+export function shadowOf(v: unknown): number {
+    const n = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 0;
+}
 
 export type DeckSettings = {
     title: string;
@@ -52,7 +104,16 @@ export type DeckSettings = {
     numbers: boolean;
     closing: boolean;
     logo: boolean;
+    /* حجم اللوجو: اللوجو إجباري على كل شريحة، والتحكم الوحيد في حجمه. */
+    logoSz?: LogoSz;
 };
+
+export type LogoSz = 'sm' | 'md' | 'lg';
+export const LOGO_PX: Record<LogoSz, number> = { sm: 46, md: 70, lg: 96 };
+export const LOGO_IN: Record<LogoSz, number> = { sm: 0.46, md: 0.7, lg: 0.96 };
+export function logoSize(v: unknown): LogoSz {
+    return v === 'sm' || v === 'lg' ? v : 'md';
+}
 
 export type Template = {
     bg: string; band: string; bandInk: string;
@@ -73,7 +134,20 @@ export const FONTS: Record<FontId, { head: string; body: string; css: string }> 
     cairo: { head: 'Cairo', body: 'Tajawal', css: 'Cairo, Almarai, sans-serif' },
     almarai: { head: 'Almarai', body: 'Almarai', css: 'Almarai, sans-serif' },
     office: { head: 'Arial', body: 'Arial', css: 'Arial, Almarai, sans-serif' },
+    tajawal: { head: 'Tajawal', body: 'Tajawal', css: 'Tajawal, Almarai, sans-serif' },
+    amiri: { head: 'Amiri', body: 'Amiri', css: 'Amiri, serif' },
+    notokufi: { head: 'Noto Kufi Arabic', body: 'Noto Kufi Arabic', css: '"Noto Kufi Arabic", sans-serif' },
+    notonaskh: { head: 'Noto Naskh Arabic', body: 'Noto Naskh Arabic', css: '"Noto Naskh Arabic", serif' },
+    readex: { head: 'Readex Pro', body: 'Readex Pro', css: '"Readex Pro", sans-serif' },
+    plex: { head: 'IBM Plex Sans Arabic', body: 'IBM Plex Sans Arabic', css: '"IBM Plex Sans Arabic", sans-serif' },
+    messiri: { head: 'El Messiri', body: 'El Messiri', css: '"El Messiri", sans-serif' },
+    changa: { head: 'Changa', body: 'Changa', css: 'Changa, sans-serif' },
+    lalezar: { head: 'Lalezar', body: 'Lalezar', css: 'Lalezar, cursive' },
+    mada: { head: 'Mada', body: 'Mada', css: 'Mada, sans-serif' },
+    rubik: { head: 'Rubik', body: 'Rubik', css: 'Rubik, sans-serif' },
+    alexandria: { head: 'Alexandria', body: 'Alexandria', css: 'Alexandria, sans-serif' },
 };
+export const FONT_ORDER: FontId[] = ['cairo', 'tajawal', 'almarai', 'amiri', 'notokufi', 'notonaskh', 'readex', 'plex', 'messiri', 'changa', 'lalezar', 'mada', 'rubik', 'alexandria', 'office'];
 
 /* A saved draft from an older build can name a template or a font this build does not
    have. Reading it must never throw: the page has to open whatever is stored. */
@@ -146,6 +220,9 @@ export type PlanSlide = {
     page: number;
     numbered?: boolean;
     image?: string;
+    imgShape?: ImgShape;
+    imgShadow?: number;
+    imgPos?: ImgPos;
     table?: DeckTable;
 };
 
@@ -177,7 +254,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
             const head = c === 0 ? title : `${title}${cont}`.trim();
             const chunk = chunks[c];
             if (!s.progressive) {
-                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, image: c === 0 ? sl.image : undefined, table: c === 0 ? sl.table : undefined });
+                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? sl.table : undefined });
                 continue;
             }
             for (let k = 0; k < chunk.length; k++) {
@@ -187,6 +264,9 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
                     bullets: chunk.slice(0, k + 1).map((b, i) => ({ text: b, hot: i === k })),
                     page: page++,
                     image: c === 0 && k === 0 ? sl.image : undefined,
+                    imgShape: c === 0 && k === 0 ? sl.imgShape : undefined,
+                    imgShadow: c === 0 && k === 0 ? sl.imgShadow : undefined,
+                    imgPos: c === 0 && k === 0 ? sl.imgPos : undefined,
                     table: c === 0 && k === 0 ? sl.table : undefined,
                 });
             }
@@ -325,11 +405,83 @@ export function fitHeading(text: string): number {
     return 18;
 }
 
+
+/* قص الصورة لشكلها (مستطيل / حواف مدورة / دايرة) على خلفية شفافة قبل التضمين،
+   عشان بوربوينت يرسم الشكل نفسه مش مربع حواليه. */
+async function shapeImage(dataUrl: string, shape: ImgShape): Promise<string> {
+    if (shape === 'rect') return dataUrl;
+    try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const im = new Image();
+            im.onload = () => resolve(im);
+            im.onerror = () => reject(new Error('image'));
+            im.src = dataUrl;
+        });
+        const w = img.naturalWidth || 1400;
+        const h = img.naturalHeight || 900;
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        const ctx = c.getContext('2d');
+        if (!ctx) return dataUrl;
+        ctx.clearRect(0, 0, w, h);
+        ctx.save();
+        ctx.beginPath();
+        if (shape === 'circle') {
+            const r = Math.min(w, h) / 2;
+            ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2);
+        } else {
+            const rad = Math.min(w, h) * 0.12;
+            const x = 0, y = 0;
+            ctx.moveTo(x + rad, y);
+            ctx.lineTo(x + w - rad, y);
+            ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+            ctx.lineTo(x + w, y + h - rad);
+            ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+            ctx.lineTo(x + rad, y + h);
+            ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+            ctx.lineTo(x, y + rad);
+            ctx.quadraticCurveTo(x, y, x + rad, y);
+        }
+        ctx.closePath();
+        ctx.clip();
+        ctx.drawImage(img, 0, 0, w, h);
+        ctx.restore();
+        return c.toDataURL('image/png');
+    } catch { return dataUrl; }
+}
+
 async function logoData(): Promise<string> {
     try {
         const res = await fetch(`${import.meta.env.BASE_URL}icon-192.png`);
         if (!res.ok) return '';
-        const bytes = new Uint8Array(await res.arrayBuffer());
+        const blob = await res.blob();
+        /* اللوجو بيتقص دايرة على خلفية شفافة قبل ما يدخل الملف: من غير كده بوربوينت
+           بيرسم الصورة بمربعها الأصلي، فيطلع مربع حوالين اللوجو. */
+        const circle = await new Promise<string>((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                try {
+                    const S = 256;
+                    const c = document.createElement('canvas');
+                    c.width = S; c.height = S;
+                    const ctx = c.getContext('2d');
+                    if (!ctx) { resolve(''); return; }
+                    ctx.clearRect(0, 0, S, S);
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2);
+                    ctx.closePath();
+                    ctx.clip();
+                    ctx.drawImage(img, 0, 0, S, S);
+                    ctx.restore();
+                    resolve(c.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''));
+                } catch { resolve(''); }
+            };
+            img.onerror = () => resolve('');
+            img.src = URL.createObjectURL(blob);
+        });
+        if (circle) return `image/png;base64,${circle}`;
+        const bytes = new Uint8Array(await blob.arrayBuffer());
         let bin = '';
         for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
         return `image/png;base64,${btoa(bin)}`;
@@ -355,7 +507,8 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
     const W = 10;
     const H = 5.625;
     const align = rtl ? 'right' : 'left';
-    const logo = s.logo ? await logoData() : '';
+    const logo = await logoData();
+    const logoSz = LOGO_IN[logoSize(s.logoSz)];
 
     const rect = (slide: any, x: number, y: number, w: number, h: number, color: string) =>
         slide.addShape(pptx.ShapeType.rect, { x, y, w, h, fill: { color }, line: { color, width: 0 } });
@@ -364,7 +517,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
     const cover = pptx.addSlide();
     cover.background = { color: tpl.bg };
     rect(cover, rtl ? W - 0.2 : 0, 0, 0.2, H, tpl.accent);
-    if (logo) cover.addImage({ data: logo, x: rtl ? 0.62 : W - 1.32, y: 0.45, w: 0.7, h: 0.7 });
+    if (logo) cover.addImage({ data: logo, x: rtl ? 0.62 : W - 0.62 - logoSz, y: 0.45, w: logoSz, h: logoSz });
     cover.addText(s.title.trim() || '—', {
         x: 0.9, y: 1.55, w: W - 1.8, h: 1.45, fontFace: font.head, fontSize: fitTitle(s.title.trim()),
         bold: true, color: tpl.ink, align, rtlMode: rtl, lang: langTag, valign: 'bottom', lineSpacingMultiple: 1.05,
@@ -411,12 +564,28 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
             bold: true, color: hasBand ? tpl.bandInk : tpl.ink, align, rtlMode: rtl, lang: langTag, valign: 'middle',
         });
         rect(sl, rtl ? W - 3.1 : 0.9, bandH + 0.18, 2.2, 0.05, tpl.accent);
-        /* صورة الشريحة: على الجنب المقابل للنص، بمقاس محفوظ النسبة. */
         const hasImg = !!p.image;
         const hasTable = !!(p.table && p.table.rows.length);
-        if (hasImg) {
-            sl.addImage({ data: p.image!, x: rtl ? 0.7 : W - 4.75, y: bandH + 0.55, w: 4.05, h: 2.95, sizing: { type: 'contain', w: 4.05, h: 2.95 } });
-        }
+        const imgW = hasImg ? (imgShapeOf(p.imgShape) === 'circle' ? 2.95 : 4.05) : 0;
+        const textW = hasImg ? W - 2.0 - imgW : W - 1.8;
+        /* الصورة بتترسم قبل النص أو بعده حسب ترتيبها. */
+        const drawImage = async () => {
+            if (!hasImg) return;
+            const shaped = await shapeImage(p.image!, imgShapeOf(p.imgShape));
+            const sh = shadowOf(p.imgShadow);
+            const ip = p.imgPos || {};
+            const cl = clampImg(ip, imgShapeOf(p.imgShape), ip?.rot ?? 0);
+            const pxW = cl.w / 100;
+            const pxX = cl.x / 100;
+            const pxY = cl.y / 100;
+            sl.addImage({
+                data: shaped, x: pxX, y: pxY, w: pxW, h: pxW * (2.95 / imgW),
+                sizing: { type: 'contain', w: pxW, h: pxW * (2.95 / imgW) },
+                ...(ip.rot ? { rotate: Math.round(ip.rot) } : {}),
+                ...(sh > 0 ? { shadow: { type: 'outer', blur: Math.round(2 + sh * 0.38), offset: Math.round(1 + sh * 0.09), angle: 90, opacity: Math.min(0.6, 0.15 + sh * 0.004) } } : {}),
+            });
+        };
+        if (!(p.imgPos?.z === 'front')) await drawImage();
         if (p.bullets.length) {
             const runs = p.bullets.map((b) => ({
                 text: b.text,
@@ -433,11 +602,12 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 },
             }));
             sl.addText(runs, {
-                x: 0.9, y: bandH + 0.48, w: hasImg ? 4.5 : W - 1.8, h: hasTable ? 1.6 : H - bandH - 1.0,
+                x: rtl && hasImg ? W - 0.9 - textW : 0.9, y: bandH + 0.48, w: textW, h: hasTable ? 1.6 : H - bandH - 1.0,
                 fontFace: font.body, color: tpl.ink, align, rtlMode: rtl, lang: langTag,
                 valign: 'top', lineSpacingMultiple: 1.15,
             });
         }
+        if (p.imgPos?.z === 'front') await drawImage();
         /* جدول الشريحة: تحت النقط (أو مكانها لو مفيش نقط)، بنفس ألوان القالب. */
         if (hasTable) {
             const tb = p.table!;
@@ -465,10 +635,13 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
         }
         if (s.numbers) {
             sl.addText(String(p.page), {
-                x: rtl ? W - 0.95 : 0.55, y: H - 0.45, w: 0.5, h: 0.3,
-                fontFace: font.body, fontSize: 10, color: tpl.dim, align: rtl ? 'left' : 'right', lang: langTag,
+                x: rtl ? 0.55 : W - 0.95, y: H - 0.45, w: 0.5, h: 0.3,
+                fontFace: font.body, fontSize: 10, color: tpl.dim, align: rtl ? 'right' : 'left', lang: langTag,
             });
         }
+        /* اللوجو إجباري على كل شريحة داخلية، في الركن المقابل لرقم الشريحة. */
+        /* اللوجو في ركن، ورقم الشريحة في الركن المقابل — مسافة أمان بينهم. */
+        if (logo) sl.addImage({ data: logo, x: rtl ? W - 0.45 - logoSz : 0.45, y: H - 0.35 - logoSz, w: logoSz, h: logoSz });
     }
 
     /* ---------- closing ---------- */
@@ -488,6 +661,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 color: tpl.dim, align, rtlMode: rtl, lang: langTag,
             });
         }
+        if (logo) end.addImage({ data: logo, x: rtl ? W - 0.45 - logoSz : 0.45, y: H - 0.35 - logoSz, w: logoSz, h: logoSz });
     }
 
     const blob = (await pptx.write({ outputType: 'blob' })) as Blob;
