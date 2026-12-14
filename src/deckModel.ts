@@ -485,7 +485,11 @@ export async function logoCircleData(): Promise<string> {
                     ctx.arc(S / 2, S / 2, S / 2, 0, Math.PI * 2);
                     ctx.closePath();
                     ctx.clip();
-                    ctx.drawImage(img, 0, 0, S, S);
+                    /* الأيقونة نفسها فيها مربع غامق حوالين دايرة اللوجو، فبنكبّرها جوه القص
+                       بمقدار K عشان الدايرة الكريمية تملأ الإطار وميظهرش أي هالة غامقة حوالينها. */
+                    const K = 1.30;
+                    const off = (S * K - S) / 2;
+                    ctx.drawImage(img, -off, -off, S * K, S * K);
                     ctx.restore();
                     resolve(c.toDataURL('image/png').replace(/^data:image\/png;base64,/, ''));
                 } catch { resolve(''); }

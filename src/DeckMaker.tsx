@@ -287,6 +287,9 @@ function DeckMakerInner() {
     /* اللوجو الدائري الشفاف نفسه اللي بيروح في الملف — صورة عادية عشان الطباعة. */
     const [logoCircle, setLogoCircle] = React.useState('');
     React.useEffect(() => { logoCircleData().then((d) => { if (d) setLogoCircle(d); }).catch(() => { /* الأيقونة العادية تكفي */ }); }, []);
+    /* logoCircleData بترجع الصيغة اللي بيطلبها ملف بوربوينت (من غير data:)،
+       ووسم <img> محتاج data: — من غيرها الصورة بتتكسر والطباعة بترسم أيقونة الصورة المكسورة. */
+    const logoSrcUrl = logoCircle ? (logoCircle.startsWith('data:') ? logoCircle : `data:${logoCircle}`) : undefined;
     /* الشريط الثابت بيختفي وقت الكتابة عشان ما يغطّيش الحقل اللي بيتكتب فيه. */
     const [typing, setTyping] = React.useState(false);
     /* لو الشريط الثابت واقع فوق أي حقل، بينزل برة الشاشة — عشان ما يمنعش الضغط عليه
@@ -616,7 +619,7 @@ function DeckMakerInner() {
     const printNode = printing ? createPortal(
         <div className="azu-dk-print" aria-hidden="true">
             {plan.map((p, i) => <div className="azu-dk-print-page" key={i}>
-                <div className="azu-dk-print-inner"><SlideView p={p} s={settings} logoSrc={logoCircle || undefined} /></div>
+                <div className="azu-dk-print-inner"><SlideView p={p} s={settings} logoSrc={logoSrcUrl} /></div>
             </div>)}
         </div>, document.body) : null;
 
@@ -924,7 +927,7 @@ function DeckMakerInner() {
                         <span>{t('deck.preview')}</span>
                         <span className="azu-dk-count">{t('deck.of', { i: Math.min(at + 1, plan.length), n: plan.length })}</span>
                     </div>
-                    {cur ? <Stage p={cur} s={settings} onMove={moveImage} logoSrc={logoCircle || undefined} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
+                    {cur ? <Stage p={cur} s={settings} onMove={moveImage} logoSrc={logoSrcUrl} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
                     <div className="azu-dk-nav">
                         <button type="button" className="azu-dk-iconbtn" onClick={() => setAt((v) => Math.max(0, v - 1))} disabled={at === 0}
                             aria-label={t('deck.prev')} title={t('deck.prev')}><Icon name="back" size={16} /></button>
