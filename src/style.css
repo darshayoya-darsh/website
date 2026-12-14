@@ -5263,5 +5263,15 @@ html.pal-new .azu-pl-form select { background-image: url("data:image/svg+xml;cha
 .azu-day-when { font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .azu-day-left { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; background: rgba(var(--azu-hero-rgb),.07); }
 .azu-day-year { font-size: 15px; font-weight: 600; }
+/* Direction is the card's own (dir on the section), so every line starts on the same side
+   as its block: right in Arabic, left in English. No floats, no left/right alignment. */
+.azu-day { text-align: start; }
+.azu-day-item, .azu-day-course, .azu-day-meta, .azu-day-time, .azu-day-year, .azu-day-when,
+.azu-day-left, .azu-day-empty, .azu-day-label, .azu-day-link, .azu-day-exam { text-align: start; }
+[dir="rtl"] .azu-day-link svg, [dir="rtl"] .azu-day-link svg[data-i="arrow"] { transform: scaleX(-1); }
+/* The time keeps LTR digits, but it still lines up with the rest of its block:
+   right in an Arabic card, left in an English one. */
+[dir="rtl"] .azu-day-time { text-align: right; }
+[dir="ltr"] .azu-day-time { text-align: left; }
 .azu-day-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13.5px; color: var(--azu-accent, #2f6b4f); text-decoration: none; }
 .azu-day-link:hover { text-decoration: underline; }

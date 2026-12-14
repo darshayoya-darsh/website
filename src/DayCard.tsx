@@ -39,7 +39,7 @@ const daysBetween = (fromIso: string, toIso: string) => {
 };
 
 export function DayCard() {
-    useLang();
+    const lang = useLang();
     const session = useAuth();
     const [cohort, setCohort] = React.useState<{ faculty: string; category: 'basic' | 'special'; department: string; year: number; track: string | null } | null>(null);
     const [rows, setRows] = React.useState<SlotRow[] | null>(null);
@@ -77,7 +77,7 @@ export function DayCard() {
     /* Nothing real to show yet (no schedule rows and no exam) — the card stays out. */
     if (rows && todayLectures.length === 0 && !nextExam) {
         /* The cohort is real, so the year line is still true: show just that one line. */
-        return <section className="azu-day" aria-labelledby="azu-day-title">
+        return <section className="azu-day" dir={lang === 'ar' ? 'rtl' : 'ltr'} aria-labelledby="azu-day-title">
             <div className="azu-day-head">
                 <div>
                     <div className="azu-kicker">{t('day.kicker')}</div>
@@ -88,14 +88,14 @@ export function DayCard() {
             <div className="azu-day-grid">
                 <div className="azu-day-block azu-day-wide">
                     <div className="azu-day-label"><Icon name="cap" size={16} /> {t('day.year_status')}</div>
-                    <div className="azu-day-year" dir="auto">{yearLine}</div>
+                    <div className="azu-day-year">{yearLine}</div>
                     <Link to="/schedule" className="azu-day-link">{t('day.open_schedule')} <Icon name="arrow" size={14} /></Link>
                 </div>
             </div>
         </section>;
     }
 
-    return <section className="azu-day" aria-labelledby="azu-day-title">
+    return <section className="azu-day" dir={lang === 'ar' ? 'rtl' : 'ltr'} aria-labelledby="azu-day-title">
         <div className="azu-day-head">
             <div>
                 <div className="azu-kicker">{t('day.kicker')}</div>
@@ -111,26 +111,26 @@ export function DayCard() {
                     : <ul className="azu-day-list">
                         {todayLectures.map((r) => <li key={r.id} className="azu-day-item">
                             <span className="azu-day-time" dir="ltr">{fmtTime(r.start_time)}–{fmtTime(r.end_time)}</span>
-                            <span className="azu-day-course" dir="auto">{r.course}</span>
-                            <span className="azu-day-meta" dir="auto">{[r.room, r.instructor].filter(Boolean).join(' · ')}</span>
+                            <span className="azu-day-course">{r.course}</span>
+                            <span className="azu-day-meta">{[r.room, r.instructor].filter(Boolean).join(' · ')}</span>
                         </li>)}
                     </ul>}
             </div>
             {nextExam && <div className="azu-day-block">
                 <div className="azu-day-label"><Icon name="target" size={16} /> {t('day.next_exam')}</div>
-                <div className="azu-day-course" dir="auto">{nextExam.course}</div>
+                <div className="azu-day-course">{nextExam.course}</div>
                 <div className="azu-day-exam">
-                    <span className="azu-day-when" dir="auto">{new Intl.DateTimeFormat(dateLoc(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }).format(new Date(String(nextExam.exam_date) + 'T00:00:00'))}</span>
+                    <span className="azu-day-when">{new Intl.DateTimeFormat(dateLoc(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }).format(new Date(String(nextExam.exam_date) + 'T00:00:00'))}</span>
                     <span className="azu-day-left">{(() => {
                         const n = daysBetween(today.iso, String(nextExam.exam_date));
                         return n <= 0 ? t('day.exam_today') : t('day.days_left', { n });
                     })()}</span>
                 </div>
-                {nextExam.room && <div className="azu-day-meta" dir="auto">{nextExam.room}</div>}
+                {nextExam.room && <div className="azu-day-meta">{nextExam.room}</div>}
             </div>}
             <div className="azu-day-block">
                 <div className="azu-day-label"><Icon name="cap" size={16} /> {t('day.year_status')}</div>
-                <div className="azu-day-year" dir="auto">{yearLine}</div>
+                <div className="azu-day-year">{yearLine}</div>
                 <Link to="/schedule" className="azu-day-link">{t('day.open_schedule')} <Icon name="arrow" size={14} /></Link>
             </div>
         </div>
