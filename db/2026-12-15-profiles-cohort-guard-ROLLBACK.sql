@@ -1,0 +1,2 @@
+-- Roll back the cohort guard: restore the 2026-12-08 version (status + role only).
+-- Run db/2026-12-08-profiles-guard.sql as-is instead of this file.
