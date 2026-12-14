@@ -38,6 +38,14 @@ export function InstallPrompt() {
         return () => window.removeEventListener('beforeinstallprompt', onBip);
     }, [onTools]);
 
+    /* شريط التثبيت ثابت في آخر الشاشة، فلازم الصفحة تحجز مساحته: من غير كده بيغطي
+       آخر محتوى الصفحة (كان بيغطي أول إشعار في صفحة الإشعارات). */
+    React.useEffect(() => {
+        const on = shown && !!ev && !onTools;
+        document.body.classList.toggle('azu-install-open', on);
+        return () => document.body.classList.remove('azu-install-open');
+    }, [shown, ev, onTools]);
+
     if (!shown || !ev || onTools) return null;
 
     const dismiss = () => {

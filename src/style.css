@@ -5275,3 +5275,10 @@ html.pal-new .azu-pl-form select { background-image: url("data:image/svg+xml;cha
 [dir="ltr"] .azu-day-time { text-align: left; }
 .azu-day-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13.5px; color: var(--azu-accent, #2f6b4f); text-decoration: none; }
 .azu-day-link:hover { text-decoration: underline; }
+
+/* ===== شريط التثبيت: مساحة محجوزة ===== */
+/* The install bar is fixed at the bottom of the screen. While it is up, the page keeps
+   that height free and the chat button sits above it, so nothing on the page is covered. */
+body.azu-install-open { padding-bottom: 104px; }
+body.azu-install-open .azu-agent-fab { bottom: 112px; }
+@media (max-width: 859px) { body.azu-install-open .azu-agent-fab { bottom: 108px; } }
