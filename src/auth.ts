@@ -152,8 +152,9 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
     if (!r.ok) {
         const code = (data.error_code || data.error || '') as string;
         const msg = (data.error_description || data.msg || data.message || '') as string;
-        const err = new Error(arError(code, msg, r.status)) as Error & { code?: string };
+        const err = new Error(arError(code, msg, r.status)) as Error & { code?: string; status?: number };
         err.code = code || msg;
+        err.status = r.status;
         throw err;
     }
     return data;
@@ -305,7 +306,7 @@ export async function refreshSession(): Promise<void> {
         const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token });
         const u = await loadProfile(data.access_token, data.user);
         setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
-    } catch { setSession(null); }
+    } catch (e) { if (tokenRejected(e)) setSession(null); }
 }
 
 /* Signing out must end the session on the server too: clearing only the browser copy
@@ -344,6 +345,15 @@ function tokenExp(at: string): number {
 }
 
 let refreshing: Promise<string> | null = null;
+
+/* The server refusing a refresh token for good (as opposed to a network hiccup). Only this
+   kind of failure ends the session; anything else keeps it and is retried later. */
+function tokenRejected(e: unknown): boolean {
+    const err = e as Error & { status?: number; code?: string };
+    if (err?.status === 400 || err?.status === 401 || err?.status === 403) return true;
+    return /invalid_grant|refresh_token_not_found|already used|invalid refresh token|token has been revoked/i.test(`${err?.code || ''} ${err?.message || ''}`);
+}
+
 export async function ensureFreshToken(): Promise<string> {
     const s = session;
     if (!s) throw new Error(t('auth.err.session_expired'));
@@ -351,18 +361,57 @@ export async function ensureFreshToken(): Promise<string> {
     if (exp && exp - Date.now() / 1000 > 60) return s.access_token;
     if (!refreshing) {
         refreshing = (async () => {
-            try {
-                const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
-                const u = await loadProfile(data.access_token, data.user);
-                setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
-                return data.access_token as string;
-            } catch {
-                setSession(null);
-                throw new Error(t('auth.err.session_expired'));
-            } finally { refreshing = null; }
+            let lastErr: unknown = null;
+            /* Two attempts: a dropped connection on mobile data must not end the session. */
+            for (let attempt = 1; attempt <= 2; attempt++) {
+                try {
+                    const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+                    const u = await loadProfile(data.access_token, data.user);
+                    /* Another tab may have rotated the token while this one was waiting:
+                       keep whichever copy is newer instead of overwriting it. */
+                    const now = session;
+                    if (now && now.refresh_token && now.refresh_token !== s.refresh_token && tokenExp(now.access_token) > tokenExp(data.access_token)) {
+                        return now.access_token;
+                    }
+                    setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+                    return data.access_token as string;
+                } catch (e) {
+                    lastErr = e;
+                    if (tokenRejected(e)) break;
+                    if (attempt < 2) await new Promise((res) => setTimeout(res, 900));
+                }
+            }
+            if (tokenRejected(lastErr)) { setSession(null); throw new Error(t('auth.err.session_expired')); }
+            /* Offline or a slow server: the session stays, the call fails, the next one retries. */
+            throw new Error(t('auth.err.offline'));
         })();
     }
     return refreshing;
+}
+
+/* Two tabs (or a tab and the installed app) share one stored session. Without this,
+   the second tab keeps an old refresh token and, once rotation invalidates it, ends
+   up signing the whole browser out. Adopt whatever the other tab saved. */
+if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (ev) => {
+        if (ev.key !== LS_KEY) return;
+        try {
+            const next = ev.newValue ? JSON.parse(ev.newValue) as AuthSession : null;
+            if (!next) { if (session) { session = null; emit(); } return; }
+            if (next.refresh_token && next.refresh_token !== session?.refresh_token) { session = next; emit(); }
+        } catch { /* a malformed value is ignored; the next write fixes it */ }
+    });
+    /* Renew in the background before the token is needed: every ten minutes while the
+       page is open, and again whenever the tab comes back to the front, so a tab left
+       in the background overnight is never the one holding a stale token. */
+    const renewIfDue = () => {
+        const s = session;
+        if (!s) return;
+        const exp = tokenExp(s.access_token);
+        if (exp && exp - Date.now() / 1000 < 900) ensureFreshToken().catch(() => { /* keeps the session */ });
+    };
+    window.setInterval(renewIfDue, 10 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') renewIfDue(); });
 }
 
 /* ---------- Profile avatar (Supabase Storage, private bucket) ----------
