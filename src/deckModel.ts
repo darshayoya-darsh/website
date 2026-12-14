@@ -124,7 +124,7 @@ export function logoSize(v: unknown): LogoSz {
    عشان مستحيل يختلفوا: العربي يمين تحت، الإنجليزي شمال تحت، والغلاف فوق ناحية الحرف. */
 export function logoRect(rtl: boolean, sz: unknown, kind: 'cover' | 'body' = 'body'): { x: number; y: number; w: number; h: number } {
     const s = LOGO_PX[logoSize(sz)];
-    if (kind === 'cover') return { x: rtl ? 62 : 1000 - 62 - s, y: 45, w: s, h: s };
+    if (kind === 'cover') return { x: rtl ? 1000 - 62 - s : 62, y: 45, w: s, h: s };
     return { x: rtl ? 1000 - 45 - s : 45, y: 562 - 35 - s, w: s, h: s };
 }
 
