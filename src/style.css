@@ -5048,8 +5048,8 @@ html.pal-new .azu-pl-form select { background-image: url("data:image/svg+xml;cha
 .azu-dk-tpl[aria-pressed="true"] { border-color: var(--azu-accent); box-shadow: 0 0 0 2px rgba(20,107,93,.22); color: var(--azu-ink); }
 .azu-dk-swatch { position: relative; display: block; height: 46px; border-radius: 8px; overflow: hidden; border: 1px solid rgba(0,0,0,.06); }
 
-.azu-dk-seg { display: inline-flex; border: 1px solid var(--azu-line); border-radius: 10px; overflow: hidden; background: var(--azu-soft); }
-.azu-dk-seg button {
+.azu-dk-seg { display: flex; width: 100%; align-self: stretch; height: auto; border: 1px solid var(--azu-line); border-radius: 10px; overflow: hidden; background: var(--azu-soft); }
+.azu-dk-seg button { min-height: 40px; height: auto; flex: 1 1 0;
     border: 0; background: transparent; color: var(--azu-muted); padding: 9px 18px; font-family: var(--azu-font-body);
     font-size: 13px; cursor: pointer; min-width: 84px;
 }
@@ -5208,3 +5208,33 @@ html.pal-new .azu-pl-form select { background-image: url("data:image/svg+xml;cha
 .azu-dk-tbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .azu-dk-check { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; cursor: pointer; }
 .azu-dk-tnote { font-size: 11.5px; color: var(--azu-dim, #6b7280); margin: 0; }
+
+/* حجم شعار المنصة في منشئ العرض */
+.azu-dk-logorow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.azu-dk-logobtns { display: inline-flex; gap: 4px; }
+.azu-dk-chip { font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; cursor: pointer;
+    border: 1.5px solid var(--azu-line); background: transparent; color: inherit; }
+.azu-dk-chip.on { border-color: var(--azu-accent); color: var(--azu-accent); font-weight: 700; }
+
+/* خيارات الصورة: الشكل والظل */
+.azu-dk-imgopts { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.azu-dk-shadow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; }
+.azu-dk-shadow input[type=range] { flex: 1 1 160px; accent-color: var(--azu-accent); }
+.azu-dk-shadowval { min-width: 28px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* شبكة الخطوط: كل خط بيتعرض بخطه */
+.azu-dk-fontgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px; margin-top: 6px; }
+.azu-dk-fontbtn { font-size: 13px; padding: 8px 10px; border-radius: 9px; cursor: pointer; text-align: center;
+    border: 1.5px solid var(--azu-line); background: transparent; color: inherit; line-height: 1.35; }
+.azu-dk-fontbtn.on { border-color: var(--azu-accent); color: var(--azu-accent); font-weight: 700; }
+
+.azu-dk-fontbtn .azu-dk-fsamp { display: block; font-size: 15px; line-height: 1.5; }
+.azu-dk-fontbtn .azu-dk-fname { display: block; font-family: inherit; }
+
+/* الموبايل: عنوان الشريحة ياخد سطر كامل، وأزراره تنزل تحته */
+@media (max-width: 560px) {
+    .azu-dk-slidebar { flex-wrap: wrap; }
+    .azu-dk-slidebar .azu-dk-idx { order: 1; }
+    .azu-dk-slidebar .azu-dk-stitle { order: 2; flex: 1 1 100%; }
+    .azu-dk-slidebar .azu-dk-iconbtn { order: 3; }
+}

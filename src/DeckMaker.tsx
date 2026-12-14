@@ -9,7 +9,7 @@ import {
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
     cleanTable, TABLE_MAX_ROWS, TABLE_MAX_COLS, TABLE_MIN_ROWS, TABLE_MIN_COLS,
-    LOGO_PX, logoSize, imgShapeOf, shadowOf, imgPosOf, clampImg,
+    LOGO_PX, logoSize, logoRect, imgShapeOf, shadowOf, imgPosOf, clampImg,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 
@@ -84,19 +84,21 @@ function SlideView({ p, s, onMove }: { p: PlanSlide; s: DeckSettings; onMove?: (
     const box: React.CSSProperties = { position: 'absolute', fontFamily: font.css, direction: rtl ? 'rtl' : 'ltr', textAlign: rtl ? 'right' : 'left' };
     const logo = `${import.meta.env.BASE_URL}icon-192.png`;
     const lsz = LOGO_PX[logoSize(s.logoSz)];
-    /* اللوجو دايرة بس، من غير أي خلفية مربعة. */
-    const logoBox = (top: number, edge: number, gutter = false): React.CSSProperties => ({
-        position: 'absolute', top, [gutter ? side : (rtl ? 'left' : 'right')]: edge,
-        width: lsz, height: lsz, borderRadius: '50%', objectFit: 'cover',
+    /* اللوجو دايرة بس، من غير أي خلفية مربعة. مكانه جاي من logoRect — نفس دالة الملف. */
+    const logoBox = (r: { x: number; y: number; w: number; h: number }): React.CSSProperties => ({
+        position: 'absolute', top: r.y, left: r.x,
+        width: r.w, height: r.h, borderRadius: '50%', objectFit: 'cover',
         background: 'transparent', display: 'block',
     });
+    const logoBody = logoRect(rtl, s.logoSz);
+    const logoCover = logoRect(rtl, s.logoSz, 'cover');
 
     if (p.kind === 'cover') {
         const head = [s.university.trim(), s.faculty.trim(), s.department.trim()].filter(Boolean);
         const sup = s.supervisor.trim();
         return <div style={{ position: 'absolute', inset: 0, background: `#${tpl.bg}`, overflow: 'hidden' }}>
             <div style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 20, background: `#${tpl.accent}` }} />
-            <img src={logo} alt="" style={logoBox(45, 62)} />
+            <img src={logo} alt="" style={logoBox(logoCover)} />
             {head.length ? <div style={{ ...box, top: 50, left: 90, width: 820, height: 55, fontSize: pt(11.5), color: `#${tpl.dim}`, lineHeight: 1.35 }}>{head.join('  ·  ')}</div> : null}
             <div style={{ ...box, top: 155, left: 90, width: 820, height: 145, display: 'flex', alignItems: 'flex-end', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
                 <span style={{ fontSize: pt(fitTitle(p.title)), fontWeight: 700, lineHeight: 1.05, color: `#${tpl.ink}` }}>{p.title}</span>
@@ -115,14 +117,14 @@ function SlideView({ p, s, onMove }: { p: PlanSlide; s: DeckSettings; onMove?: (
             <div style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 20, background: `#${tpl.accent}` }} />
             <div style={{ position: 'absolute', top: 235, [side]: 90, width: 170, height: 5.5, background: `#${tpl.accent}` }} />
             <div style={{ ...box, top: 245, left: 90, width: 820, fontSize: pt(40), fontWeight: 700, color: `#${tpl.ink}` }}>{rtl ? 'شكرًا' : 'Thank you'}</div>
-            <img src={logo} alt="" style={logoBox(562 - 30 - lsz, 45, true)} />
+            <img src={logo} alt="" style={logoBox(logoBody)} />
             {[p.title, s.author.trim()].filter(Boolean).length ? <div style={{ ...box, top: 355, left: 90, width: 820, fontSize: pt(14), color: `#${tpl.dim}` }}>
                 {[p.title, s.author.trim()].filter(Boolean).join('  ·  ')}
             </div> : null}
         </div>;
     }
 
-    const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0);
+    const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0, logoBody);
     const bandH = 92;
     const hasBand = tpl.band !== tpl.bg;
     const hasTable = !!(p.table && p.table.rows.length);
@@ -186,7 +188,7 @@ function SlideView({ p, s, onMove }: { p: PlanSlide; s: DeckSettings; onMove?: (
             </table>;
         })() : null}
         {s.numbers ? <div style={{ ...box, top: 562 - 45, [rtl ? 'left' : 'right']: 55, width: 50, fontSize: pt(10), color: `#${tpl.dim}`, textAlign: rtl ? 'left' : 'right' }}>{p.page}</div> : null}
-        <img src={logo} alt="" style={logoBox(562 - 30 - lsz, 45, true)} />
+        <img src={logo} alt="" style={logoBox(logoBody)} />
     </div>;
 }
 
@@ -304,7 +306,9 @@ function DeckMakerInner() {
     }, [settings, slides, paste]);
 
     const filled = slides.filter((s) => s.title.trim() || bulletLines(s.bullets).length);
-    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, filled.length, JSON.stringify(filled.map((f) => [f.title, f.bullets]))]);
+    /* المفتاح لازم يشمل الصورة والجدول كمان: من غيرهم رفع صورة أو إضافة جدول
+       مايحدّثش المعاينة ولا الملف، والاتنين بيتبنوا من plan. */
+    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
 
     React.useEffect(() => { if (fromUrl.autoPrint) setPrinting(true); }, []);

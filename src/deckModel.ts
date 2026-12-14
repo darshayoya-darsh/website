@@ -50,7 +50,7 @@ export function imgPosOf(v: unknown): ImgPos | undefined {
 
 /* حد الصورة النهائي: جوّه الشريحة، تحت شريط العنوان، وبرّه ركن الشعار.
    بيتحسب وقت العرض والتصدير كمان، مش وقت السحب بس. */
-export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0): { x: number; y: number; w: number; h: number } {
+export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0, logo = logoRect(true, 'md')): { x: number; y: number; w: number; h: number } {
     const base = shape === 'circle' ? 295 : 405;
     const w = Math.max(120, Math.min(900, pos?.w ?? base));
     const h = w * (295 / base);
@@ -66,13 +66,18 @@ export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0): { x
     const maxCy = 562 - bh / 2;
     let cx = Math.max(minCx, Math.min(maxCx, (pos?.x ?? (1000 - 70 - w)) + w / 2));
     let cy = Math.max(minCy, Math.min(maxCy, (pos?.y ?? 147) + h / 2));
-    const logoX0 = 1000 - 45 - 70;
-    const logoY0 = 562 - 30 - 70;
+    /* نفس إحداثيات الشعار بالظبط زي ما هي متحسوبة في logoRect. */
+    const logoX0 = logo.x;
+    const logoX1 = logo.x + logo.w;
+    const logoY0 = logo.y;
     const gap = 14;
-    if (cx + bw / 2 > logoX0 - gap && cy + bh / 2 > logoY0 - gap) {
-        /* فوق الركن لو المساحة فوقه كفاية، وإلا نزحلق للشمال بتاع الركن — مش فوقه. */
+    const logoLeft = logo.x < 500;
+    const hitsLogo = cx + bw / 2 > logoX0 - gap && cx - bw / 2 < logoX1 + gap && cy + bh / 2 > logoY0 - gap;
+    if (hitsLogo) {
+        /* فوق الركن لو المساحة فوقه كفاية، وإلا نزحلق بعيد عنه أفقيًا — مش فوقه. */
         const upCy = logoY0 - gap - bh / 2;
         if (upCy >= minCy) cy = Math.min(maxCy, upCy);
+        else if (logoLeft) cx = Math.min(maxCx, Math.max(cx, logoX1 + gap + bw / 2));
         else cx = Math.max(minCx, Math.min(cx, logoX0 - gap - bw / 2));
     }
     return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h };
@@ -113,6 +118,14 @@ export const LOGO_PX: Record<LogoSz, number> = { sm: 46, md: 70, lg: 96 };
 export const LOGO_IN: Record<LogoSz, number> = { sm: 0.46, md: 0.7, lg: 0.96 };
 export function logoSize(v: unknown): LogoSz {
     return v === 'sm' || v === 'lg' ? v : 'md';
+}
+
+/* إحداثيات الشعار في الشريحة بوحدات التصميم (1000×562) — دالة واحدة للمعاينة وللملف،
+   عشان مستحيل يختلفوا: العربي يمين تحت، الإنجليزي شمال تحت، والغلاف فوق ناحية الحرف. */
+export function logoRect(rtl: boolean, sz: unknown, kind: 'cover' | 'body' = 'body'): { x: number; y: number; w: number; h: number } {
+    const s = LOGO_PX[logoSize(sz)];
+    if (kind === 'cover') return { x: rtl ? 62 : 1000 - 62 - s, y: 45, w: s, h: s };
+    return { x: rtl ? 1000 - 45 - s : 45, y: 562 - 35 - s, w: s, h: s };
 }
 
 export type Template = {
@@ -517,7 +530,8 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
     const cover = pptx.addSlide();
     cover.background = { color: tpl.bg };
     rect(cover, rtl ? W - 0.2 : 0, 0, 0.2, H, tpl.accent);
-    if (logo) cover.addImage({ data: logo, x: rtl ? 0.62 : W - 0.62 - logoSz, y: 0.45, w: logoSz, h: logoSz });
+    const coverLogo = logoRect(rtl, s.logoSz, 'cover');
+    if (logo) cover.addImage({ data: logo, x: coverLogo.x / 100, y: coverLogo.y / 100, w: coverLogo.w / 100, h: coverLogo.h / 100 });
     cover.addText(s.title.trim() || '—', {
         x: 0.9, y: 1.55, w: W - 1.8, h: 1.45, fontFace: font.head, fontSize: fitTitle(s.title.trim()),
         bold: true, color: tpl.ink, align, rtlMode: rtl, lang: langTag, valign: 'bottom', lineSpacingMultiple: 1.05,
@@ -574,7 +588,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
             const shaped = await shapeImage(p.image!, imgShapeOf(p.imgShape));
             const sh = shadowOf(p.imgShadow);
             const ip = p.imgPos || {};
-            const cl = clampImg(ip, imgShapeOf(p.imgShape), ip?.rot ?? 0);
+            const cl = clampImg(ip, imgShapeOf(p.imgShape), ip?.rot ?? 0, logoRect(rtl, s.logoSz));
             const pxW = cl.w / 100;
             const pxX = cl.x / 100;
             const pxY = cl.y / 100;
@@ -641,7 +655,8 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
         }
         /* اللوجو إجباري على كل شريحة داخلية، في الركن المقابل لرقم الشريحة. */
         /* اللوجو في ركن، ورقم الشريحة في الركن المقابل — مسافة أمان بينهم. */
-        if (logo) sl.addImage({ data: logo, x: rtl ? W - 0.45 - logoSz : 0.45, y: H - 0.35 - logoSz, w: logoSz, h: logoSz });
+        const bl = logoRect(rtl, s.logoSz);
+        if (logo) sl.addImage({ data: logo, x: bl.x / 100, y: bl.y / 100, w: bl.w / 100, h: bl.h / 100 });
     }
 
     /* ---------- closing ---------- */
@@ -661,7 +676,8 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 color: tpl.dim, align, rtlMode: rtl, lang: langTag,
             });
         }
-        if (logo) end.addImage({ data: logo, x: rtl ? W - 0.45 - logoSz : 0.45, y: H - 0.35 - logoSz, w: logoSz, h: logoSz });
+        const el = logoRect(rtl, s.logoSz);
+        if (logo) end.addImage({ data: logo, x: el.x / 100, y: el.y / 100, w: el.w / 100, h: el.h / 100 });
     }
 
     const blob = (await pptx.write({ outputType: 'blob' })) as Blob;
