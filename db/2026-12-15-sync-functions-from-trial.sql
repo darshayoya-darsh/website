@@ -241,4 +241,17 @@ CREATE OR REPLACE FUNCTION public.student_count()
  SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$ select count(*)::bigint from public.profiles $function$
+-- The three triggers that drive those functions, also missing from the repo.
+drop trigger if exists admin_audit_ip_t on public.admin_audit;
+create trigger admin_audit_ip_t before insert on public.admin_audit
+  for each row execute function public.admin_audit_ip();
+
+drop trigger if exists admin_audit_service_t on public.admin_audit;
+create trigger admin_audit_service_t before insert on public.admin_audit
+  for each row execute function public.admin_audit_service();
+
+drop trigger if exists profiles_audit_academic_t on public.profiles;
+create trigger profiles_audit_academic_t after update on public.profiles
+  for each row execute function public.profiles_audit_academic();
+
 commit;
