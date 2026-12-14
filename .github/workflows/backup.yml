@@ -187,7 +187,11 @@ jobs:
           export PGPASSWORD=restoreonly
           rm -rf /tmp/readback && mkdir -p /tmp/readback
           git clone --depth 1 "https://x-access-token:${BACKUP_REPO_TOKEN}@github.com/darshayoya-darsh/azu-science-backups.git" /tmp/rb
-          f=$(ls -1t /tmp/rb/azu-*.tar.gpg | head -1)
+          # بنتحقق من الأرشيف اللي اتاخد في نفس التشغيل ده بالتحديد (BACKUP_FILE)،
+          # مش أي أرشيف قديم: الأرشيفات القديمة ممكن تكون مشفرة بكلمة سر سابقة،
+          # والاعتماد على ترتيب الملفات في الـclone غير مضمون.
+          f="/tmp/rb/$BACKUP_FILE"
+          if [ ! -f "$f" ]; then echo "::error::archive $BACKUP_FILE not found in the backup repo"; ls -1t /tmp/rb/azu-*.tar.gpg | head -3; exit 1; fi
           echo "reading back: $(basename "$f")"
           gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_GPG_PASSPHRASE" --decrypt "$f" | tar -C /tmp/readback -xzf -
           psql -h 127.0.0.1 -p 5433 -U postgres -d postgres -c 'create database readback' >/dev/null
