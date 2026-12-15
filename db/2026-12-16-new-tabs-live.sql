@@ -261,9 +261,13 @@ create table if not exists public.faculty_group_admins (
 -- ٢) أعمدة إضافية على جداول موجودة
 -- ----------------------------------------------------------------------
 
--- صلاحيات النشاط: زي can_publish بالحرف (عمود مستقل، افتراضي false).
-alter table public.admin_grants add column if not exists can_create boolean not null default false;
-alter table public.admin_grants add column if not exists can_review boolean not null default false;
+-- صلاحيات النشاط: زي can_publish بالحرف. الموجودين كلهم true (محدش بيفقد حق)،
+-- والافتراضي للحاجات الجديدة false. الترتيب ده مقصود: الإضافة بالافتراضي true
+-- بتغطي الصفوف الموجودة، وبعدين الافتراضي بيتحول false للصفوف الجديدة بس.
+alter table public.admin_grants add column if not exists can_create boolean not null default true;
+alter table public.admin_grants add column if not exists can_review boolean not null default true;
+alter table public.admin_grants alter column can_create set default false;
+alter table public.admin_grants alter column can_review set default false;
 
 -- فرصة منشورة من خريج بتبقى صف في opportunities ومربوطة بملفه.
 alter table public.opportunities
