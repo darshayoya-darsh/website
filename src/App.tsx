@@ -7,7 +7,7 @@ import logo64 from './photos/azu-logo-64.webp';
 import logo128 from './photos/azu-logo-128.webp';
 import logo256 from './photos/azu-logo-256.webp';
 import aboutPhoto from './photos/founder-mustafa.jpg';
-import { AboutHeart } from './AboutHeart';
+const AboutHeart = React.lazy(() => import('./AboutHeart').then(m => ({ default: m.AboutHeart })));
 import { DayCard } from './DayCard';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
 import { OfficialName } from './Official';
@@ -18,7 +18,7 @@ const CvPage = React.lazy(() => import('./Portfolio').then(m => ({ default: m.Cv
 const RoadmapPage = React.lazy(() => import('./Roadmap').then(m => ({ default: m.RoadmapPage })));
 const RecommendationsPage = React.lazy(() => import('./Recommendations').then(m => ({ default: m.RecommendationsPage })));
 const JourneyPage = React.lazy(() => import('./Journey').then(m => ({ default: m.JourneyPage })));
-import { AboutComments } from './AboutComments';
+const AboutComments = React.lazy(() => import('./AboutComments').then(m => ({ default: m.AboutComments })));
 
 /* ---------- Data ---------- */
 
@@ -50,8 +50,9 @@ export const FB_PERSONAL = 'https://www.facebook.com/da.r.sh.415963/';
 import { loadBatchLinks } from './batchLinks';
 import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
-import { CommunityPage } from './Community';
-import { ActivitiesPage, AlumniPage } from './NewTabs';
+const CommunityPage = React.lazy(() => import('./Community').then(m => ({ default: m.CommunityPage })));
+const ActivitiesPage = React.lazy(() => import('./NewTabs').then(m => ({ default: m.ActivitiesPage })));
+const AlumniPage = React.lazy(() => import('./NewTabs').then(m => ({ default: m.AlumniPage })));
 import { useSite, siteText, switchOn, progCfg, faqView, newsSeeded } from './siteStore';
 import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
