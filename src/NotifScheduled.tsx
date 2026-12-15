@@ -4,6 +4,7 @@ import { Icon } from './Icon';
 import { notifSend, notifAudience, schedCreate, schedList, schedCancel, type ScheduledNotif } from './notif';
 import { ConfirmDialog } from './ConfirmDialog';
 import { pickLang, cityLabel } from './labels';
+import { plural } from './plural';
 
 /* تبويب الإشعارات: مُرسِل واحد واضح يفصل بين الإرسال الفوري والإرسال المجدول،
    مع معاينة الرسالة زي ما الطالب هيشوفها في الجرس، وقائمة المجدول وحالته. */
@@ -240,7 +241,9 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
                 items={[
                     `${L('Title', 'العنوان')}: ${title.trim()}`,
                     ...(body.trim() ? [`${L('Text', 'النص')}: ${body.trim().length > 90 ? `${body.trim().slice(0, 87)}…` : body.trim()}`] : []),
-                    `${L('Recipients', 'المستلمون')}: ${scope}${reach === null ? '' : ` — ${L(`${reach} account(s) will get it`, `${reach} حساب هيوصله`)}`}`,
+                    `${L('Recipients', 'المستلمون')}: ${scope}${reach === null ? '' : ` — ${plural(reach,
+                        { one: '{n} account will get it', other: '{n} accounts will get it' },
+                        { one: 'حساب واحد هيوصله', two: 'حسابين هيوصلهم', few: '{n} حسابات هيوصلهم', many: '{n} حساب هيوصله' })}`}`,
                     ...(kind === 'later' && sendAt ? [`${L('Time', 'الميعاد')}: ${formatInTz(sendAt.toISOString(), tz, lang)}`] : []),
                 ]}
                 confirmLabel={kind === 'now' ? L('Send now', 'ابعت دلوقتي') : L('Schedule it', 'احجز')}

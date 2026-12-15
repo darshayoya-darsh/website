@@ -2,6 +2,7 @@
    calls it and turns the codes it raises into the two sentences the site shows. */
 import { rpc } from './api';
 import { pickLang, currentLang } from './labels';
+import { plural } from './plural';
 
 export const COMMITTEES = [
     { id: 'scientific', en: 'Scientific Committee', ar: 'اللجنة العلمية', blurbEn: 'Seminars, research circles, science fair', blurbAr: 'ندوات وحلقات بحث ومعرض علوم' },
@@ -156,13 +157,10 @@ const EN_TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit'
    singular, dual, then the plural that fits the count. A raw count with "(s)" is not
    English and not Arabic. */
 export function graduatesMatchLabel(n: number): string {
-    const num = new Intl.NumberFormat(LOCALE()).format(n);
-    if (currentLang() !== 'ar') return n === 1 ? '1 graduate matches.' : `${num} graduates match.`;
-    if (n === 0) return 'مفيش خريج مطابق.';
-    if (n === 1) return 'خريج واحد مطابق.';
-    if (n === 2) return 'خريجان مطابقان.';
-    if (n <= 10) return `${num} خريجين مطابقين.`;
-    return `${num} خريج مطابق.`;
+    return plural(n,
+        { one: '{n} graduate matches.', other: '{n} graduates match.' },
+        { zero: 'مفيش خريج مطابق.', one: 'خريج واحد مطابق.', two: 'خريجان مطابقان.', few: '{n} خريجين مطابقين.', many: '{n} خريج مطابق.' },
+        (x) => new Intl.NumberFormat(LOCALE()).format(x));
 }
 
 export function fmtDateTime(iso: string | null | undefined): string {

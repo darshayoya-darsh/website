@@ -23,6 +23,7 @@ import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { ConfirmDialog } from './ConfirmDialog';
 import { t as tr, useLang, dateLoc } from './i18n';
 import { pickLang, yearLabel, cityLabel } from './labels';
+import { plural } from './plural';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
 import { SuggAdmin } from './AdminSugg';
@@ -313,8 +314,13 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         setFiles(files.filter((f) => !gone.has(f.id)));
         setSel(new Set());
         setBulkBusy(false); setBulkAsk(false);
-        if (done.length) setOk(pickLang(`Deleted ${done.length} file(s).`, `اتحذف ${done.length} ملف.`));
-        if (fail) setErr(pickLang(`Could not delete ${fail} file(s)${lastErr ? `: ${lastErr}` : '.'}`, `مش قادر أحذف ${fail} ملف${lastErr ? `: ${lastErr}` : '.'}`));
+        if (done.length) setOk(plural(done.length,
+            { one: 'Deleted {n} file.', other: 'Deleted {n} files.' },
+            { one: 'اتحذف ملف واحد.', two: 'اتحذف ملفين.', few: 'اتحذف {n} ملفات.', many: 'اتحذف {n} ملف.' }));
+        if (fail) setErr(plural(fail,
+            { one: 'Could not delete {n} file', other: 'Could not delete {n} files' },
+            { one: 'مش قادر أحذف ملف واحد', two: 'مش قادر أحذف ملفين', few: 'مش قادر أحذف {n} ملفات', many: 'مش قادر أحذف {n} ملف' })
+            + (lastErr ? `: ${lastErr}` : '.'));
     };
     const groupOf = (f: FileRow) => files
         .filter((g) => g.faculty === f.faculty && (g.category || 'basic') === (f.category || 'basic') && g.department === f.department && g.year === f.year && g.course_code === f.course_code && g.kind === f.kind)
@@ -371,7 +377,13 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                 </Select>
             </div>
             <div className="azu-admin-bar">
-                <span className="azu-admin-note">{filtered ? pickLang(`${list.length} of ${mine.length} files`, `${list.length} من ${mine.length} ملف`) : pickLang(`${list.length} files`, `${list.length} ملف`)}</span>
+                <span className="azu-admin-note">{filtered
+                    ? `${list.length} ${pickLang('of', 'من')} ${plural(mine.length,
+                        { one: '{n} file', other: '{n} files' },
+                        { one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}`
+                    : plural(list.length,
+                        { one: '{n} file', other: '{n} files' },
+                        { one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</span>
                 {filtered && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={reset}>{tr('adm.t.clear_filters')}</button>}
                 {visible.some(deletable) && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={toggleAll}>{allVisibleSel ? pickLang('Clear selection', 'إلغاء التحديد') : pickLang('Select shown', 'حدد الظاهر')}</button>}
                 {selList.length > 0 && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulkAsk(true)}>{pickLang(`Delete selected (${selList.length})`, `حذف المحدد (${selList.length})`)}</button>}
@@ -408,8 +420,16 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>Show more ({list.length - visible.length} left)</button>}
         {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`}
             confirmLabel={pickLang('Confirm deletion', 'تأكيد المسح')} busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
-        {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={pickLang(`${selList.length} file(s) will be permanently deleted and will not be shown to students. This cannot be undone.`, `${selList.length} ملف هيتحذف نهائيًا ومش هيظهر للطلبة. الخطوة دي مفيش رجوع فيها.`)}
-            items={selList.map((f) => f.title)} moreLabel={(n) => pickLang(`and ${n} more file(s)`, `و${n} ملف كمان`)}
+        {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={plural(selList.length,
+                { one: '{n} file will be permanently deleted and will not be shown to students. This cannot be undone.',
+                  other: '{n} files will be permanently deleted and will not be shown to students. This cannot be undone.' },
+                { one: 'ملف واحد هيتحذف نهائيًا ومش هيظهر للطلبة. الخطوة دي مفيش رجوع فيها.',
+                  two: 'ملفين هيتحذفوا نهائيًا ومش هيظهروا للطلبة. الخطوة دي مفيش رجوع فيها.',
+                  few: '{n} ملفات هتتحذف نهائيًا ومش هتظهر للطلبة. الخطوة دي مفيش رجوع فيها.',
+                  many: '{n} ملف هيتحذف نهائيًا ومش هيظهر للطلبة. الخطوة دي مفيش رجوع فيها.' })}
+            items={selList.map((f) => f.title)} moreLabel={(n) => plural(n,
+                { one: 'and {n} more file', other: 'and {n} more files' },
+                { one: 'وملف واحد كمان', two: 'وملفين كمان', few: 'و{n} ملفات كمان', many: 'و{n} ملف كمان' })}
             confirmLabel={pickLang(`Confirm deleting ${selList.length}`, `تأكيد حذف ${selList.length}`)} busy={bulkBusy} onConfirm={removeMany} onCancel={() => setBulkAsk(false)} />}
     </div>;
 }
@@ -781,8 +801,15 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         }
         await reloadAll();
         setSel(new Set()); setBulk(null); setBusy(false);
-        if (done) setMsg(bulk === 'approve' ? pickLang(`${done} requests approved.`, `${done} طلب اتوافق عليهم.`) : pickLang(`${done} requests rejected.`, `${done} طلب اترفضوا.`));
-        if (fail) setErr(pickLang(`Could not carry out ${fail} request(s)${last ? `: ${last}` : '.'}`, `مش قادرين ننفذ ${fail} طلب${last ? `: ${last}` : '.'}`));
+        if (done) setMsg(bulk === 'approve'
+            ? plural(done, { one: '{n} request approved.', other: '{n} requests approved.' },
+                { one: 'طلب واحد اتوافق عليه.', two: 'طلبين اتوافق عليهم.', few: '{n} طلبات اتوافق عليهم.', many: '{n} طلب اتوافق عليهم.' })
+            : plural(done, { one: '{n} request rejected.', other: '{n} requests rejected.' },
+                { one: 'طلب واحد اترفض.', two: 'طلبين اترفضوا.', few: '{n} طلبات اترفضوا.', many: '{n} طلب اترفض.' }));
+        if (fail) setErr(plural(fail,
+            { one: 'Could not carry out {n} request', other: 'Could not carry out {n} requests' },
+            { one: 'مش قادرين ننفذ طلب واحد', two: 'مش قادرين ننفذ طلبين', few: 'مش قادرين ننفذ {n} طلبات', many: 'مش قادرين ننفذ {n} طلب' })
+            + (last ? `: ${last}` : '.'));
     };
     const kinds = (Object.keys(KIND_AR) as ReqKind[]).filter((k) => requests.some((r) => reqKind(r) === k) || k !== 'add-faculty');
     const inView = requests.filter((r) => (hist ? r.status !== 'pending' : r.status === 'pending') && (kind === 'all' || reqKind(r) === kind));
@@ -827,8 +854,16 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
             confirmLabel={dlg.act === 'approve' ? pickLang('Confirm approval', 'تأكيد الموافقة') : pickLang('Confirm rejection', 'تأكيد الرفض')} busy={busy} onConfirm={decide} onCancel={() => setDlg(null)} />}
         {bulk && <ConfirmDialog
             title={bulk === 'approve' ? pickLang('Approve several requests', 'الموافقة على كذا طلب') : pickLang('Reject several requests', 'رفض كذا طلب')}
-            text={bulk === 'approve' ? pickLang(`${sel.size} requests will apply at once. Review each one before confirming.`, `${sel.size} طلب هيتنفذوا فورًا. راجع كل واحد قبل التأكيد.`) : pickLang(`${sel.size} requests will be rejected and nothing will change.`, `${sel.size} طلب هيترفضوا ومش هيتغير حاجة.`)}
-            items={inView.filter((r) => sel.has(r.id)).map((r) => `${r.target_email} — ${reqText(r)}`)} moreLabel={(n) => `and ${n} more request(s)`}
+            text={bulk === 'approve'
+                ? plural(sel.size,
+                    { one: '{n} request will apply at once. Review it before confirming.', other: '{n} requests will apply at once. Review each one before confirming.' },
+                    { one: 'طلب واحد هيتنفذ فورًا. راجعه قبل التأكيد.', two: 'طلبين هيتنفذوا فورًا. راجعهم قبل التأكيد.', few: '{n} طلبات هتتنفذ فورًا. راجع كل واحد قبل التأكيد.', many: '{n} طلب هيتنفذ فورًا. راجع كل واحد قبل التأكيد.' })
+                : plural(sel.size,
+                    { one: '{n} request will be rejected and nothing will change.', other: '{n} requests will be rejected and nothing will change.' },
+                    { one: 'طلب واحد هيترفض ومش هيتغير حاجة.', two: 'طلبين هيترفضوا ومش هيتغير حاجة.', few: '{n} طلبات هتترفض ومش هيتغير حاجة.', many: '{n} طلب هيترفض ومش هيتغير حاجة.' })}
+            items={inView.filter((r) => sel.has(r.id)).map((r) => `${r.target_email} — ${reqText(r)}`)} moreLabel={(n) => plural(n,
+                { one: 'and {n} more request', other: 'and {n} more requests' },
+                { one: 'وطلب واحد كمان', two: 'وطلبين كمان', few: 'و{n} طلبات كمان', many: 'و{n} طلب كمان' })}
             confirmLabel={bulk === 'approve' ? pickLang(`Confirm approval (${sel.size})`, `تأكيد الموافقة (${sel.size})`) : pickLang(`Confirm rejection (${sel.size})`, `تأكيد الرفض (${sel.size})`)} busy={busy} onConfirm={decideMany} onCancel={() => setBulk(null)} />}
     </div>;
 }
@@ -893,7 +928,9 @@ function SignInPanel() {
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title" dir="ltr">{r.actor_email || '—'}</span>
                 <span className="azu-admin-row-meta"><bdi dir="ltr">{when(r.ts)}</bdi></span>
-                <span className="azu-admin-row-meta">{String((r.detail && r.detail.role) || '—')}{r.detail && r.detail.grants !== undefined ? ` · ${r.detail.grants} ${pickLang('grant(s)', 'صلاحية')}` : ''}</span>
+                <span className="azu-admin-row-meta">{String((r.detail && r.detail.role) || '—')}{r.detail && r.detail.grants !== undefined ? ` · ${plural(r.detail.grants,
+                    { one: '{n} grant', other: '{n} grants' },
+                    { one: 'صلاحية واحدة', two: 'صلاحيتين', few: '{n} صلاحيات', many: '{n} صلاحية' })}` : ''}</span>
             </div>
         </div>)}
     </div>;
@@ -1308,7 +1345,14 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                 {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>{tr('adm.t.a_request_waiting_for_your_approval')}</span></div>}
             </div>
             {isSuper && pending > 0 && <div className="azu-admin-alert" role="status">
-                <span>{pickLang(`${pending} requests waiting for your decision${oldDays >= 2 ? `, the oldest from ${oldDays} days ago` : ''}.`, `${pending} طلب مستني قرارك${oldDays >= 2 ? `، وأقدمهم من ${oldDays} يوم` : ''}.`)}</span>
+                <span>{plural(pending,
+                    { one: '{n} request waiting for your decision', other: '{n} requests waiting for your decision' },
+                    { one: 'طلب واحد مستني قرارك', two: 'طلبين مستنيين قرارك', few: '{n} طلبات مستنية قرارك', many: '{n} طلب مستني قرارك' })
+                    + (oldDays >= 2
+                        ? pickLang(', the oldest ', '، وأقدمهم ') + plural(oldDays,
+                            { one: 'from {n} day ago.', other: 'from {n} days ago.' },
+                            { one: 'من يوم واحد.', two: 'من يومين.', few: 'من {n} أيام.', many: 'من {n} يوم.' })
+                        : '.')}</span>
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => go('approvals')}>{tr('adm.t.review_the_requests')}</button>
             </div>}
             <div className="azu-minihead">{tr('adm.t.shortcuts')}</div>

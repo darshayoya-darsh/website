@@ -10,6 +10,7 @@ import { Avatar, downscaleAvatar } from './Avatar';
 import { humanErr } from './errs';
 import { useLang, t } from './i18n';
 import { pickLang } from './labels';
+import { plural } from './plural';
 import { MyAcademicChange } from './ProfileChange';
 import { ACC_AR } from './ar3';
 
@@ -125,7 +126,9 @@ function AdminLink() {
         return () => { live = false; };
     }, [session]);
     if (!isAdmin) return null;
-    return <p><Link to="/admin" className="azu-btn azu-btn-primary"><Icon name="shield" size={15} /> {pickLang('Admin panel', 'لوحة الإدارة')}{pendingN > 0 && <span className="azu-admin-badge" style={{ marginInlineStart: 8 }} aria-label={pickLang(`${pendingN} requests waiting for your approval`, `${pendingN} طلب مستني موافقتك`)}>{pendingN}</span>}</Link></p>;
+    return <p><Link to="/admin" className="azu-btn azu-btn-primary"><Icon name="shield" size={15} /> {pickLang('Admin panel', 'لوحة الإدارة')}{pendingN > 0 && <span className="azu-admin-badge" style={{ marginInlineStart: 8 }} aria-label={plural(pendingN,
+                        { one: '{n} request waiting for your approval', other: '{n} requests waiting for your approval' },
+                        { one: 'طلب واحد مستني موافقتك', two: 'طلبين مستنيين موافقتك', few: '{n} طلبات مستنية موافقتك', many: '{n} طلب مستني موافقتك' })}>{pendingN}</span>}</Link></p>;
 }
 
 
@@ -440,7 +443,13 @@ export function AuthPage() {
                         <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCode(true); } }} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} />
                     </label>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
-                    {rateHold && wait > 0 && <p className="azu-auth-note">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
+                    {rateHold && wait > 0 && <p className="azu-auth-note">{plural(wait,
+                        { one: 'A code was already sent to your email a moment ago. You can ask for a new one in {n} second.',
+                          other: 'A code was already sent to your email a moment ago. You can ask for a new one in {n} seconds.' },
+                        { one: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ثانية واحدة.',
+                          two: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ثانيتين.',
+                          few: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثواني.',
+                          many: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثانية.' })}</p>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (rateHold && wait > 0)} onClick={() => sendCode(true)}>
                         {rateHold && wait > 0 ? pickLang(`Send a new code in ${wait} s`, `ابعت كود جديد بعد ${wait} ثانية`)
                             : busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}
@@ -454,7 +463,13 @@ export function AuthPage() {
                     <div className="azu-code-hint" aria-live="polite"><span>{pickLang(`The code is ${CODE_LEN} digits.`, ACC_AR.codeLen.replace('{n}', String(CODE_LEN)))}</span><b>{code.length}/{CODE_LEN}</b></div>
                     <p className="azu-auth-note">{pickLang('The code works once. If you leave this page, ask for a new code.', ACC_AR.codeOneUse)}</p>
                     {err && <div className="azu-auth-err" role="alert">{err}</div>}
-                    {rateHold && wait > 0 && <p className="azu-auth-note">{pickLang(`A code was already sent to your email a moment ago. You can ask for a new one in ${wait} seconds.`, `بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ${wait} ثانية.`)}</p>}
+                    {rateHold && wait > 0 && <p className="azu-auth-note">{plural(wait,
+                        { one: 'A code was already sent to your email a moment ago. You can ask for a new one in {n} second.',
+                          other: 'A code was already sent to your email a moment ago. You can ask for a new one in {n} seconds.' },
+                        { one: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ثانية واحدة.',
+                          two: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ثانيتين.',
+                          few: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثواني.',
+                          many: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثانية.' })}</p>}
                     {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={checkCode}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Confirm code', ACC_AR.confirmCode)}</button>
                     <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={() => sendCode(false)}>{wait > 0 ? pickLang(`Send a new code in ${wait} s`, ACC_AR.sendNewCodeIn.replace('{n}', String(wait))) : pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
@@ -520,7 +535,12 @@ export function AuthPage() {
         setErr('');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
         if (!pw) { setErr(pickLang('Enter your password.', ACC_AR.errPwEmpty)); return; }
-        if (mode === 'in' && lock > 0) { setErr(pickLang(`Too many wrong attempts. Wait ${lock} seconds, then try again.`, `عدد المحاولات الغلط كبير. استنى ${lock} ثانية وجرّب تاني.`)); return; }
+        if (mode === 'in' && lock > 0) { setErr(plural(lock,
+            { one: 'Too many wrong attempts. Wait {n} second, then try again.', other: 'Too many wrong attempts. Wait {n} seconds, then try again.' },
+            { one: 'عدد المحاولات الغلط كبير. استنى ثانية واحدة وجرّب تاني.',
+              two: 'عدد المحاولات الغلط كبير. استنى ثانيتين وجرّب تاني.',
+              few: 'عدد المحاولات الغلط كبير. استنى {n} ثواني وجرّب تاني.',
+              many: 'عدد المحاولات الغلط كبير. استنى {n} ثانية وجرّب تاني.' })); return; }
         if (mode === 'up') {
             if (name.trim().length < 3) { setErr(pickLang('Enter your full name.', ACC_AR.errNameEmpty)); return; }
             if (!pwOk(pw)) { setErr(pickLang(`Use at least ${PW_MIN} characters with a letter and a number.`, ACC_AR.errPwPolicy)); return; }

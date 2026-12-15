@@ -1,4 +1,5 @@
 import { pickLang } from './labels';
+import { plural } from './plural';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
@@ -106,18 +107,38 @@ export function SiteContentAdmin() {
 
         {askPub && <ConfirmDialog
             title={L('Publish the changes', 'نشر التغييرات')}
-            text={L(`${draftCount} change(s) will appear to every visitor at once. You can undo any of them from Edit history.`, `${draftCount} تغيير هيظهر لكل الزوار مرة واحدة. تقدر ترجّع أي واحد منهم من سجل التعديلات.`)}
+            text={plural(draftCount,
+                { one: '{n} change will appear to every visitor at once. You can undo it from Edit history.',
+                  other: '{n} changes will appear to every visitor at once. You can undo any of them from Edit history.' },
+                { one: 'تغيير واحد هيظهر لكل الزوار مرة واحدة. تقدر ترجّعه من سجل التعديلات.',
+                  two: 'تغييرين هيظهروا لكل الزوار مرة واحدة. تقدر ترجّع أي واحد منهم من سجل التعديلات.',
+                  few: '{n} تغييرات هتظهر لكل الزوار مرة واحدة. تقدر ترجّع أي واحد منهم من سجل التعديلات.',
+                  many: '{n} تغيير هيظهر لكل الزوار مرة واحدة. تقدر ترجّع أي واحد منهم من سجل التعديلات.' })}
             items={draftLines}
-            moreLabel={(n) => L(`and ${n} more change(s)`, `و${n} تغيير كمان`)}
-            confirmLabel={L(`Publish ${draftCount} change(s)`, `انشر ${draftCount} تغيير`)} busy={busy}
+            moreLabel={(n) => plural(n,
+                { one: 'and {n} more change', other: 'and {n} more changes' },
+                { one: 'وتغيير واحد كمان', two: 'وتغييرين كمان', few: 'و{n} تغييرات كمان', many: 'و{n} تغيير كمان' })}
+            confirmLabel={plural(draftCount,
+                { one: 'Publish {n} change', other: 'Publish {n} changes' },
+                { one: 'انشر تغيير واحد', two: 'انشر تغييرين', few: 'انشر {n} تغييرات', many: 'انشر {n} تغيير' })} busy={busy}
             onConfirm={() => { setAskPub(false); void run(async () => { await contentPublish(); }, L('The changes were published to the site.', 'التغييرات اتنشرت على الموقع.')); }}
             onCancel={() => setAskPub(false)} />}
         {askDrop && <ConfirmDialog
             title={L('Discard all drafts', 'الغِ كل المسودات')}
-            text={L(`${draftCount} draft(s) will be deleted and the site stays exactly as it is now. This cannot be undone.`, `${draftCount} مسودة هتتمسح والموقع هيفضل زي ما هو دلوقت. ده مش هينفع ترجعه.`)}
+            text={plural(draftCount,
+                { one: '{n} draft will be deleted and the site stays exactly as it is now. This cannot be undone.',
+                  other: '{n} drafts will be deleted and the site stays exactly as it is now. This cannot be undone.' },
+                { one: 'مسودة واحدة هتتمسح والموقع هيفضل زي ما هو دلوقت. ده مش هينفع ترجعه.',
+                  two: 'مسودتين هيتنمسحوا والموقع هيفضل زي ما هو دلوقت. ده مش هينفع ترجعه.',
+                  few: '{n} مسودات هتتمسح والموقع هيفضل زي ما هو دلوقت. ده مش هينفع ترجعه.',
+                  many: '{n} مسودة هتتمسح والموقع هيفضل زي ما هو دلوقت. ده مش هينفع ترجعه.' })}
             items={draftLines.map((x) => x.split(' → ')[0])}
-            moreLabel={(n) => L(`and ${n} more draft(s)`, `و${n} مسودة كمان`)}
-            confirmLabel={L(`Discard ${draftCount} draft(s)`, `الغِ ${draftCount} مسودة`)} busy={busy}
+            moreLabel={(n) => plural(n,
+                { one: 'and {n} more draft', other: 'and {n} more drafts' },
+                { one: 'ومسودة واحدة كمان', two: 'ومسودتين كمان', few: 'و{n} مسودات كمان', many: 'و{n} مسودة كمان' })}
+            confirmLabel={plural(draftCount,
+                { one: 'Discard {n} draft', other: 'Discard {n} drafts' },
+                { one: 'الغِ مسودة واحدة', two: 'الغِ مسودتين', few: 'الغِ {n} مسودات', many: 'الغِ {n} مسودة' })} busy={busy}
             onConfirm={() => { setAskDrop(false); void run(async () => { for (const d of drafts) await draftDrop(d.key); }, L('The drafts were discarded.', 'المسودات اتلغت.')); }}
             onCancel={() => setAskDrop(false)} />}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
