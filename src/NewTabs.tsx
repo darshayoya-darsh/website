@@ -276,7 +276,8 @@ export function AlumniPage() {
         return t.includes(needle);
     });
 
-    const alumniPosts = (opps || []).filter((o) => o.alumni_id !== null);
+    /* اللوحة بتعرض المنشور للكل، والمسودة لصاحبها بس لحد ما الإدارة توافق. */
+    const alumniPosts = (opps || []).filter((o) => o.alumni_id !== null && (o.status === 'published' || o.alumni_id === my?.id));
     const dirCount = (dir || []).length;
     const dirOpen = dirCount >= DIR_MIN;
     const isVerified = !!my && my.status === 'published';
@@ -307,7 +308,7 @@ export function AlumniPage() {
             });
             setOppForm({ ...emptyOpp });
             setShowOppForm(false);
-        }, L('Posted. Graduates see it here now; an admin reviews it before it goes on the public Opportunities page.', 'اتنشرت. الخريجين بيشوفوها هنا دلوقتي، والإدارة بتراجعها قبل ما تظهر في صفحة الفرص العامة.'));
+        }, L('Saved as a draft. Only you see it until an admin approves it, then it appears on the Opportunities page.', 'اتحفظت كمسودة. إنت بس اللي بتشوفها لحد ما الإدارة توافق، وبعدها بتظهر في صفحة الفرص.'));
     };
 
     return <section className="azu-section azu-flow">
@@ -376,13 +377,13 @@ export function AlumniPage() {
                 {opps === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
                     : alumniPosts.length === 0
                         ? <p className="azu-comm-p">{L(
-                            'No graduate has posted an opening yet. A graduate with a role at their company can post it: other graduates see it here at once, and it moves to the Opportunities page once an admin approves it.',
-                            'لسه مفيش خريج نشر فرصة. الخريج اللي عنده وظيفة في شركته يقدر ينشرها: الخريجين التانيين بيشوفوها هنا على طول، وبتنتقل لصفحة الفرص بعد موافقة الإدارة.',
+                            'No opening has been posted yet. A graduate with a role at their company can post one: it stays a draft only you can see, and it moves to the Opportunities page once an admin approves it.',
+                            'لسه مفيش فرصة اتنشرت. الخريج اللي عنده وظيفة في شركته يقدر ينشرها: بتفضل مسودة بيشوفها هو بس، وبتنتقل لصفحة الفرص بعد موافقة الإدارة.',
                         )}</p>
                         : <ul className="azu-ticks">{alumniPosts.slice(0, 12).map((o) => <li key={o.id}>
                             {o.apply_url ? <a className="azu-linkbtn" href={o.apply_url} target="_blank" rel="noreferrer">{o.title}</a> : <span>{o.title}</span>}
                             <span className="azu-comm-fine"> — {o.org}{o.posted_by ? ` · ${o.posted_by}` : ''}{o.closes_at ? <> · <span className="azu-date">{fmtDate(o.closes_at)}</span></> : null}</span>
-                            {o.status !== 'published' && <span className="azu-comm-pill is-wait"> {L('Waiting for approval', 'بانتظار الموافقة')}</span>}
+                            {o.status !== 'published' && <span className="azu-comm-pill is-wait"> {L('Draft — waiting for approval', 'مسودة — بانتظار موافقة الإدارة')}</span>}
                         </li>)}</ul>}
                 {isVerified && <>
                     <button type="button" className="azu-cbtn sm" onClick={() => setShowOppForm(!showOppForm)}>
