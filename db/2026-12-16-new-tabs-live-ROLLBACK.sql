@@ -190,3 +190,24 @@ select
 
 
 commit;
+
+
+-- ======================================================================
+-- ملحق تراجع إصلاحات ما قبل الإطلاق — ينفذ مع الـROLLBACK
+-- ======================================================================
+
+-- Rollback of 2026-12-15-prelive-fixes.sql
+begin;
+revoke execute on function public.switch_on(text) from anon;
+do $fix$
+declare d text;
+begin
+  d := pg_get_functiondef('public.content_lifecycle_guard()'::regprocedure);
+  if position('''pending'',''published'',''rejected'',''archived''' in d) > 0 then
+    d := replace(d,
+      '''pending'',''published'',''rejected'',''archived''',
+      '''pending'',''published'',''archived''');
+    execute d;
+  end if;
+end $fix$;
+commit;
