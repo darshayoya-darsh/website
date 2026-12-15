@@ -245,12 +245,12 @@ export const COMPARE_PROGRAMS = [
         verdict: 'The strongest specialisation in programming and software',
     },
     {
-        name: 'علوم حاسب', tag: 'Distinguished programmes',
+        name: 'علوم حاسب', tag: 'Special programme',
         study: 'Programming, algorithms, databases, networks, operating systems, software engineering.',
         careers: ['Software developer', 'Web and app developer', 'Systems analyst', 'Machine learning engineer', 'Software tester (QA)', 'Database administrator', 'Cybersecurity', 'Technology entrepreneurship'],
     },
     {
-        name: 'ذكاء اصطناعي', tag: 'Distinguished programmes — a specialisation of the future',
+        name: 'ذكاء اصطناعي', tag: 'Special programme — a specialisation of the future',
         study: 'Programming, mathematics and data analysis, focused on building intelligent systems and solutions: machine learning, deep learning, data science, computer vision and natural language processing.',
         careers: ['AI engineer', 'Data scientist', 'Machine learning engineer', 'Computer vision engineer', 'Advanced data analyst', 'AI researcher'],
         verdict: 'A very advanced specialisation with high future demand',

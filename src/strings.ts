@@ -80,7 +80,7 @@ export const STRINGS: Record<string, Row> = {
     'home.stat.faculties': { en: 'Faculties', ar: 'كليات' },
     'home.stat.departments': { en: 'Departments', ar: 'أقسام' },
     'home.stat.scholarships': { en: 'Verified Scholarships', ar: 'منحة موثقة' },
-    'home.stat.programs': { en: 'Distinguished programs', ar: 'برامج متميزة' },
+    'home.stat.programs': { en: 'Special programmes', ar: 'برامج مميزة' },
     'home.stat.students': { en: 'Students', ar: 'طلاب' },
     'home.stat.alumni': { en: 'Alumni', ar: 'الخريجون' },
     'home.news_kicker': { en: 'LATEST UPDATES', ar: 'آخر التحديثات' },
@@ -132,7 +132,7 @@ Object.assign(STRINGS, {
     'acad.choose_type': { en: 'Choose the type of study you are looking for.', ar: 'اختر نوع الدراسة التي تريدها.' },
     'acad.core_depts': { en: 'Core departments', ar: 'الأقسام الأساسية' },
     'acad.core_depts_text': { en: 'The main scientific departments of the faculty.', ar: 'الأقسام العلمية الأساسية في الكلية.' },
-    'acad.special_depts': { en: 'Distinguished programs', ar: 'البرامج المميزة' },
+    'acad.special_depts': { en: 'Special programmes', ar: 'البرامج المميزة' },
 });
 Object.assign(STRINGS, {
     'acad.special_count': { en: '{n} credit-hour programs taught in English.', ar: '{n} برامج بالساعات المعتمدة تُدرَّس بالإنجليزية.' },
@@ -144,8 +144,8 @@ Object.assign(STRINGS, {
     'acad.closed_title': { en: 'Department temporarily unavailable', ar: 'القسم غير متاح مؤقتًا' },
 });
 Object.assign(STRINGS, {
-    'acad.special_kicker': { en: 'SPECIAL PROGRAMS', ar: 'البرامج المميزة' },
-    'acad.special_program': { en: 'SPECIAL PROGRAM', ar: 'برنامج مميز' },
+    'acad.special_kicker': { en: 'SPECIAL PROGRAMMES', ar: 'البرامج المميزة' },
+    'acad.special_program': { en: 'SPECIAL PROGRAMME', ar: 'برنامج مميز' },
     'acad.choose_year': { en: 'Choose the academic year.', ar: 'اختر السنة الدراسية.' },
     'acad.available': { en: 'Available', ar: 'متاح' },
     'acad.soon_tag': { en: 'Soon', ar: 'قريبًا' },
@@ -163,7 +163,7 @@ Object.assign(STRINGS, {
 Object.assign(STRINGS, {
     'acad.why': { en: 'Why choose this program?', ar: 'لماذا هذا البرنامج؟' },
     'acad.gains': { en: 'What you gain', ar: 'ما ستكسبه' },
-    'acad.all_special': { en: 'All distinguished programs', ar: 'كل البرامج المميزة' },
+    'acad.all_special': { en: 'All special programmes', ar: 'كل البرامج المميزة' },
     'acad.compare_kicker': { en: 'COMPARE', ar: 'قارن' },
     'acad.official': { en: 'Faculty', ar: 'الكلية' },
 });
@@ -408,7 +408,7 @@ Object.assign(STRINGS, {
     'sch.choose_faculty': { en: 'Choose faculty…', ar: 'اختار الكلية…' },
     'sch.type': { en: 'Type', ar: 'النوع' },
     'sch.core': { en: 'Core department', ar: 'قسم أساسي' },
-    'sch.special': { en: 'Distinguished program', ar: 'برنامج متميز' },
+    'sch.special': { en: 'Special programme', ar: 'برنامج مميز' },
     'sch.program': { en: 'Program', ar: 'البرنامج' },
     'sch.dept': { en: 'Department', ar: 'القسم' },
     'sch.choose': { en: 'Choose…', ar: 'اختار…' },

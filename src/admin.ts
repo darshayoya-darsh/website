@@ -1,5 +1,6 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
 import { rest, rpc } from './api';
+import { currentLang } from './labels';
 
 /* Admin portal API: scoped admins manage course files; the super admin also
    manages the grants themselves. Metadata calls go to PostgREST under the
@@ -270,7 +271,7 @@ export async function fileUrl(id: number): Promise<string> {
 export function fmtSize(bytes: number): string {
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;
-    return `${bytes} بايت`;
+    return `${bytes} ${currentLang() === 'ar' ? 'بايت' : 'bytes'}`;
 }
 
 /* Root (original) super admin only. The database enforces it. */

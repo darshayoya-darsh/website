@@ -160,7 +160,7 @@ export function MyAcademicChange() {
             <label className="azu-field">{pickLang('Type', 'النوع')}
                 <select className="azu-input" value={category} onChange={(e) => { const v = e.target.value as 'basic' | 'special'; setDept(''); setTrack(''); setDept(v === 'special' ? '' : ''); }}>
                     <option value="basic">{pickLang('Core department', 'قسم أساسي')}</option>
-                    <option value="special">{pickLang('Distinguished program', 'برنامج مميز')}</option>
+                    <option value="special">{pickLang('Special programme', 'برنامج مميز')}</option>
                 </select>
             </label>
             <label className="azu-field">{category === 'special' ? pickLang('Program', 'البرنامج') : pickLang('Department', 'القسم')}

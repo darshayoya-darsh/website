@@ -65,26 +65,48 @@ const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
 
 /* What each level can really do. Mirrors the database rules (can_manage, can_manage_full,
    request_grant_add); the saved values stay 'full' / 'upload_only', nothing new is granted. */
-const LEVEL_INFO: Record<Scope, { title: string; sub: string; perms: Record<'full' | 'upload_only', { ar: string; desc: string }> }> = {
+/* Each level carries both languages and is read at render time, so the picker
+   follows a language switch without a reload. */
+type Pair = [string, string];
+const pair = (p: Pair) => pickLang(p[0], p[1]);
+const LEVEL_INFO: Record<Scope, { title: Pair; sub: Pair; perms: Record<'full' | 'upload_only', { label: Pair; desc: Pair }> }> = {
     faculty: {
-        title: 'مشرف كلية', sub: 'الكلية كلها',
+        title: ['Faculty supervisor', 'مشرف كلية'], sub: ['The whole faculty', 'الكلية كلها'],
         perms: {
-            full: { ar: 'كامل: المحتوى والفريق', desc: 'بيرفع ويعدل ويمسح الملفات والجداول في الكلية كلها، وبيطلب إضافة أو إزالة مشرفي الأقسام والدفعات جواها (بتتنفذ بعد موافقة السوبر أدمن).' },
-            upload_only: { ar: 'رفع وتعديل بس', desc: 'بيرفع ويعدل ملفات وجداول الكلية. مش بيمسح ومش بيدير مشرفين.' },
+            full: {
+                label: ['Full: content and team', 'كامل: المحتوى والفريق'],
+                desc: ['Uploads, edits and deletes files and schedules across the whole faculty, and can request adding or removing its department and cohort supervisors (carried out after the super admin approves).', 'بيرفع ويعدل ويمسح الملفات والجداول في الكلية كلها، وبيطلب إضافة أو إزالة مشرفي الأقسام والدفعات جواها (بتتنفذ بعد موافقة السوبر أدمن).'],
+            },
+            upload_only: {
+                label: ['Upload and edit only', 'رفع وتعديل بس'],
+                desc: ['Uploads and edits the faculty files and schedules. Cannot delete and cannot manage supervisors.', 'بيرفع ويعدل ملفات وجداول الكلية. مش بيمسح ومش بيدير مشرفين.'],
+            },
         },
     },
     track: {
-        title: 'مشرف قسم', sub: 'قسم أو برنامج، كل السنوات',
+        title: ['Department supervisor', 'مشرف قسم'], sub: ['A department or programme, all years', 'قسم أو برنامج، كل السنوات'],
         perms: {
-            full: { ar: 'كامل: المحتوى ودفعات القسم', desc: 'بيرفع ويعدل ويمسح الملفات والجداول في القسم (كل السنوات)، وبيطلب إضافة أو إزالة مشرفي دفعاته (بتتنفذ بعد موافقة السوبر أدمن).' },
-            upload_only: { ar: 'رفع وتعديل بس', desc: 'بيرفع ويعدل ملفات وجداول القسم. مش بيمسح ومش بيدير مشرفين.' },
+            full: {
+                label: ['Full: content and the department cohorts', 'كامل: المحتوى ودفعات القسم'],
+                desc: ['Uploads, edits and deletes files and schedules in the department (all years), and can request adding or removing its cohort supervisors (carried out after the super admin approves).', 'بيرفع ويعدل ويمسح الملفات والجداول في القسم (كل السنوات)، وبيطلب إضافة أو إزالة مشرفي دفعاته (بتتنفذ بعد موافقة السوبر أدمن).'],
+            },
+            upload_only: {
+                label: ['Upload and edit only', 'رفع وتعديل بس'],
+                desc: ['Uploads and edits the department files and schedules. Cannot delete and cannot manage supervisors.', 'بيرفع ويعدل ملفات وجداول القسم. مش بيمسح ومش بيدير مشرفين.'],
+            },
         },
     },
     cohort: {
-        title: 'مشرف دفعة', sub: 'قسم + سنة واحدة',
+        title: ['Cohort supervisor', 'مشرف دفعة'], sub: ['A department and one year', 'قسم + سنة واحدة'],
         perms: {
-            full: { ar: 'رفع وحذف للدفعة', desc: 'بيرفع ويعدل ويمسح ملفات وجداول دفعة واحدة بس. مش بيدير مشرفين.' },
-            upload_only: { ar: 'رفع وتعديل بس', desc: 'بيرفع ويعدل ملفات وجداول دفعة واحدة. مش بيمسح ومش بيدير مشرفين.' },
+            full: {
+                label: ['Upload and delete for the cohort', 'رفع وحذف للدفعة'],
+                desc: ['Uploads, edits and deletes files and schedules for one cohort only. Cannot manage supervisors.', 'بيرفع ويعدل ويمسح ملفات وجداول دفعة واحدة بس. مش بيدير مشرفين.'],
+            },
+            upload_only: {
+                label: ['Upload and edit only', 'رفع وتعديل بس'],
+                desc: ['Uploads and edits one cohort files and schedules. Cannot delete and cannot manage supervisors.', 'بيرفع ويعدل ملفات وجداول دفعة واحدة. مش بيمسح ومش بيدير مشرفين.'],
+            },
         },
     },
 };
@@ -93,7 +115,7 @@ function LevelPicker({ scopes, value, onChange }: { scopes: Scope[]; value: Scop
     return <div className="azu-admin-levels" role="radiogroup" aria-label={tr('adm.t.admin_level')}>
         {scopes.map((sc) => <button key={sc} type="button" role="radio" aria-checked={value === sc}
             className={`azu-admin-level${value === sc ? ' is-on' : ''}`} onClick={() => onChange(sc)}>
-            <strong>{LEVEL_INFO[sc].title}</strong><span>{LEVEL_INFO[sc].sub}</span>
+            <strong>{pair(LEVEL_INFO[sc].title)}</strong><span>{pair(LEVEL_INFO[sc].sub)}</span>
         </button>)}
     </div>;
 }
@@ -101,10 +123,10 @@ function LevelPicker({ scopes, value, onChange }: { scopes: Scope[]; value: Scop
 function PermsPicker({ scope, value, onChange }: { scope: Scope; value: 'full' | 'upload_only'; onChange: (p: 'full' | 'upload_only') => void }) {
     const info = LEVEL_INFO[scope].perms;
     return <div className="azu-admin-permbox">
-        <Select value={value} label={`${pickLang('Permissions for', 'الصلاحيات لـ')} ${LEVEL_INFO[scope].title}`} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
-            {(['full', 'upload_only'] as const).map((p) => <option key={p} value={p}>{info[p].ar}</option>)}
+        <Select value={value} label={`${pickLang('Permissions for', 'الصلاحيات لـ')} ${pair(LEVEL_INFO[scope].title)}`} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
+            {(['full', 'upload_only'] as const).map((p) => <option key={p} value={p}>{pair(info[p].label)}</option>)}
         </Select>
-        <p className="azu-admin-note">{info[value].desc}</p>
+        <p className="azu-admin-note">{pair(info[value].desc)}</p>
     </div>;
 }
 const permLabel = (p: string) => tr(p === 'upload_only' ? 'adm.t.perm_upload_only' : 'adm.t.perm_full');
@@ -592,7 +614,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
-            {!dept && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
+            {!dept && <Select value={department} label={category === 'special' ? pickLang('Programme', 'برنامج') : pickLang('Department', 'قسم')} onChange={setDepartment}>
                 <option value="">{tr('adm.t.choose')}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
             </Select>}
@@ -663,8 +685,8 @@ const TIER_SCOPE: Record<Exclude<Tier, 'super'>, Scope> = { faculty: 'faculty', 
 
 /* One list per tier. Super admin acts directly; faculty and department admins
    send requests that the super admin approves. The database enforces the rules. */
-function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, q = '', last }: {
-    tier: Tier; grants: Grant[]; requests: AdminRequest[]; isSuper: boolean; isFacultyAdmin: boolean; reloadAll: () => Promise<void>; q?: string; last?: Map<string, AuditRow> | null;
+function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, q = '', last, headingSrOnly = false }: {
+    tier: Tier; grants: Grant[]; requests: AdminRequest[]; isSuper: boolean; isFacultyAdmin: boolean; reloadAll: () => Promise<void>; q?: string; last?: Map<string, AuditRow> | null; headingSrOnly?: boolean;
 }) {
     const me = useAuth()?.user.email;
     const [accounts, setAccounts] = React.useState<AccountRow[] | null>(null);
@@ -716,7 +738,10 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
     };
 
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">{tierLabel(tier)}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
+        {/* With more than one tier the chips above already name the tier and its
+            count, so the heading is kept for screen readers only and the panel
+            does not repeat itself. */}
+        <h3 className={`azu-admin-h${headingSrOnly ? ' sr-only' : ''}`}>{tierLabel(tier)}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
         {tier !== 'super' && !direct && <p className="azu-admin-note">{pickLang('Every removal or promotion goes to the super admin and applies after their approval.', 'أي إزالة أو ترقية بتروح للسوبر أدمن وبتتنفذ بعد موافقته.')}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
@@ -759,12 +784,15 @@ const STATUS_AR = { pending: pickLang('Waiting for approval', 'مستني موا
 
 type ReqKind = 'add-faculty' | 'add-track' | 'add-cohort' | 'remove';
 const reqKind = (r: AdminRequest): ReqKind => r.action === 'remove' ? 'remove' : r.scope === 'faculty' ? 'add-faculty' : r.scope === 'track' ? 'add-track' : 'add-cohort';
-const KIND_AR: Record<ReqKind, string> = {
-    'add-faculty': pickLang('Add a faculty admin', 'إضافة مشرف كلية'),
-    'add-track': pickLang('Add a department admin', 'إضافة مشرف قسم'),
-    'add-cohort': pickLang('Add a cohort admin', 'إضافة مشرف دفعة'),
-    remove: pickLang('Remove an admin', 'إزالة مشرف'),
+/* Kept as both languages and read at render time: a constant resolved once at
+   load would stay in the language the page was first opened in. */
+const KIND_TXT: Record<ReqKind, [string, string]> = {
+    'add-faculty': ['Add a faculty admin', 'إضافة مشرف كلية'],
+    'add-track': ['Add a department admin', 'إضافة مشرف قسم'],
+    'add-cohort': ['Add a cohort admin', 'إضافة مشرف دفعة'],
+    remove: ['Remove an admin', 'إزالة مشرف'],
 };
+const kindLabel = (k: ReqKind) => pickLang(KIND_TXT[k][0], KIND_TXT[k][1]);
 
 /* الموافقات: السوبر أدمن يوافق أو يرفض بعد تأكيد، مقسومة حسب نوع الطلب. مشرف الكلية يرى حالة طلباته.
    نفس الدوال (approve_request / reject_request)؛ التقسيم عرض فقط. */
@@ -812,7 +840,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
             { one: 'مش قادرين ننفذ طلب واحد', two: 'مش قادرين ننفذ طلبين', few: 'مش قادرين ننفذ {n} طلبات', many: 'مش قادرين ننفذ {n} طلب' })
             + (last ? `: ${last}` : '.'));
     };
-    const kinds = (Object.keys(KIND_AR) as ReqKind[]).filter((k) => requests.some((r) => reqKind(r) === k) || k !== 'add-faculty');
+    const kinds = (Object.keys(KIND_TXT) as ReqKind[]).filter((k) => requests.some((r) => reqKind(r) === k) || k !== 'add-faculty');
     const inView = requests.filter((r) => (hist ? r.status !== 'pending' : r.status === 'pending') && (kind === 'all' || reqKind(r) === kind));
     const countOpen = (k: ReqKind | 'all') => open.filter((r) => k === 'all' || reqKind(r) === k).length;
     return <div className="azu-admin-card" dir="auto">
@@ -823,7 +851,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         </div>
         <div className="azu-admin-chips" role="tablist" aria-label={tr('adm.t.request_type')}>
             <button type="button" className={`azu-admin-chip${kind === 'all' ? ' is-on' : ''}`} onClick={() => setKind('all')}>{pickLang('All', 'الكل')}{!hist ? ` (${countOpen('all')})` : ''}</button>
-            {kinds.map((k) => <button key={k} type="button" className={`azu-admin-chip${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{KIND_AR[k]}{!hist ? ` (${countOpen(k)})` : ''}</button>)}
+            {kinds.map((k) => <button key={k} type="button" className={`azu-admin-chip${kind === k ? ' is-on' : ''}`} onClick={() => setKind(k)}>{kindLabel(k)}{!hist ? ` (${countOpen(k)})` : ''}</button>)}
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {msg && <p className="azu-admin-ok" role="status">{msg}</p>}
@@ -840,7 +868,7 @@ function RequestsPanel({ requests, isSuper, reloadAll }: { requests: AdminReques
         {inView.map((r) => <div key={r.id} className="azu-admin-row">
             {isSuper && r.status === 'pending' && <input type="checkbox" className="azu-admin-checkbox" checked={sel.has(r.id)} onChange={() => setSel((c) => { const n = new Set(c); if (n.has(r.id)) n.delete(r.id); else n.add(r.id); return n; })} aria-label={`${pickLang('select', 'تحديد')} ${r.target_email}`} />}
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title"><span className="azu-tag">{KIND_AR[reqKind(r)]}</span> <bdi dir="ltr">{r.target_email}</bdi></span>
+                <span className="azu-admin-row-title"><span className="azu-tag">{kindLabel(reqKind(r))}</span> <bdi dir="ltr">{r.target_email}</bdi></span>
                 <span className="azu-admin-row-meta">{scopeLabel({ id: 0, email: r.target_email, scope: r.scope || 'cohort', faculty: r.faculty, category: r.category, track: r.track, year: r.year, perms: r.perms })} · {permLabel(r.perms)}</span>
                 <span className="azu-admin-row-meta">{isSuper && who.get(r.requested_by) ? `${pickLang('Student:', 'الطالب:')} ${who.get(r.requested_by)} · ` : ''}{fmtWhen(r.created_at)} · {STATUS_AR[r.status]}</span>
             </div>
@@ -893,7 +921,7 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
             </div>
             <input className="azu-input" type="search" dir="auto" placeholder={tr('adm.t.search_by_email')} value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <TierList key={tier} tier={tier} grants={grants} requests={requests} isSuper={isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reloadAll} q={q} last={isSuper ? last : undefined} />
+        <TierList key={tier} tier={tier} grants={grants} requests={requests} isSuper={isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reloadAll} q={q} last={isSuper ? last : undefined} headingSrOnly={tiers.length > 1} />
     </div>;
 }
 
@@ -1644,7 +1672,7 @@ function TwoFactorCard() {
         {st === 'on' && <p className="azu-admin-ok">{tr('adm.t.twofa_on')}</p>}
         {st === 'off' && !enr && <>
             <p className="azu-admin-note">{pickLang('Optional for now: turn on an authenticator app (Google Authenticator or Microsoft Authenticator) to protect your supervisor account. Nothing changes in your sign-in or permissions.', 'اختياري دلوقت: شغّل تطبيق مصادقة (Google Authenticator أو Microsoft Authenticator) لحماية حساب الإشراف. مفيش حاجة بتتغير في تسجيل الدخول ولا في الصلاحيات.')}</p>
-            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={start}>{busy ? 'One moment…' : 'Turn on two-step verification'}</button>
+            <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={start}>{busy ? pickLang('One moment…', 'لحظة…') : pickLang('Turn on two-step verification', 'شغّل التحقق بخطوتين')}</button>
         </>}
         {enr && <form onSubmit={verify} className="azu-flow">
             <p className="azu-admin-note">{pickLang('Scan the code with the authenticator app, or type the key manually, then enter the code shown in the app.', 'امسح الكود بتطبيق المصادقة، أو اكتب المفتاح يدوي، وبعدها اكتب الكود اللي ظاهر في التطبيق.')}</p>
@@ -1806,9 +1834,10 @@ export function AdminPage() {
             <nav className="azu-admin-nav" dir="auto" aria-label={tr('adm.nav_label')}>
                 {groups.map((gr, gi) => <React.Fragment key={gi}>
                     {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
-                    {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}>
+                    {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}
+                        aria-label={t.ar} aria-describedby={t.badge ? `azu-tab-count-${t.id}` : undefined}>
                         <Icon name={t.icon} size={16} /> <span>{t.ar}</span>
-                        {!!t.badge && <span className="azu-admin-badge" aria-label={`${t.badge} new request`}>{t.badge}</span>}
+                        {!!t.badge && <span className="azu-admin-badge" id={`azu-tab-count-${t.id}`} aria-label={pickLang(`${t.badge} new request`, `${t.badge} طلب جديد`)}>{t.badge}</span>}
                     </button>)}
                 </React.Fragment>)}
             </nav>
