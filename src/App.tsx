@@ -50,6 +50,8 @@ export const FB_PERSONAL = 'https://www.facebook.com/da.r.sh.415963/';
 import { loadBatchLinks } from './batchLinks';
 import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
+import { CommunityPage } from './Community';
+import { ActivitiesPage, AlumniPage } from './NewTabs';
 import { useSite, siteText, switchOn, progCfg, faqView, newsSeeded } from './siteStore';
 import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
@@ -1672,7 +1674,9 @@ function MemberApp() {
                     
                 </section></SignedInGate>} />
                 <Route path="/experiences" element={<SectionGate k="experiences"><ExperiencesPage /></SectionGate>} />
-                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker={pickLang('COMMUNITY', 'المجتمع')} title={t('community.title')} icon="users"><p>{t('acad.coming_soon')}</p></SimplePage></SectionGate>} />
+                <Route path="/community" element={<SectionGate k="community"><CommunityPage /></SectionGate>} />
+                <Route path="/activities" element={<SectionGate k="activities"><ActivitiesPage /></SectionGate>} />
+                <Route path="/alumni" element={<SectionGate k="alumni"><AlumniPage /></SectionGate>} />
                 <Route path="/about" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.about') }]} />
                     <div className="azu-kicker">{t('about.kicker')}</div>

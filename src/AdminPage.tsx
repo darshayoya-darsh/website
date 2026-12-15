@@ -28,6 +28,7 @@ import { ExpAdmin } from './AdminExp';
 import { SuggAdmin } from './AdminSugg';
 import { MessagesAdmin } from './AdminMessages';
 import { ComAdmin } from './AdminCom';
+import { AdminCommunity } from './Community';
 import { AcadAdmin } from './AdminAcad';
 import { ResCatsAdmin } from './AdminResCats';
 import { SiteContentAdmin } from './SiteContentAdmin';
@@ -1610,7 +1611,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
+type Tab = 'community' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
 
 export function AdminPage() {
     useLang();
@@ -1710,6 +1711,9 @@ export function AdminPage() {
             { id: 'schedule', ar: tr('adm.tab.schedule'), icon: 'clock' },
             { id: 'batch', ar: tr('adm.tab.batch'), icon: 'users' },
         ] },
+        ...(mgr ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
+            { id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' },
+        ] }] : []),
         ...(mgr ? [{ ar: tr('adm.group.team'), tabs: [
             { id: 'admins' as Tab, ar: tr('adm.tab.admins'), icon: 'user' },
             { id: 'team' as Tab, ar: tr('adm.tab.team'), icon: 'users' },
@@ -1777,6 +1781,7 @@ export function AdminPage() {
                 {cur === 'exp' && isSuper && <ExpAdmin />}
                 {cur === 'sugg' && isSuper && <SuggAdmin />}
                 {cur === 'msgs' && isSuper && <MessagesAdmin />}
+                {cur === 'community' && <AdminCommunity />}
                 {cur === 'com' && isSuper && <ComAdmin />}
                 {cur === 'acad' && isSuper && <AcadAdmin />}
                 {cur === 'rescats' && isSuper && <ResCatsAdmin />}

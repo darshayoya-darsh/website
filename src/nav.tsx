@@ -29,17 +29,39 @@ function useModal(onClose: () => void) {
     return ref;
 }
 
-const NAV_ITEMS: { to: string; k: string; end?: boolean }[] = [
+/* Two rows on desktop: the seven a student uses every day, then the rest.
+   Three extra tabs in one row is what breaks a header, so the split follows use. */
+type NavItem = { to: string; k: string; end?: boolean };
+const NAV_PRIMARY: NavItem[] = [
     { to: '/', k: 'nav.home', end: true },
     { to: '/academic', k: 'nav.academic' },
     { to: '/tools', k: 'nav.tools' },
     { to: '/research', k: 'nav.research' },
+    { to: '/activities', k: 'nav.activities' },
+    { to: '/community', k: 'nav.community' },
+    { to: '/alumni', k: 'nav.alumni' },
+];
+const NAV_SECONDARY: NavItem[] = [
     { to: '/scholarships', k: 'nav.scholarships' },
     { to: '/experiences', k: 'nav.experiences' },
     { to: '/opportunities', k: 'nav.opportunities' },
     { to: '/news', k: 'nav.news' },
-    { to: '/community', k: 'nav.community' },
     { to: '/about', k: 'nav.about' },
+];
+/* The drawer keeps the same items under three headings, so a phone gets a short
+   grouped list instead of thirteen links in one column. */
+const NAV_GROUPS: { key: string; items: NavItem[] }[] = [
+    { key: 'STUDY', items: [
+        { to: '/', k: 'nav.home', end: true }, { to: '/academic', k: 'nav.academic' },
+        { to: '/tools', k: 'nav.tools' }, { to: '/research', k: 'nav.research' },
+        { to: '/scholarships', k: 'nav.scholarships' }, { to: '/news', k: 'nav.news' },
+    ] },
+    { key: 'COMMUNITY', items: [
+        { to: '/activities', k: 'nav.activities' }, { to: '/community', k: 'nav.community' },
+        { to: '/alumni', k: 'nav.alumni' }, { to: '/experiences', k: 'nav.experiences' },
+        { to: '/opportunities', k: 'nav.opportunities' },
+    ] },
+    { key: 'ABOUT', items: [{ to: '/about', k: 'nav.about' }] },
 ];
 
 export function SignInLink({ className = 'azu-signin', onNavigate }: { className?: string; onNavigate?: () => void }) {
@@ -50,13 +72,27 @@ export function SignInLink({ className = 'azu-signin', onNavigate }: { className
 }
 
 /* Menu links that a section switch can hide (panel: أقسام الموقع). */
-const SWITCH_OF: Record<string, string> = { '/community': 'community', '/opportunities': 'opportunities', '/experiences': 'experiences' };
+const SWITCH_OF: Record<string, string> = { '/activities': 'activities', '/community': 'community', '/alumni': 'alumni', '/opportunities': 'opportunities', '/experiences': 'experiences' };
 
-export function TopNavLinks({ onNavigate }: { onNavigate?: () => void }) {
+export function TopNavLinks({ onNavigate, variant = 'bar' }: { onNavigate?: () => void; variant?: 'bar' | 'list' }) {
     const site = useSite();
     useLang();
-    return <>{NAV_ITEMS.filter(n => { const k = SWITCH_OF[n.to]; return !k || switchOn(site, k); })
-        .map((n) => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{t(n.k)}</NavLink>)}</>;
+    const show = (n: NavItem) => { const k = SWITCH_OF[n.to]; return !k || switchOn(site, k); };
+    const link = (n: NavItem) => <NavLink key={n.to} to={n.to} end={n.end} onClick={onNavigate}>{t(n.k)}</NavLink>;
+    if (variant === 'list') {
+        return <>{NAV_GROUPS.map((gr) => {
+            const items = gr.items.filter(show);
+            if (!items.length) return null;
+            return <div className="azu-navgroup" key={gr.key}>
+                <span className="azu-navgroup-label">{gr.key}</span>
+                {items.map(link)}
+            </div>;
+        })}</>;
+    }
+    return <div className="azu-navrows">
+        <div className="azu-navrow is-main">{NAV_PRIMARY.filter(show).map(link)}</div>
+        <div className="azu-navrow is-more">{NAV_SECONDARY.filter(show).map(link)}</div>
+    </div>;
 }
 
 export function MobileNav({ onClose, onSearch }: { onClose: () => void; onSearch?: () => void }) {
@@ -73,7 +109,7 @@ export function MobileNav({ onClose, onSearch }: { onClose: () => void; onSearch
         </button>}
         <div ref={navRef} style={{ display: 'contents' }}>
         <nav className="azu-drawer-nav" aria-label={t('nav.home')}>
-            <TopNavLinks onNavigate={onClose} />
+            <TopNavLinks onNavigate={onClose} variant="list" />
         </nav>
         </div>
         <div className="azu-drawer-support">

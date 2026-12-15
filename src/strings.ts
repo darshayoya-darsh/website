@@ -34,6 +34,8 @@ export const STRINGS: Record<string, Row> = {
     'nav.opportunities': { en: 'Opportunities', ar: 'الفرص' },
     'nav.news': { en: 'News', ar: 'الأخبار' },
     'nav.community': { en: 'Community', ar: 'المجتمع' },
+    'nav.activities': { en: 'Activities', ar: 'الأنشطة' },
+    'nav.alumni': { en: 'Alumni', ar: 'الخريجين' },
     'nav.about': { en: 'About', ar: 'عن المنصة' },
     'nav.faq': { en: 'FAQ', ar: 'الأسئلة الشائعة' },
     'nav.contact': { en: 'Contact Us', ar: 'تواصل معنا' },
