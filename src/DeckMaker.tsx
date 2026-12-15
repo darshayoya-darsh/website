@@ -209,7 +209,8 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             const tb = p.table!;
             const top = topH + 48 + (p.bullets.length ? 160 : 0);
             return <table style={{
-                position: 'absolute', top, left: 90, width: 820, height: 562 - top - 38,
+                /* الجدول بيسيب مساحة الشعار في الركن، وإلا آخر صف بيركب عليه. */
+                position: 'absolute', top, left: 90, width: 820, height: 562 - top - 76,
                 borderCollapse: 'collapse', tableLayout: 'fixed',
                 fontSize: pt(10), color: `#${cInk}`, direction: rtl ? 'rtl' : 'ltr',
             }}>

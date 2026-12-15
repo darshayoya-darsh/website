@@ -2,6 +2,7 @@
 import { registerStrings } from './strings';
 
 registerStrings({
+    'lr.deck_slide_title': { en: 'Experiment results', ar: 'نتائج التجربة' },
     'nav.labreport': { en: 'Lab Report Builder', ar: 'مولّد تقارير التجارب' },
 
     /* ---------- lab report builder ---------- */

@@ -5056,6 +5056,17 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-suggest .azu-dk-btn { margin-top: 0; padding: 6px 12px; font-size: 12.5px; }
 .azu-dk-note { font-size: 12px; color: var(--azu-muted); margin: 4px 0 0; line-height: 1.6; }
 .azu-dk-note-save { text-align: center; }
+/* «أضف للعرض» — زرار في الأداة ولوحة اختيار العرض اللي الشريحة تروحله. */
+.azu-add { display: inline-flex; flex-direction: column; gap: 8px; }
+.azu-add-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--azu-line); border-radius: 12px; background: var(--azu-soft); min-width: 240px; }
+.azu-add-field { display: grid; gap: 4px; font-size: 12.5px; }
+.azu-add-field input { padding: 8px 10px; border: 1px solid var(--azu-line); border-radius: 8px; font-family: inherit; font-size: 13px; background: var(--azu-card); color: var(--azu-ink); }
+.azu-add-list { display: grid; gap: 6px; max-height: 180px; overflow: auto; }
+.azu-add-pick { text-align: start; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--azu-line); background: transparent; color: var(--azu-ink); font-family: inherit; font-size: 13px; cursor: pointer; }
+.azu-add-pick.on { border-color: var(--azu-mid); background: var(--azu-card); font-weight: 700; }
+.azu-add-note { margin: 0; font-size: 12.5px; color: var(--azu-muted); }
+.azu-add-ok { margin: 0; font-size: 12.5px; color: #146b5d; }
+.azu-add-err { margin: 0; font-size: 12.5px; color: #9a2f27; }
 /* حفظ العرض في الحساب: صف الحفظ وعدّاد الصور، وقائمة العروض المحفوظة. */
 .azu-dk-saverow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .azu-dk-save { display: inline-flex; align-items: center; gap: 8px; }

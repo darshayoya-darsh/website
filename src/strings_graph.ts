@@ -65,6 +65,7 @@ registerStrings({
     'gr.png_white': { en: 'PNG, white background', ar: 'PNG بخلفية بيضاء' },
     'gr.png_transparent': { en: 'PNG, transparent', ar: 'PNG بخلفية شفافة' },
     'gr.png_hint': { en: 'Three times the screen size, no pointer mark.', ar: '٣ أضعاف مقاس الشاشة، ومن غير علامة المؤشر.' },
+    'gr.deck_slide_title': { en: 'Function plot', ar: 'رسم دالة' },
     'gr.help_mult': { en: 'A missing × is understood: 2x, 3sin(x), (x+1)(x-1).', ar: 'علامة الضرب اختيارية: 2x و 3sin(x) و (x+1)(x-1).' },
 
 });

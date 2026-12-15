@@ -2,6 +2,7 @@ import React from 'react';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
 import './strings_graph';
+import { AddToDeck } from './deckAdd';
 import { t, useLang } from './i18n';
 import {
     autoY, compile, endBehavior, findRoots, fmtNum, niceStep, piecewiseBranch,
@@ -353,6 +354,22 @@ export function GrapherPage() {
         }, 'image/png');
     };
 
+    /* نفس الصورة اللي بتتنزّل، بس كـ data URL — عشان تنفع شريحة في عرض. */
+    const pngDataUrl = (transparent = false): string | null => {
+        const cv = cvRef.current;
+        const w = Math.round(cv?.clientWidth || 900);
+        const h = Math.round(cv?.clientHeight || 620);
+        const scale = 3;
+        const out = document.createElement('canvas');
+        out.width = w * scale;
+        out.height = h * scale;
+        const ctx = out.getContext('2d');
+        if (!ctx) return null;
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        paint(ctx, w, h, transparent ? null : '#ffffff', false);
+        return out.toDataURL('image/png');
+    };
+
     React.useEffect(() => {
         const mo = new MutationObserver(() => setTick((n) => n + 1));
         mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
@@ -613,6 +630,7 @@ export function GrapherPage() {
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => exportPng(true)}><Icon name="download" size={14} /> {t('gr.png_transparent')}</button>
                 <span className="azu-gr-savehint">{t('gr.png_hint')}</span>
             </div>
+            <AddToDeck getImage={() => pngDataUrl(false)} defaultTitle={t('gr.deck_slide_title')} />
 
             <div className="azu-gr-read">
                 <div className="azu-gr-read-item">
