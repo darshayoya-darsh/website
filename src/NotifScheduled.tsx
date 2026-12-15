@@ -175,13 +175,13 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
                     <label className="azu-field"><span>{L('Faculty', 'الكلية')}</span>
                         <select value={faculty} onChange={(e) => { setFaculty(e.target.value); setDepartment(''); setYear(''); }}>
                             <option value="">{L('All faculties', 'كل الكليات')}</option>
-                            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {cityLabel(f.city)}</option>)}
+                            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} — {cityLabel(f.city)}</option>)}
                         </select>
                     </label>
                     <label className="azu-field"><span>{L('Department', 'القسم')}</span>
                         <select value={department} onChange={(e) => setDepartment(e.target.value)}>
                             <option value="">{L('All departments', 'كل الأقسام')}</option>
-                            {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+                            {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
                         </select>
                     </label>
                     <label className="azu-field"><span>{L('Year', 'السنة')}</span>

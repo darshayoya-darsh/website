@@ -48,7 +48,7 @@ export function CohortPicker({ value, onChange, yearFilter }: {
     return <div className="azu-admin-grid" dir="auto">
         <Field label={t('sch.faculty')} value={v.faculty} onChange={(x) => onChange({ ...v, faculty: x, department: '', year: '', track: '' })}>
             <option value="">{t('sch.choose_faculty')}</option>
-            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {cityLabel(f.city)}</option>)}
+            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} — {cityLabel(f.city)}</option>)}
         </Field>
         <Field label={t('sch.type')} value={v.category} onChange={(x) => onChange({ ...v, category: x as 'basic' | 'special', department: '', year: '', track: '' })}>
             <option value="basic">{t('sch.core')}</option>
@@ -56,7 +56,7 @@ export function CohortPicker({ value, onChange, yearFilter }: {
         </Field>
         <Field label={v.category === 'special' ? t('sch.program') : t('sch.dept')} value={v.department} onChange={(x) => onChange({ ...v, department: x, year: '', track: '' })}>
             <option value="">{t('sch.choose')}</option>
-            {list.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+            {list.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
         </Field>
         <Field label={t('sch.year')} value={v.year} onChange={(x) => onChange({ ...v, year: x, track: '' })}>
             <option value="">{t('sch.choose_year')}</option>

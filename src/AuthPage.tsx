@@ -208,7 +208,7 @@ function AccountDetails() {
             <label className="azu-field">{pickLang('Faculty', ACC_AR.faculty)}
                 <select className={sel} value={faculty} onChange={(e) => { setFaculty(e.target.value); setDept(''); setTrack(''); }}>
                     <option value="">{pickLang('Choose…', ACC_AR.choose)}</option>
-                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {f.city}</option>)}
+                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} - {f.city}</option>)}
                 </select>
             </label>
             <label className="azu-field">{pickLang('Type', ACC_AR.kind)}
@@ -220,7 +220,7 @@ function AccountDetails() {
             <label className="azu-field">{category === 'special' ? pickLang('Program', ACC_AR.program) : pickLang('Department', ACC_AR.department)}
                 <select className={sel} value={dept} onChange={(e) => { setDept(e.target.value); setTrack(''); }} disabled={!faculty}>
                     <option value="">{faculty ? pickLang('Choose…', ACC_AR.choose) : pickLang('Choose the faculty first', ACC_AR.chooseFacultyFirst)}</option>
-                    {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+                    {tracks.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
                 </select>
             </label>
             <label className="azu-field">{pickLang('Academic year', ACC_AR.year)}

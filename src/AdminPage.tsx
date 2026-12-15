@@ -40,10 +40,10 @@ import { humanErr } from './errs';
 
 const facultyName = (id: string) => {
     const f = FACULTIES.find((x) => x.id === id);
-    return f ? `${f.ar} — ${cityLabel(f.city)}` : id;
+    return f ? `${pickLang(f.en, f.ar)} — ${cityLabel(f.city)}` : id;
 };
-const deptName = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || id;
-const progName = (id: string) => PROGRAMS.find((p) => p.id === id)?.ar || id;
+const deptName = (id: string) => { const d = DEPARTMENTS.find((x) => x.id === id); return d ? pickLang(d.en, d.ar) : id; };
+const progName = (id: string) => { const p = PROGRAMS.find((x) => x.id === id); return p ? pickLang(p.en, p.ar) : id; };
 const trackName = (category: string, id: string) => category === 'special' ? progName(id) : deptName(id);
 const trackKind = (category: string) => category === 'special' ? tr('adm.t.programme') : tr('adm.t.department');
 const kindName = (id: string) => { const c = getResCats().find((k) => k.id === id); if (c) return catLabel(c); const fallback = FILE_KINDS.find((k) => k.id === id)?.ar; if (fallback && id !== 'other') return fallback; if (id === 'other') return pickLang('Other', 'أخرى'); if (id === 'sched_lecture') return pickLang('Lecture schedule', 'جدول المحاضرات'); if (id === 'sched_exam') return pickLang('Exam schedule', 'جدول الامتحانات'); return id; };
@@ -462,7 +462,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />
         <div className="azu-admin-grid">
             <Select value={faculty} label={pickLang('Faculty', 'الكلية')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
-                {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} — {cityLabel(f.city)}</option>)}
+                {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} — {cityLabel(f.city)}</option>)}
             </Select>
             {scope !== 'faculty' && <Select value={category} label={pickLang('Type', 'النوع')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
@@ -470,7 +470,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             </Select>}
             {scope !== 'faculty' && <Select value={department} label={category === 'special' ? pickLang('Programme', 'برنامج') : pickLang('Department', 'قسم')} onChange={setDepartment}>
                 <option value="">{category === 'special' ? pickLang('Choose the programme…', 'اختار البرنامج…') : pickLang('Choose the department…', 'اختار القسم…')}</option>
-                {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+                {tracks.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
             </Select>}
             {scope === 'cohort' && <Select value={year} label={pickLang('Year', 'السنة')} onChange={setYear}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>
@@ -571,7 +571,7 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
             </Select>}
             {!dept && <Select value={department} label={category === 'special' ? 'Programme' : 'Department'} onChange={setDepartment}>
                 <option value="">{tr('adm.t.choose')}</option>
-                {tracks.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+                {tracks.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
             </Select>}
             {scope === 'cohort' && <Select value={year} label={pickLang('Year', 'السنة الدراسية')} onChange={setYear}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>

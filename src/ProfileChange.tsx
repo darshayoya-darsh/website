@@ -154,7 +154,7 @@ export function MyAcademicChange() {
             <label className="azu-field">{pickLang('Faculty', 'الكلية')}
                 <select className="azu-input" value={faculty} onChange={(e) => { setFaculty(e.target.value); setDept(''); setTrack(''); }}>
                     <option value="">{pickLang('Choose…', 'اختار…')}</option>
-                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{f.ar} - {cityLabel(f.city)}</option>)}
+                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} - {cityLabel(f.city)}</option>)}
                 </select>
             </label>
             <label className="azu-field">{pickLang('Type', 'النوع')}
@@ -166,7 +166,7 @@ export function MyAcademicChange() {
             <label className="azu-field">{category === 'special' ? pickLang('Program', 'البرنامج') : pickLang('Department', 'القسم')}
                 <select className="azu-input" value={dept} onChange={(e) => { setDept(e.target.value); setTrack(''); }} disabled={!faculty}>
                     <option value="">{faculty ? pickLang('Choose…', 'اختار…') : pickLang('Choose the faculty first', 'اختار الكلية الأول')}</option>
-                    {options.map((d) => <option key={d.id} value={d.id}>{d.ar}</option>)}
+                    {options.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
                 </select>
             </label>
             <label className="azu-field">{pickLang('Academic year', 'السنة الدراسية')}
