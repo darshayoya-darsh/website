@@ -12,7 +12,7 @@ import { pickLang, cityLabel } from './labels';
 import { useLang } from './i18n';
 import { FACULTIES } from './data';
 import {
-    myLink, loadPanel, createGroup, setCount, setGroupStatus, rotateLink, reorderGroups, communityError,
+    myLink, reportLink, loadPanel, createGroup, setCount, setGroupStatus, rotateLink, reorderGroups, communityError,
     groupStatusText, isGirlsFaculty,
     type MyLink, type CommunityPanel, type CommunityGroup, type GroupKind, type GroupStatus,
 } from './community';
@@ -36,6 +36,24 @@ export function CommunityPage() {
     }, []);
 
     React.useEffect(() => { if (auth) load(); }, [auth?.user.id, load]);
+
+    /* A report goes to the group itself, not to the general contact form: three
+       different accounts in 24 hours close the group, and the next one shows. */
+    const [rep, setRep] = React.useState<{ busy?: boolean; text?: string; bad?: boolean }>({});
+    const sendReport = async (id: number) => {
+        setRep({ busy: true });
+        try {
+            const r = await reportLink(id);
+            setRep({
+                text: r.already_closed
+                    ? L('This group is already closed. Reload the page and you will get the next one.', 'الجروب ده مقفول خلاص. اعمل تحديث للصفحة وهتاخد اللي بعده.')
+                    : L(`Report sent. ${r.reports} of 3 reports so far: when three different accounts report it in 24 hours, the group closes and the next one appears.`,
+                        `البلاغ وصل. ${r.reports} من 3 بلاغات لحد دلوقتي: لما تلات حسابات مختلفة تبلّغ في ٢٤ ساعة، الجروب بيتقفل واللي بعده بيظهر.`),
+            });
+            await load();
+        } catch (e) { setRep({ text: communityError(e), bad: true }); }
+        finally { setRep((x) => ({ ...x, busy: false })); }
+    };
 
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">{L('COMMUNITY', 'المجتمع')}</div>
@@ -99,12 +117,18 @@ export function CommunityPage() {
                 <a className="azu-cbtn primary" href={st.data.invite_url} target="_blank" rel="noopener noreferrer">
                     <Icon name="whatsapp" size={16} /> {L('Open the group', 'افتح الجروب')}
                 </a>
-                <Link className="azu-cbtn ghost" to="/report">{L('The link does not work', 'اللينك مش شغّال')}</Link>
+                <button type="button" className="azu-cbtn ghost" disabled={!!rep.busy} onClick={() => sendReport(st.data!.id!)}>
+                    {rep.busy ? L('Sending…', 'بيتبعت…') : L('The link does not work', 'اللينك مش شغّال')}
+                </button>
             </div>
             <p className="azu-comm-fine">{L(
                 'WhatsApp may say the group is full if it filled up after this page loaded. Reload the page and you will get the next group.',
                 'ممكن واتساب يقول الجروب متملي لو امتلى بعد ما الصفحة فتحت. اعمل تحديث للصفحة وهتاخد الجروب اللي بعده.',
             )}</p>
+        </div>}
+
+        {rep.text && <div className={`azu-comm-card ${rep.bad ? 'is-error' : 'is-quiet'}`} role="status">
+            <p className="azu-comm-p">{rep.text}</p>
         </div>}
 
         {auth && !st.loading && st.data && st.data.faculty && !st.data.has_group && <div className="azu-comm-card">
@@ -237,6 +261,18 @@ export function AdminCommunity() {
                 )}</p>
             </form>
 
+            {(() => {
+                const openStudents = groups.filter((g) => g.kind === 'students' && g.status === 'open' && g.member_count < g.capacity);
+                if (openStudents.length !== 1) return null;
+                return <div className="azu-comm-card is-quiet">
+                    <h3 className="azu-comm-h">{L('No backup group is ready', 'مفيش جروب احتياطي جاهز')}</h3>
+                    <p className="azu-comm-p">{L(
+                        `Only ${openStudents[0].label} is open now. When it fills, students get a clear "no group is open" message until you add the next one. Create the next group in WhatsApp and add it here ahead of time, so the switch happens on its own.`,
+                        `دلوقتي مفتوح ${openStudents[0].label} بس. لما يتملى، الطلبة هيشوفوا رسالة "مفيش جروب مفتوح" لحد ما تضيف اللي بعده. اعمل الجروب اللي بعده في واتساب وضيفه هنا قبل الوقت، عشان التبديل يحصل لوحده.`,
+                    )}</p>
+                </div>;
+            })()}
+
             {groups.length === 0 && <div className="azu-comm-card is-quiet">
                 <h3 className="azu-comm-h">{L('No groups in this faculty yet', 'لسه مفيش جروبات في الكلية دي')}</h3>
                 <p className="azu-comm-p">{L(
@@ -307,8 +343,8 @@ export function AdminCommunity() {
                 <h4 className="azu-comm-formh">{L('Faculty supervisors', 'مشرفو الكلية')}</h4>
                 {(!st.data?.admins || st.data.admins.length === 0)
                     ? <p className="azu-admin-note">{L(
-                        'No primary or backup supervisor is assigned for this faculty yet. The super admin assigns them, and until then nobody gets the “group is full” notice.',
-                        'لسه مفيش مشرف أساسي ولا بديل متعيّن للكلية دي. السوبر أدمن هو اللي بيعيّنهم، ولحد ساعتها محدش بياخد إشعار «الجروب اتملى».',
+                        'No primary or backup supervisor is assigned for this faculty yet. The super admin assigns them; until then nobody gets the notice when a group closes after reports.',
+                        'لسه مفيش مشرف أساسي ولا بديل متعيّن للكلية دي. السوبر أدمن هو اللي بيعيّنهم؛ ولحد ساعتها محدش بياخد إشعار لما جروب يتقفل بعد بلاغات.',
                     )}</p>
                     : <ul className="azu-ticks">{st.data.admins.map((a) => <li key={a.role}>
                         <b>{a.role === 'primary' ? L('Primary', 'أساسي') : L('Backup', 'بديل')}</b>: {a.full_name || a.email || a.profile_id}
