@@ -33,7 +33,7 @@ export function ActivitiesPage() {
         if (!auth) { setRows([]); setErr(L('Sign in to see your faculty activities.', 'سجّل الدخول عشان تشوف أنشطة كليتك.')); return; }
         (async () => {
             try {
-                const r = await rest(`activities?select=id,committee,title_en,title_ar,starts_at&faculty=eq.${fac}&status=eq.published&deleted_at=is.null&order=starts_at.asc&limit=60`);
+                const r = await rest(`/activities?select=id,committee,title_en,title_ar,starts_at&faculty=eq.${fac}&status=eq.published&deleted_at=is.null&order=starts_at.asc&limit=60`);
                 const data = await r.json() as ActivityRow[];
                 if (alive) setRows(Array.isArray(data) ? data : []);
             } catch (e) {
@@ -95,8 +95,8 @@ export function AlumniPage() {
         (async () => {
             try {
                 const [o, m] = await Promise.all([
-                    rest('v_alumni_opportunities?select=id,title,org,closes_at,source_url&limit=12'),
-                    rest('v_alumni_public?select=id,full_name,job_title,employer&open_to_mentoring=is.true&limit=12'),
+                    rest('/v_alumni_opportunities?select=id,title,org,closes_at,source_url&limit=12'),
+                    rest('/v_alumni_public?select=id,full_name,job_title,employer&open_to_mentoring=is.true&limit=12'),
                 ]);
                 if (!alive) return;
                 const oj = await o.json(); const mj = await m.json();
