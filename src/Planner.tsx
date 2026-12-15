@@ -3,6 +3,7 @@ import { Crumb } from './ui';
 import { StudyRace } from './StudyRace';
 import { raceStart, raceStop } from './studyRace';
 import { t, useLang } from './i18n';
+import './strings_pl';
 
 /* "المنظم الدراسي": exam countdown, a simple study plan and a Pomodoro timer.
    Everything stays in this browser (localStorage). No account, nothing is sent anywhere. */

@@ -13,6 +13,7 @@ import { humanErr } from './errs';
 import { t } from './i18n';
 import { pickLang } from './labels';
 import { call } from './api';
+import './strings_dict';
 
 const SUB_EN: Record<string, string> = { physics: 'Physics', chemistry: 'Chemistry', astromet: 'Astronomy and meteorology', botany: 'Botany', micro: 'Microbiology', math: 'Mathematics', cs: 'Computer science', geology: 'Geology', zoology: 'Zoology' };
 const subName = (id: string, ar?: string) => pickLang(SUB_EN[id] || id, ar || id);

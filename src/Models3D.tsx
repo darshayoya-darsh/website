@@ -1,6 +1,7 @@
 import React from 'react';
 import { t } from './i18n';
 import { Crumb } from './ui';
+import './strings_m3';
 
 /* "المجسمات": 3D explorer.
    Molecules: structures from the RCSB Protein Data Bank (data is CC0), drawn with 3Dmol.js (BSD-3).

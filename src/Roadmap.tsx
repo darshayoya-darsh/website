@@ -8,6 +8,7 @@ import { humanErr } from './errs';
 import { t } from './i18n';
 import { cityLabel } from './labels';
 import { rpc } from './api';
+import './strings_rm';
 
 /* الخريطة الدراسية + متابعة التقدم.
    الخريطة بتتبني حرفيًا من اللائحة الداخلية المعتمدة الموجودة في المنصة، والافتراضي سنة الطالب وشعبته.

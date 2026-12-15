@@ -18,6 +18,7 @@ import {
     discAr, resourceById, searchResearch, COURSES, COURSE_TOPIC, COURSE_LANG,
 } from './research';
 import type { Resource, ResKind, ResAccess, Discipline, CourseLang } from './research';
+import './strings_rh';
 
 /* ---------- Small pieces ---------- */
 

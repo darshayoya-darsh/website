@@ -6,6 +6,7 @@ import type { Chip } from './labData';
 import { t } from './i18n';
 import { pickLang } from './labels';
 import { SEC_AR, SUB_AR, MISSING_AR, ROW_AR } from './labAr';
+import './strings_lab';
 
 /* "المعمل": experiments grouped by specialty. Embeddable simulations run in one viewer
    (loaded from the owner's own server); everything else opens at its owner in a new tab. */

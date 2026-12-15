@@ -9,6 +9,7 @@ import { DEPARTMENTS } from './data';
 import { OfficialName } from './Official';
 import { humanErr } from './errs';
 import { t } from './i18n';
+import './strings_rec';
 
 /* التوصيات: بتتحسب في المتصفح بقواعد ثابتة من محتوى المنصة، ومربوطة بمقررات سنة الطالب
    (من الخريطة الدراسية) + اهتماماته وهدفه (من ملفه العلمي). مفيش أي خدمة خارجية. */

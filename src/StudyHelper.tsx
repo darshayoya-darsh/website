@@ -6,6 +6,7 @@ import { getAuth, WORKER_BASE } from './auth';
 import { t, numLoc } from './i18n';
 
 import { plainMath } from './plainMath';
+import './strings_st';
 /* Study Helper: a lecture PDF -> summary, exam-style questions and flashcards.
    The file never leaves the student's device. pdfjs reads the text in the browser
    and only that text is sent to the Worker, which owns the model key.

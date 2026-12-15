@@ -8,6 +8,7 @@ import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { bylawTracksFor } from './bylaw';
 import { humanErr } from './errs';
 import { rpc } from './api';
+import './strings_track';
 
 /* العام الدراسي الجديد — التصميم المعتمد:
    إعلان واحد للكل → كل طالب بيسجّل حالته بنفسه (انتقلت / لسه في سنتي / تخرجت) ويختار مساره

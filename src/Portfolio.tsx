@@ -10,6 +10,8 @@ import { useProgress, myTracks, trackCourses, courseKey } from './Roadmap';
 import { humanErr } from './errs';
 import { t, readLang } from './i18n';
 import { rpc } from './api';
+import './strings_pf';
+import './strings_cv';
 
 /* الملف العلمي للطالب (Portfolio) — خاص بصاحبه فقط.
    كل عنصر بيدخله الطالب بنفسه، ومكتوب عليه كده صريح. مفيش أي بيانات مولّدة.

@@ -7,6 +7,7 @@ import { PF_KINDS, completeness } from './Portfolio';
 import { DEPARTMENTS, FACULTIES, YEAR_NAMES } from './data';
 import { t } from './i18n';
 import { cityLabel } from './labels';
+import './strings_jr';
 
 /* مساري — نقطة دخول واحدة للطالب: خريطته (سنتة هو)، توصيات مربوطة بمقرراته،
    ملفه العلمي (بيانات حسابك جاهزة)، والسيرة الذاتية. مفيش أي خطوة اختيار: كله من بيانات الحساب. */

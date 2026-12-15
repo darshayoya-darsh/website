@@ -15,6 +15,7 @@ import {
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 import { importFile, IMPORT_MAX_LINES } from './deckImport';
+import './strings_deck';
 
 /* "منشئ العرض التقديمي": the student writes headings and points, picks a template,
    and gets a .pptx built in the browser. No server, no upload, nothing leaves the device.

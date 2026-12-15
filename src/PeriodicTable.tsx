@@ -4,6 +4,7 @@ import { useSite } from './siteStore';
 import type { El } from './elementsData';
 import { readLang, t } from './i18n';
 import { pickLang } from './labels';
+import './strings_pt';
 
 /* Interactive periodic table. Data: NIH PubChem periodic table dataset (loaded lazily).
    "Color by" has three modes: category, physical state at a chosen temperature

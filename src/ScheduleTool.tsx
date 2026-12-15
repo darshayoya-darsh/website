@@ -16,6 +16,7 @@ import type { FileRow } from './admin';
 import { humanErr } from './errs';
 import { t } from './i18n';
 import { pickLang, cityLabel } from './labels';
+import './strings_sched';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
 

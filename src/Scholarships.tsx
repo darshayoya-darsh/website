@@ -8,6 +8,7 @@ import { Reveal, Crumb } from './ui';
 import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll, currentScholarships } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
 import { useScholarships, useScholarshipsFallback } from './schStore';
+import './strings_sc';
 
 const lvlLabel = (l: string) => t('sch.lvl_' + l);
 

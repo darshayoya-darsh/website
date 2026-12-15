@@ -1,0 +1,32 @@
+/* نصوص «m3» — بتتحمّل مع شاشتها بس، مش مع أول صفحة. */
+import { registerStrings } from './strings';
+
+registerStrings({
+    'm3.crumb': { en: '3D Models', ar: 'المجسمات ثلاثية الأبعاد' },
+    'm3.kicker': { en: '3D MODELS', ar: 'مجسمات ثلاثية الأبعاد' },
+    'm3.title': { en: '3D models', ar: 'مجسمات ثلاثية الأبعاد' },
+    'm3.lead': { en: 'Turn a model with your finger or the mouse, and zoom in and out. Real molecules from the Protein Data Bank, and spacecraft and observatory models from NASA.', ar: 'لفّ المجسم بصبعك أو بالماوس، وقرّب وبعّد. جزيئات حقيقية من بنك بيانات البروتين، ومجسمات مركبات ومراصد من ناسا.' },
+    'm3.tab_mol': { en: 'Biomolecules', ar: 'جزيئات حيوية' },
+    'm3.tab_space': { en: 'Space (NASA)', ar: 'الفضاء (ناسا)' },
+    'm3.tab_organ': { en: 'Body organs', ar: 'أعضاء الجسم' },
+    'm3.loading': { en: 'Loading...', ar: 'جاري التحميل...' },
+    'm3.err': { en: 'Could not load the model right now. Try again in a moment.', ar: 'مقدرناش نحمّل المجسم دلوقتي. جرب تاني بعد لحظة.' },
+    'm3.rotate': { en: 'Rotate', ar: 'لفّ' },
+    'm3.stop_rotate': { en: 'Stop the rotation', ar: 'وقّف اللف' },
+    'm3.pdb': { en: 'Protein Data Bank entry:', ar: 'مدخل بنك بيانات البروتين:' },
+    'm3.res': { en: 'resolution:', ar: 'الدقة:' },
+    'm3.rcsb': { en: 'Source at RCSB', ar: 'المصدر على RCSB' },
+    'm3.mb': { en: 'The file is about {n} MB and only downloads when you open the model.', ar: 'حجم الملف حوالي {n} ميجا، وبيتحمّل بس لما تفتح المجسم.' },
+    'm3.organ_line': { en: 'A reference model from the Human Reference Atlas published on NIH 3D', ar: 'مجسم مرجعي من أطلس المرجع البشري المنشور على NIH 3D' },
+    'm3.sex_m': { en: 'male', ar: 'ذكر' },
+    'm3.sex_f': { en: 'female', ar: 'أنثى' },
+    'm3.sex_u': { en: 'unisex', ar: 'محايد' },
+    'm3.src': { en: 'Sources: molecule data from', ar: 'المصادر: بيانات الجزيئات من' },
+    'm3.src2': { en: '(open data, CC0). Space models from', ar: '(بيانات مفتوحة، CC0). مجسمات الفضاء من' },
+    'm3.src3': { en: '(NASA publishes them free of copyright restrictions), copied to our site so they open without depending on another site. Organ models from', ar: '(ناسا بتنشرها من غير قيود حقوق نشر)، ومنسوخة على موقعنا عشان تفتح من غير ما تعتمد على موقع تاني. مجسمات الأعضاء من' },
+    'm3.src4': { en: 'for the Human Reference Atlas, under CC-BY with the author credited for each model. The short notes are ours and have not been reviewed by a specialist, and these are general reference models, not images of real people.', ar: 'لأطلس المرجع البشري، برخصة CC-BY مع ذكر المؤلف لكل مجسم. الملاحظات القصيرة من عندنا ولسه ماتراجعتش من متخصص، والمجسمات دي مرجعية عامة ومش صور لأشخاص حقيقيين.' },
+    'm3.load_err': { en: 'Could not load the model right now. Try again in a moment.', ar: 'المجسم مش راضي يتحمل دلوقتي. جرّب تاني بعد لحظة.' },
+    'm3.k_cartoon': { en: 'Ribbon', ar: 'شريطي' },
+    'm3.k_stick': { en: 'Sticks', ar: 'عصوي' },
+    'm3.k_sphere': { en: 'Spheres', ar: 'كروي' },
+});
