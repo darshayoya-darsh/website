@@ -30,19 +30,20 @@ export function ActivitiesPage() {
     React.useEffect(() => {
         let alive = true;
         setRows(null); setErr('');
+        if (!auth) { setRows([]); setErr(L('Sign in to see your faculty activities.', 'سجّل الدخول عشان تشوف أنشطة كليتك.')); return; }
         (async () => {
             try {
-                const q = (withDeleted: boolean) => `activities?select=id,committee,title_en,title_ar,starts_at&faculty=eq.${fac}&status=eq.published${withDeleted ? '&deleted_at=is.null' : ''}&order=starts_at.asc&limit=60`;
-                /* قاعدة التجربة فيها الجدول من غير عمود deleted_at، فبنعيد المحاولة من غيره
-                   بدل ما الصفحة تعلن فشل. لما العمود يبقى موجود الفلتر بيفضل شغال زي ما هو. */
-                let r: Response;
-                try { r = await rest(q(true)); } catch { r = await rest(q(false)); }
+                const r = await rest(`activities?select=id,committee,title_en,title_ar,starts_at&faculty=eq.${fac}&status=eq.published&deleted_at=is.null&order=starts_at.asc&limit=60`);
                 const data = await r.json() as ActivityRow[];
                 if (alive) setRows(Array.isArray(data) ? data : []);
-            } catch { if (alive) { setRows([]); setErr(L('We could not load the activities.', 'مقدرناش نجيب الأنشطة.')); } }
+            } catch (e) {
+                /* رسالة السيرفر نفسها، مش رسالة عامة: لو المشكلة صلاحية أو جلسة لازم تبان. */
+                const raw = String((e as { message?: string })?.message ?? e ?? '');
+                if (alive) { setRows([]); setErr(raw || L('We could not load the activities.', 'مقدرناش نجيب الأنشطة.')); }
+            }
         })();
         return () => { alive = false; };
-    }, [fac]);
+    }, [fac, auth?.user.id]);
 
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">{L('ACTIVITIES', 'الأنشطة')}</div>
@@ -83,11 +84,14 @@ interface MentorRow { id: number; full_name: string; job_title: string | null; e
 
 export function AlumniPage() {
     useLang();
+    const auth = useAuth();
     const [opps, setOpps] = React.useState<OppRow[] | null>(null);
     const [mentors, setMentors] = React.useState<MentorRow[] | null>(null);
+    const [err, setErr] = React.useState('');
 
     React.useEffect(() => {
         let alive = true;
+        if (!auth) { setOpps([]); setMentors([]); setErr(L('Sign in to see openings and mentoring.', 'سجّل الدخول عشان تشوف الوظائف والإرشاد.')); return; }
         (async () => {
             try {
                 const [o, m] = await Promise.all([
@@ -97,10 +101,13 @@ export function AlumniPage() {
                 if (!alive) return;
                 const oj = await o.json(); const mj = await m.json();
                 setOpps(Array.isArray(oj) ? oj : []); setMentors(Array.isArray(mj) ? mj : []);
-            } catch { if (alive) { setOpps([]); setMentors([]); } }
+            } catch (e) {
+                const raw = String((e as { message?: string })?.message ?? e ?? '');
+                if (alive) { setOpps([]); setMentors([]); setErr(raw || L('We could not load this page.', 'مقدرناش نجيب الصفحة دي.')); }
+            }
         })();
         return () => { alive = false; };
-    }, []);
+    }, [auth?.user.id]);
 
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">{L('ALUMNI', 'الخريجين')}</div>
@@ -109,6 +116,8 @@ export function AlumniPage() {
             'Verified openings, training and postgraduate calls, and graduates who offered to mentor. No personal contact details are shown anywhere; a mentor answers a request only if they choose to.',
             'فرص متحققة وتدريب ونداءات دراسات عليا، وخريجين عرضوا الإرشاد. مفيش أي بيانات تواصل شخصية بتتعرض في أي مكان؛ والمرشد بيرد على الطلب لو حب.',
         )}</p>
+
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
 
         <div className="azu-comm-grid">
             <div className={`azu-comm-card${opps && opps.length ? '' : ' is-quiet'}`}>
