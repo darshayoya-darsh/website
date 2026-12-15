@@ -60,6 +60,8 @@ export const SITE_SWITCHES: SwitchDef[] = [
     { key: 'opportunities', label: 'Opportunities', ar: 'الفرص', def: true, where: 'the /opportunities page and the Opportunities link', whereAr: 'صفحة الفرص ولينك الفرص' },
     { key: 'experiences', label: 'Experiences', ar: 'التجارب', def: true, where: 'the /experiences page and the Experiences link', whereAr: 'صفحة التجارب ولينك التجارب' },
     { key: 'lab', label: 'Virtual lab', ar: 'المعمل الافتراضي', def: true, where: 'the /tools/lab page', whereAr: 'صفحة المعمل في الأدوات' },
+    { key: 'activities', label: 'Activities', ar: 'الأنشطة', def: true, where: 'the /activities page and the Activities link', whereAr: 'صفحة الأنشطة ولينك الأنشطة' },
+    { key: 'alumni', label: 'Alumni', ar: 'الخريجين', def: true, where: 'the /alumni page and the Alumni link', whereAr: 'صفحة الخريجين ولينك الخريجين' },
 ];
 
 export const textDef = (key: string): TextDef => SITE_TEXT.find((t) => t.key === key) || { key, label: key, def: '', max: 4000 };
