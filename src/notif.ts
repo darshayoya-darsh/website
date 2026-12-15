@@ -41,6 +41,8 @@ export const NOTIF_EVENT_LABEL: Record<string, string> = {
     digest: 'Weekly digest',
     'weekly.fixed': 'Weekly reminder',
     suggestion: 'Update on your suggestion',
+    'alumni.contact': 'Contact request',
+    'alumni.signup': 'New graduate',
 };
 
 export function notifEventAr(k: string | null): string {

@@ -248,6 +248,8 @@ export const NOTIF_EVENT_AR: Record<string, string> = {
     digest: 'ملخص أسبوعي',
     'weekly.fixed': 'تنبيه أسبوعي',
     suggestion: 'تحديث على مقترحك',
+    'alumni.contact': 'طلب تواصل',
+    'alumni.signup': 'خريج جديد',
 };
 
 /* ---------- Account and sign-in ---------- */

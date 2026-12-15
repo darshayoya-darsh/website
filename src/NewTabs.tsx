@@ -11,6 +11,7 @@ import { rest, rpc } from './api';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
     newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, alumniSetLinks, alumniSetNames, contactRequest,
+    contactList, contactDecide,
     fmtDateTime, fmtDate, postOpportunity,
     PURPOSE_LABELS, type Activity, type AlumniPublic, type MyAlumni, type JoinStatus, type ContactRow,
 } from './newtabs';
@@ -225,6 +226,7 @@ export function AlumniPage() {
     const [msg, setMsg] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
     const [my, setMy] = React.useState<MyAlumni | null | undefined>(undefined);
     const [sent, setSent] = React.useState<ContactRow[] | null>(null);
+    const [inbox, setInbox] = React.useState<ContactRow[] | null>(null);
     const [reg, setReg] = React.useState({ ...emptyReg });
     const [consent, setConsent] = React.useState(false);
     const [token, setToken] = React.useState('');
@@ -255,6 +257,10 @@ export function AlumniPage() {
             const s = await rest('/alumni_contact_requests?select=id,alumni_id,from_profile_id,purpose,message,status,decision_note,created_at,expires_at&from_profile_id=eq.' + auth!.user.id);
             const sj = await s.json();
             setSent(Array.isArray(sj) ? sj as ContactRow[] : []);
+            /* الطلبات الجاية لصاحب الملف نفسه: نفس الدالة اللي اللوحة بتستخدمها، وبتسمح لصاحب الملف بس. */
+            if (Array.isArray(j) && j.length && j[0].id) {
+                try { setInbox((await contactList(j[0].id)) as ContactRow[]); } catch { setInbox([]); }
+            } else { setInbox([]); }
         } catch { setMy(null); }
     }, [signedIn, auth]);
 
@@ -523,6 +529,18 @@ export function AlumniPage() {
                 <div className="azu-comm-rowhead">
                     <span className="azu-comm-label sm">{my.full_name}</span>
                     <span className={`azu-comm-pill is-${my.status === 'published' ? 'open' : my.status === 'rejected' ? 'full' : 'paused'}`}>{activityStatusText(my.status)}</span>
+                    <h4 className="azu-comm-formh">{L('Your name in both languages', 'اسمك بالعربي والإنجليزي')}</h4>
+                    <div className="azu-comm-formgrid">
+                        <label className="azu-field">{L('Arabic name', 'الاسم بالعربي')}
+                            <input className="azu-input" defaultValue={my.full_name_ar || ''} maxLength={120}
+                                onBlur={(e) => act('names', () => alumniSetNames(my.id, e.target.value.trim() || null, my.full_name_en || null), L('Saved.', 'اتحفظ.'))} />
+                        </label>
+                        <label className="azu-field">{L('English name', 'الاسم بالإنجليزي')}
+                            <input className="azu-input" dir="ltr" defaultValue={my.full_name_en || ''} maxLength={120}
+                                onBlur={(e) => act('names', () => alumniSetNames(my.id, my.full_name_ar || null, e.target.value.trim() || null), L('Saved.', 'اتحفظ.'))} />
+                        </label>
+                    </div>
+                    <p className="azu-comm-fine">{L('The Arabic interface shows the Arabic name, the English one shows the English name.', 'الواجهة العربية بتعرض الاسم العربي، والإنجليزية بتعرض الإنجليزي.')}</p>
                 </div>
                 <ul className="azu-ticks">
                     <li>{facultyLabel(my.faculty)}{my.grad_year ? ` · ${my.grad_year}` : ''} · {my.job_title || L('No job title yet', 'لسه مفيش مسمى وظيفي')}{my.employer ? ` — ${my.employer}` : ''}</li>
@@ -583,6 +601,42 @@ export function AlumniPage() {
                         'Students see the fields you write on your card, and can ask to reach you from it.',
                         'الطلبة بيشوفوا المجالات اللي بتكتبها على كارتك، ويقدروا يطلبوا التواصل معاك منه.',
                     )}</p>
+                </div>
+                <div className="azu-comm-block">
+                    <h4 className="azu-comm-formh">{L('Contact requests waiting for you', 'طلبات تواصل مستنياك')}{inbox && inbox.filter((r) => r.status === 'pending').length > 0 ? ` (${inbox.filter((r) => r.status === 'pending').length})` : ''}</h4>
+                    <p className="azu-comm-fine">{L(
+                        'A student asked to reach you from the directory. Nothing of yours is shared before you approve, and you decide each request on its own.',
+                        'طالب طلب يتواصل معاك من الدليل. مفيش أي حاجة منك بتظهر قبل ما توافق، وإنت اللي بتقرر كل طلب لوحده.',
+                    )}</p>
+                    {inbox === null && <p className="azu-comm-fine" role="status">{L('Loading…', 'بيحمّل…')}</p>}
+                    {inbox !== null && inbox.filter((r) => r.status === 'pending').length === 0 && <p className="azu-comm-fine">{L('No request waiting right now.', 'مفيش طلب مستني دلوقتي.')}</p>}
+                    {inbox !== null && inbox.filter((r) => r.status === 'pending').map((r) => <div key={r.id} className="azu-comm-row">
+                        <div className="azu-comm-rowhead">
+                            <span className="azu-comm-label sm">{r.full_name || L('A student', 'طالب')}</span>
+                            <span className="azu-comm-count azu-date">{fmtDate(r.created_at)}</span>
+                        </div>
+                        <ul className="azu-ticks">
+                            <li>{PURPOSE_LABELS.find((p) => p.id === r.purpose) ? L(PURPOSE_LABELS.find((p) => p.id === r.purpose)!.en, PURPOSE_LABELS.find((p) => p.id === r.purpose)!.ar) : r.purpose}</li>
+                            {r.message && <li>{r.message}</li>}
+                        </ul>
+                        <div className="azu-comm-rowacts">
+                            <button type="button" className="azu-cbtn sm" disabled={busy === `cd${r.id}`}
+                                onClick={() => act(`cd${r.id}`, () => contactDecide(r.id, 'approved'), L('Approved. Your email shows to that student only.', 'اتوافق. إيميلك بيظهر للطالب ده بس.'))}>
+                                {L('Approve', 'وافق')}
+                            </button>
+                            <button type="button" className="azu-cbtn sm" disabled={busy === `cd${r.id}`}
+                                onClick={() => act(`cd${r.id}`, () => contactDecide(r.id, 'declined'), L('Declined.', 'اترفض.'))}>
+                                {L('Decline', 'ارفض')}
+                            </button>
+                        </div>
+                    </div>)}
+                    {inbox !== null && inbox.filter((r) => r.status !== 'pending').length > 0 && <ul className="azu-comm-hist">
+                        {inbox.filter((r) => r.status !== 'pending').map((r) => <li key={r.id}>
+                            <span className="azu-comm-hist-when azu-date">{fmtDate(r.created_at)}</span>
+                            <span className="azu-comm-hist-reason">{r.full_name || L('A student', 'طالب')}</span>
+                            <span className={`azu-comm-pill is-${r.status === 'approved' ? 'open' : 'full'}`}>{contactStatusText(r.status)}</span>
+                        </li>)}
+                    </ul>}
                 </div>
                 {!my.email_verified_at && <div className="azu-comm-inline">
                     <label className="azu-field">{L('Confirmation code from the email', 'كود التأكيد من الإيميل')}

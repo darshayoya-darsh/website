@@ -1563,7 +1563,84 @@ revoke all on function public.notif_activity() from public, anon;
 
 
 -- ----------------------------------------------------------------------
--- ٩) المشغّلات — دورة حياة المحتوى، الإشعار، الوقت، والسجل
+-- ٩) دوال التابات (تكملة) — إشعار شخصي للخريج وللإدارة
+-- ----------------------------------------------------------------------
+
+-- إشعار شخصي لصاحب الملف لما حد يطلب يتواصل معاه.
+-- نفس دالة alumni_contact_request بالحرف، وبس بتضيف إشعار لصاحب الملف بعد الحفظ.
+-- notif_user موجودة على الحي من هجرة ٢٠٢٦-١٢-٠٩ (سقف ٢٠ إشعار شخصي في اليوم للمستخدم).
+CREATE OR REPLACE FUNCTION public.alumni_contact_request(p_alumni_id bigint, p_purpose text, p_message text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare a public.alumni_profiles; v_today int; v_id bigint;
+begin
+  select * into a from public.alumni_profiles where id = p_alumni_id;
+  if not found or a.status <> 'published' or a.deleted_at is not null then
+    raise exception 'not_found' using errcode='P0002';
+  end if;
+  if not a.open_to_contact then raise exception 'not_open_to_contact' using errcode='22000'; end if;
+  if a.profile_id = auth.uid() then raise exception 'self_request' using errcode='22000'; end if;
+
+  select count(*) into v_today from public.alumni_contact_requests
+   where from_profile_id = auth.uid() and created_at > now() - interval '1 day';
+  if v_today >= 3 then raise exception 'too_many_requests' using errcode='22000'; end if;
+
+  begin
+    insert into public.alumni_contact_requests (alumni_id, from_profile_id, purpose, message)
+    values (a.id, auth.uid(), p_purpose, trim(p_message))
+    returning id into v_id;
+  exception when unique_violation then
+    raise exception 'already_requested' using errcode='23505';
+  end;
+
+  /* صاحب الملف بس هو اللي بيوصله إشعار، ومفيش اسم الطالب في نص الإشعار. */
+  if a.profile_id is not null then
+    perform public.notif_user(a.profile_id, 'alumni.contact',
+      'طلب تواصل جديد', 'حد طلب يتواصل معاك من دليل الخريجين. افتح تاب الخريجين ووافق أو ارفض.',
+      '/alumni', 'alumni.contact:' || v_id::text);
+  end if;
+
+  return jsonb_build_object('ok', true, 'id', v_id, 'status', 'pending',
+                            'reaches_alumni_in_app', a.profile_id is not null);
+end $function$;
+
+revoke all on function public.alumni_contact_request(bigint, text, text) from public, anon;
+grant execute on function public.alumni_contact_request(bigint, text, text) to authenticated;
+
+-- خريج جديد سجّل: إشعار لكل مشرف كليته (scope=faculty, perms=full) ولكل السوبر أدمن.
+-- المسودات اللي المشرف بضيفها بنفسه مش بتنبّه حد.
+create or replace function public.notif_alumni_new()
+returns trigger language plpgsql security definer set search_path to 'public' as $$
+declare r record;
+begin
+  if new.status <> 'pending' then return new; end if;
+  for r in
+    select p.id from public.profiles p
+     where p.role = 'admin'
+        or exists (select 1 from public.admin_grants g
+                    where lower(g.email) = lower(p.email)
+                      and g.faculty = new.faculty
+                      and g.scope = 'faculty' and g.perms = 'full')
+  loop
+    perform public.notif_user(r.id, 'alumni.signup', 'خريج جديد مستني الموافقة',
+      coalesce(new.full_name, '') || ' سجّل في دليل الخريجين ومستني المراجعة.',
+      '/admin', 'alumni.signup:' || new.id::text || ':' || r.id::text);
+  end loop;
+  return new;
+end $$;
+
+drop trigger if exists alumni_notify_admins on public.alumni_profiles;
+create trigger alumni_notify_admins after insert on public.alumni_profiles
+  for each row execute function public.notif_alumni_new();
+
+revoke all on function public.notif_alumni_new() from public, anon;
+
+
+-- ----------------------------------------------------------------------
+-- ١٠) المشغّلات — دورة حياة المحتوى، الإشعار، الوقت، والسجل
 -- ----------------------------------------------------------------------
 
 drop trigger if exists activities_lifecycle on public.activities;
@@ -1583,7 +1660,7 @@ CREATE TRIGGER hist_alumni AFTER INSERT OR DELETE OR UPDATE ON public.alumni_pro
 
 
 -- ----------------------------------------------------------------------
--- ١٠) العروض
+-- ١١) العروض
 -- ----------------------------------------------------------------------
 
 create or replace view public.v_alumni_public as
@@ -1630,14 +1707,19 @@ SELECT o.id,
      LEFT JOIN alumni_profiles ap ON ap.id = o.alumni_id
   WHERE o.alumni_id IS NOT NULL AND o.deleted_at IS NULL AND (o.status = ANY (ARRAY['published'::text, 'pending'::text])) AND (o.section = ANY (ARRAY['jobs'::text, 'career'::text, 'scholarships_training'::text])) AND (o.closes_at IS NULL OR o.closes_at >= CURRENT_DATE) AND switch_on('alumni'::text);
 
--- الحي عنده العرض ده بـ٢٢ عمود بالترتيب؛ إضافة alumni_id بتحشر عمود في النص،
+-- الحي عنده العرض ده بـ٢٢ عمود بالترتيب؛ إضافة alumni_id بتحشر عمود،
 -- و create or replace مش بيسمح بكده. فبنمسحه ونعمله من الأول ونرجع نمنحه.
+-- الأعمدة مكتوبة بالاسم مش o.*، عشان أي عمود جديد على opportunities بعد كده
+-- مايغيّرش شكل العرض ولا ترتيبه من غير ما حد ياخد باله.
 drop view if exists public.opportunities_live;
 
 create view public.opportunities_live
 with (security_invoker = on) as
 select
-    o.*,
+    id, created_at, updated_at, created_by, section, title, org, kind, description,
+    specialties, audience, conditions, opens_at, closes_at, apply_url, source_url,
+    last_verified, status, deleted_at, deleted_by,
+    o.alumni_id,
     public.opp_state(o.opens_at, o.closes_at) as state,
     (o.closes_at - ((now() at time zone 'Africa/Cairo')::date)) as days_left
 from public.opportunities o
@@ -1646,7 +1728,7 @@ grant select on public.opportunities_live to anon, authenticated;
 
 
 -- ----------------------------------------------------------------------
--- ١١) الصلاحيات على التابات والعروض (مفيش قراءة للزوار)
+-- ١٢) الصلاحيات على التابات والعروض (مفيش قراءة للزوار)
 -- ----------------------------------------------------------------------
 
 revoke all on public.activity_committees from anon;
@@ -1690,7 +1772,7 @@ grant select on public.v_alumni_opportunities to authenticated;
 
 
 -- ----------------------------------------------------------------------
--- ١٢) مفاتيح تشغيل الأقسام
+-- ١٣) مفاتيح تشغيل الأقسام
 -- ----------------------------------------------------------------------
 
 insert into public.site_switches (key, enabled, updated_at)
@@ -1703,7 +1785,7 @@ on conflict (key) do nothing;
 
 
 -- ----------------------------------------------------------------------
--- ١٣) تحقق بعد التنفيذ
+-- ١٤) تحقق بعد التنفيذ
 -- ----------------------------------------------------------------------
 
 select
@@ -1721,14 +1803,15 @@ select
                         'alumni_contact_decide','alumni_contact_list','alumni_contacts_expire','alumni_post_opportunity',
                         'community_my_link','community_panel','community_create_group','community_set_count',
                         'community_group_status','community_rotate_link','community_reorder','community_assign_admin',
-                        'notif_activity','content_lifecycle_guard','alumni_admin_add','alumni_set_links','alumni_set_names')) as functions_34,
+                        'notif_activity','content_lifecycle_guard','alumni_admin_add','alumni_set_links','alumni_set_names','notif_alumni_new',
+                        'home_stats','handle_new_user')) as functions_38,
   (select count(*) from pg_policies where schemaname = 'public'
       and tablename in ('activity_committees','activities','activity_join_requests','alumni_profiles',
                         'alumni_contact_requests','community_groups','community_group_link_history','faculty_group_admins')) as policies_9,
   (select count(*) from public.site_switches where key in ('activities','community','alumni','alumnidir','girls')) as switches_5,
   (select count(*) from pg_trigger t where not t.tgisinternal
       and t.tgrelid in (select c.oid from pg_class c join pg_namespace n on n.oid = c.relnamespace
-                        where n.nspname = 'public' and c.relname in ('activities','alumni_profiles'))) as triggers_7,
+                        where n.nspname = 'public' and c.relname in ('activities','alumni_profiles'))) as triggers_8,
   (select count(*) from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'account_kind') as account_kind_col;
 
 
