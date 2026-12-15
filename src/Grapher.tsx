@@ -148,20 +148,9 @@ export function GrapherPage() {
 
     /* ---------- drawing ---------- */
 
-    const draw = React.useCallback(() => {
-        const cv = cvRef.current;
-        if (!cv) return;
-        const w = cv.clientWidth;
-        const h = cv.clientHeight;
-        if (!w || !h) return;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
-            cv.width = Math.round(w * dpr);
-            cv.height = Math.round(h * dpr);
-        }
-        const ctx = cv.getContext('2d');
-        if (!ctx) return;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    /* كل الرسم في دالة واحدة: الشاشة بتستخدمها، وتنزيل الصورة بيستخدمها بمقاس أكبر
+       ومن غير علامة المؤشر، عشان الصورة تطلع بنفس الشكل بالحرف. */
+    const paint = React.useCallback((ctx: CanvasRenderingContext2D, w: number, h: number, bg: string | null = 'palette', withHover = true) => {
         const cs = getComputedStyle(document.documentElement);
         const pick = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
         const ink = pick('--azu-ink', '#34464a');
@@ -174,8 +163,10 @@ export function GrapherPage() {
         const Y = (y: number) => h - ((y - y0) / (y1 - y0)) * h;
 
         ctx.clearRect(0, 0, w, h);
-        ctx.fillStyle = soft;
-        ctx.fillRect(0, 0, w, h);
+        if (bg !== null) {
+            ctx.fillStyle = bg === 'palette' ? soft : bg;
+            ctx.fillRect(0, 0, w, h);
+        }
 
         const stepX = niceStep(x1 - x0, Math.max(2, Math.round(w / (w < 520 ? 96 : 78))));
         const stepY = niceStep(y1 - y0, Math.max(2, Math.round(h / (w < 520 ? 74 : 62))));
@@ -291,7 +282,7 @@ export function GrapherPage() {
             ctx.stroke();
         }
 
-        if (hover) {
+        if (hover && withHover) {
             ctx.strokeStyle = ink;
             ctx.globalAlpha = 0.45;
             ctx.lineWidth = 1;
@@ -312,12 +303,55 @@ export function GrapherPage() {
             ctx.lineWidth = 2;
             ctx.stroke();
         }
-    }, [view, f, prec, roots, hover, tick, base, deg, isPiecewise, comp]);
+    }, [view, f, prec, roots, hover, base, deg, isPiecewise, comp]);
+
+    const draw = React.useCallback(() => {
+        const cv = cvRef.current;
+        if (!cv) return;
+        const w = cv.clientWidth;
+        const h = cv.clientHeight;
+        if (!w || !h) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+            cv.width = Math.round(w * dpr);
+            cv.height = Math.round(h * dpr);
+        }
+        const ctx = cv.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        paint(ctx, w, h);
+    }, [paint, tick]);
 
     React.useEffect(() => {
         const id = requestAnimationFrame(draw);
         return () => cancelAnimationFrame(id);
     }, [draw]);
+
+    /* صورة PNG بمقاس ٣ أضعاف الشاشة، بخلفية بيضاء أو شفافة، ومن غير علامة المؤشر. */
+    const exportPng = (transparent: boolean) => {
+        const cv = cvRef.current;
+        const w = Math.round(cv?.clientWidth || 900);
+        const h = Math.round(cv?.clientHeight || 620);
+        const scale = 3;
+        const out = document.createElement('canvas');
+        out.width = w * scale;
+        out.height = h * scale;
+        const ctx = out.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(scale, 0, 0, scale, 0, 0);
+        paint(ctx, w, h, transparent ? null : '#ffffff', false);
+        out.toBlob((blob) => {
+            if (!blob) return;
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `graph-${Date.now().toString(36)}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }, 'image/png');
+    };
 
     React.useEffect(() => {
         const mo = new MutationObserver(() => setTick((n) => n + 1));
@@ -573,6 +607,12 @@ export function GrapherPage() {
                 </div>
             </div>
             <p className="azu-gr-hint">{t('gr.touch_hint')}</p>
+            <div className="azu-gr-save">
+                <span>{t('gr.save_png')}</span>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => exportPng(false)}><Icon name="download" size={14} /> {t('gr.png_white')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => exportPng(true)}><Icon name="download" size={14} /> {t('gr.png_transparent')}</button>
+                <span className="azu-gr-savehint">{t('gr.png_hint')}</span>
+            </div>
 
             <div className="azu-gr-read">
                 <div className="azu-gr-read-item">

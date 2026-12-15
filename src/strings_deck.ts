@@ -144,4 +144,11 @@ registerStrings({
     'deck.err_fail': { en: 'The file could not be built. Try again.', ar: 'مقدرتش أولّد الملف. جرب تاني.' },
     'deck.empty_preview': { en: 'No slides yet. Start with the presentation title.', ar: 'لسه مفيش شرائح. ابدأ بعنوان العرض.' },
     'deck.saved': { en: 'Your draft is saved on this device only.', ar: 'مسودتك بتتحفظ على جهازك بس.' },
+    'deck.start': { en: 'Start from a ready structure', ar: 'ابدأ من قالب جاهز' },
+    'deck.start_note': { en: 'Pick the kind of presentation, paste your points one per line, and the tool spreads them over the sections. Leave the points empty to get the structure alone.', ar: 'اختار نوع العرض، وحط نقاطك سطر لكل نقطة، والأداة توزّعها على أقسام القالب. سيب النقاط فاضية لو عايز الهيكل لوحده.' },
+    'deck.start_points': { en: 'Your points', ar: 'نقاطك' },
+    'deck.start_ph': { en: 'One point per line…', ar: 'نقطة في كل سطر…' },
+    'deck.start_count': { en: '{n} points → {s} slides', ar: '{n} نقطة ← {s} شريحة' },
+    'deck.start_apply': { en: 'Spread my points and build the slides', ar: 'وزّع نقاطي وابنِ الشرائح' },
+    'deck.start_confirm': { en: 'This replaces the slides you have. Press again to confirm.', ar: 'ده هيستبدل الشرائح اللي عندك. اضغط تاني للتأكيد.' },
 });

@@ -15,6 +15,7 @@ import {
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 import { importFile, IMPORT_MAX_LINES } from './deckImport';
+import { STARTERS, buildFromStarter, type StarterId } from './deckStarters';
 import './strings_deck';
 
 /* "منشئ العرض التقديمي": the student writes headings and points, picks a template,
@@ -145,14 +146,17 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
     const hasBand = cBand !== cBg;
     const hasTable = !!(p.table && p.table.rows.length);
     const hasChart = !!(p.chart && p.chart.rows.length);
+    /* شريحة فيها نقطة أو اتنين: بنكبّر الخط ونحط المحتوى في نص الشريحة بدل ما يبقى
+       فوق ويسيب فراغ كبير تحته. */
+    const bodyScale = p.bullets.length === 1 ? 1.4 : p.bullets.length === 2 ? 1.2 : 1;
     return <div style={{ position: 'absolute', inset: 0, background: `#${cBg}`, overflow: 'hidden' }}>
         {hasBand
             ? <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bandH, background: `#${cBand}` }} />
             : <div style={{ position: 'absolute', top: bandH, left: 0, right: 0, height: 2.5, background: `#${tpl.line}` }} />}
-        <div style={{ ...box, top: 16, left: 90, width: 820, height: bandH - 30, display: 'flex', alignItems: 'center', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
+        <div style={{ ...box, top: 16, left: 90, width: 820, height: bandH - 30, display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
             <span style={{ fontSize: pt(fitHeading(p.title)), fontWeight: 700, color: `#${hasBand ? tpl.bandInk : cInk}`, lineHeight: 1.15 }}>{p.title}</span>
         </div>
-        <div style={{ position: 'absolute', top: bandH + 18, [side]: 90, width: 220, height: 5, background: `#${cAcc}` }} />
+        {(!p.bullets.length || hasTable || hasChart) ? <div style={{ position: 'absolute', top: bandH + 18, [side]: 90, width: 220, height: 5, background: `#${cAcc}` }} /> : null}
         {p.image ? <img src={p.image} alt="" onPointerDown={onMove ? (e) => startDrag(e, p, onMove) : undefined} style={{
             position: 'absolute',
             top: imgClamp.y,
@@ -170,22 +174,31 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
                 ? `drop-shadow(0 ${Math.round(2 + shadowOf(p.imgShadow) * 0.09)}px ${Math.round(2 + shadowOf(p.imgShadow) * 0.38)}px rgba(0,0,0,${Math.min(0.6, 0.15 + shadowOf(p.imgShadow) * 0.004).toFixed(2)}))`
                 : undefined,
         }} /> : null}
-        {p.bullets.length ? <ul style={{
-            ...box, top: bandH + 48,
-            ...(p.image
-                ? (rtl ? { right: 90, left: 'auto', width: 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) }
-                       : { left: 90, width: 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) })
-                : { left: 90, width: 820 }),
-            margin: 0,
-            paddingInlineStart: 24, paddingInlineEnd: 0,
-            fontSize: pt(fitBody(p.bullets.length, p.bullets.map((b) => b.text), font.css)), lineHeight: 1.15, listStyle: p.numbered ? 'decimal' : 'disc',
-            maxHeight: hasTable || hasChart ? 150 : undefined, overflow: hasTable || hasChart ? 'hidden' : undefined,
-        }}>
-            {p.bullets.map((b, i) => <li key={i} style={{
-                marginBottom: pt(12), color: `#${b.hot ? cAcc : cInk}`,
+        {p.bullets.length ? (() => {
+            const fs = pt(Math.min(34, fitBody(p.bullets.length, p.bullets.map((b) => b.text), font.css) * bodyScale));
+            const colW = p.image ? 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) : 820;
+            const listStyle = p.numbered ? 'decimal' : 'disc';
+            const items = p.bullets.map((b, i) => <li key={i} style={{
+                marginBottom: pt(10), color: `#${b.hot ? cAcc : cInk}`,
                 fontWeight: b.hot ? 700 : 400, paddingInlineStart: 4,
-            }}>{b.text}</li>)}
-        </ul> : null}
+            }}>{b.text}</li>);
+            /* مع جدول أو رسم النقط بتاخد مكانها فوقهم؛ غير كده الخط الملوّن والنقط بلوك
+               واحد بيتوسّط رأسيًا في مساحة المحتوى، فالشريحة القصيرة مابتفضلش معلّقة فوق. */
+            if (hasTable || hasChart) {
+                return <ul style={{
+                    ...box, top: bandH + 48, [rtl ? 'right' : 'left']: 90, width: colW,
+                    margin: 0, paddingInlineStart: 24, paddingInlineEnd: 0,
+                    fontSize: fs, lineHeight: 1.25, listStyle, maxHeight: 150, overflow: 'hidden',
+                }}>{items}</ul>;
+            }
+            return <div style={{
+                ...box, top: bandH, [rtl ? 'right' : 'left']: 90, [rtl ? 'left' : 'right']: 'auto', width: colW,
+                bottom: 46, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20,
+            }}>
+                <div style={{ width: 220, height: 5, background: `#${cAcc}`, alignSelf: 'flex-start', flex: '0 0 auto' }} />
+                <ul style={{ margin: 0, paddingInlineStart: 24, paddingInlineEnd: 0, fontSize: fs, lineHeight: 1.25, listStyle }}>{items}</ul>
+            </div>;
+        })() : null}
         {hasTable ? (() => {
             const tb = p.table!;
             const top = bandH + 48 + (p.bullets.length ? 160 : 0);
@@ -350,6 +363,40 @@ function deckFromUrl(): { deck: Draft | null; autoPrint: boolean; bad: boolean }
         if (j && j.settings && Array.isArray(j.slides) && j.slides.length) return { deck: j as Draft, autoPrint, bad: false };
     } catch { /* رابط تالف */ }
     return { deck: null, autoPrint, bad: true };
+}
+
+/* ابدأ من قالب جاهز: نوع العرض + نقاط الطالب، والأداة توزّعهم على أقسام القالب. */
+function StarterPanel({ hasContent, onApply }: { hasContent: boolean; onApply: (slides: DeckSlide[]) => void }) {
+    useLang();
+    const lang = readLang();
+    const [id, setId] = React.useState<StarterId>('project');
+    const [points, setPoints] = React.useState('');
+    const [ask, setAsk] = React.useState(false);
+    const list = React.useMemo(() => points.split('\n').map((x) => x.trim()).filter(Boolean), [points]);
+    const built = React.useMemo(() => buildFromStarter(id, lang, list), [id, lang, list]);
+
+    const apply = () => {
+        if (hasContent && !ask) { setAsk(true); return; }
+        const stamp = Date.now().toString(36);
+        onApply(built.map((b, i) => ({ id: `${stamp}${i}`, title: b.title, bullets: b.bullets })));
+        setAsk(false);
+    };
+
+    return <details className="azu-dk-paste azu-dk-start">
+        <summary>{t('deck.start')}</summary>
+        <p className="azu-dk-note">{t('deck.start_note')}</p>
+        <div className="azu-dk-startgrid" role="group" aria-label={t('deck.start')}>
+            {STARTERS.map((st) => <button key={st.id} type="button" aria-pressed={id === st.id}
+                className={`azu-dk-startbtn${id === st.id ? ' is-on' : ''}`} onClick={() => { setId(st.id); setAsk(false); }}>
+                <b>{lang === 'ar' ? st.ar : st.en}</b>
+                <span>{lang === 'ar' ? st.descAr : st.descEn}</span>
+            </button>)}
+        </div>
+        <textarea dir="auto" rows={5} value={points} aria-label={t('deck.start_points')}
+            placeholder={t('deck.start_ph')} onChange={(e) => { setPoints(e.target.value); setAsk(false); }} />
+        <p className="azu-dk-note">{t('deck.start_count', { n: list.length, s: built.length })}</p>
+        <button type="button" className="azu-dk-btn" onClick={apply}>{ask ? t('deck.start_confirm') : t('deck.start_apply')}</button>
+    </details>;
 }
 
 function DeckMakerInner() {
@@ -1095,6 +1142,8 @@ function DeckMakerInner() {
                     <button type="button" className="azu-dk-add" onClick={addSlide} disabled={slides.length >= MAX_INPUT_SLIDES}>
                         <Icon name="add" size={15} />{t('deck.add_slide')}
                     </button>
+
+                    <StarterPanel hasContent={filled.length > 0} onApply={(next) => { setSlides(next); setAt(0); }} />
 
                     <details className="azu-dk-paste">
                         <summary>{t('deck.paste')}</summary>
