@@ -69,9 +69,9 @@ const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
    follows a language switch without a reload. */
 type Pair = [string, string];
 const pair = (p: Pair) => pickLang(p[0], p[1]);
-const LEVEL_INFO: Record<Scope, { title: Pair; sub: Pair; perms: Record<'full' | 'upload_only', { label: Pair; desc: Pair }> }> = {
+const LEVEL_INFO: Record<Scope, { title: Pair; sub: Pair; permTitle: Pair; perms: Record<'full' | 'upload_only', { label: Pair; desc: Pair }> }> = {
     faculty: {
-        title: ['Faculty supervisor', 'مشرف كلية'], sub: ['The whole faculty', 'الكلية كلها'],
+        title: ['Faculty supervisor', 'مشرف كلية'], sub: ['The whole faculty', 'الكلية كلها'], permTitle: ['Permissions for a faculty supervisor', 'الصلاحيات لـ مشرف كلية'],
         perms: {
             full: {
                 label: ['Full: content and team', 'كامل: المحتوى والفريق'],
@@ -84,7 +84,7 @@ const LEVEL_INFO: Record<Scope, { title: Pair; sub: Pair; perms: Record<'full' |
         },
     },
     track: {
-        title: ['Department supervisor', 'مشرف قسم'], sub: ['A department or programme, all years', 'قسم أو برنامج، كل السنوات'],
+        title: ['Department supervisor', 'مشرف قسم'], sub: ['A department or programme, all years', 'قسم أو برنامج، كل السنوات'], permTitle: ['Permissions for a department supervisor', 'الصلاحيات لـ مشرف قسم'],
         perms: {
             full: {
                 label: ['Full: content and the department cohorts', 'كامل: المحتوى ودفعات القسم'],
@@ -97,7 +97,7 @@ const LEVEL_INFO: Record<Scope, { title: Pair; sub: Pair; perms: Record<'full' |
         },
     },
     cohort: {
-        title: ['Cohort supervisor', 'مشرف دفعة'], sub: ['A department and one year', 'قسم + سنة واحدة'],
+        title: ['Cohort supervisor', 'مشرف دفعة'], sub: ['A department and one year', 'قسم + سنة واحدة'], permTitle: ['Permissions for a cohort supervisor', 'الصلاحيات لـ مشرف دفعة'],
         perms: {
             full: {
                 label: ['Upload and delete for the cohort', 'رفع وحذف للدفعة'],
@@ -123,7 +123,7 @@ function LevelPicker({ scopes, value, onChange }: { scopes: Scope[]; value: Scop
 function PermsPicker({ scope, value, onChange }: { scope: Scope; value: 'full' | 'upload_only'; onChange: (p: 'full' | 'upload_only') => void }) {
     const info = LEVEL_INFO[scope].perms;
     return <div className="azu-admin-permbox">
-        <Select value={value} label={`${pickLang('Permissions for', 'الصلاحيات لـ')} ${pair(LEVEL_INFO[scope].title)}`} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
+        <Select value={value} label={pair(LEVEL_INFO[scope].permTitle)} onChange={(v) => onChange(v as 'full' | 'upload_only')}>
             {(['full', 'upload_only'] as const).map((p) => <option key={p} value={p}>{pair(info[p].label)}</option>)}
         </Select>
         <p className="azu-admin-note">{pair(info[value].desc)}</p>
