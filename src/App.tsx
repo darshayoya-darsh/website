@@ -262,12 +262,10 @@ function Footer() {
             </div>
             <div className="azu-footer-col">
                 <div className="azu-footer-head">{t('footer.quick')}</div>
-                <Link to="/">{t('nav.home')}</Link>
                 <Link to="/academic">{t('nav.academic')}</Link>
                 <Link to="/tools">{t('nav.tools')}</Link>
                 <Link to="/research">{t('nav.research')}</Link>
                 <Link to="/scholarships">{t('nav.scholarships')}</Link>
-                <Link to="/experiences">{t('nav.experiences')}</Link>
                 <Link to="/opportunities">{t('nav.opportunities')}</Link>
                 <Link to="/news">{t('nav.news')}</Link>
                 <Link to="/activities">{t('nav.activities')}</Link>
