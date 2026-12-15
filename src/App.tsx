@@ -270,7 +270,9 @@ function Footer() {
                 <Link to="/experiences">{t('nav.experiences')}</Link>
                 <Link to="/opportunities">{t('nav.opportunities')}</Link>
                 <Link to="/news">{t('nav.news')}</Link>
+                <Link to="/activities">{t('nav.activities')}</Link>
                 <Link to="/community">{t('nav.community')}</Link>
+                <Link to="/alumni">{t('nav.alumni')}</Link>
             </div>
             <div className="azu-footer-col">
                 <div className="azu-footer-head">{t('footer.support')}</div>
