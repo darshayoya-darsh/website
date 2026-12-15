@@ -180,7 +180,7 @@ export const TEMPLATES: Record<TemplateId, Template> = {
 };
 
 export const FONTS: Record<FontId, { head: string; body: string; css: string }> = {
-    cairo: { head: 'Cairo', body: 'Tajawal', css: 'Cairo, Almarai, sans-serif' },
+    cairo: { head: 'Cairo', body: 'Cairo', css: 'Cairo, Almarai, sans-serif' },
     almarai: { head: 'Almarai', body: 'Almarai', css: 'Almarai, sans-serif' },
     office: { head: 'Arial', body: 'Arial', css: 'Arial, Almarai, sans-serif' },
     tajawal: { head: 'Tajawal', body: 'Tajawal', css: 'Tajawal, Almarai, sans-serif' },
@@ -619,14 +619,18 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
         const cBand = p.colors?.bg && tpl.band === tpl.bg ? cBg : tpl.band;
         sl.background = { color: cBg };
         const bandH = 0.92;
+        /* شريحة من غير عنوان (رسم أو جدول بس): مفيش شريط عنوان فاضي، والمحتوى بيبدأ من فوق. */
+        const topH = p.title.trim() ? bandH : 0.26;
         const hasBand = cBand !== cBg;
-        if (hasBand) rect(sl, 0, 0, W, bandH, cBand);
-        else rect(sl, 0, bandH, W, 0.025, tpl.line);
-        sl.addText(p.title || ' ', {
-            x: 0.9, y: 0.16, w: W - 1.8, h: bandH - 0.3, fontFace: font.head, fontSize: fitHeading(p.title),
-            bold: true, color: hasBand ? tpl.bandInk : cInk, align, rtlMode: rtl, lang: langTag, valign: 'middle',
-        });
-        rect(sl, rtl ? W - 3.1 : 0.9, bandH + 0.18, 2.2, 0.05, cAcc);
+        if (p.title.trim()) {
+            if (hasBand) rect(sl, 0, 0, W, bandH, cBand);
+            else rect(sl, 0, bandH, W, 0.025, tpl.line);
+            sl.addText(p.title, {
+                x: 0.9, y: 0.16, w: W - 1.8, h: bandH - 0.3, fontFace: font.head, fontSize: fitHeading(p.title),
+                bold: true, color: hasBand ? tpl.bandInk : cInk, align, rtlMode: rtl, lang: langTag, valign: 'middle',
+            });
+        }
+        rect(sl, rtl ? W - 3.1 : 0.9, topH + 0.18, 2.2, 0.05, cAcc);
         const hasImg = !!p.image;
         const hasTable = !!(p.table && p.table.rows.length);
         const hasChart = !!(p.chart && p.chart.rows.length);
@@ -675,7 +679,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 },
             }));
             sl.addText(runs, {
-                x: rtl && hasImg ? W - 0.9 - textW : 0.9, y: bandH + 0.48, w: textW, h: hasTable || hasChart ? 1.6 : H - bandH - 1.0,
+                x: rtl && hasImg ? W - 0.9 - textW : 0.9, y: topH + 0.48, w: textW, h: hasTable || hasChart ? 1.6 : H - bandH - 1.0,
                 fontFace: font.body, color: cInk, align, rtlMode: rtl, lang: langTag,
                 valign: 'top', lineSpacingMultiple: 1.15,
             });
@@ -684,7 +688,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
         /* جدول الشريحة: تحت النقط (أو مكانها لو مفيش نقط)، بنفس ألوان القالب. */
         if (hasTable) {
             const tb = p.table!;
-            const top = bandH + 0.48 + (p.bullets.length ? 1.75 : 0);
+            const top = topH + 0.48 + (p.bullets.length ? 1.75 : 0);
             const cellRows = tb.rows.map((row, ri) => row.map((cell) => ({
                 text: cell,
                 options: {
@@ -709,7 +713,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
         /* الرسم البياني: chart حقيقي جوه الملف (ppt/charts/chartN.xml) مش صورة. */
         if (hasChart) {
             const ch = p.chart!;
-            const top = bandH + 0.48 + (p.bullets.length ? 1.2 : 0);
+            const top = topH + 0.48 + (p.bullets.length ? 1.2 : 0);
             /* الرسم بيشارك الشريحة مع الصورة زي النقط: عمود جنبها، مش فوقها. */
             const chartW = hasImg ? W - 2.0 - imgW : W - 1.8;
             const chartX = rtl && hasImg ? W - 0.9 - chartW : 0.9;

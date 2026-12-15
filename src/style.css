@@ -5056,6 +5056,9 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-suggest .azu-dk-btn { margin-top: 0; padding: 6px 12px; font-size: 12.5px; }
 .azu-dk-note { font-size: 12px; color: var(--azu-muted); margin: 4px 0 0; line-height: 1.6; }
 .azu-dk-note-save { text-align: center; }
+/* تحذير إن المسودة مش بتتحفظ: ظاهر في كل المقاسات، فوق المحتوى مباشرة. */
+.azu-dk-savewarn { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.65;
+    background: rgba(154,47,39,.1); color: var(--azu-ink); border: 1px solid rgba(154,47,39,.35); }
 
 .azu-dk-list { display: grid; gap: 10px; }
 .azu-dk-slidecard { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--azu-line); border-radius: 12px; background: var(--azu-soft); }

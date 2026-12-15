@@ -137,6 +137,8 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
 
     const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0, logoBody);
     const bandH = 92;
+    /* شريحة من غير عنوان (رسم أو جدول بس): مفيش شريط عنوان فاضي، والمحتوى بيبدأ من فوق. */
+    const topH = p.title.trim() ? bandH : 26;
     /* ألوان الشريحة لو المستخدم اختارها، وإلا ألوان القالب. */
     const cBg = p.colors?.bg || tpl.bg;
     const cInk = p.colors?.ink || tpl.ink;
@@ -150,13 +152,13 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
        فوق ويسيب فراغ كبير تحته. */
     const bodyScale = p.bullets.length === 1 ? 1.4 : p.bullets.length === 2 ? 1.2 : 1;
     return <div style={{ position: 'absolute', inset: 0, background: `#${cBg}`, overflow: 'hidden' }}>
-        {hasBand
+        {p.title.trim() ? (hasBand
             ? <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bandH, background: `#${cBand}` }} />
-            : <div style={{ position: 'absolute', top: bandH, left: 0, right: 0, height: 2.5, background: `#${tpl.line}` }} />}
-        <div style={{ ...box, top: 16, left: 90, width: 820, height: bandH - 30, display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
+            : <div style={{ position: 'absolute', top: bandH, left: 0, right: 0, height: 2.5, background: `#${tpl.line}` }} />) : null}
+        {p.title.trim() ? <div style={{ ...box, top: 16, left: 90, width: 820, height: bandH - 30, display: 'flex', alignItems: 'center', justifyContent: 'flex-start' }}>
             <span style={{ fontSize: pt(fitHeading(p.title)), fontWeight: 700, color: `#${hasBand ? tpl.bandInk : cInk}`, lineHeight: 1.15 }}>{p.title}</span>
-        </div>
-        {(!p.bullets.length || hasTable || hasChart) ? <div style={{ position: 'absolute', top: bandH + 18, [side]: 90, width: 220, height: 5, background: `#${cAcc}` }} /> : null}
+        </div> : null}
+        {(!p.bullets.length || hasTable || hasChart) ? <div style={{ position: 'absolute', top: topH + 18, [side]: 90, width: 220, height: 5, background: `#${cAcc}` }} /> : null}
         {p.image ? <img src={p.image} alt="" onPointerDown={onMove ? (e) => startDrag(e, p, onMove) : undefined} style={{
             position: 'absolute',
             top: imgClamp.y,
@@ -186,13 +188,13 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
                واحد بيتوسّط رأسيًا في مساحة المحتوى، فالشريحة القصيرة مابتفضلش معلّقة فوق. */
             if (hasTable || hasChart) {
                 return <ul style={{
-                    ...box, top: bandH + 48, [rtl ? 'right' : 'left']: 90, width: colW,
+                    ...box, top: topH + 48, [rtl ? 'right' : 'left']: 90, width: colW,
                     margin: 0, paddingInlineStart: 24, paddingInlineEnd: 0,
                     fontSize: fs, lineHeight: 1.25, listStyle, maxHeight: 150, overflow: 'hidden',
                 }}>{items}</ul>;
             }
             return <div style={{
-                ...box, top: bandH, [rtl ? 'right' : 'left']: 90, [rtl ? 'left' : 'right']: 'auto', width: colW,
+                ...box, top: topH, [rtl ? 'right' : 'left']: 90, [rtl ? 'left' : 'right']: 'auto', width: colW,
                 bottom: 46, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20,
             }}>
                 <div style={{ width: 220, height: 5, background: `#${cAcc}`, alignSelf: 'flex-start', flex: '0 0 auto' }} />
@@ -201,7 +203,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
         })() : null}
         {hasTable ? (() => {
             const tb = p.table!;
-            const top = bandH + 48 + (p.bullets.length ? 160 : 0);
+            const top = topH + 48 + (p.bullets.length ? 160 : 0);
             return <table style={{
                 position: 'absolute', top, left: 90, width: 820, height: 562 - top - 38,
                 borderCollapse: 'collapse', tableLayout: 'fixed',
@@ -221,7 +223,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             </table>;
         })() : null}
         {hasChart ? (() => {
-            const top = bandH + 48 + (p.bullets.length ? 120 : 0);
+            const top = topH + 48 + (p.bullets.length ? 120 : 0);
             /* الرسم بيشارك الشريحة مع الصورة زي النقط: عمود جنبها، مش فوقها. */
             const cw = p.image ? 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) : 820;
             const cx = p.image && rtl ? 90 + (820 - cw) : 90;
@@ -433,6 +435,8 @@ function DeckMakerInner() {
        The text is resolved at render, not at load: at load the site language may not
        be applied yet, and the message came out in English on an Arabic page. */
     const [notice, setNotice] = React.useState<boolean>(loaded.fixed);
+    /* فشل حفظ المسودة (التخزين ملي أو مقفول) لازم يبان للطالب، ماينفعش يفضل فاكر إن شغله محفوظ. */
+    const [saveFail, setSaveFail] = React.useState(false);
 
     const set = <K extends keyof DeckSettings>(k: K, v: DeckSettings[K]) => setSettings((s) => ({ ...s, [k]: v }));
 
@@ -444,13 +448,15 @@ function DeckMakerInner() {
         /* عرض جاي من رابط ما يكتبش فوق مسودة صاحبه. */
         if (fromUrl.deck) return;
         const d: Draft = { settings, slides, paste };
-        try { localStorage.setItem(DRAFT, JSON.stringify(d)); } catch { /* storage full or blocked */ }
+        try { localStorage.setItem(DRAFT, JSON.stringify(d)); setSaveFail(false); } catch { setSaveFail(true); }
     }, [settings, slides, paste]);
 
-    const filled = slides.filter((s) => s.title.trim() || bulletLines(s.bullets).length);
-    /* المفتاح لازم يشمل الصورة والجدول كمان: من غيرهم رفع صورة أو إضافة جدول
-       مايحدّثش المعاينة ولا الملف، والاتنين بيتبنوا من plan. */
-    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table]))]);
+    /* شريحة فيها جدول أو رسم بس — من غير عنوان ولا نقط — شريحة كاملة وبتدخل البناء زي أي شريحة. */
+    const filled = slides.filter((s) => s.title.trim() || bulletLines(s.bullets).length
+        || (s.table && s.table.rows.length) || (s.chart && s.chart.rows.length));
+    /* المفتاح لازم يشمل كل حاجة الشريحة بتتبني منها: الصورة والجدول والرسم والألوان.
+       أي واحدة ناقصة معناها إن المعاينة والملف بيفضلوا على نسخة قديمة بعد التعديل. */
+    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table, f.chart, f.colors]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
 
     React.useEffect(() => { if (fromUrl.autoPrint) setPrinting(true); }, []);
@@ -664,7 +670,10 @@ function DeckMakerInner() {
         const cur = slides.find((x) => x.id === id)?.colors || {};
         patch(id, { colors: cleanColors({ ...cur, [k]: v }) });
     };
-    const newChart = (): DeckChart => ({ type: 'bar', title: '', rows: [{ label: '', value: 0 }, { label: '', value: 0 }] });
+    /* الرسم الجديد بيبدأ بصفوف فيها أرقام باينة: رسم كله أصفار بيبان كأنه مشتغلش،
+       والطالب مش بيعرف منين يبدأ. الأسماء والأرقام دي مجرد بداية بيتغيّرها. */
+    const newChart = (): DeckChart => ({ type: 'bar', title: '', rows: [
+        { label: '1', value: 10 }, { label: '2', value: 20 }, { label: '3', value: 15 }] });
     const setChart = (id: string, c: DeckChart | undefined) => patch(id, { chart: cleanChart(c) });
     const setChartRow = (id: string, c: DeckChart, ri: number, v: { label?: string; value?: number }) => {
         setChart(id, { ...c, rows: c.rows.map((r, i) => (i === ri ? { ...r, ...v } : r)) });
@@ -811,7 +820,7 @@ function DeckMakerInner() {
                 <span>{t('deck.fixed_draft')}</span>
                 <button type="button" className="azu-dk-msgx" aria-label={t('deck.close')} onClick={() => setNotice(false)}>×</button>
             </p>}
-            <p className="azu-dk-note azu-dk-note-save">{t('deck.saved')}</p>
+            {!saveFail && <p className="azu-dk-note azu-dk-note-save">{t('deck.saved')}</p>}
 
     </>;
     // الموبايل: الشريط السفلي ثابت، فبنحجز مساحة تحته عشان ما يغطّيش آخر الصفحة (حقوق النشر).
@@ -839,6 +848,7 @@ function DeckMakerInner() {
         <div className="azu-kicker">{t('deck.kicker')}</div>
         <h1 className="azu-title">{t('deck.title')}</h1>
         <p className="azu-lead">{t('deck.lead')}</p>
+        {saveFail && <p className="azu-dk-savewarn" role="alert" dir="auto">{t('deck.save_fail')}</p>}
 
         <div className="azu-dk-wrap">
             <div className="azu-dk-main">
