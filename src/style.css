@@ -5056,6 +5056,17 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-suggest .azu-dk-btn { margin-top: 0; padding: 6px 12px; font-size: 12.5px; }
 .azu-dk-note { font-size: 12px; color: var(--azu-muted); margin: 4px 0 0; line-height: 1.6; }
 .azu-dk-note-save { text-align: center; }
+/* حفظ العرض في الحساب: صف الحفظ وعدّاد الصور، وقائمة العروض المحفوظة. */
+.azu-dk-saverow { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.azu-dk-save { display: inline-flex; align-items: center; gap: 8px; }
+.azu-dk-usage { font-size: 12.5px; color: var(--azu-muted); }
+.azu-dk-signin { display: inline-flex; width: fit-content; text-decoration: none; }
+.azu-dk-deckrow { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--azu-line); }
+.azu-dk-deckname { flex: 1 1 160px; font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.azu-dk-deckdate { font-size: 12px; color: var(--azu-muted); }
+.azu-dk-open { padding: 7px 12px; font-size: 13px; }
+.azu-dk-deldeck { padding: 7px 12px; font-size: 12.5px; border: 1px solid var(--azu-line); background: transparent; color: #9a2f27; border-radius: 10px; cursor: pointer; font-family: inherit; }
+.azu-dk-deldeck.on { background: rgba(154,47,39,.1); border-color: rgba(154,47,39,.45); font-weight: 700; }
 /* تحذير إن المسودة مش بتتحفظ: ظاهر في كل المقاسات، فوق المحتوى مباشرة. */
 .azu-dk-savewarn { margin: 0 0 16px; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.65;
     background: rgba(154,47,39,.1); color: var(--azu-ink); border: 1px solid rgba(154,47,39,.35); }

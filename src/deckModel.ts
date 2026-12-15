@@ -119,7 +119,7 @@ export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0, logo
     return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h };
 }
 
-export type DeckSlide = { id: string; title: string; bullets: string; image?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; table?: DeckTable; chart?: DeckChart; colors?: SlideColors };
+export type DeckSlide = { id: string; title: string; bullets: string; image?: string; imagePath?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; table?: DeckTable; chart?: DeckChart; colors?: SlideColors };
 export function imgShapeOf(v: unknown): ImgShape { return v === 'circle' || v === 'round' ? v : 'rect'; }
 export function shadowOf(v: unknown): number {
     const n = typeof v === 'number' ? v : Number(v);
@@ -288,7 +288,9 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
         const title = sl.title.trim();
         const bs = bulletLines(sl.bullets);
         if (!bs.length) {
-            if (title || sl.table || sl.chart) out.push({ kind: 'body', title, bullets: [], page: page++, table: sl.table, chart: sl.chart, colors: sl.colors });
+            /* شريحة من غير نقط بس فيها صورة أو جدول أو رسم: بتدخل بكل اللي فيها —
+               الصورة كانت بتتشال هنا لو الشريحة ملهاش نقط. */
+            if (title || sl.table || sl.chart || sl.image) out.push({ kind: 'body', title, bullets: [], page: page++, table: sl.table, chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
             continue;
         }
         /* Points that cannot fit on one slide at the smallest readable size move to a
