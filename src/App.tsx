@@ -160,11 +160,11 @@ const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties
    The constants in the code stay only as the fallback for a failed call. */
 type HomeStats = { faculties: number; departments: number; programs: number; students: number; alumni?: number };
 const statsFor = (stats: HomeStats | null) => [
-    { icon: 'landmark', value: stats ? String(stats.faculties) : String(FACULTIES.length), label: t('home.stat.faculties') },
-    { icon: 'cap', value: stats ? String(stats.departments) : String(DEPARTMENTS.length), label: t('home.stat.departments') },
-    { icon: 'spark', value: stats ? String(stats.programs) : String(PROGRAMS.length), label: t('home.stat.programs') },
-    { icon: 'users', value: stats ? String(stats.students) : '—', label: t('home.stat.students') },
-    { icon: 'cap', value: stats && typeof stats.alumni === 'number' ? String(stats.alumni) : '—', label: t('home.stat.alumni') },
+    { icon: 'landmark', to: '/academic', value: stats ? String(stats.faculties) : String(FACULTIES.length), label: t('home.stat.faculties') },
+    { icon: 'cap', to: '/academic', value: stats ? String(stats.departments) : String(DEPARTMENTS.length), label: t('home.stat.departments') },
+    { icon: 'spark', to: '/academic', value: stats ? String(stats.programs) : String(PROGRAMS.length), label: t('home.stat.programs') },
+    { icon: 'users', to: '/academic', value: stats ? String(stats.students) : '—', label: t('home.stat.students') },
+    { icon: 'cap', to: '/alumni', value: stats && typeof stats.alumni === 'number' ? String(stats.alumni) : '—', label: t('home.stat.alumni') },
 ];
 
 /* ---------- Count-up stat ---------- */
@@ -390,11 +390,11 @@ function Home() {
         </section>
 
         <Reveal stagger className="azu-stats">
-            {statsFor(stats).map(s => <div key={s.label} className="azu-stat">
+            {statsFor(stats).map(s => <Link key={s.label} to={s.to} className="azu-stat" aria-label={s.label}>
                 <Icon name={s.icon} size={26} />
                 <div className="azu-stat-value"><CountUp value={s.value} /></div>
                 <div className="azu-stat-label">{s.label}</div>
-            </div>)}
+            </Link>)}
         </Reveal>
 
         <section className="azu-section">
