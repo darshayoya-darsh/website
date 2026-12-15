@@ -5553,3 +5553,16 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 
 /* أرقام اللوحة بتتقرا من الشمال لليمين حتى في الصفحة العربي، زي أي آلة حاسبة */
 .azu-gr-keys { direction: ltr; }
+
+/* القوالب الجاهزة في منشئ العرض */
+.azu-dk-startgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 10px; }
+@media (min-width: 768px) { .azu-dk-startgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.azu-dk-startbtn { display: flex; flex-direction: column; gap: 3px; text-align: start; padding: 9px 11px; border: 1px solid var(--azu-line); border-radius: 10px; background: var(--azu-soft); color: var(--azu-ink); font: inherit; cursor: pointer; }
+.azu-dk-startbtn b { font-size: 13.5px; }
+.azu-dk-startbtn span { font-size: 11.5px; color: var(--azu-muted); line-height: 1.5; }
+.azu-dk-startbtn:hover { border-color: var(--azu-mid); }
+.azu-dk-startbtn.is-on { border-color: var(--azu-mid); background: var(--azu-card); box-shadow: inset 0 0 0 1px var(--azu-mid); }
+
+/* حفظ الرسم صورة */
+.azu-gr-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--azu-muted); }
+.azu-gr-savehint { font-weight: 400; font-size: 11.5px; }

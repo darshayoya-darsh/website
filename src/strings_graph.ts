@@ -61,6 +61,10 @@ registerStrings({
     'gr.help_funcs': { en: 'Functions: sin cos tan cot sec csc asin acos atan sinh cosh tanh ln log log2 exp sqrt cbrt abs floor ceil round sign min max mod pow atan2 if deg rad.', ar: 'الدوال: sin cos tan cot sec csc asin acos atan sinh cosh tanh ln log log2 exp sqrt cbrt abs floor ceil round sign min max mod pow atan2 if deg rad.' },
     'gr.help_consts': { en: 'Constants: pi and e.', ar: 'الثوابت: pi و e.' },
     'gr.help_piece': { en: 'Piecewise: if(x < 0, -x, x), and if() inside if() for more than two branches.', ar: 'متعددة التعريف: if(x < 0, -x, x)، وتحط if() جوه if() لو عندك أكتر من فرعين.' },
+    'gr.save_png': { en: 'Save the graph as a picture', ar: 'احفظ الرسم صورة' },
+    'gr.png_white': { en: 'PNG, white background', ar: 'PNG بخلفية بيضاء' },
+    'gr.png_transparent': { en: 'PNG, transparent', ar: 'PNG بخلفية شفافة' },
+    'gr.png_hint': { en: 'Three times the screen size, no pointer mark.', ar: '٣ أضعاف مقاس الشاشة، ومن غير علامة المؤشر.' },
     'gr.help_mult': { en: 'A missing × is understood: 2x, 3sin(x), (x+1)(x-1).', ar: 'علامة الضرب اختيارية: 2x و 3sin(x) و (x+1)(x-1).' },
 
 });
