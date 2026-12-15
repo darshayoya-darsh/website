@@ -1,0 +1,38 @@
+name: link-check
+# بند فحص الروابط: أسبوعيًا بيمشي على كل رابط خارجي في الكود والموقع المبني،
+# بيجرّبه فعليًا، وبيطلع تقرير باللي مكسور. بيفشل لو فيه مكسور عشان يوصل الإشعار.
+on:
+  schedule:
+    - cron: '30 4 * * 1' # كل اتنين ٤:٣٠ صباحًا UTC
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/link-check.mjs'
+      - '.github/workflows/link-check.yml'
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: تثبيت المكتبات
+        working-directory: web
+        run: npm ci
+      - name: بناء نسخة الحي (عشان الروابط اللي في الموقع نفسه)
+        working-directory: web
+        env:
+          AZU_BASE: /website/
+        run: npm run build
+      - name: فحص الروابط
+        run: node scripts/link-check.mjs
+      - name: حفظ التقرير
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: link-report
+          path: link-report.md

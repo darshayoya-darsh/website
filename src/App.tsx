@@ -13,10 +13,11 @@ import { TrackNotice, YearStatusPage } from './YearTransfer';
 import { OfficialName } from './Official';
 import { ThemeSwitch } from './ThemeSwitch';
 import { useHeaderStagger } from './headerStagger';
-import { PortfolioPage, CvPage } from './Portfolio';
-import { RoadmapPage } from './Roadmap';
-import { RecommendationsPage } from './Recommendations';
-import { JourneyPage } from './Journey';
+const PortfolioPage = React.lazy(() => import('./Portfolio').then(m => ({ default: m.PortfolioPage })));
+const CvPage = React.lazy(() => import('./Portfolio').then(m => ({ default: m.CvPage })));
+const RoadmapPage = React.lazy(() => import('./Roadmap').then(m => ({ default: m.RoadmapPage })));
+const RecommendationsPage = React.lazy(() => import('./Recommendations').then(m => ({ default: m.RecommendationsPage })));
+const JourneyPage = React.lazy(() => import('./Journey').then(m => ({ default: m.JourneyPage })));
 import { AboutComments } from './AboutComments';
 
 /* ---------- Data ---------- */
@@ -29,14 +30,17 @@ import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
 import SessionExpired from './SessionExpired';
 import { createPortal } from 'react-dom';
 import { rpc, call } from './api';
-import { PrivacyPage, TermsPage } from './Legal';
-import { AuthPage } from './AuthPage';
-import { AdminPage } from './AdminPage';
+/* الشاشات التقيلة بتتحمّل عند فتحها بس، مش مع أول صفحة: لوحة الإدارة وصفحات
+   الدخول والقانونية وصانع العرض. أسماء التصدير زي ما هي، فالاستخدام تحت مش اتغير. */
+const PrivacyPage = React.lazy(() => import('./Legal').then(m => ({ default: m.PrivacyPage })));
+const TermsPage = React.lazy(() => import('./Legal').then(m => ({ default: m.TermsPage })));
+const AuthPage = React.lazy(() => import('./AuthPage').then(m => ({ default: m.AuthPage })));
+const AdminPage = React.lazy(() => import('./AdminPage').then(m => ({ default: m.AdminPage })));
 import { MfaGate } from './MfaGate';
-import { ScheduleTool } from './ScheduleTool';
-import { DeckMakerPage } from './DeckMaker';
-import { LabPage } from './Lab';
-import { DictionaryPage } from './Dictionary';
+const ScheduleTool = React.lazy(() => import('./ScheduleTool').then(m => ({ default: m.ScheduleTool })));
+const DeckMakerPage = React.lazy(() => import('./DeckMaker').then(m => ({ default: m.DeckMakerPage })));
+const LabPage = React.lazy(() => import('./Lab').then(m => ({ default: m.LabPage })));
+const DictionaryPage = React.lazy(() => import('./Dictionary').then(m => ({ default: m.DictionaryPage })));
 import { Icon, BrandIcon } from './Icon';
 
 /* The official Facebook page has no username; this numeric id is its canonical address. */
@@ -62,21 +66,27 @@ import { PROGRAM_AR } from './programAr';
 import { msgSend } from './msg';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
-import { ExperiencesPage } from './Experiences';
-import { SuggestionsPage } from './Suggestions';
-import { NotificationsPage } from './Notifications';
+const ExperiencesPage = React.lazy(() => import('./Experiences').then(m => ({ default: m.ExperiencesPage })));
+const SuggestionsPage = React.lazy(() => import('./Suggestions').then(m => ({ default: m.SuggestionsPage })));
+const NotificationsPage = React.lazy(() => import('./Notifications').then(m => ({ default: m.NotificationsPage })));
 import { HeaderBell } from './AdminBell';
-import { OpportunitiesPage } from './Opportunities';
-import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
+const OpportunitiesPage = React.lazy(() => import('./Opportunities').then(m => ({ default: m.OpportunitiesPage })));
+const ResearchHub = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchHub })));
+const ResearchAcademy = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchAcademy })));
+const ResearchLibrary = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchLibrary })));
+const ResearchTools = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchTools })));
+const ResearchJournals = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchJournals })));
+const ResearchDiscipline = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchDiscipline })));
 import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
-import { ScholarshipsHub, ScholarshipSection } from './Scholarships';
+const ScholarshipsHub = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipsHub })));
+const ScholarshipSection = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipSection })));
 import { SCH_SECTIONS } from './scholarships';
 import { FAQ_AR, FAQ_UI_AR, ACC_AR } from './ar3';
 import { useScholarships } from './schStore';
 const WORKER_URL = WORKER_BASE;
-import { PeriodicTablePage } from './PeriodicTable';
-import { Models3DPage } from './Models3D';
-import { PlannerPage } from './Planner';
+const PeriodicTablePage = React.lazy(() => import('./PeriodicTable').then(m => ({ default: m.PeriodicTablePage })));
+const Models3DPage = React.lazy(() => import('./Models3D').then(m => ({ default: m.Models3DPage })));
+const PlannerPage = React.lazy(() => import('./Planner').then(m => ({ default: m.PlannerPage })));
 import { StudyHelperPage, STUDY_ENABLED } from './StudyHelper';
 import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
@@ -1609,6 +1619,7 @@ function MemberApp() {
             <TrackNotice />
             <MfaGate />
             <div className="azu-route">
+            <React.Suspense fallback={<div className="azu-route-wait" aria-busy="true" />}>
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/academic" element={<AcademicEntry />} />
@@ -1692,6 +1703,7 @@ function MemberApp() {
                 <Route path="/year-status" element={<YearStatusPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title={t('p404.title')} icon="search"><p>{t('p404.text')}</p><p><Link to="/" className="azu-btn azu-btn-outline">{t('p404.back')}</Link></p></SimplePage>} />
             </Routes>
+            </React.Suspense>
             </div>
             <Footer />
             <AgentChat />
@@ -1734,6 +1746,7 @@ function GuestApp() {
                 <LangSwitch />
             </header>
             <div className="azu-route">
+            <React.Suspense fallback={<div className="azu-route-wait" aria-busy="true" />}>
             <Routes>
                 <Route path="/" element={<Welcome />} />
                 <Route path="/signin" element={<Welcome />} />
@@ -1744,6 +1757,7 @@ function GuestApp() {
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
+            </React.Suspense>
             </div>
             <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link> · <Link to="/privacy">{pickLang('Privacy', 'الخصوصية')}</Link> · <Link to="/terms">{pickLang('Terms', 'الشروط')}</Link></span></div></footer>
         </div>

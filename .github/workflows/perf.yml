@@ -1,0 +1,66 @@
+name: perf
+# بند ميزانية الأداء: كل رفع بيقيس حجم الجافاسكريبت اللي أول صفحة بتستناه،
+# وبيفشل لو عدّى السقف. ولما يتعدّى الهدف، السقف بيقل خطوة (ratchet) مش بيتزوّد.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 4 * * 1' # كل اتنين ٤ صباحًا UTC
+
+jobs:
+  budget:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: تثبيت المكتبات
+        working-directory: web
+        run: npm ci
+      - name: بناء نسخة الحي
+        working-directory: web
+        env:
+          AZU_BASE: /website/
+        run: npm run build
+      - name: ميزانية أول صفحة
+        working-directory: web
+        run: node scripts/budget.mjs
+
+  lighthouse:
+    runs-on: ubuntu-latest
+    needs: budget
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: تثبيت المكتبات
+        working-directory: web
+        run: npm ci
+      - name: بناء نسخة الحي
+        working-directory: web
+        env:
+          AZU_BASE: /website/
+        run: npm run build
+      - name: سيرفر محلي على المسار الحقيقي
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/srv/website
+          cp -r web/dist/* /tmp/srv/website/
+          (cd /tmp/srv && nohup python3 -m http.server 8099 >/tmp/srv.log 2>&1 &)
+          sleep 2
+          curl -fsS http://127.0.0.1:8099/website/ > /dev/null
+      - name: Lighthouse
+        uses: treosh/lighthouse-ci-action@v12
+        with:
+          urls: |
+            http://127.0.0.1:8099/website/
+            http://127.0.0.1:8099/website/#/tools
+          configPath: ./lighthouserc.json
+          uploadArtifacts: true
+          temporaryPublicStorage: true
