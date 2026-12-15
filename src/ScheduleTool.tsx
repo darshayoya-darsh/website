@@ -7,9 +7,9 @@ import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './dat
 import { bylawTracksFor } from './bylaw';
 import {
     DAY_ORDER, DAY_AR, KIND_AR, SCHED_AR, fmtTime, loadSchedule, addSlot, deleteSlot, getSaved, saveCohort, buildIcs,
-    loadScheduleFiles, uploadScheduleFile, fileUrl, isoDay,
+    loadScheduleFiles, uploadScheduleFile, fileUrl, isoDay, loadCalendar,
 } from './schedule';
-import type { SlotRow, SchedType } from './schedule';
+import type { SlotRow, SchedType, CalRow } from './schedule';
 import { deleteFile } from './admin';
 import { loadBatchLinks, saveBatchLinks, extractUrl, checkWhatsapp, checkTelegram } from './batchLinks';
 import type { FileRow } from './admin';
@@ -80,6 +80,13 @@ function cohortTitle(c: { faculty: string; category: string; department: string;
 export function ScheduleTool() {
     const session = useAuth();
     const [pick, setPick] = React.useState(blank);
+    /* التقويم الأكاديمي المركزي للكلية: فترات الدراسة والامتحانات والأجازات من الخريطة الزمنية. */
+    const [cal, setCal] = React.useState<CalRow[]>([]);
+    React.useEffect(() => {
+        let live = true;
+        loadCalendar(pick.faculty).then((r) => { if (live) setCal(r); }).catch(() => { if (live) setCal([]); });
+        return () => { live = false; };
+    }, [pick.faculty]);
     const [rows, setRows] = React.useState<SlotRow[] | null>(null);
     const [files, setFiles] = React.useState<FileRow[]>([]);
     const [stype, setStype] = React.useState<SchedType>('lecture');
@@ -149,6 +156,15 @@ export function ScheduleTool() {
         <div className="azu-admin-card" dir="auto">
             <CohortPicker value={pick} onChange={setPick} />
         </div>
+        {cal.length > 0 && <div className="azu-admin-card" dir="auto">
+            <h3 className="azu-admin-h">{L('Academic calendar', 'التقويم الأكاديمي')}</h3>
+            <div className="azu-sched">
+                {cal.map((c) => <div key={c.id} className="azu-sched-slot">
+                    <span className="azu-sched-time" dir="ltr">{c.starts_on}{c.ends_on ? ` → ${c.ends_on}` : ''}</span>
+                    <span className="azu-sched-course">{pickLang(c.title_en, c.title_ar)}{c.is_approximate ? <small> ({L('approximate', 'تقريبي')})</small> : null}{c.note_ar ? <small> · {pickLang('', c.note_ar)}</small> : null}</span>
+                </div>)}
+            </div>
+        </div>}
         {ready && rows !== null && <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">{cohortTitle(pick)}</h3>
             <div className="azu-lab-tabs" role="tablist" dir="auto">
