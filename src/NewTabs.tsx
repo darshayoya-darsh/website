@@ -11,6 +11,7 @@ import { rest, rpc } from './api';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
     newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, contactRequest,
+    fmtDateTime, fmtDate,
     PURPOSE_LABELS, type Activity, type AlumniPublic, type MyAlumni, type JoinStatus, type ContactRow,
 } from './newtabs';
 
@@ -28,11 +29,8 @@ function Err({ children }: { children: React.ReactNode }) {
     return <p className="azu-admin-err" role="alert">{children}</p>;
 }
 
-const when = (iso: string | null) => {
-    if (!iso) return '';
-    try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); }
-    catch { return iso; }
-};
+/* التواريخ بتتنسّق بلغة الواجهة (fmtDateTime): عربي في العربي، إنجليزي في الإنجليزي. */
+const when = (iso: string | null) => fmtDateTime(iso);
 
 /* ------------------------------- Activities ------------------------------- */
 
@@ -40,7 +38,8 @@ export function ActivitiesPage() {
     useLang();
     const auth = useAuth();
     const signedIn = !!auth?.user?.id;
-    const [fac, setFac] = React.useState<string>(auth?.user.faculty || 'boys-cairo');
+    /* كلية الطالب من حسابه هو. مفيش اختيار كلية في الشاشة، والقاعدة نفسها بترفض غير كليته. */
+    const fac = (auth?.user.faculty || '').trim();
     const [rows, setRows] = React.useState<Activity[] | null>(null);
     const [err, setErr] = React.useState('');
     const [open, setOpen] = React.useState<number | null>(null);
@@ -60,11 +59,13 @@ export function ActivitiesPage() {
         } catch { /* the list still works without it */ }
     }, [signedIn]);
 
-    const load = React.useCallback(async (f: string) => {
+    const load = React.useCallback(async (_f: string) => {
         setRows(null); setErr('');
         if (!signedIn) { setRows([]); return; }
         try {
-            const r = await rest(`/activities?select=id,faculty,committee,title_en,title_ar,summary_en,summary_ar,body_en,body_ar,starts_at,ends_at,all_day,place,is_online,meeting_url,seats,join_mode,join_url,contact_name,contact_email,status,review_note,sort_order,owner_id,created_at&faculty=eq.${f}&status=eq.published&deleted_at=is.null&order=starts_at.asc&limit=60`);
+            /* مفيش فلتر كلية في الطلب: سياسة القراءة في القاعدة بترجّع أنشطة كليته
+               وأي نشاط متعلّم «مشترك» بس. الفلترة مش في الواجهة. */
+            const r = await rest(`/activities?select=id,faculty,committee,title_en,title_ar,summary_en,summary_ar,body_en,body_ar,starts_at,ends_at,all_day,place,is_online,meeting_url,seats,join_mode,join_url,contact_name,contact_email,status,review_note,sort_order,owner_id,is_shared,created_at&status=eq.published&deleted_at=is.null&order=starts_at.asc&limit=60`);
             const data = await r.json() as Activity[];
             setRows(Array.isArray(data) ? data : []);
         } catch (e) { setRows([]); setErr(newTabError(e)); }
@@ -84,9 +85,20 @@ export function ActivitiesPage() {
         <div className="azu-kicker">{L('ACTIVITIES', 'الأنشطة')}</div>
         <h2 className="azu-title">{L('Student activities', 'الأنشطة الطلابية')}</h2>
         <p className="azu-intro">{L(
-            'Six committees in every faculty. Choose your faculty to see what is coming.',
-            'ست لجان في كل كلية. اختار كليتك عشان تشوف اللي جاي.',
+            'Six committees in your faculty. Everything here is your faculty’s activities.',
+            'ست لجان في كليتك. كل اللي هنا أنشطة كليتك انت.',
         )}</p>
+
+        {signedIn && fac && <div className="azu-comm-facrow">
+            <span className="azu-comm-pill is-open" style={{ fontSize: 12 }}>{facultyLabel(fac)}</span>
+        </div>}
+        {signedIn && !fac && <div className="azu-comm-card is-quiet">
+            <h3 className="azu-comm-h">{L('Your faculty is not set on your account yet', 'كليتك مش متسجلة في حسابك لسه')}</h3>
+            <p className="azu-comm-p">{L(
+                'Pick your faculty on the Academic page once, and this page fills with your faculty’s activities.',
+                'اختار كليتك مرة واحدة من صفحة Academic، والصفحة دي هتمتلي بأنشطة كليتك.',
+            )}</p>
+        </div>}
 
         {!signedIn && <div className="azu-comm-card is-quiet">
             <h3 className="azu-comm-h">{L('Sign in to see the activities', 'سجّل الدخول عشان تشوف الأنشطة')}</h3>
@@ -96,22 +108,14 @@ export function ActivitiesPage() {
             )}</p>
         </div>}
 
-        {signedIn && <>
-            <div className="azu-comm-facrow">
-                {FACULTIES.map((f) => <button key={f.id} type="button"
-                    className={`azu-cbtn sm${fac === f.id ? ' primary' : ''}`}
-                    onClick={() => setFac(f.id)}>
-                    {L(f.en, f.ar)} · {cityLabel(f.city)}
-                </button>)}
-            </div>
-
+        {signedIn && fac && <>
             {err && <Err>{err}</Err>}
             {msg && (msg.kind === 'ok' ? <Note>{msg.text}</Note> : <Err>{msg.text}</Err>)}
             {rows === null && <Note>{L('Loading…', 'بيحمّل…')}</Note>}
 
             {rows !== null && <div className="azu-comm-grid">
                 {COMMITTEES.map((c) => {
-                    const list = rows.filter((r) => r.committee === c.id);
+                    const list = rows.filter((r) => !r.is_shared && r.committee === c.id);
                     return <div key={c.id} className={`azu-comm-card${list.length ? '' : ' is-quiet'}`}>
                         <h3 className="azu-comm-h">{L(c.en, c.ar)}</h3>
                         <p className="azu-comm-p">{L(c.blurbEn, c.blurbAr)}</p>
@@ -126,6 +130,20 @@ export function ActivitiesPage() {
                             </li>)}</ul>}
                     </div>;
                 })}
+            </div>}
+
+            {rows !== null && rows.some((r) => r.is_shared) && <div className="azu-comm-block">
+                <h4 className="azu-comm-formh">{L('Shared activities', 'أنشطة مشتركة')}</h4>
+                <p className="azu-comm-fine">{L(
+                    'Joint things that bring more than one faculty together, like a guest lecturer.',
+                    'حاجات مشتركة بتجمع أكتر من كلية، زي محاضرة لمحاضر ضيف.',
+                )}</p>
+                <ul className="azu-ticks">{rows.filter((r) => r.is_shared).map((r) => <li key={r.id}>
+                    <button type="button" className="azu-linkbtn" onClick={() => { setOpen(open === r.id ? null : r.id); setNote(''); setMsg(null); }}>
+                        {L(r.title_en, r.title_ar || r.title_en)}
+                    </button>
+                    <span className="azu-comm-fine"> · {facultyLabel(r.faculty)}{r.starts_at ? ` · ${when(r.starts_at)}` : ''}</span>
+                </li>)}</ul>
             </div>}
 
             {rows !== null && open !== null && (() => {
@@ -226,6 +244,7 @@ export function AlumniPage() {
         finally { setBusy(''); }
     };
 
+    const fac = (auth?.user.faculty || '').trim();
     const shown = (dir || []).filter((a) => {
         if (!q.trim()) return true;
         const t = `${a.full_name} ${a.job_title || ''} ${a.employer || ''} ${a.city || ''}`.toLowerCase();
@@ -252,16 +271,20 @@ export function AlumniPage() {
         <div className="azu-kicker">{L('ALUMNI', 'الخريجين')}</div>
         <h2 className="azu-title">{L('After graduation', 'بعد التخرج')}</h2>
         <p className="azu-intro">{L(
-            'Verified openings, training and postgraduate calls, and graduates who offered to mentor. No phone numbers are shown anywhere; a graduate answers a request only if they choose to.',
-            'فرص متحققة وتدريب ونداءات دراسات عليا، وخريجين عرضوا الإرشاد. مفيش أرقام تليفونات بتتعرض في أي مكان؛ والخريج بيرد على الطلب لو حب.',
+            'Graduates of your faculty who offered to mentor, and verified openings. No phone numbers are shown anywhere; a graduate answers a request only if they choose to.',
+            'خريجين كليتك اللي عرضوا الإرشاد، وفرص متحققة. مفيش أرقام تليفونات بتتعرض في أي مكان؛ والخريج بيرد على الطلب لو حب.',
         )}</p>
+
+        {signedIn && fac && <div className="azu-comm-facrow">
+            <span className="azu-comm-pill is-open" style={{ fontSize: 12 }}>{facultyLabel(fac)}</span>
+        </div>}
 
         {err && <Err>{err}</Err>}
         {msg && (msg.kind === 'ok' ? <Note>{msg.text}</Note> : <Err>{msg.text}</Err>)}
 
         <div className="azu-comm-grid">
             <div className={`azu-comm-card${opps && opps.length ? '' : ' is-quiet'}`}>
-                <h3 className="azu-comm-h">{L('Openings and training', 'وظائف وتدريب')}</h3>
+                <h3 className="azu-comm-h">{L('Openings and training (all faculties)', 'وظائف وتدريب (لكل الكليات)')}</h3>
                 {opps === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
                     : opps.length === 0
                         ? <p className="azu-comm-p">{L('No verified openings right now. Every opening here carries its source and its closing date.',
@@ -270,7 +293,7 @@ export function AlumniPage() {
             </div>
 
             <div className={`azu-comm-card${shown.length ? '' : ' is-quiet'}`}>
-                <h3 className="azu-comm-h">{L('Graduates', 'الخريجين')}</h3>
+                <h3 className="azu-comm-h">{L('Graduates of your faculty', 'خريجين كليتك')}</h3>
                 <label className="azu-field">{L('Search by name, field or city', 'دوّر بالاسم أو المجال أو المدينة')}
                     <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={60} />
                 </label>
@@ -378,7 +401,7 @@ export function AlumniPage() {
             {sent && sent.length > 0 && <div className="azu-comm-block">
                 <h4 className="azu-comm-formh">{L('Your requests', 'طلباتك')}</h4>
                 <ul className="azu-comm-hist">{sent.map((r) => <li key={r.id}>
-                    <span className="azu-comm-hist-when" dir="ltr">{new Date(r.created_at).toLocaleDateString()}</span>
+                    <span className="azu-comm-hist-when">{fmtDate(r.created_at)}</span>
                     <span className="azu-comm-hist-reason">{PURPOSE_LABELS.find((p) => p.id === r.purpose) ? L(PURPOSE_LABELS.find((p) => p.id === r.purpose)!.en, PURPOSE_LABELS.find((p) => p.id === r.purpose)!.ar) : r.purpose}</span>
                     <span className={`azu-comm-pill is-${r.status === 'approved' ? 'open' : r.status === 'pending' ? 'paused' : 'full'}`}>{contactStatusText(r.status)}</span>
                 </li>)}</ul>

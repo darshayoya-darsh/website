@@ -7,6 +7,10 @@ let lang: 'en' | 'ar' = 'en';
 
 export function setLabelLang(next: 'en' | 'ar'): void { lang = next; }
 
+/* The language the interface is in right now, for anything that has to format
+   (dates, times) and cannot use pickLang on a fixed string. */
+export function currentLang(): 'en' | 'ar' { return lang; }
+
 function pick(key: string, fallback: string): string {
     const row = STRINGS[key];
     return row ? (row[lang] || row.en) : fallback;

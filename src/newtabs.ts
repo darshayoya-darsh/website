@@ -1,7 +1,7 @@
 /* Activities + Alumni data layer. Every rule lives in the database; this file
    calls it and turns the codes it raises into the two sentences the site shows. */
 import { rpc } from './api';
-import { pickLang } from './labels';
+import { pickLang, currentLang } from './labels';
 
 export const COMMITTEES = [
     { id: 'scientific', en: 'Scientific Committee', ar: 'اللجنة العلمية', blurbEn: 'Seminars, research circles, science fair', blurbAr: 'ندوات وحلقات بحث ومعرض علوم' },
@@ -25,7 +25,7 @@ export interface Activity {
     is_online: boolean; meeting_url: string | null; seats: number | null; join_mode: JoinMode;
     join_url: string | null; contact_name: string | null; contact_email: string | null;
     status: ActivityStatus; review_note: string | null; sort_order: number; owner_id: string | null;
-    created_at: string;
+    is_shared: boolean; created_at: string;
 }
 
 export interface JoinRow {
@@ -123,6 +123,27 @@ export const contactRequest = (alumniId: number, purpose: string, message: strin
 export const contactDecide = (id: number, status: 'approved' | 'declined', note?: string) =>
     rpc<{ ok: boolean; id: number; status: ContactStatus }>('alumni_contact_decide', { p_id: id, p_status: status, p_note: note?.trim() ? note.trim() : null });
 export const contactList = (alumniId: number) => rpc<ContactRow[]>('alumni_contact_list', { p_alumni_id: alumniId });
+
+/* ---- dates ----
+   The interface language decides the date language, not the browser default: in
+   Arabic the date and the time are Arabic (٢٠ ديسمبر ٢٠٢٦، ١:٠٦ م), never English. */
+const LOCALE = () => (currentLang() === 'ar' ? 'ar-EG' : 'en-GB');
+
+export function fmtDateTime(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    try { return d.toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }); }
+    catch { return d.toLocaleString(); }
+}
+
+export function fmtDate(iso: string | null | undefined): string {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    try { return d.toLocaleDateString(LOCALE(), { dateStyle: 'medium' }); }
+    catch { return d.toLocaleDateString(); }
+}
 
 /* ---- display text ---- */
 export function activityStatusText(s: ActivityStatus): string {

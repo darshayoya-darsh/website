@@ -10,7 +10,7 @@ import { rest } from './api';
 import {
     COMMITTEES, activitySave, activityStatus, activityReorder, joinList, joinDecide,
     alumniReview, contactList, contactDecide, newTabError, activityStatusText, joinStatusText,
-    contactStatusText, committeeLabel, PURPOSE_LABELS,
+    contactStatusText, committeeLabel, fmtDateTime, fmtDate, PURPOSE_LABELS,
     type Activity, type ActivityStatus, type JoinRow, type ContactRow, type JoinMode,
 } from './newtabs';
 
@@ -25,6 +25,7 @@ const blank = {
     id: '', committee: 'scientific', title_en: '', title_ar: '', summary_en: '', summary_ar: '',
     body_en: '', body_ar: '', starts_at: '', ends_at: '', place: '', seats: '', join_mode: 'none' as JoinMode,
     join_url: '', all_day: false, is_online: false, meeting_url: '', contact_name: '', contact_email: '',
+    is_shared: false,
 };
 
 const toLocal = (iso: string | null) => {
@@ -34,10 +35,8 @@ const toLocal = (iso: string | null) => {
     const pad = (n: number) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 };
-const when = (iso: string | null) => {
-    if (!iso) return '';
-    try { return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }); } catch { return iso; }
-};
+/* نفس المُنسّق: التاريخ بلغة الواجهة، مش لغة المتصفح. */
+const when = (iso: string | null) => fmtDateTime(iso);
 
 export function AdminActivities() {
     useLang();
@@ -85,6 +84,7 @@ export function AdminActivities() {
             seats: a.seats === null ? '' : String(a.seats), join_mode: a.join_mode, join_url: a.join_url || '',
             all_day: a.all_day, is_online: a.is_online, meeting_url: a.meeting_url || '',
             contact_name: a.contact_name || '', contact_email: a.contact_email || '',
+            is_shared: a.is_shared,
         });
         setOpenForm(true); setMsg(null);
     };
@@ -102,6 +102,7 @@ export function AdminActivities() {
             join_mode: form.join_mode, join_url: form.join_url.trim() || null,
             all_day: form.all_day, is_online: form.is_online, meeting_url: form.meeting_url.trim() || null,
             contact_name: form.contact_name.trim() || null, contact_email: form.contact_email.trim() || null,
+            is_shared: form.is_shared,
         };
         act('save', async () => {
             const r = await activitySave(payload);
@@ -175,6 +176,11 @@ export function AdminActivities() {
                     <label className="azu-field">{L('Contact name', 'اسم المسؤول')}<input className="azu-input" value={form.contact_name} onChange={(e) => setForm({ ...form, contact_name: e.target.value })} maxLength={80} /></label>
                     <label className="azu-field">{L('Contact email', 'إيميل المسؤول')}<input className="azu-input" dir="ltr" value={form.contact_email} onChange={(e) => setForm({ ...form, contact_email: e.target.value })} maxLength={120} /></label>
                 </div>
+                <label className="azu-field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <input type="checkbox" checked={form.is_shared} onChange={(e) => setForm({ ...form, is_shared: e.target.checked })} />
+                    <span>{L('A shared activity: it shows to students of every faculty (joint events only).',
+                        'نشاط مشترك: بيظهر لطلبة كل الكليات (للفعاليات المشتركة بس).')}</span>
+                </label>
                 <label className="azu-field">{L('Summary (English, at least 20 characters)', 'الملخص (إنجليزي، ٢٠ حرف على الأقل)')}
                     <textarea className="azu-input" dir="ltr" rows={2} value={form.summary_en} onChange={(e) => setForm({ ...form, summary_en: e.target.value })} maxLength={400} />
                 </label>
@@ -208,6 +214,7 @@ export function AdminActivities() {
                         <div className="azu-comm-rowhead">
                             <span className="azu-comm-label sm">{L(a.title_en, a.title_ar || a.title_en)}</span>
                             <span className={`azu-comm-pill is-${a.status === 'published' ? 'open' : a.status === 'rejected' ? 'full' : 'paused'}`}>{activityStatusText(a.status)}</span>
+                            {a.is_shared && <span className="azu-comm-pill is-paused">{L('Shared', 'مشترك')}</span>}
                             {a.starts_at && <span className="azu-comm-count" dir="ltr">{when(a.starts_at)}</span>}
                         </div>
                         {a.review_note && <p className="azu-comm-fine">{L('Review note', 'ملاحظة المراجعة')}: {a.review_note}</p>}
@@ -354,7 +361,7 @@ export function AdminAlumni() {
                             <div className="azu-comm-rowhead">
                                 <span className="azu-comm-label sm">{c.full_name || c.email || c.from_profile_id}</span>
                                 <span className={`azu-comm-pill is-${c.status === 'approved' ? 'open' : c.status === 'pending' ? 'paused' : 'full'}`}>{contactStatusText(c.status)}</span>
-                                <span className="azu-comm-count" dir="ltr">{new Date(c.created_at).toLocaleDateString()}</span>
+                                <span className="azu-comm-count">{fmtDate(c.created_at)}</span>
                             </div>
                             <p className="azu-comm-fine">{PURPOSE_LABELS.find((p) => p.id === c.purpose) ? L(PURPOSE_LABELS.find((p) => p.id === c.purpose)!.en, PURPOSE_LABELS.find((p) => p.id === c.purpose)!.ar) : c.purpose}: {c.message}</p>
                             {c.status === 'pending' && <div className="azu-comm-rowacts">
