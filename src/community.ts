@@ -10,7 +10,7 @@ export type GroupStatus = 'open' | 'full' | 'paused' | 'archived';
 export interface CommunityGroup {
     id: number; faculty: string; kind: GroupKind; seq: number; label: string;
     invite_url: string; capacity: number; member_count: number; count_source: string;
-    status: GroupStatus; note: string | null; opened_at: string; updated_at: string;
+    status: GroupStatus; note: string | null; opened_at: string; updated_at: string; report_count?: number;
 }
 export interface GroupAdmin { role: 'primary' | 'backup'; profile_id: string; full_name: string | null; email: string | null }
 export interface LinkChange { group_id: number; old_url: string; new_url: string | null; reason: string | null; changed_at: string }
@@ -63,7 +63,8 @@ export const setCount = (id: number, count: number) =>
     rpc<{ ok: boolean; status: GroupStatus }>('community_set_count', { p_id: id, p_count: count });
 
 export const setGroupStatus = (id: number, status: GroupStatus) =>
-    rpc<{ ok: boolean; status: GroupStatus }>('community_group_status', { p_id: id, p_status: status });
+    rpc<{ ok: boolean; status: GroupStatus; member_count?: number; count_lowered?: boolean; reports_cleared?: number }>(
+        'community_group_status', { p_id: id, p_status: status });
 
 export const rotateLink = (id: number, url: string, reason: string) =>
     rpc<{ ok: boolean }>('community_rotate_link', { p_id: id, p_new_url: url.trim(), p_reason: reason.trim() || null });
