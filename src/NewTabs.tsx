@@ -251,7 +251,8 @@ export function AlumniPage() {
     const loadMine = React.useCallback(async () => {
         if (!signedIn) { setMy(null); return; }
         try {
-            const r = await rest('/alumni_profiles?select=id,status,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,email,phone,email_verified_at,visibility,open_to_mentoring,mentoring_topics,open_to_contact,review_note,dept_id,program_id,full_name_ar,full_name_en');
+            /* ملفي أنا بس: من غير الفلتر ده المشرف (اللي بيقرأ كل ملفات كليته) كان بيشوف أول ملف في القايمة على إنه ملفه. */
+            const r = await rest('/alumni_profiles?select=id,status,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,email,phone,email_verified_at,visibility,open_to_mentoring,mentoring_topics,open_to_contact,review_note,dept_id,program_id,full_name_ar,full_name_en&profile_id=eq.' + auth!.user.id);
             const j = await r.json() as MyAlumni[];
             setMy(Array.isArray(j) && j.length ? j[0] : null);
             const s = await rest('/alumni_contact_requests?select=id,alumni_id,from_profile_id,purpose,message,status,decision_note,created_at,expires_at&from_profile_id=eq.' + auth!.user.id);
