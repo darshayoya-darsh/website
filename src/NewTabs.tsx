@@ -5,12 +5,12 @@
 import React from 'react';
 import { pickLang, cityLabel } from './labels';
 import { useLang } from './i18n';
-import { FACULTIES } from './data';
+import { FACULTIES, DEPARTMENTS, PROGRAMS } from './data';
 import { useAuth } from './auth';
 import { rest, rpc } from './api';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
-    newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, contactRequest,
+    newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, alumniSetLinks, contactRequest,
     fmtDateTime, fmtDate, postOpportunity,
     PURPOSE_LABELS, type Activity, type AlumniPublic, type MyAlumni, type JoinStatus, type ContactRow,
 } from './newtabs';
@@ -195,7 +195,7 @@ export function ActivitiesPage() {
 
 interface AlumniOpp { id: number; title: string; org: string; kind: string | null; section: string; description: string; closes_at: string | null; apply_url: string | null; source_url: string; status: string; alumni_id: number | null; posted_by: string | null }
 
-const emptyReg = { full_name: '', department: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
+const emptyReg = { full_name: '', department: '', dept_id: '', program_id: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
 const emptyOpp = { title: '', org: '', kind: '', description: '', closes_at: '', apply_url: '', section: 'jobs' };
 
 /* عدد الخريجين المؤكدين اللي بعده الدليل بيفتح. أقل من كده الدليل مقفول
@@ -212,6 +212,7 @@ export function AlumniPage() {
     const [facFilter, setFacFilter] = React.useState('');
     const [yearFilter, setYearFilter] = React.useState('');
     const [cityFilter, setCityFilter] = React.useState('');
+    const [deptFilter, setDeptFilter] = React.useState('');
     const [err, setErr] = React.useState('');
     const [openId, setOpenId] = React.useState<number | null>(null);
     const [purpose, setPurpose] = React.useState('mentoring');
@@ -233,7 +234,7 @@ export function AlumniPage() {
         try {
             const [o, d] = await Promise.all([
                 rest('/v_alumni_opportunities?select=id,title,org,kind,section,description,closes_at,apply_url,source_url,status,alumni_id,posted_by&limit=60'),
-                rest('/v_alumni_public?select=id,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,open_to_mentoring,mentoring_topics,verification,visibility&limit=300'),
+                rest('/v_alumni_public?select=id,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,open_to_mentoring,mentoring_topics,verification,visibility,dept_id,program_id&limit=300'),
             ]);
             const oj = await o.json(); const dj = await d.json();
             setOpps(Array.isArray(oj) ? oj : []);
@@ -244,7 +245,7 @@ export function AlumniPage() {
     const loadMine = React.useCallback(async () => {
         if (!signedIn) { setMy(null); return; }
         try {
-            const r = await rest('/alumni_profiles?select=id,status,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,email,phone,email_verified_at,visibility,open_to_mentoring,mentoring_topics,open_to_contact,review_note');
+            const r = await rest('/alumni_profiles?select=id,status,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,email,phone,email_verified_at,visibility,open_to_mentoring,mentoring_topics,open_to_contact,review_note,dept_id,program_id');
             const j = await r.json() as MyAlumni[];
             setMy(Array.isArray(j) && j.length ? j[0] : null);
             const s = await rest('/alumni_contact_requests?select=id,alumni_id,from_profile_id,purpose,message,status,decision_note,created_at,expires_at&from_profile_id=eq.' + auth!.user.id);
@@ -269,6 +270,7 @@ export function AlumniPage() {
     const needle = q.trim().toLowerCase();
     const shown = (dir || []).filter((a) => {
         if (facFilter && a.faculty !== facFilter) return false;
+        if (deptFilter && a.dept_id !== deptFilter) return false;
         if (yearFilter && String(a.grad_year || '') !== yearFilter.trim()) return false;
         if (cityFilter && !(a.city || '').toLowerCase().includes(cityFilter.trim().toLowerCase())) return false;
         if (!needle) return true;
@@ -294,6 +296,7 @@ export function AlumniPage() {
                 portfolio_url: null, email: reg.email.trim(), phone: reg.phone || null,
                 consent: true, consent_version: 'v1',
             });
+            if (r && r.id) { try { await alumniSetLinks(r.id, reg.dept_id || null, reg.program_id || null); } catch { /* الملف اتحفظ؛ الربط يتظبط من ملفي */ } }
             setPendingToken(r.verify_token || '');
         }, L('Profile saved. Confirm your email to send it for review.', 'الملف اتحفظ. أكّد إيميلك عشان يتبعت للمراجعة.'));
     };
@@ -344,6 +347,12 @@ export function AlumniPage() {
                     <select className="azu-input" value={facFilter} onChange={(e) => setFacFilter(e.target.value)}>
                         <option value="">{L('All faculties', 'كل الكليات')}</option>
                         {FACULTIES.map((f) => <option key={f.id} value={f.id}>{L(f.en, f.ar)}</option>)}
+                    </select>
+                </label>
+                <label className="azu-field">{L('Department', 'القسم')}
+                    <select className="azu-input" value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+                        <option value="">{L('All departments', 'كل الأقسام')}</option>
+                        {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{L(d.en, d.ar)}</option>)}
                     </select>
                 </label>
                 <label className="azu-field">{L('Graduation year', 'سنة التخرج')}
@@ -425,6 +434,7 @@ export function AlumniPage() {
                     {a.city && <li>{a.city}{a.country ? `, ${a.country}` : ''}</li>}
                     {a.linkedin_url && <li><a href={a.linkedin_url} target="_blank" rel="noreferrer">LinkedIn</a></li>}
                     {a.mentoring_topics && a.mentoring_topics.length > 0 && <li>{L('Mentoring topics', 'مواضيع الإرشاد')}: {a.mentoring_topics.join(' · ')}</li>}
+                    {a.program_id && <li>{L('Programme', 'البرنامج')}: {(() => { const pr = PROGRAMS.find((x) => x.id === a.program_id); return pr ? L(pr.en, pr.ar) : a.program_id; })()}</li>}
                 </ul>
                 {a.open_to_mentoring && <p className="azu-comm-fine">{L(
                     'This graduate is open to mentoring. Ask below and pick “Mentoring” as the reason.',
@@ -461,7 +471,18 @@ export function AlumniPage() {
                 )}</p>
                 <div className="azu-comm-formgrid">
                     <label className="azu-field">{L('Full name', 'الاسم بالكامل')}<input className="azu-input" value={reg.full_name} onChange={(e) => setReg({ ...reg, full_name: e.target.value })} required maxLength={120} /></label>
-                    <label className="azu-field">{L('Department', 'القسم')}<input className="azu-input" value={reg.department} onChange={(e) => setReg({ ...reg, department: e.target.value })} maxLength={60} /></label>
+                    <label className="azu-field">{L('Department', 'القسم')}
+                        <select className="azu-input" value={reg.dept_id} onChange={(e) => setReg({ ...reg, dept_id: e.target.value, department: DEPARTMENTS.find((d) => d.id === e.target.value)?.en || '' })}>
+                            <option value="">{L('Choose…', 'اختار…')}</option>
+                            {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{L(d.en, d.ar)}</option>)}
+                        </select>
+                    </label>
+                    <label className="azu-field">{L('Programme', 'البرنامج')}
+                        <select className="azu-input" value={reg.program_id} onChange={(e) => setReg({ ...reg, program_id: e.target.value })}>
+                            <option value="">{L('Choose…', 'اختار…')}</option>
+                            {PROGRAMS.map((pr) => <option key={pr.id} value={pr.id}>{L(pr.en, pr.ar)}</option>)}
+                        </select>
+                    </label>
                     <label className="azu-field">{L('Graduation year', 'سنة التخرج')}<input className="azu-input" dir="ltr" inputMode="numeric" value={reg.grad_year} onChange={(e) => setReg({ ...reg, grad_year: e.target.value.replace(/[^0-9]/g, '') })} maxLength={4} /></label>
                     <label className="azu-field">{L('Job title', 'المسمى الوظيفي')}<input className="azu-input" value={reg.job_title} onChange={(e) => setReg({ ...reg, job_title: e.target.value })} maxLength={80} /></label>
                     <label className="azu-field">{L('Employer', 'جهة العمل')}<input className="azu-input" value={reg.employer} onChange={(e) => setReg({ ...reg, employer: e.target.value })} maxLength={80} /></label>
@@ -489,6 +510,27 @@ export function AlumniPage() {
                     <li>{L('Email', 'الإيميل')}: <span dir="ltr">{my.email}</span>{my.email_verified_at ? L(' · confirmed', ' · متأكد') : L(' · not confirmed yet', ' · لسه متأكدش')}</li>
                     {my.review_note && <li>{L('Review note', 'ملاحظة المراجعة')}: {my.review_note}</li>}
                 </ul>
+                <div className="azu-comm-block">
+                    <h4 className="azu-comm-formh">{L('Department and programme', 'القسم والبرنامج')}</h4>
+                    <div className="azu-comm-formgrid">
+                        <label className="azu-field">{L('Department', 'القسم')}
+                            <select className="azu-input" value={my.dept_id || ''} onChange={(e) => act('link', () => alumniSetLinks(my.id, e.target.value || null, my.program_id || null), L('Saved.', 'اتحفظ.'))}>
+                                <option value="">{L('Not set', 'مش محدد')}</option>
+                                {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{L(d.en, d.ar)}</option>)}
+                            </select>
+                        </label>
+                        <label className="azu-field">{L('Programme', 'البرنامج')}
+                            <select className="azu-input" value={my.program_id || ''} onChange={(e) => act('link', () => alumniSetLinks(my.id, my.dept_id || null, e.target.value || null), L('Saved.', 'اتحفظ.'))}>
+                                <option value="">{L('Not set', 'مش محدد')}</option>
+                                {PROGRAMS.map((pr) => <option key={pr.id} value={pr.id}>{L(pr.en, pr.ar)}</option>)}
+                            </select>
+                        </label>
+                    </div>
+                    <p className="azu-comm-fine">{L(
+                        'Picked from the platform catalogue, so students can filter by department and programme.',
+                        'بتتاختار من لائحة المنصة، فالطلبة يقدروا يفلتروا بالقسم والبرنامج.',
+                    )}</p>
+                </div>
                 <div className="azu-comm-block">
                     <h4 className="azu-comm-formh">{L('Mentoring', 'الإرشاد')}</h4>
                     <label className="azu-field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
