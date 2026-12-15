@@ -13,7 +13,7 @@
 //
 // Usage (trial / public read):   SUPA_URL=... SUPA_KEY=... node scripts/snapshot-fallback.mjs
 // Usage (live, owner read):      SUPA_MGMT_TOKEN=... SUPA_PROJECT_REF=... node scripts/snapshot-fallback.mjs
-import { writeFileSync, mkdirSync } from 'node:fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'node:fs';
 import { makeReader, DATASETS } from './lib/db-rows.mjs';
 
 let reader;
@@ -22,13 +22,33 @@ try { reader = makeReader(); } catch (e) { console.error('snapshot-fallback: ' +
 const today = new Date().toISOString().slice(0, 10);
 const pick = (d) => (reader.mode === 'mgmt' ? reader.rows(d.sql) : reader.rows(d.rest));
 
-let scholarships, news, faq;
+let scholarships, faq;
 try {
-    [scholarships, news, faq] = await Promise.all([pick(DATASETS.scholarships), pick(DATASETS.news), pick(DATASETS.faq)]);
+    [scholarships, faq] = await Promise.all([pick(DATASETS.scholarships), pick(DATASETS.faq)]);
 } catch (e) {
     console.error('snapshot-fallback: ' + e.message);
     console.error('snapshot-fallback: nothing was written, so the previous fallback stays as it was');
     process.exit(2);
+}
+
+/* News became sign-in only on 2026-12-15, so the public key cannot read it any more. The fallback
+   is what a student sees when a database read fails, and they are signed in when that happens:
+   keeping the last committed copy is right, and a build must not fail over it. */
+let news;
+try {
+    news = await pick(DATASETS.news);
+} catch (e) {
+    if (!/\b(401|403|42501)\b|permission denied|JWT/i.test(String(e && e.message || e))) {
+        console.error('snapshot-fallback: ' + e.message);
+        process.exit(2);
+    }
+    try {
+        news = JSON.parse(readFileSync('src/fallback/news.json', 'utf8'));
+        console.warn('snapshot-fallback: news is sign-in only now — kept the previous fallback copy (' + news.length + ' rows)');
+    } catch {
+        news = [];
+        console.warn('snapshot-fallback: news is sign-in only now and no previous copy exists — writing an empty news fallback');
+    }
 }
 
 mkdirSync('src/fallback', { recursive: true });
