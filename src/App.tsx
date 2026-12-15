@@ -89,6 +89,8 @@ import { useScholarships } from './schStore';
 const WORKER_URL = WORKER_BASE;
 const PeriodicTablePage = React.lazy(() => import('./PeriodicTable').then(m => ({ default: m.PeriodicTablePage })));
 const Models3DPage = React.lazy(() => import('./Models3D').then(m => ({ default: m.Models3DPage })));
+const GrapherPage = React.lazy(() => import('./Grapher').then(m => ({ default: m.GrapherPage })));
+const LabReportPage = React.lazy(() => import('./LabReport').then(m => ({ default: m.LabReportPage })));
 const PlannerPage = React.lazy(() => import('./Planner').then(m => ({ default: m.PlannerPage })));
 import { StudyHelperPage, STUDY_ENABLED } from './StudyHelper';
 import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
@@ -1050,6 +1052,8 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
 function ToolsHub() {
     useLang();
     const ready = [
+        { to: '/tools/grapher', icon: 'sigma', title: 'Function Plotter', en: '', titleAr: 'راسم الدوال', textAr: 'اكتب الدالة وتشوف رسمها فورًا، وغيّر المعاملات والمجال والتقريب والرسم بيتحدّث معاك. اسحب وكبّر بإيدك.', text: 'Type a function and see its graph at once, then change the parameters, window or rounding and the curve follows. Drag and zoom by hand.' },
+        { to: '/tools/lab-report', icon: 'flask', title: 'Lab Report Builder', en: '', titleAr: 'مولّد تقارير التجارب', textAr: 'هيكل تقرير تجربة جاهز، وجداول بتحسب المعادلات والمتوسط والانحراف المعياري وميل الخط ونسبة الخطأ، وتصدير PDF عربي وإنجليزي.', text: 'A ready lab report structure with tables that work out formulas, mean, standard deviation, the line of best fit and the percentage error, and export to PDF in Arabic or English.' },
         ...(STUDY_ENABLED ? [{ to: '/tools/study', icon: 'spark', title: 'Study Helper', en: '', titleAr: 'مساعد المذاكرة', textAr: 'ارفع محاضرة PDF وتاخد ملخص وأسئلة على شكل امتحان وكروت مراجعة مبنية من نصها هي.', text: 'Upload a lecture PDF and get a summary, exam-style questions and flashcards built from its own text.' }] : []),
         { to: '/tools/deck', icon: 'slide', title: 'Presentation Builder', en: '', titleAr: 'منشئ العرض التقديمي', textAr: 'اكتب عناوينك ونقطك، اختار القالب والخط، ونزّل ملف PowerPoint جاهز للعرض — كله في متصفحك من غير سيرفر.', text: 'Write your headings and points, pick a template and font, and download a ready PowerPoint file — all in your browser, no server.' },
         { to: '/tools/calculator', icon: 'calc', title: 'Academic Calculator', en: '', titleAr: 'الحاسبة الأكاديمية', textAr: 'احسب GPA للترم والتراكمي والدرجة المتوقعة، وشوف الدرجات اللي محتاجها للدرجة اللي بتستهدفها.', text: 'Calculate your semester and cumulative GPA and expected grade, and see the marks you need to reach your target grade.' },
@@ -1630,6 +1634,8 @@ function MemberApp() {
                 {academicRoutes}
                 <Route path="/tools" element={<ToolsHub />} />
                 <Route path="/tools/calculator" element={<Calculator />} />
+                <Route path="/tools/grapher" element={<GrapherPage />} />
+                <Route path="/tools/lab-report" element={<LabReportPage />} />
                 <Route path="/tools/schedule" element={<ScheduleTool />} />
                 <Route path="/tools/lab" element={<SectionGate k="lab"><LabPage /></SectionGate>} />
                 <Route path="/tools/dictionary" element={<DictionaryPage />} />

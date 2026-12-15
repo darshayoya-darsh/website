@@ -33,6 +33,8 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
     push('الصفحات', 'المعمل', 'محاكاة فيزياء وكيمياء تفاعلية ومعامل افتراضية للنبات والحيوان والتشريح', '/tools/lab', 'معمل محاكاة PhET virtual lab simulation تجارب');
     push('الصفحات', 'جدولي', 'جدول المحاضرات حسب القسم والفرقة والشعبة، حفظ وتنزيل لتقويم جوجل', '/tools/schedule', 'جدول محاضرات schedule timetable تقويم');
     push('الصفحات', 'Academic calculator', 'حساب المعدل الفصلي والتراكمي وحاسبة الهدف', '/tools/calculator', 'GPA معدل حسابة');
+    push('الصفحات', 'راسم الدوال', 'اكتب دالة وتشوف رسمها فورًا، وغيّر المعاملات والمجال والتقريب', '/tools/grapher', 'رسم دوال رسم بياني graph plot function grapher منحنى دالة');
+    push('الصفحات', 'مولّد تقارير التجارب', 'هيكل تقرير تجربة بجداول وحسابات تلقائية وتصدير PDF', '/tools/lab-report', 'تقرير تجربة معمل lab report تجارب حساب متوسط انحراف PDF');
     push('الصفحات', 'تجارب وخبرات', 'تجارب طلاب وخريجين في التدريب والمهارات', '/experiences', 'experiences تجارب خبرات تدريب');
     push('الصفحات', 'Science software library', 'دليل البرامج لكل تخصص', '/tools/software', 'software hub');
     push('الصفحات', 'أدوات الطالب', undefined, '/tools', 'tools');
