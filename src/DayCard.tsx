@@ -5,7 +5,7 @@ import { useAuth } from './auth';
 import { t, useLang, dateLoc } from './i18n';
 import { pickLang } from './labels';
 import { DEPARTMENTS, PROGRAMS, YEAR_NAMES } from './data';
-import { DAY_AR, fmtTime, getSaved, isoDay, loadSchedule } from './schedule';
+import { DAY_AR, fmtTime, getSaved, isoDay, loadSchedule, loadCalendarExams } from './schedule';
 import type { SlotRow } from './schedule';
 
 /* «يومي» — the student's own day, on the home page.
@@ -43,6 +43,7 @@ export function DayCard() {
     const session = useAuth();
     const [cohort, setCohort] = React.useState<{ faculty: string; category: 'basic' | 'special'; department: string; year: number; track: string | null } | null>(null);
     const [rows, setRows] = React.useState<SlotRow[] | null>(null);
+    const [calExams, setCalExams] = React.useState<SlotRow[]>([]);
 
     React.useEffect(() => {
         if (!session) { setCohort(null); setRows(null); return; }
@@ -62,6 +63,14 @@ export function DayCard() {
         return () => { live = false; };
     }, [cohort?.faculty, cohort?.category, cohort?.department, cohort?.year, cohort?.track]);
 
+    /* امتحانات الكلية من التقويم المركزي: موعدها واحد لكل الفرق، فمش بتتحفظ في جدول كل قسم. */
+    React.useEffect(() => {
+        if (!cohort) { setCalExams([]); return; }
+        let live = true;
+        loadCalendarExams(cohort).then((r) => { if (live) setCalExams(r); }).catch(() => { if (live) setCalExams([]); });
+        return () => { live = false; };
+    }, [cohort?.faculty, cohort?.category, cohort?.department, cohort?.year]);
+
     if (!session || !cohort) return null;
 
     const today = cairoToday();
@@ -69,7 +78,7 @@ export function DayCard() {
     const todayLectures = all
         .filter((r) => r.sched_type === 'lecture' && r.day === today.weekday)
         .sort((a, b) => a.start_time.localeCompare(b.start_time));
-    const nextExam = all
+    const nextExam = [...all, ...calExams]
         .filter((r) => r.sched_type === 'exam' && !!r.exam_date && r.exam_date >= today.iso)
         .sort((a, b) => String(a.exam_date).localeCompare(String(b.exam_date)))[0] || null;
 
