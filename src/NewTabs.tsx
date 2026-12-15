@@ -11,7 +11,7 @@ import { rest, rpc } from './api';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
     newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, contactRequest,
-    fmtDateTime, fmtDate,
+    fmtDateTime, fmtDate, postOpportunity,
     PURPOSE_LABELS, type Activity, type AlumniPublic, type MyAlumni, type JoinStatus, type ContactRow,
 } from './newtabs';
 
@@ -125,7 +125,7 @@ export function ActivitiesPage() {
                                 <button type="button" className="azu-linkbtn" onClick={() => { setOpen(open === r.id ? null : r.id); setNote(''); setMsg(null); }}>
                                     {L(r.title_en, r.title_ar || r.title_en)}
                                 </button>
-                                {r.starts_at ? <span className="azu-comm-fine"> · {when(r.starts_at)}</span> : null}
+                                {r.starts_at ? <span className="azu-comm-fine"> · <span className="azu-date">{when(r.starts_at)}</span></span> : null}
                                 {mine[r.id] ? <span className={`azu-comm-pill is-${mine[r.id].status === 'approved' ? 'open' : 'paused'}`}> {joinStatusText(mine[r.id].status)}</span> : null}
                             </li>)}</ul>}
                     </div>;
@@ -142,7 +142,7 @@ export function ActivitiesPage() {
                     <button type="button" className="azu-linkbtn" onClick={() => { setOpen(open === r.id ? null : r.id); setNote(''); setMsg(null); }}>
                         {L(r.title_en, r.title_ar || r.title_en)}
                     </button>
-                    <span className="azu-comm-fine"> · {facultyLabel(r.faculty)}{r.starts_at ? ` · ${when(r.starts_at)}` : ''}</span>
+                    <span className="azu-comm-fine"> · {facultyLabel(r.faculty)}{r.starts_at ? <> · <span className="azu-date">{when(r.starts_at)}</span></> : null}</span>
                 </li>)}</ul>
             </div>}
 
@@ -155,7 +155,7 @@ export function ActivitiesPage() {
                     <p className="azu-comm-p">{L(a.summary_en || '', a.summary_ar || a.summary_en || '')}</p>
                     <ul className="azu-ticks">
                         <li>{committeeLabel(a.committee)}</li>
-                        {a.starts_at && <li>{when(a.starts_at)}{a.ends_at ? ` — ${when(a.ends_at)}` : ''}</li>}
+                        {a.starts_at && <li><span className="azu-date">{when(a.starts_at)}</span>{a.ends_at ? <> — <span className="azu-date">{when(a.ends_at)}</span></> : null}</li>}
                         {a.place && <li>{a.place}</li>}
                         {a.seats !== null && <li>{L(`Seats: ${a.seats}`, `المقاعد: ${a.seats}`)}</li>}
                         {a.is_online && a.meeting_url && <li><a href={a.meeting_url} target="_blank" rel="noreferrer">{L('Join online', 'انضم أونلاين')}</a></li>}
@@ -188,15 +188,25 @@ export function ActivitiesPage() {
 
 /* --------------------------------- Alumni --------------------------------- */
 
+/* One community for every faculty: a graduate has finished studying, so the
+   faculty is a filter here, never a wall. Contact is a request the other side
+   accepts; no phone number and no email is ever shown. */
+
+interface AlumniOpp { id: number; title: string; org: string; kind: string | null; section: string; description: string; closes_at: string | null; apply_url: string | null; source_url: string; alumni_id: number | null; posted_by: string | null }
+
 const emptyReg = { full_name: '', department: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
+const emptyOpp = { title: '', org: '', kind: '', description: '', closes_at: '', apply_url: '', section: 'jobs' };
 
 export function AlumniPage() {
     useLang();
     const auth = useAuth();
     const signedIn = !!auth?.user?.id;
-    const [opps, setOpps] = React.useState<{ id: number; title: string; org: string; closes_at: string | null }[] | null>(null);
+    const [opps, setOpps] = React.useState<AlumniOpp[] | null>(null);
     const [dir, setDir] = React.useState<AlumniPublic[] | null>(null);
     const [q, setQ] = React.useState('');
+    const [facFilter, setFacFilter] = React.useState('');
+    const [yearFilter, setYearFilter] = React.useState('');
+    const [cityFilter, setCityFilter] = React.useState('');
     const [err, setErr] = React.useState('');
     const [openId, setOpenId] = React.useState<number | null>(null);
     const [purpose, setPurpose] = React.useState('mentoring');
@@ -209,12 +219,14 @@ export function AlumniPage() {
     const [consent, setConsent] = React.useState(false);
     const [token, setToken] = React.useState('');
     const [pendingToken, setPendingToken] = React.useState('');
+    const [oppForm, setOppForm] = React.useState({ ...emptyOpp });
+    const [showOppForm, setShowOppForm] = React.useState(false);
 
     const loadPublic = React.useCallback(async () => {
         try {
             const [o, d] = await Promise.all([
-                rest('/v_alumni_opportunities?select=id,title,org,closes_at&limit=12'),
-                rest('/v_alumni_public?select=id,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,open_to_mentoring,mentoring_topics,verification,visibility&limit=200'),
+                rest('/v_alumni_opportunities?select=id,title,org,kind,section,description,closes_at,apply_url,source_url,alumni_id,posted_by&limit=60'),
+                rest('/v_alumni_public?select=id,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,open_to_mentoring,mentoring_topics,verification,visibility&limit=300'),
             ]);
             const oj = await o.json(); const dj = await d.json();
             setOpps(Array.isArray(oj) ? oj : []);
@@ -239,17 +251,23 @@ export function AlumniPage() {
 
     const act = async (key: string, fn: () => Promise<unknown>, okText: string) => {
         setBusy(key); setMsg(null);
-        try { await fn(); setMsg({ kind: 'ok', text: okText }); await loadMine(); }
+        try { await fn(); setMsg({ kind: 'ok', text: okText }); await loadMine(); await loadPublic(); }
         catch (e) { setMsg({ kind: 'err', text: newTabError(e) }); }
         finally { setBusy(''); }
     };
 
-    const fac = (auth?.user.faculty || '').trim();
+    const needle = q.trim().toLowerCase();
     const shown = (dir || []).filter((a) => {
-        if (!q.trim()) return true;
-        const t = `${a.full_name} ${a.job_title || ''} ${a.employer || ''} ${a.city || ''}`.toLowerCase();
-        return t.includes(q.trim().toLowerCase());
+        if (facFilter && a.faculty !== facFilter) return false;
+        if (yearFilter && String(a.grad_year || '') !== yearFilter.trim()) return false;
+        if (cityFilter && !(a.city || '').toLowerCase().includes(cityFilter.trim().toLowerCase())) return false;
+        if (!needle) return true;
+        const t = `${a.full_name} ${a.job_title || ''} ${a.employer || ''} ${a.city || ''} ${a.department || ''} ${a.grad_year || ''}`.toLowerCase();
+        return t.includes(needle);
     });
+
+    const alumniPosts = (opps || []).filter((o) => o.alumni_id !== null);
+    const isVerified = !!my && my.status === 'published';
 
     const submitReg = (e: React.FormEvent) => {
         e.preventDefault();
@@ -264,50 +282,109 @@ export function AlumniPage() {
                 consent: true, consent_version: 'v1',
             });
             setPendingToken(r.verify_token || '');
-        }, L('Profile saved. Confirm your email to publish it.', 'الملف اتحفظ. أكّد إيميلك عشان ينشر.'));
+        }, L('Profile saved. Confirm your email to send it for review.', 'الملف اتحفظ. أكّد إيميلك عشان يتبعت للمراجعة.'));
+    };
+
+    const submitOpp = (e: React.FormEvent) => {
+        e.preventDefault();
+        act('opp', async () => {
+            await postOpportunity({
+                title: oppForm.title.trim(), org: oppForm.org.trim(), kind: oppForm.kind.trim() || null,
+                description: oppForm.description.trim(), section: oppForm.section,
+                closes_at: oppForm.closes_at || null, apply_url: oppForm.apply_url.trim(),
+            });
+            setOppForm({ ...emptyOpp });
+            setShowOppForm(false);
+        }, L('Posted. Other graduates see it here, and it shows in Opportunities too.', 'اتنشرت. الخريجين بيشوفوها هنا، وبتظهر في تاب الفرص كمان.'));
     };
 
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">{L('ALUMNI', 'الخريجين')}</div>
         <h2 className="azu-title">{L('After graduation', 'بعد التخرج')}</h2>
         <p className="azu-intro">{L(
-            'Graduates of your faculty who offered to mentor, and verified openings. No phone numbers are shown anywhere; a graduate answers a request only if they choose to.',
-            'خريجين كليتك اللي عرضوا الإرشاد، وفرص متحققة. مفيش أرقام تليفونات بتتعرض في أي مكان؛ والخريج بيرد على الطلب لو حب.',
+            'One community for every faculty. Search the graduates, ask to get in touch and they decide, and see what other graduates posted. No phone number and no email is ever shown.',
+            'مجتمع واحد لكل الكليات. دوّر في الخريجين، واطلب تواصل وهو اللي يقرر، وشوف اللي الخريجين التانيين نشروه. مفيش أرقام تليفونات ولا إيميلات بتتعرض.',
         )}</p>
-
-        {signedIn && fac && <div className="azu-comm-facrow">
-            <span className="azu-comm-pill is-open" style={{ fontSize: 12 }}>{facultyLabel(fac)}</span>
-        </div>}
 
         {err && <Err>{err}</Err>}
         {msg && (msg.kind === 'ok' ? <Note>{msg.text}</Note> : <Err>{msg.text}</Err>)}
 
-        <div className="azu-comm-grid">
-            <div className={`azu-comm-card${opps && opps.length ? '' : ' is-quiet'}`}>
-                <h3 className="azu-comm-h">{L('Openings and training (all faculties)', 'وظائف وتدريب (لكل الكليات)')}</h3>
-                {opps === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
-                    : opps.length === 0
-                        ? <p className="azu-comm-p">{L('No verified openings right now. Every opening here carries its source and its closing date.',
-                            'مفيش فرص متحققة دلوقتي. كل فرصة هنا معاها مصدرها وتاريخ إغلاقها.')}</p>
-                        : <ul className="azu-ticks">{opps.map((o) => <li key={o.id}>{o.title} — {o.org}{o.closes_at ? ` · ${when(o.closes_at)}` : ''}</li>)}</ul>}
-            </div>
-
-            <div className={`azu-comm-card${shown.length ? '' : ' is-quiet'}`}>
-                <h3 className="azu-comm-h">{L('Graduates of your faculty', 'خريجين كليتك')}</h3>
-                <label className="azu-field">{L('Search by name, field or city', 'دوّر بالاسم أو المجال أو المدينة')}
+        <div className="azu-comm-form">
+            <h4 className="azu-comm-formh">{L('Search the graduates', 'دوّر في الخريجين')}</h4>
+            <div className="azu-comm-formgrid">
+                <label className="azu-field">{L('Name, field or employer', 'الاسم أو المجال أو جهة العمل')}
                     <input className="azu-input" value={q} onChange={(e) => setQ(e.target.value)} maxLength={60} />
                 </label>
+                <label className="azu-field">{L('Faculty', 'الكلية')}
+                    <select className="azu-input" value={facFilter} onChange={(e) => setFacFilter(e.target.value)}>
+                        <option value="">{L('All faculties', 'كل الكليات')}</option>
+                        {FACULTIES.map((f) => <option key={f.id} value={f.id}>{L(f.en, f.ar)}</option>)}
+                    </select>
+                </label>
+                <label className="azu-field">{L('Graduation year', 'سنة التخرج')}
+                    <input className="azu-input" dir="ltr" inputMode="numeric" value={yearFilter} onChange={(e) => setYearFilter(e.target.value.replace(/[^0-9]/g, ''))} maxLength={4} />
+                </label>
+                <label className="azu-field">{L('City', 'المدينة')}
+                    <input className="azu-input" value={cityFilter} onChange={(e) => setCityFilter(e.target.value)} maxLength={40} />
+                </label>
+            </div>
+            {dir === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
+                : <p className="azu-comm-fine">{L(`${shown.length} graduate(s) match.`, `${shown.length} خريج مطابق.`)}</p>}
+        </div>
+
+        <div className="azu-comm-grid">
+            <div className={`azu-comm-card${shown.length ? '' : ' is-quiet'}`}>
+                <h3 className="azu-comm-h">{L('Graduates', 'الخريجين')}</h3>
                 {dir === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
                     : shown.length === 0
-                        ? <p className="azu-comm-p">{L('The graduates directory is not open right now.',
-                            'دليل الخريجين مش مفتوح دلوقتي.')}</p>
-                        : <ul className="azu-ticks">{shown.map((a) => <li key={a.id}>
+                        ? <p className="azu-comm-p">{L('No graduate matches this search yet.', 'مفيش خريج مطابق للبحث ده لحد دلوقتي.')}</p>
+                        : <ul className="azu-ticks">{shown.slice(0, 60).map((a) => <li key={a.id}>
                             <button type="button" className="azu-linkbtn" onClick={() => { setOpenId(openId === a.id ? null : a.id); setMessage(''); setMsg(null); }}>
                                 {a.full_name}{a.job_title ? ` — ${a.job_title}` : ''}
                             </button>
-                            {a.grad_year ? <span className="azu-comm-fine"> · {a.grad_year}</span> : null}
+                            <span className="azu-comm-fine"> · {facultyLabel(a.faculty)}{a.grad_year ? ` · ${a.grad_year}` : ''}{a.city ? ` · ${a.city}` : ''}</span>
                             {a.open_to_mentoring ? <span className="azu-comm-pill is-open"> {L('Mentoring', 'إرشاد')}</span> : null}
                         </li>)}</ul>}
+            </div>
+
+            <div className={`azu-comm-card${alumniPosts.length ? '' : ' is-quiet'}`}>
+                <h3 className="azu-comm-h">{L('Posted by graduates', 'فرص من الخريجين')}</h3>
+                {opps === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
+                    : alumniPosts.length === 0
+                        ? <p className="azu-comm-p">{L(
+                            'No graduate has posted an opening yet. A graduate with a role at their company can post it, and other graduates see it here and in Opportunities.',
+                            'لسه مفيش خريج نشر فرصة. الخريج اللي عنده وظيفة في شركته يقدر ينشرها، والخريجين التانيين بيشوفوها هنا وفي تاب الفرص.',
+                        )}</p>
+                        : <ul className="azu-ticks">{alumniPosts.slice(0, 12).map((o) => <li key={o.id}>
+                            {o.apply_url ? <a className="azu-linkbtn" href={o.apply_url} target="_blank" rel="noreferrer">{o.title}</a> : <span>{o.title}</span>}
+                            <span className="azu-comm-fine"> — {o.org}{o.posted_by ? ` · ${o.posted_by}` : ''}{o.closes_at ? <> · <span className="azu-date">{fmtDate(o.closes_at)}</span></> : null}</span>
+                        </li>)}</ul>}
+                {isVerified && <>
+                    <button type="button" className="azu-cbtn sm" onClick={() => setShowOppForm(!showOppForm)}>
+                        {showOppForm ? L('Close', 'اقفل') : L('Post an opening', 'انشر فرصة')}
+                    </button>
+                    {showOppForm && <form className="azu-comm-form" onSubmit={submitOpp}>
+                        <div className="azu-comm-formgrid">
+                            <label className="azu-field">{L('Title', 'المسمى')}<input className="azu-input" value={oppForm.title} onChange={(e) => setOppForm({ ...oppForm, title: e.target.value })} required maxLength={140} /></label>
+                            <label className="azu-field">{L('Company', 'الشركة')}<input className="azu-input" value={oppForm.org} onChange={(e) => setOppForm({ ...oppForm, org: e.target.value })} required maxLength={80} /></label>
+                            <label className="azu-field">{L('Type', 'النوع')}<input className="azu-input" value={oppForm.kind} onChange={(e) => setOppForm({ ...oppForm, kind: e.target.value })} placeholder={L('Full time, internship…', 'دوام كامل، تدريب…')} maxLength={40} /></label>
+                            <label className="azu-field">{L('Closes on', 'يقفل في')}<input className="azu-input" dir="ltr" type="date" value={oppForm.closes_at} onChange={(e) => setOppForm({ ...oppForm, closes_at: e.target.value })} /></label>
+                            <label className="azu-field">{L('Apply link (https)', 'لينك التقديم (https)')}<input className="azu-input" dir="ltr" value={oppForm.apply_url} onChange={(e) => setOppForm({ ...oppForm, apply_url: e.target.value })} required maxLength={250} /></label>
+                        </div>
+                        <label className="azu-field">{L('What is the role? (20 characters or more)', 'إيه الوظيفة؟ (٢٠ حرف على الأقل)')}
+                            <textarea className="azu-input" rows={3} value={oppForm.description} onChange={(e) => setOppForm({ ...oppForm, description: e.target.value })} maxLength={1200} />
+                        </label>
+                        <button type="submit" className="azu-cbtn primary" disabled={busy === 'opp' || oppForm.description.trim().length < 20 || !oppForm.apply_url.trim()}>
+                            {busy === 'opp' ? L('Posting…', 'بيتشر…') : L('Post it', 'انشرها')}
+                        </button>
+                        <p className="azu-comm-fine">{L('Posting needs a reviewed graduate profile, so the board stays real.',
+                            'النشر محتاج ملف خريج اتراجع، عشان اللوحة تفضل حقيقية.')}</p>
+                    </form>}
+                </>}
+                {!isVerified && <p className="azu-comm-fine">{L(
+                    'Only a graduate with a reviewed profile can post. Register your profile below.',
+                    'النشر للخريج اللي ملفه اتراجع بس. سجّل ملفك تحت.',
+                )}</p>}
             </div>
         </div>
 
@@ -346,8 +423,8 @@ export function AlumniPage() {
             {my === undefined && <Note>{L('Loading…', 'بيحمّل…')}</Note>}
             {my === null && <form className="azu-comm-form" onSubmit={submitReg}>
                 <p className="azu-comm-fine">{L(
-                    'Register once with the email you want graduates and students to reach you on. The profile shows after review.',
-                    'سجّل مرة واحدة بالإيميل اللي تحب الخريجين والطلبة يكلّموك عليه. الملف بيظهر بعد المراجعة.',
+                    'Register once with the email you want graduates and students to reach you on. Your graduation year and faculty are checked before the profile shows.',
+                    'سجّل مرة واحدة بالإيميل اللي تحب الخريجين والطلبة يكلّموك عليه. سنة التخرج والكلية بيتحققوا قبل ما الملف يظهر.',
                 )}</p>
                 <div className="azu-comm-formgrid">
                     <label className="azu-field">{L('Full name', 'الاسم بالكامل')}<input className="azu-input" value={reg.full_name} onChange={(e) => setReg({ ...reg, full_name: e.target.value })} required maxLength={120} /></label>
@@ -361,8 +438,8 @@ export function AlumniPage() {
                 </div>
                 <label className="azu-field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
                     <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                    <span>{L('I agree to my profile showing to students of the faculty, with my name, field and city.',
-                        'أوافق إن ملفي يظهر لطلبة الكلية باسمي ومجالي ومدينتي.')}</span>
+                    <span>{L('I agree to my profile showing to other graduates and to students, with my name, field and city.',
+                        'أوافق إن ملفي يظهر للخريجين والطلبة، باسمي ومجالي ومدينتي.')}</span>
                 </label>
                 <button type="submit" className="azu-cbtn primary" disabled={busy === 'reg' || !reg.full_name.trim() || !reg.email.trim()}>
                     {busy === 'reg' ? L('Saving…', 'بيحفظ…') : L('Save my profile', 'احفظ ملفي')}
@@ -375,7 +452,7 @@ export function AlumniPage() {
                     <span className={`azu-comm-pill is-${my.status === 'published' ? 'open' : my.status === 'rejected' ? 'full' : 'paused'}`}>{activityStatusText(my.status)}</span>
                 </div>
                 <ul className="azu-ticks">
-                    <li>{my.job_title || L('No job title yet', 'لسه مفيش مسمى وظيفي')}{my.employer ? ` — ${my.employer}` : ''}</li>
+                    <li>{facultyLabel(my.faculty)}{my.grad_year ? ` · ${my.grad_year}` : ''} · {my.job_title || L('No job title yet', 'لسه مفيش مسمى وظيفي')}{my.employer ? ` — ${my.employer}` : ''}</li>
                     <li>{L('Email', 'الإيميل')}: <span dir="ltr">{my.email}</span>{my.email_verified_at ? L(' · confirmed', ' · متأكد') : L(' · not confirmed yet', ' · لسه متأكدش')}</li>
                     {my.review_note && <li>{L('Review note', 'ملاحظة المراجعة')}: {my.review_note}</li>}
                 </ul>
@@ -401,7 +478,7 @@ export function AlumniPage() {
             {sent && sent.length > 0 && <div className="azu-comm-block">
                 <h4 className="azu-comm-formh">{L('Your requests', 'طلباتك')}</h4>
                 <ul className="azu-comm-hist">{sent.map((r) => <li key={r.id}>
-                    <span className="azu-comm-hist-when">{fmtDate(r.created_at)}</span>
+                    <span className="azu-comm-hist-when azu-date">{fmtDate(r.created_at)}</span>
                     <span className="azu-comm-hist-reason">{PURPOSE_LABELS.find((p) => p.id === r.purpose) ? L(PURPOSE_LABELS.find((p) => p.id === r.purpose)!.en, PURPOSE_LABELS.find((p) => p.id === r.purpose)!.ar) : r.purpose}</span>
                     <span className={`azu-comm-pill is-${r.status === 'approved' ? 'open' : r.status === 'pending' ? 'paused' : 'full'}`}>{contactStatusText(r.status)}</span>
                 </li>)}</ul>

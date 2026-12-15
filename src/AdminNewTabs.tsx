@@ -215,7 +215,7 @@ export function AdminActivities() {
                             <span className="azu-comm-label sm">{L(a.title_en, a.title_ar || a.title_en)}</span>
                             <span className={`azu-comm-pill is-${a.status === 'published' ? 'open' : a.status === 'rejected' ? 'full' : 'paused'}`}>{activityStatusText(a.status)}</span>
                             {a.is_shared && <span className="azu-comm-pill is-paused">{L('Shared', 'مشترك')}</span>}
-                            {a.starts_at && <span className="azu-comm-count" dir="ltr">{when(a.starts_at)}</span>}
+                            {a.starts_at && <span className="azu-comm-count azu-date">{when(a.starts_at)}</span>}
                         </div>
                         {a.review_note && <p className="azu-comm-fine">{L('Review note', 'ملاحظة المراجعة')}: {a.review_note}</p>}
                         <div className="azu-comm-rowacts">
@@ -361,7 +361,7 @@ export function AdminAlumni() {
                             <div className="azu-comm-rowhead">
                                 <span className="azu-comm-label sm">{c.full_name || c.email || c.from_profile_id}</span>
                                 <span className={`azu-comm-pill is-${c.status === 'approved' ? 'open' : c.status === 'pending' ? 'paused' : 'full'}`}>{contactStatusText(c.status)}</span>
-                                <span className="azu-comm-count">{fmtDate(c.created_at)}</span>
+                                <span className="azu-comm-count azu-date">{fmtDate(c.created_at)}</span>
                             </div>
                             <p className="azu-comm-fine">{PURPOSE_LABELS.find((p) => p.id === c.purpose) ? L(PURPOSE_LABELS.find((p) => p.id === c.purpose)!.en, PURPOSE_LABELS.find((p) => p.id === c.purpose)!.ar) : c.purpose}: {c.message}</p>
                             {c.status === 'pending' && <div className="azu-comm-rowacts">

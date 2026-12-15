@@ -5348,3 +5348,6 @@ body.azu-install-open .azu-agent-fab { bottom: 112px; }
 /* Activities and alumni: a button that reads like a link inside a list. */
 .azu-linkbtn { background:none; border:0; padding:0; font:inherit; color:var(--azu-ink); text-align:start; cursor:pointer; text-decoration:underline; text-decoration-color:var(--azu-line); text-underline-offset:3px; }
 .azu-linkbtn:hover { text-decoration-color:var(--azu-teal); color:var(--azu-teal); }
+
+/* التاريخ والوقت بيتكتبوا على سطر واحد في اللغتين: مفيش «م» تنزل لوحدها تحت. */
+.azu-date { white-space: nowrap; }

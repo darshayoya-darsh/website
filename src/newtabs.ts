@@ -86,6 +86,10 @@ const ERRORS: [string, string, string][] = [
     ['not_found', 'It is not there any more.', 'مش موجود خلاص.'],
     ['forbidden', 'This is not yours to change.', 'مش من حقك تعدّل ده.'],
     ['profile_not_found', 'Complete your profile first.', 'كمّل بيانات حسابك الأول.'],
+    ['not_verified', 'A reviewed graduate profile is needed first.', 'محتاج ملف خريج اتراجع الأول.'],
+    ['bad_url', 'The apply link has to start with https://', 'لينك التقديم لازم يبدأ بـhttps://'],
+    ['too_short', 'Fill the title, the company and a short description.', 'اكتب المسمى والشركة ووصف قصير.'],
+    ['bad_section', 'That type of opportunity is not accepted here.', 'نوع الفرصة ده مش مقبول هنا.'],
 ];
 
 export function newTabError(e: unknown): string {
@@ -124,16 +128,36 @@ export const contactDecide = (id: number, status: 'approved' | 'declined', note?
     rpc<{ ok: boolean; id: number; status: ContactStatus }>('alumni_contact_decide', { p_id: id, p_status: status, p_note: note?.trim() ? note.trim() : null });
 export const contactList = (alumniId: number) => rpc<ContactRow[]>('alumni_contact_list', { p_alumni_id: alumniId });
 
+/* A reviewed graduate posts an opening: it lands in the same opportunities table,
+   so it shows here and in the Opportunities tab, labelled as posted by a graduate. */
+export const postOpportunity = (p: {
+    title: string; org: string; kind?: string | null; description: string;
+    section?: string; closes_at?: string | null; apply_url: string;
+}) => rpc<{ ok: boolean; id: number; section: string }>('alumni_post_opportunity', {
+    p_payload: {
+        title: p.title, org: p.org, kind: p.kind || null, description: p.description,
+        section: p.section || 'jobs', closes_at: p.closes_at || null, apply_url: p.apply_url,
+    },
+});
+
 /* ---- dates ----
    The interface language decides the date language, not the browser default: in
    Arabic the date and the time are Arabic (٢٠ ديسمبر ٢٠٢٦، ١:٠٦ م), never English. */
 const LOCALE = () => (currentLang() === 'ar' ? 'ar-EG' : 'en-GB');
 
+/* Month names, not numeric dd/mm/yyyy: inside Arabic right-to-left text a numeric date
+   reorders visually and reads wrong. "١٥ يناير ٢٠٢٧" can only be read one way. */
+const AR_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long', year: 'numeric' };
+const EN_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
+const AR_TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
+const EN_TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
+
 export function fmtDateTime(iso: string | null | undefined): string {
     if (!iso) return '';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
-    try { return d.toLocaleString(LOCALE(), { dateStyle: 'medium', timeStyle: 'short' }); }
+    const ar = currentLang() === 'ar';
+    try { return d.toLocaleString(LOCALE(), { ...(ar ? AR_DATE : EN_DATE), ...(ar ? AR_TIME : EN_TIME) }); }
     catch { return d.toLocaleString(); }
 }
 
@@ -141,7 +165,7 @@ export function fmtDate(iso: string | null | undefined): string {
     if (!iso) return '';
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return String(iso);
-    try { return d.toLocaleDateString(LOCALE(), { dateStyle: 'medium' }); }
+    try { return d.toLocaleDateString(LOCALE(), currentLang() === 'ar' ? AR_DATE : EN_DATE); }
     catch { return d.toLocaleDateString(); }
 }
 

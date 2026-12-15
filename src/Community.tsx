@@ -320,7 +320,7 @@ export function AdminCommunity() {
                 {(!st.data?.link_history || st.data.link_history.length === 0)
                     ? <p className="azu-admin-note">{L('No link has been changed yet.', 'لسه مفيش لينك اتغير.')}</p>
                     : <ul className="azu-comm-hist">{st.data.link_history.map((h, i) => <li key={`${h.group_id}-${i}`}>
-                        <span className="azu-comm-hist-when" dir="ltr">{fmtDate(h.changed_at)}</span>
+                        <span className="azu-comm-hist-when azu-date">{fmtDate(h.changed_at)}</span>
                         <span className="azu-comm-hist-reason">{h.reason || L('no reason given', 'بدون سبب')}</span>
                         <span className="azu-comm-hist-url" dir="ltr">{h.old_url.slice(0, 42)}…</span>
                     </li>)}</ul>}

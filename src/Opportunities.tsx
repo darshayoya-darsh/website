@@ -50,7 +50,7 @@ function OppCard({ r, today }: { r: OppRow; today: string }) {
             {r.kind && <span className="azu-opp-kind">{r.kind}</span>}
         </div>
         <h3 className="azu-opp-title">{r.title}</h3>
-        <div className="azu-opp-org">{r.org}</div>
+        <div className="azu-opp-org">{r.org}{r.alumni_id ? <span className="azu-comm-pill is-open" style={{ marginInlineStart: 8 }}>{pickLang('Posted by a graduate', 'منشورة من خريج')}</span> : null}</div>
         <p className="azu-opp-desc">{r.description}</p>
         <dl className="azu-opp-meta">
             {r.specialties.length > 0 && <><dt>{pickLang('Specialties', OPP_AR.specialties)}</dt><dd>{r.specialties.join(', ')}</dd></>}

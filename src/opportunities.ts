@@ -18,11 +18,13 @@ export interface OppRow {
     specialties: string[]; audience: string | null; conditions: string | null;
     opens_at: string | null; closes_at: string | null; apply_url: string | null; source_url: string;
     last_verified: string; status: 'published' | 'hidden'; created_at?: string; updated_at?: string;
+    /* Set when a reviewed graduate posted it, so the card can say so. */
+    alumni_id?: number | null;
     /* Worked out by the database (public.opp_state) so the browser clock cannot change it. */
     state?: OppState; days_left?: number | null;
 }
 export type OppInput = Omit<OppRow, 'id' | 'created_at' | 'updated_at'>;
-export const OPP_COLS = 'id,created_at,updated_at,section,title,org,kind,description,specialties,audience,conditions,opens_at,closes_at,apply_url,source_url,last_verified,status';
+export const OPP_COLS = 'id,created_at,updated_at,section,title,org,kind,description,specialties,audience,conditions,opens_at,closes_at,apply_url,source_url,last_verified,status,alumni_id';
 const OPP_PUBLIC_COLS = OPP_COLS.split(',').filter((name) => name !== 'created_at' && name !== 'updated_at').join(',');
 
 export type OppState = 'open' | 'closing' | 'closed' | 'upcoming' | 'review';
