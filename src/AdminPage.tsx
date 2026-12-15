@@ -29,6 +29,7 @@ import { SuggAdmin } from './AdminSugg';
 import { MessagesAdmin } from './AdminMessages';
 import { ComAdmin } from './AdminCom';
 import { AdminCommunity } from './Community';
+import { AdminActivities, AdminAlumni } from './AdminNewTabs';
 import { AcadAdmin } from './AdminAcad';
 import { ResCatsAdmin } from './AdminResCats';
 import { SiteContentAdmin } from './SiteContentAdmin';
@@ -1611,7 +1612,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'community' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
+type Tab = 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
 
 export function AdminPage() {
     useLang();
@@ -1713,6 +1714,8 @@ export function AdminPage() {
         ] },
         ...(mgr ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
             { id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' },
+            { id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' },
+            { id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap' },
         ] }] : []),
         ...(mgr ? [{ ar: tr('adm.group.team'), tabs: [
             { id: 'admins' as Tab, ar: tr('adm.tab.admins'), icon: 'user' },
@@ -1782,6 +1785,8 @@ export function AdminPage() {
                 {cur === 'sugg' && isSuper && <SuggAdmin />}
                 {cur === 'msgs' && isSuper && <MessagesAdmin />}
                 {cur === 'community' && <AdminCommunity />}
+                {cur === 'actadm' && <AdminActivities />}
+                {cur === 'alumadm' && <AdminAlumni />}
                 {cur === 'com' && isSuper && <ComAdmin />}
                 {cur === 'acad' && isSuper && <AcadAdmin />}
                 {cur === 'rescats' && isSuper && <ResCatsAdmin />}
