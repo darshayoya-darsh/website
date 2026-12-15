@@ -2,6 +2,9 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
+import { Link } from '@app/router';
+import { useAuth } from './auth';
+import { saveDeck, listDecks, openDeck, deleteDeck, imageUsage, IMG_CAP, DeckStoreError, type SavedDeck } from './deckStore';
 import { t, useLang, readLang } from './i18n';
 import {
     TEMPLATES, FONTS, FONT_ORDER, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
@@ -66,6 +69,7 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
                 title: typeof x.title === 'string' ? x.title : '',
                 bullets: typeof x.bullets === 'string' ? x.bullets : '',
                 image: typeof x.image === 'string' && x.image.startsWith('data:image/') ? x.image : undefined,
+                imagePath: typeof x.imagePath === 'string' && x.imagePath ? x.imagePath : undefined,
                 table: cleanTable(x.table),
                 chart: cleanChart(x.chart),
                 colors: cleanColors(x.colors),
@@ -641,7 +645,8 @@ function DeckMakerInner() {
                 const ctx = c.getContext('2d');
                 if (!ctx) return;
                 ctx.drawImage(img, 0, 0, c.width, c.height);
-                patch(id, { image: c.toDataURL('image/jpeg', 0.82) });
+                /* صورة جديدة = مسار قديم اتلغى: من غير كده الحفظ بيرفع الجديدة ويسيب القديمة في الحساب. */
+                patch(id, { image: c.toDataURL('image/jpeg', 0.82), imagePath: undefined });
             };
             img.src = String(reader.result);
         };
@@ -745,6 +750,89 @@ function DeckMakerInner() {
             setMsg({ kind: 'err', key: 'deck.err_fail' });
         }
         setBusy(false);
+    };
+
+    /* ---------- حفظ العرض في الحساب ---------- */
+    const session = useAuth();
+    const signedIn = !!session;
+    const [saving, setSaving] = React.useState(false);
+    const [savedId, setSavedId] = React.useState<string | null>(null);
+    const [decks, setDecks] = React.useState<SavedDeck[]>([]);
+    const [decksBusy, setDecksBusy] = React.useState(false);
+    const [deckMsg, setDeckMsg] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+    const [usage, setUsage] = React.useState<number | null>(null);
+    const [confirmDel, setConfirmDel] = React.useState<string | null>(null);
+
+    React.useEffect(() => {
+        if (!signedIn) { setUsage(null); setDecks([]); return; }
+        imageUsage().then(setUsage).catch(() => setUsage(null));
+    }, [signedIn]);
+
+    const storeErr = (e: unknown) => {
+        const code = e instanceof DeckStoreError ? e.code : 'fail';
+        if (code === 'cap') return t('deck.err_cap');
+        if (code === 'no-session') return t('deck.save_signin');
+        if (code === 'offline') return t('deck.err_offline');
+        return t('deck.err_save');
+    };
+
+    const onSaveDeck = async () => {
+        if (!signedIn || saving) return;
+        if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return; }
+        if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return; }
+        setSaving(true); setDeckMsg(null);
+        try {
+            const r = await saveDeck(settings, slides, savedId);
+            setSavedId(r.id);
+            /* الشرائح بترجع وفيها مسار كل صورة اترفعت، عشان الحفظ التاني ما يرفعهاش تاني. */
+            setSlides(r.slides);
+            setDeckMsg({ kind: 'ok', text: t('deck.saved_ok') });
+            imageUsage().then(setUsage).catch(() => { /* العدّاد بيتحدّث في المرة الجاية */ });
+            listDecks().then(setDecks).catch(() => { /* القائمة بتتحدّث لما تفتحها */ });
+        } catch (e) { setDeckMsg({ kind: 'err', text: storeErr(e) }); }
+        setSaving(false);
+    };
+
+    const loadDeckList = async () => {
+        if (!signedIn) return;
+        setDecksBusy(true);
+        try { setDecks(await listDecks()); } catch (e) { setDeckMsg({ kind: 'err', text: storeErr(e) }); }
+        setDecksBusy(false);
+    };
+
+    const onOpenDeck = async (id: string) => {
+        setDecksBusy(true);
+        try {
+            const d = await openDeck(id);
+            setSettings(d.settings);
+            setSlides(d.slides);
+            setSavedId(id);
+            setAt(0);
+            bump((n) => n + 1);
+            setDeckMsg({ kind: 'ok', text: t('deck.opened_ok') });
+        } catch (e) { setDeckMsg({ kind: 'err', text: storeErr(e) }); }
+        setDecksBusy(false);
+    };
+
+    const onDeleteDeck = async (id: string) => {
+        /* المسح خطوتين: ضغطة بتسأل، والتانية بتمسح — زي تأكيد استبدال الشرائح. */
+        if (confirmDel !== id) { setConfirmDel(id); return; }
+        setDecksBusy(true);
+        try {
+            await deleteDeck(id);
+            setDecks((list) => list.filter((x) => x.id !== id));
+            if (savedId === id) setSavedId(null);
+            setConfirmDel(null);
+            setDeckMsg({ kind: 'ok', text: t('deck.deleted_ok') });
+            imageUsage().then(setUsage).catch(() => {});
+        } catch (e) { setDeckMsg({ kind: 'err', text: storeErr(e) }); }
+        setDecksBusy(false);
+    };
+
+    const deckDate = (iso: string) => {
+        try {
+            return new Date(iso).toLocaleDateString(settings.lang === 'ar' ? 'ar-EG' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        } catch { return ''; }
     };
 
     const shareFile = async () => {
@@ -1189,6 +1277,34 @@ function DeckMakerInner() {
                     <p className="azu-dk-note">{t('deck.logo_note')}</p>
                     <p className="azu-dk-note">{t('deck.note_anim')}</p>
                     <button type="button" className="azu-dk-reset" onClick={reset}>{t('deck.reset')}</button>
+                </div>
+
+                <div className="azu-dk-card">
+                    <h2 className="azu-dk-h"><span className="azu-dk-n">5</span>{t('deck.s5')}</h2>
+                    {!signedIn ? <>
+                        <p className="azu-dk-note">{t('deck.save_signin')}</p>
+                        <Link className="azu-dk-btn azu-dk-signin" to="/signin">{t('deck.save_signin_btn')}</Link>
+                    </> : <>
+                        <div className="azu-dk-saverow">
+                            <button type="button" className="azu-dk-btn azu-dk-save" onClick={() => void onSaveDeck()} disabled={saving || busy}>
+                                <Icon name="upload" size={15} />{saving ? t('deck.saving') : t('deck.save')}
+                            </button>
+                            {usage !== null && <span className="azu-dk-usage">{t('deck.usage', { n: usage, cap: IMG_CAP })}</span>}
+                        </div>
+                        <details className="azu-dk-paste" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) void loadDeckList(); }}>
+                            <summary>{t('deck.my_decks')}</summary>
+                            {decksBusy ? <p className="azu-dk-note">{t('deck.loading')}</p>
+                                : decks.length ? decks.map((d) => <div className="azu-dk-deckrow" key={d.id}>
+                                    <span className="azu-dk-deckname" dir="auto">{d.title || t('deck.untitled')}</span>
+                                    <span className="azu-dk-deckdate">{deckDate(d.updated_at)}</span>
+                                    <button type="button" className="azu-dk-btn azu-dk-open" onClick={() => void onOpenDeck(d.id)}>{t('deck.open')}</button>
+                                    <button type="button" className={confirmDel === d.id ? 'azu-dk-deldeck on' : 'azu-dk-deldeck'}
+                                        onClick={() => void onDeleteDeck(d.id)}>{confirmDel === d.id ? t('deck.del_confirm') : t('deck.del_deck')}</button>
+                                </div>)
+                                : <p className="azu-dk-note">{t('deck.no_decks')}</p>}
+                        </details>
+                        {deckMsg && <p className={deckMsg.kind === 'ok' ? 'azu-dk-msg ok' : 'azu-dk-msg err'} role="status" dir="auto"><span>{deckMsg.text}</span></p>}
+                    </>}
                 </div>
             </div>
 
