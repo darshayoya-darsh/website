@@ -191,6 +191,21 @@ export function AdminCommunity() {
         finally { setBusy(''); }
     };
 
+    /* Reopening also clears today's reports and, when the count sits at the
+       capacity, lowers it one below, so the answer has to be read and shown. */
+    const reopen = async (g: CommunityGroup) => {
+        setBusy(`s${g.id}`); setMsg(null);
+        try {
+            const r = await setGroupStatus(g.id, 'open');
+            const bits: string[] = [L('Group is open again.', 'الجروب رجع مفتوح.')];
+            if (r.count_lowered) bits.push(L(`The count was lowered to ${r.member_count} so students see it again; correct it if it is different.`, `العدد اتنزّل لـ${r.member_count} عشان الطلبة يشوفوا الجروب تاني؛ صحّحه لو غير كده.`));
+            if (r.reports_cleared) bits.push(L(`Today's ${r.reports_cleared} report${r.reports_cleared === 1 ? '' : 's'} were cleared.`, `بلاغات النهاردة (${r.reports_cleared}) اتمسحت.`));
+            setMsg({ kind: 'ok', text: bits.join(' ') });
+            await load(fac);
+        } catch (e) { setMsg({ kind: 'err', text: communityError(e) }); }
+        finally { setBusy(''); }
+    };
+
     const groups = st.data?.groups || [];
     const byKind = (k: GroupKind) => groups.filter((g) => g.kind === k).sort((a, b) => a.seq - b.seq);
     const move = (g: CommunityGroup, dir: -1 | 1) => {
@@ -291,6 +306,10 @@ export function AdminCommunity() {
                             <span className="azu-comm-label sm" dir="ltr">{g.label}</span>
                             <span className={`azu-comm-pill is-${g.status}`}>{groupStatusText(g.status)}</span>
                             <span className="azu-comm-count" dir="ltr">{g.member_count} / {g.capacity}</span>
+                            {!!g.report_count && <span className="azu-comm-pill is-paused">
+                                {L(`${g.report_count} report${g.report_count === 1 ? '' : 's'} in 24h`,
+                                   `${g.report_count} بلاغ في ٢٤ ساعة`)}
+                            </span>}
                         </div>
                         <div className="azu-comm-rowacts">
                             <input className="azu-input sm" dir="ltr" inputMode="numeric" aria-label={L('Member count', 'عدد الأعضاء')}
@@ -301,7 +320,7 @@ export function AdminCommunity() {
                                 {L('Save count', 'احفظ العدد')}
                             </button>
                             {g.status !== 'archived' && <button type="button" className="azu-cbtn sm" disabled={busy === `s${g.id}`}
-                                onClick={() => act(`s${g.id}`, () => setGroupStatus(g.id, g.status === 'open' ? 'paused' : 'open'), g.status === 'open' ? L('Group paused.', 'الجروب اتوقف.') : L('Group is open again.', 'الجروب رجع مفتوح.'))}>
+                                onClick={() => (g.status === 'open' ? act(`s${g.id}`, () => setGroupStatus(g.id, 'paused'), L('Group paused.', 'الجروب اتوقف.')) : reopen(g))}>
                                 {g.status === 'open' ? L('Pause', 'إيقاف') : L('Reopen', 'تشغيل')}
                             </button>}
                             {g.status !== 'archived' && <button type="button" className="azu-cbtn sm" disabled={busy === `f${g.id}`}
