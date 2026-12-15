@@ -78,7 +78,7 @@ function refreshStoredSession() {
     applyUser(s.access_token, s.refresh_token).catch(() => {
         api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
             .then((data) => applyUser(data.access_token, data.refresh_token))
-            .catch(() => { /* keep the stale session; the next sign-in refreshes it */ });
+            .catch(() => { console.warn('[auth] session kept: refresh failed (network or server), the next request retries'); });
     });
 }
 refreshStoredSession();
@@ -361,7 +361,29 @@ function tokenRejected(e: unknown): boolean {
    current session is newer and has to stay: clearing it here is what dropped a
    student back to the guest page right after signing in. */
 function clearSessionIfCurrent(refreshToken: string | undefined) {
-    if (session && refreshToken && session.refresh_token === refreshToken) setSession(null);
+    if (session && refreshToken && session.refresh_token === refreshToken) {
+        /* السبب لازم يبان في الكونسول: من غيره الخروج الصامت مش بيتشخص. */
+        console.warn('[auth] session cleared: the server rejected the refresh token');
+        setSession(null);
+    }
+}
+
+/* تاب تاني أو نسخة تانية من الموقع ممكن تكون جدّدت التوكن، فالملف المحفوظ بيبقى أحدث
+   من اللي في الذاكرة. قبل ما نخرج المستخدم بنقرا المحفوظ: لو فيه توكن مختلف بنتبنّاه
+   بدل ما نمسح الجلسة. اللي مرفوض من السيرفر مش بنستخدمه أبدًا — بنستخدم بس اللي
+   السيرفر نفسه كتبه بعد تجديد ناجح. */
+function adoptStoredSession(usedRefreshToken?: string): boolean {
+    try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return false;
+        const next = JSON.parse(raw) as AuthSession;
+        if (!next || !next.access_token || !next.refresh_token) return false;
+        if (next.refresh_token === usedRefreshToken) return false;
+        if (next.refresh_token === session?.refresh_token) return false;
+        session = next;
+        emit();
+        return true;
+    } catch { return false; }
 }
 
 export async function ensureFreshToken(): Promise<string> {
@@ -391,7 +413,12 @@ export async function ensureFreshToken(): Promise<string> {
                     if (attempt < 2) await new Promise((res) => setTimeout(res, 900));
                 }
             }
-            if (tokenRejected(lastErr)) { clearSessionIfCurrent(s.refresh_token); throw new Error(t('auth.err.session_expired')); }
+            if (tokenRejected(lastErr)) {
+                /* قبل الخروج: لو تاب تاني جدّد التوكن، نستخدم اللي حفظه ونجرّب مرة واحدة. */
+                if (adoptStoredSession(s.refresh_token)) return ensureFreshToken();
+                clearSessionIfCurrent(s.refresh_token);
+                throw new Error(t('auth.err.session_expired'));
+            }
             /* Offline or a slow server: the session stays, the call fails, the next one retries. */
             throw new Error(t('auth.err.offline'));
         })().finally(() => { refreshing = null; });
