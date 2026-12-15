@@ -868,8 +868,8 @@ Object.assign(STRINGS, {
 });
 
 Object.assign(STRINGS, {
-    'sch.crumb': { en: 'My Schedule', ar: 'جدولي' },
-    'sch.kicker': { en: 'MY SCHEDULE', ar: 'جدولي' },
+    'sched.crumb': { en: 'My Schedule', ar: 'جدولي' },
+    'sched.kicker': { en: 'MY SCHEDULE', ar: 'جدولي' },
     'sch.title': { en: 'My Schedule', ar: 'جدولي' },
     'sch.lead': { en: 'Choose your faculty, department, year and track, and see your batch schedule. Save it to your account or download it to Google Calendar.', ar: 'اختار كليتك وقسمك وسنتك وشعبتك، وشوف جدول دفعتك. احفظه على حسابك أو نزّله لجوجل كالندر.' },
     'sch.faculty': { en: 'Faculty', ar: 'الكلية' },

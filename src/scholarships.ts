@@ -368,7 +368,7 @@ export const SCHOLARSHIPS: Scholarship[] = [
         coverage: ['Full scholarships for African students: travel, housing and stipend, with no tuition fees'],
         eligibility: ['A four-year degree in mathematics or a science with substantial mathematical content', 'Egyptian eligibility specifically is not documented, see the page'],
         conditions: ['August intake: apply by 31 March. January intake: by 31 October. Applications open on 1 December'],
-        deadline: '', url: 'https://aims.ac.za/faqs/',
+        deadline: '', url: 'https://aims.ac.za/faq/',
     },
     {
         id: 'tccm', cc: ['Europe'], name: 'TCCM Erasmus Mundus Master', ar: 'ماجستير الكيمياء النظرية والحسابية', country: 'Europe',

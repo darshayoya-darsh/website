@@ -142,8 +142,8 @@ export function ScheduleTool() {
     const examDates = [...new Set(typed.map((r) => r.exam_date || ''))].filter(Boolean).sort();
 
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('sch.crumb') }]} />
-        <div className="azu-kicker">{t('sch.kicker')}</div>
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('sched.crumb') }]} />
+        <div className="azu-kicker">{t('sched.kicker')}</div>
         <h1 className="azu-title">{t('sch.title')}</h1>
         <p className="azu-lead" dir="auto">{t('sch.lead')}</p>
         <div className="azu-admin-card" dir="auto">

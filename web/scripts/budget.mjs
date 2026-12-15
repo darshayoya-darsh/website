@@ -27,7 +27,8 @@ if (eager.size === 0) {
 let raw = 0, gz = 0;
 const rows = [];
 for (const href of eager) {
-    const file = join(dist, href.replace(/^\//, '').replace(/^website\//, ''));
+    /* المسار في index.html بيبدأ بالـbase (/website/ أو /website/test/)، والملفات جوّه dist/assets. */
+    const file = join(dist, href.slice(href.indexOf('/assets/') + 1));
     if (!existsSync(file)) {
         console.error(`budget: ${href} مذكور في index.html ومش موجود في dist.`);
         process.exit(2);

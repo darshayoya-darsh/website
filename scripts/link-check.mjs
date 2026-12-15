@@ -11,7 +11,8 @@ const SKIP_HOSTS = new Set([
     /* مش روابط تتفتح في متصفح: أسماء XML namespaces وعناوين مشاريع داخلية. */
     'schemas.openxmlformats.org', 'www.w3.org', 'purl.org', 'ns.adobe.com',
 ]);
-const UNVERIFIABLE = new Set([401, 403, 405, 429, 999]);
+/* 406 = الموقع بيرفض البوت بس بيفتح في المتصفح. 401/403/429 نفس الحكاية. */
+const UNVERIFIABLE = new Set([401, 403, 405, 406, 429, 999]);
 
 function walk(dir, out = []) {
     if (!existsSync(dir)) return out;
@@ -65,7 +66,7 @@ async function check(url) {
             const timer = setTimeout(() => ctrl.abort(), 8000);
             const res = await fetch(url, {
                 method, redirect: 'follow', signal: ctrl.signal,
-                headers: { 'user-agent': 'AZU-Science-link-check/1.0 (+https://darshayoya-darsh.github.io/website/)' },
+                headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36', 'accept-language': 'en' },
             });
             clearTimeout(timer);
             if (method === 'HEAD' && (res.status === 405 || res.status === 501)) continue;

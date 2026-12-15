@@ -423,7 +423,7 @@ export const SOFTWARE: Software[] = [
         specs: ['الجيولوجيا', 'الدراسات الميدانية', 'البيئة'],
         requirements: 'Runs in the browser, with a professional desktop version — free.',
         site: 'https://earth.google.com/', siteLabel: 'earth.google.com',
-        learn: [{ label: 'The official Google Earth help centre', url: 'https://support.google.com/earth' }],
+        learn: [{ label: 'The official Google Earth help centre', url: 'https://www.google.com/earth/about/' }],
     },
     {
         id: 'blast', name: 'BLAST', disc: 'biology', icon: 'leaf',

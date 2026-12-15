@@ -300,7 +300,7 @@ export const SECTIONS: Section[] = [
                 R('Darcy\'s law and aquifer simulation (a teaching model)', L('Simulations4All', 'https://simulations4all.com/simulations/groundwater-aquifer-simulator', U))],
               missing: 'Professional groundwater modelling (such as MODFLOW) is desktop software and is not covered here.' },
             { id: 'geochem', ar: 'Geochemistry', courses: 'Geochemistry, rocks',
-              rows: [R('Rock chemical composition databases', L('EarthChem PetDB', 'https://earthchem.org/petdb', 'EarthChem'), L('GEOROC', 'https://georoc.eu/georoc/', U + ' (the site returned an error when it was checked)'))],
+              rows: [R('Rock chemical composition databases', L('EarthChem PetDB', 'https://earthchem.org/petdb', 'EarthChem'), L('GEOROC', 'https://georoc.eu/', U))],
               missing: 'Interactive geochemical simulation: no documented free tool.' },
         ],
         missing: 'Economic geology, mining, GIS and remote sensing: no documented free simulation.',
