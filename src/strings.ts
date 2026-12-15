@@ -16,6 +16,7 @@ export const STRINGS: Record<string, Row> = {
     'day.no_lectures': { en: 'No lectures today.', ar: 'مفيش محاضرات النهاردة.' },
     'day.next_exam': { en: 'Next exam', ar: 'أقرب امتحان' },
     'day.days_left': { en: '{n} days left', ar: 'فاضل {n} يوم' },
+    'day.day_left': { en: '{n} day left', ar: 'فاضل {n} يوم' },
     'day.exam_today': { en: 'Today', ar: 'النهاردة' },
     'day.year_status': { en: 'Year status', ar: 'حالتك الدراسية' },
     'day.open_schedule': { en: 'Open my schedule', ar: 'افتح جدولي' },

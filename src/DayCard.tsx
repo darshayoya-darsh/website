@@ -123,7 +123,7 @@ export function DayCard() {
                     <span className="azu-day-when">{new Intl.DateTimeFormat(dateLoc(), { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Cairo' }).format(new Date(String(nextExam.exam_date) + 'T00:00:00'))}</span>
                     <span className="azu-day-left">{(() => {
                         const n = daysBetween(today.iso, String(nextExam.exam_date));
-                        return n <= 0 ? t('day.exam_today') : t('day.days_left', { n });
+                        return n <= 0 ? t('day.exam_today') : (n === 1 ? t('day.day_left', { n }) : t('day.days_left', { n }));
                     })()}</span>
                 </div>
                 {nextExam.room && <div className="azu-day-meta">{nextExam.room}</div>}
