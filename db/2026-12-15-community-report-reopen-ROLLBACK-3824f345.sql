@@ -1,0 +1,3 @@
+-- Rollback of 2026-12-15-community-report-reopen.sql: restore the previous two
+-- functions from 2026-12-16-new-tabs-live.sql (re-run that file's definitions).
+-- Nothing is dropped here on purpose: the table and reports stay.
