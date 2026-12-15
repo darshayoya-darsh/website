@@ -123,6 +123,11 @@ export const alumniSave = (payload: Record<string, unknown>) =>
     rpc<{ ok: boolean; id: number; status: ActivityStatus }>('alumni_save', { p_payload: payload });
 export const alumniReview = (id: number, status: ActivityStatus, note?: string) =>
     rpc<{ ok: boolean; id: number; status: ActivityStatus }>('alumni_admin_review', { p_id: id, p_status: status, p_note: note?.trim() ? note.trim() : null });
+/* An admin adds a graduate who has no account on the site yet: one row at a time
+   or from a CSV. It lands as a draft and is published from the same list, so
+   nothing reaches the directory without a second look. */
+export const alumniAdminAdd = (payload: Record<string, unknown>) =>
+    rpc<{ ok: boolean; id: number; status: ActivityStatus }>('alumni_admin_add', { p_payload: payload });
 export const contactRequest = (alumniId: number, purpose: string, message: string) =>
     rpc<{ ok: boolean; id: number; status: ContactStatus; reaches_alumni_in_app: boolean }>('alumni_contact_request', { p_alumni_id: alumniId, p_purpose: purpose, p_message: message });
 export const contactDecide = (id: number, status: 'approved' | 'declined', note?: string) =>

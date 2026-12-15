@@ -9,7 +9,7 @@ import { useAuth } from './auth';
 import { rest } from './api';
 import {
     COMMITTEES, activitySave, activityStatus, activityReorder, joinList, joinDecide,
-    alumniReview, contactList, contactDecide, newTabError, activityStatusText, joinStatusText,
+    alumniReview, alumniAdminAdd, contactList, contactDecide, newTabError, activityStatusText, joinStatusText,
     contactStatusText, committeeLabel, fmtDateTime, fmtDate, PURPOSE_LABELS,
     type Activity, type ActivityStatus, type JoinRow, type ContactRow, type JoinMode,
 } from './newtabs';
@@ -259,6 +259,43 @@ interface AlumniAdminRow {
     review_note: string | null; created_at: string;
 }
 
+const emptyAdd = { full_name: '', department: '', grad_year: '', job_title: '', employer: '', city: '', email: '' };
+
+/* الأعمدة اللي الاستيراد بيفهمها. الترتيب هو نفس ترتيب الشيت، والعمود اللي
+   مش موجود بيفضل فاضي — عشان ملف جاي من Excel يشتغل من غير تعديل. */
+const CSV_COLS = ['full_name', 'faculty', 'department', 'grad_year', 'job_title', 'employer', 'city', 'email'];
+const CSV_ALIAS: Record<string, string> = {
+    name: 'full_name', full_name: 'full_name', 'الاسم': 'full_name',
+    faculty: 'faculty', 'الكلية': 'faculty',
+    department: 'department', 'القسم': 'department',
+    grad_year: 'grad_year', graduation_year: 'grad_year', year: 'grad_year', 'سنة التخرج': 'grad_year',
+    job_title: 'job_title', job: 'job_title', title: 'job_title', 'المسمى': 'job_title', 'المسمى الوظيفي': 'job_title',
+    employer: 'employer', company: 'employer', 'جهة العمل': 'employer', 'الشركة': 'employer',
+    city: 'city', 'المدينة': 'city',
+    email: 'email', 'الإيميل': 'email', 'الايميل': 'email',
+};
+const FAC_ALIAS: Record<string, string> = (() => {
+    const m: Record<string, string> = {};
+    for (const f of FACULTIES) { m[f.id.toLowerCase()] = f.id; m[f.en.toLowerCase()] = f.id; m[f.ar] = f.id; }
+    return m;
+})();
+const facultyOf = (v: string) => FAC_ALIAS[(v || '').trim().toLowerCase()] || FAC_ALIAS[(v || '').trim()] || '';
+
+function parseCsv(text: string): Record<string, string>[] {
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l !== '');
+    if (!lines.length) return [];
+    const cellsOf = (l: string) => l.split(',').map((c) => c.trim().replace(/^"|"$/g, ''));
+    const head = cellsOf(lines[0]).map((h) => CSV_ALIAS[h.toLowerCase().replace(/\s+/g, '_')] || '');
+    const hasHead = head.filter(Boolean).length >= 2;
+    const map = hasHead ? head : CSV_COLS;
+    return lines.slice(hasHead ? 1 : 0).map((l) => {
+        const cells = cellsOf(l);
+        const o: Record<string, string> = {};
+        map.forEach((col, i) => { if (col) o[col] = cells[i] || ''; });
+        return o;
+    });
+}
+
 export function AdminAlumni() {
     useLang();
     const auth = useAuth();
@@ -271,6 +308,12 @@ export function AdminAlumni() {
     const [note, setNote] = React.useState('');
     const [inboxFor, setInboxFor] = React.useState<number | null>(null);
     const [inbox, setInbox] = React.useState<ContactRow[] | null>(null);
+    const [showAdd, setShowAdd] = React.useState(false);
+    const [addForm, setAddForm] = React.useState({ ...emptyAdd });
+    const [consent, setConsent] = React.useState(false);
+    const [csvText, setCsvText] = React.useState('');
+    const [csvBusy, setCsvBusy] = React.useState('');
+    const [csvReport, setCsvReport] = React.useState<{ ok: number; bad: string[] } | null>(null);
 
     const load = React.useCallback(async (f: string) => {
         setRows(null); setErr('');
@@ -298,6 +341,44 @@ export function AdminAlumni() {
     const decide = (row: AlumniAdminRow, status: ActivityStatus) => {
         if (status === 'rejected' && !note.trim()) { setMsg({ kind: 'err', text: L('Write the reason for rejecting first.', 'اكتب سبب الرفض الأول.') }); return; }
         return act(`r${row.id}`, () => alumniReview(row.id, status, status === 'rejected' ? note : undefined), L('Profile updated.', 'الملف اتحدث.'));
+    };
+
+    const needConsent = () => { setMsg({ kind: 'err', text: L('Confirm that the graduate agreed to be listed first.', 'أكّد إن الخريج موافق على ظهور اسمه الأول.') }); };
+
+    const submitAdd = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!consent) { needConsent(); return; }
+        act('add', async () => {
+            await alumniAdminAdd({
+                full_name: addForm.full_name.trim(), faculty: fac, department: addForm.department || null,
+                grad_year: addForm.grad_year ? Number(addForm.grad_year) : null,
+                job_title: addForm.job_title || null, employer: addForm.employer || null,
+                city: addForm.city || null, email: addForm.email.trim(), consent: true,
+            });
+            setAddForm({ ...emptyAdd });
+        }, L('Added as a draft. Publish it from the list below.', 'اتضاف كمسودة. انشره من القائمة تحت.'));
+    };
+
+    const importCsv = async () => {
+        const list = parseCsv(csvText);
+        if (!list.length) { setMsg({ kind: 'err', text: L('Paste the CSV lines first.', 'الصق سطور CSV الأول.') }); return; }
+        if (!consent) { needConsent(); return; }
+        setCsvBusy('csv'); setCsvReport(null); setMsg(null);
+        let ok = 0; const bad: string[] = [];
+        for (const r of list) {
+            const label = r.full_name || r.email || L('(no name)', '(بدون اسم)');
+            if (!r.full_name || !r.email) { bad.push(`${label}: ${L('name and email are required', 'الاسم والإيميل مطلوبين')}`); continue; }
+            try {
+                await alumniAdminAdd({
+                    full_name: r.full_name, faculty: facultyOf(r.faculty || '') || fac,
+                    department: r.department || null, grad_year: r.grad_year ? Number(r.grad_year) : null,
+                    job_title: r.job_title || null, employer: r.employer || null, city: r.city || null,
+                    email: r.email, consent: true,
+                });
+                ok += 1;
+            } catch (e) { bad.push(`${label}: ${newTabError(e)}`); }
+        }
+        setCsvBusy(''); setCsvReport({ ok, bad }); await load(fac);
     };
 
     const groups: { key: string; en: string; ar: string; list: AlumniAdminRow[] }[] = [
@@ -332,6 +413,58 @@ export function AdminAlumni() {
             </label>
 
             {rows === null && <p className="azu-admin-note" role="status">{L('Loading…', 'بيحمّل…')}</p>}
+
+            <div className="azu-comm-block">
+                <h4 className="azu-comm-formh">{L('Add graduates yourself', 'ضيف خريجين بنفسك')}</h4>
+                <p className="azu-admin-note">{L(
+                    'For graduates who have no account on the site yet. What you add lands as a draft and shows in the list below; publish it there when you are ready.',
+                    'للخريجين اللي لسه معملوش حساب على الموقع. اللي بتضيفه بيتحفظ كمسودة وبيبان في القائمة تحت، وتنشره من هناك لما تكون جاهز.',
+                )}</p>
+                <label className="azu-field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                    <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+                    <span>{L('I confirm each graduate agreed to have their name and field listed.', 'أؤكد إن كل خريج موافق إن اسمه ومجاله يظهروا.')}</span>
+                </label>
+                <button type="button" className="azu-cbtn sm" onClick={() => setShowAdd(!showAdd)}>
+                    {showAdd ? L('Close', 'اقفل') : L('Add one graduate', 'ضيف خريج واحد')}
+                </button>
+                {showAdd && <form className="azu-comm-form" onSubmit={submitAdd}>
+                    <div className="azu-comm-formgrid">
+                        <label className="azu-field">{L('Full name', 'الاسم بالكامل')}<input className="azu-input" value={addForm.full_name} onChange={(e) => setAddForm({ ...addForm, full_name: e.target.value })} required maxLength={120} /></label>
+                        <label className="azu-field">{L('Department', 'القسم')}<input className="azu-input" value={addForm.department} onChange={(e) => setAddForm({ ...addForm, department: e.target.value })} maxLength={60} /></label>
+                        <label className="azu-field">{L('Graduation year', 'سنة التخرج')}<input className="azu-input" dir="ltr" inputMode="numeric" value={addForm.grad_year} onChange={(e) => setAddForm({ ...addForm, grad_year: e.target.value.replace(/[^0-9]/g, '') })} maxLength={4} /></label>
+                        <label className="azu-field">{L('Job title', 'المسمى الوظيفي')}<input className="azu-input" value={addForm.job_title} onChange={(e) => setAddForm({ ...addForm, job_title: e.target.value })} maxLength={80} /></label>
+                        <label className="azu-field">{L('Employer', 'جهة العمل')}<input className="azu-input" value={addForm.employer} onChange={(e) => setAddForm({ ...addForm, employer: e.target.value })} maxLength={80} /></label>
+                        <label className="azu-field">{L('City', 'المدينة')}<input className="azu-input" value={addForm.city} onChange={(e) => setAddForm({ ...addForm, city: e.target.value })} maxLength={60} /></label>
+                        <label className="azu-field">{L('Email', 'الإيميل')}<input className="azu-input" dir="ltr" inputMode="email" value={addForm.email} onChange={(e) => setAddForm({ ...addForm, email: e.target.value })} required maxLength={120} /></label>
+                    </div>
+                    <button type="submit" className="azu-cbtn primary" disabled={busy === 'add' || !addForm.full_name.trim() || !addForm.email.trim() || !consent}>
+                        {busy === 'add' ? L('Saving…', 'بيحفظ…') : L('Add as a draft', 'ضيفه كمسودة')}
+                    </button>
+                </form>}
+
+                <h4 className="azu-comm-formh" style={{ marginTop: 16 }}>{L('Import from a CSV file', 'استيراد من ملف CSV')}</h4>
+                <p className="azu-admin-note">{L(
+                    'Columns: full_name, faculty, department, grad_year, job_title, employer, city, email. A header row is fine; faculty takes boys-cairo, girls-cairo, boys-assiut, girls-assiut or the faculty name.',
+                    'الأعمدة: full_name · faculty · department · grad_year · job_title · employer · city · email. سطر العناوين مقبول، والكلية تقبل boys-cairo أو girls-cairo أو boys-assiut أو girls-assiut أو اسم الكلية.',
+                )}</p>
+                <label className="azu-field">{L('Choose a file', 'اختار ملف')}
+                    <input type="file" accept=".csv,text/csv" className="azu-input" onChange={async (e) => {
+                        const f = e.target.files && e.target.files[0];
+                        if (!f) return;
+                        setCsvText(await f.text());
+                    }} />
+                </label>
+                <label className="azu-field">{L('Or paste the lines', 'أو الصق السطور')}
+                    <textarea className="azu-input" rows={4} dir="ltr" value={csvText} onChange={(e) => setCsvText(e.target.value)} placeholder="full_name,faculty,grad_year,email" />
+                </label>
+                <button type="button" className="azu-cbtn primary sm" disabled={csvBusy === 'csv' || !csvText.trim() || !consent} onClick={importCsv}>
+                    {csvBusy === 'csv' ? L('Importing…', 'بيستورد…') : L('Import the rows', 'استورد السطور')}
+                </button>
+                {csvReport && <p className="azu-admin-note" role="status">
+                    {L(`${csvReport.ok} added as drafts.`, `${csvReport.ok} اتضافوا كمسودات.`)}
+                    {csvReport.bad.length > 0 && <> {L(`${csvReport.bad.length} failed:`, `${csvReport.bad.length} فشلوا:`)} {csvReport.bad.join(' · ')}</>}
+                </p>}
+            </div>
 
             {rows !== null && groups.map((g) => <div key={g.key} className="azu-comm-block">
                 <h4 className="azu-comm-formh">{L(g.en, g.ar)} ({g.list.length})</h4>

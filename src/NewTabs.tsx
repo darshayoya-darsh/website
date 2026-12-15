@@ -198,6 +198,10 @@ interface AlumniOpp { id: number; title: string; org: string; kind: string | nul
 const emptyReg = { full_name: '', department: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
 const emptyOpp = { title: '', org: '', kind: '', description: '', closes_at: '', apply_url: '', section: 'jobs' };
 
+/* عدد الخريجين المؤكدين اللي بعده الدليل بيفتح. أقل من كده الدليل مقفول
+   والتاب شغال عادي: التسجيل ونشر الفرص ولوحة الفرص بتشتغل من غير الدليل. */
+const DIR_MIN = 20;
+
 export function AlumniPage() {
     useLang();
     const auth = useAuth();
@@ -268,6 +272,8 @@ export function AlumniPage() {
     });
 
     const alumniPosts = (opps || []).filter((o) => o.alumni_id !== null);
+    const dirCount = (dir || []).length;
+    const dirOpen = dirCount >= DIR_MIN;
     const isVerified = !!my && my.status === 'published';
 
     const submitReg = (e: React.FormEvent) => {
@@ -310,7 +316,19 @@ export function AlumniPage() {
         {err && <Err>{err}</Err>}
         {msg && (msg.kind === 'ok' ? <Note>{msg.text}</Note> : <Err>{msg.text}</Err>)}
 
-        <div className="azu-comm-form">
+        {dir !== null && !dirOpen && <div className="azu-comm-card is-quiet">
+            <h3 className="azu-comm-h">{L('The graduate directory is being built', 'دليل الخريجين بيتبني')}</h3>
+            <p className="azu-comm-p">{L(
+                `We are checking the first graduate profiles before the directory opens. It opens at ${DIR_MIN} confirmed graduates, so every name on it is a real one.`,
+                `بنراجع أول ملفات الخريجين قبل ما الدليل يفتح. بيفتح عند ${DIR_MIN} خريج متأكد، عشان كل اسم فيه يكون حقيقي.`,
+            )}</p>
+            <p className="azu-comm-fine">{L(`${dirCount} of ${DIR_MIN} confirmed so far.`, `${dirCount} من ${DIR_MIN} لحد دلوقتي.`)}</p>
+            <button type="button" className="azu-cbtn primary sm" onClick={() => { const el = document.getElementById('alumni-me'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+                {L('Add yourself as a graduate', 'أضف نفسك كخريج')}
+            </button>
+        </div>}
+
+        {dirOpen && <div className="azu-comm-form">
             <h4 className="azu-comm-formh">{L('Search the graduates', 'دوّر في الخريجين')}</h4>
             <div className="azu-comm-formgrid">
                 <label className="azu-field">{L('Name, field or employer', 'الاسم أو المجال أو جهة العمل')}
@@ -331,10 +349,10 @@ export function AlumniPage() {
             </div>
             {dir === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
                 : <p className="azu-comm-fine">{graduatesMatchLabel(shown.length)}</p>}
-        </div>
+        </div>}
 
         <div className="azu-comm-grid">
-            <div className={`azu-comm-card${shown.length ? '' : ' is-quiet'}`}>
+            {dirOpen && <div className={`azu-comm-card${shown.length ? '' : ' is-quiet'}`}>
                 <h3 className="azu-comm-h">{L('Graduates', 'الخريجين')}</h3>
                 {dir === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
                     : shown.length === 0
@@ -346,7 +364,7 @@ export function AlumniPage() {
                             <span className="azu-comm-fine"> · {facultyLabel(a.faculty)}{a.grad_year ? ` · ${a.grad_year}` : ''}{a.city ? ` · ${a.city}` : ''}</span>
                             {a.open_to_mentoring ? <span className="azu-comm-pill is-open"> {L('Mentoring', 'إرشاد')}</span> : null}
                         </li>)}</ul>}
-            </div>
+            </div>}
 
             <div className={`azu-comm-card${alumniPosts.length ? '' : ' is-quiet'}`}>
                 <h3 className="azu-comm-h">{L('Posted by graduates', 'فرص من الخريجين')}</h3>
@@ -420,7 +438,7 @@ export function AlumniPage() {
             </div>;
         })()}
 
-        {signedIn && <div className="azu-comm-block">
+        {signedIn && <div className="azu-comm-block" id="alumni-me">
             <h4 className="azu-comm-formh">{L('Your graduate profile', 'ملفك كخريج')}</h4>
             {my === undefined && <Note>{L('Loading…', 'بيحمّل…')}</Note>}
             {my === null && <form className="azu-comm-form" onSubmit={submitReg}>
