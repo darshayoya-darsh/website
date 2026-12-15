@@ -16,12 +16,13 @@ export interface GroupAdmin { role: 'primary' | 'backup'; profile_id: string; fu
 export interface LinkChange { group_id: number; old_url: string; new_url: string | null; reason: string | null; changed_at: string }
 export interface CommunityPanel { faculty: string; groups: CommunityGroup[]; admins: GroupAdmin[]; link_history: LinkChange[] }
 export interface MyLink {
-    ok: boolean; has_group: boolean; faculty: string | null;
+    ok: boolean; has_group: boolean; faculty: string | null; id?: number;
     label?: string; seq?: number; invite_url?: string; member_count?: number; capacity?: number; open_count?: number;
 }
 
 /* Codes the database raises, with the two texts the site shows. */
 const ERRORS: [string, string, string][] = [
+    ['already_reported_today', 'You already reported this group today. The supervisor has it.', 'انت بلّغت عن الجروب ده النهاردة. المشرف عنده البلاغ.'],
     ['signin_required', 'Sign in first.', 'سجّل الدخول الأول.'],
     ['girls_groups_off', "Girls' faculty groups are off right now.", 'جروبات الطالبات مش مفتوحة حاليًا.'],
     ['admins_group_exists', 'This faculty already has an admins group.', 'فيه جروب أدمنز بالفعل للكلية دي.'],
@@ -44,6 +45,12 @@ export function communityError(e: unknown): string {
 }
 
 export const myLink = () => rpc<MyLink>('community_my_link');
+
+/* A report about one group's link. Three different accounts in 24 hours close the
+   group; the next open group then shows to students on its own. */
+export const reportLink = (id: number, note?: string) =>
+    rpc<{ ok: boolean; reports: number; closed: boolean; already_closed: boolean }>(
+        'community_report_link', { p_id: id, p_note: note?.trim() ? note.trim() : null });
 export const loadPanel = (faculty: string) => rpc<CommunityPanel>('community_panel', { p_faculty: faculty });
 
 export const createGroup = (p: { faculty: string; kind: GroupKind; url: string; capacity: number; note?: string }) =>
