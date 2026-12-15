@@ -10,7 +10,7 @@ import { useAuth } from './auth';
 import { rest, rpc } from './api';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
-    newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, contactRequest,
+    newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, contactRequest,
     fmtDateTime, fmtDate, postOpportunity,
     PURPOSE_LABELS, type Activity, type AlumniPublic, type MyAlumni, type JoinStatus, type ContactRow,
 } from './newtabs';
@@ -224,6 +224,8 @@ export function AlumniPage() {
     const [consent, setConsent] = React.useState(false);
     const [token, setToken] = React.useState('');
     const [pendingToken, setPendingToken] = React.useState('');
+    const [mentor, setMentor] = React.useState(false);
+    const [topics, setTopics] = React.useState('');
     const [oppForm, setOppForm] = React.useState({ ...emptyOpp });
     const [showOppForm, setShowOppForm] = React.useState(false);
 
@@ -253,6 +255,9 @@ export function AlumniPage() {
 
     React.useEffect(() => { loadPublic(); }, [loadPublic]);
     React.useEffect(() => { loadMine(); }, [loadMine]);
+    React.useEffect(() => {
+        if (my) { setMentor(!!my.open_to_mentoring); setTopics((my.mentoring_topics || []).join(', ')); }
+    }, [my?.id, my?.open_to_mentoring, my?.mentoring_topics]);
 
     const act = async (key: string, fn: () => Promise<unknown>, okText: string) => {
         setBusy(key); setMsg(null);
@@ -420,7 +425,14 @@ export function AlumniPage() {
                     {a.linkedin_url && <li><a href={a.linkedin_url} target="_blank" rel="noreferrer">LinkedIn</a></li>}
                     {a.mentoring_topics && a.mentoring_topics.length > 0 && <li>{L('Mentoring topics', 'مواضيع الإرشاد')}: {a.mentoring_topics.join(' · ')}</li>}
                 </ul>
-                {signedIn && <div className="azu-comm-inline">
+                {a.open_to_mentoring && <p className="azu-comm-fine">{L(
+                    'This graduate is open to mentoring. Ask below and pick “Mentoring” as the reason.',
+                    'الخريج ده متاح للإرشاد. اطلب تحت واختار "إرشاد" كسبب.',
+                )}</p>}
+                {a.open_to_mentoring && signedIn && <button type="button" className="azu-cbtn sm" onClick={() => { setPurpose('mentoring'); document.getElementById('alumni-ask')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }}>
+                    {L('Ask for mentoring', 'اطلب إرشاد')}
+                </button>}
+                {signedIn && <div className="azu-comm-inline" id="alumni-ask">
                     <label className="azu-field">{L('Why do you want to reach out?', 'ليه عايز تتواصل؟')}
                         <select className="azu-input" value={purpose} onChange={(e) => setPurpose(e.target.value)}>
                             {PURPOSE_LABELS.map((p) => <option key={p.id} value={p.id}>{L(p.en, p.ar)}</option>)}
@@ -476,6 +488,28 @@ export function AlumniPage() {
                     <li>{L('Email', 'الإيميل')}: <span dir="ltr">{my.email}</span>{my.email_verified_at ? L(' · confirmed', ' · متأكد') : L(' · not confirmed yet', ' · لسه متأكدش')}</li>
                     {my.review_note && <li>{L('Review note', 'ملاحظة المراجعة')}: {my.review_note}</li>}
                 </ul>
+                <div className="azu-comm-block">
+                    <h4 className="azu-comm-formh">{L('Mentoring', 'الإرشاد')}</h4>
+                    <label className="azu-field" style={{ display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                        <input type="checkbox" checked={mentor} onChange={(e) => setMentor(e.target.checked)} />
+                        <span>{L('I am available to mentor students', 'متاح لإرشاد الطلبة')}</span>
+                    </label>
+                    {mentor && <label className="azu-field">{L('In which fields? Separate with commas (up to 8)', 'في إيه؟ افصل بفاصلة (٨ كحد أقصى)')}
+                        <input className="azu-input" value={topics} onChange={(e) => setTopics(e.target.value)} maxLength={200}
+                            placeholder={L('Organic chemistry, lab work, CV writing…', 'كيمياء عضوية، شغل معمل، كتابة CV…')} />
+                    </label>}
+                    <button type="button" className="azu-cbtn sm" disabled={busy === 'mentor'}
+                        onClick={() => act('mentor', () => alumniSave({
+                            id: my.id, open_to_mentoring: mentor,
+                            mentoring_topics: mentor ? topics.split(',').map((t) => t.trim()).filter(Boolean).slice(0, 8) : [],
+                        }), L('Saved.', 'اتحفظ.'))}>
+                        {busy === 'mentor' ? L('Saving…', 'بيحفظ…') : L('Save mentoring settings', 'احفظ إعدادات الإرشاد')}
+                    </button>
+                    <p className="azu-comm-fine">{L(
+                        'Students see the fields you write on your card, and can ask to reach you from it.',
+                        'الطلبة بيشوفوا المجالات اللي بتكتبها على كارتك، ويقدروا يطلبوا التواصل معاك منه.',
+                    )}</p>
+                </div>
                 {!my.email_verified_at && <div className="azu-comm-inline">
                     <label className="azu-field">{L('Confirmation code from the email', 'كود التأكيد من الإيميل')}
                         <input className="azu-input" dir="ltr" value={token} onChange={(e) => setToken(e.target.value)} maxLength={64} />

@@ -82,6 +82,7 @@ export const STRINGS: Record<string, Row> = {
     'home.stat.scholarships': { en: 'Verified Scholarships', ar: 'منحة موثقة' },
     'home.stat.programs': { en: 'Distinguished programs', ar: 'برامج متميزة' },
     'home.stat.students': { en: 'Students', ar: 'طلاب' },
+    'home.stat.alumni': { en: 'Alumni', ar: 'الخريجون' },
     'home.news_kicker': { en: 'LATEST UPDATES', ar: 'آخر التحديثات' },
     'home.news_title': { en: 'News & Announcements', ar: 'الأخبار والإعلانات' },
     'home.news_lead': { en: 'Stay informed with the latest news from the faculty and our team.', ar: 'تابع آخر أخبار الكلية والفريق.' },

@@ -327,6 +327,8 @@ export function AuthPage() {
     const [pw, setPw] = React.useState('');
     const [pw2, setPw2] = React.useState('');
     const [acad, setAcad] = React.useState<Acad>(EMPTY_ACAD);
+    /* طالب ولا خريج: نفس الحساب ونفس الصلاحيات، والفرق في نوع الحساب بس. */
+    const [kind, setKind] = React.useState<'student' | 'alumni'>('student');
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
     const [unconfirmed, setUnconfirmed] = React.useState(false);
@@ -553,7 +555,7 @@ export function AuthPage() {
             if (mode === 'in') { await signIn(email.trim(), pw); clearSigninTries(); }
             else {
                 savePending(email.trim(), acad);
-                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acad.faculty, dept: acad.dept, year: acad.year, track: acad.track });
+                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acad.faculty, dept: acad.dept, year: acad.year, track: acad.track, kind });
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') {
                     /* Supabase answers the same way for a confirmed account and for one that was
@@ -601,6 +603,17 @@ export function AuthPage() {
                 {mode === 'up' && <label className="azu-field">{pickLang('Confirm password', ACC_AR.confirmPassword)}
                     <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={onEnter} required minLength={8} />
                 </label>}
+                {mode === 'up' && <div className="azu-field">
+                    <span>{pickLang('This account is for', 'الحساب ده لـ')}</span>
+                    <div className="azu-auth-tabs" role="tablist" style={{ marginTop: 6 }}>
+                        <button type="button" role="tab" aria-selected={kind === 'student'} className={`azu-auth-tab${kind === 'student' ? ' is-on' : ''}`} onClick={() => setKind('student')}>{pickLang('A student', 'طالب')}</button>
+                        <button type="button" role="tab" aria-selected={kind === 'alumni'} className={`azu-auth-tab${kind === 'alumni' ? ' is-on' : ''}`} onClick={() => setKind('alumni')}>{pickLang('A graduate', 'خريج')}</button>
+                    </div>
+                    {kind === 'alumni' && <p className="azu-hint">{pickLang(
+                        'The same menu and the same content as a student. The year below means your graduation year, and your profile reaches the graduate directory once an admin approves it.',
+                        'نفس القائمة ونفس المحتوى اللي الطالب بيشوفه. السنة تحت معناها سنة تخرجك، وملفك بيوصل دليل الخريجين بعد موافقة الإدارة.',
+                    )}</p>}
+                </div>}
                 {mode === 'up' && <AcademicFields v={acad} set={setAcad} />}
                 {err && <div className="azu-auth-err" role="alert">{err}</div>}
                 {unconfirmed && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
