@@ -211,3 +211,11 @@ begin
   end if;
 end $fix$;
 commit;
+
+-- ======================================================================
+-- تراجع ملحق ١٨ — ينفذ مع الـROLLBACK
+-- ======================================================================
+begin;
+drop function if exists public.community_report_link(bigint, text);
+drop table if exists public.community_group_reports;
+commit;
