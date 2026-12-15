@@ -200,7 +200,7 @@ const emptyOpp = { title: '', org: '', kind: '', description: '', closes_at: '',
 
 /* عدد الخريجين المؤكدين اللي بعده الدليل بيفتح. أقل من كده الدليل مقفول
    والتاب شغال عادي: التسجيل ونشر الفرص ولوحة الفرص بتشتغل من غير الدليل. */
-const DIR_MIN = 20;
+const DIR_MIN = 1;
 
 export function AlumniPage() {
     useLang();
@@ -325,13 +325,21 @@ export function AlumniPage() {
         {err && <Err>{err}</Err>}
         {msg && (msg.kind === 'ok' ? <Note>{msg.text}</Note> : <Err>{msg.text}</Err>)}
 
+        {dirOpen && dir !== null && (() => {
+            const cities = new Set((dir || []).map((x) => (x.city || '').trim().toLowerCase()).filter(Boolean));
+            const fields = new Set((dir || []).map((x) => (x.program_id || x.department || '').trim().toLowerCase()).filter(Boolean));
+            return <p className="azu-comm-fine" role="status">{L(
+                `${dir.length} graduates in ${cities.size} governorates and ${fields.size} fields.`,
+                `${dir.length} خريج في ${cities.size} محافظة و${fields.size} مجال.`,
+            )}</p>;
+        })()}
+
         {dir !== null && !dirOpen && <div className="azu-comm-card is-quiet">
-            <h3 className="azu-comm-h">{L('The graduate directory is being built', 'دليل الخريجين بيتبني')}</h3>
+            <h3 className="azu-comm-h">{L('The directory opens with the first graduate', 'الدليل بيفتح بأول خريج')}</h3>
             <p className="azu-comm-p">{L(
-                `We are checking the first graduate profiles before the directory opens. It opens at ${DIR_MIN} confirmed graduates, so every name on it is a real one.`,
-                `بنراجع أول ملفات الخريجين قبل ما الدليل يفتح. بيفتح عند ${DIR_MIN} خريج متأكد، عشان كل اسم فيه يكون حقيقي.`,
+                'No published graduate yet. As soon as one profile is approved it shows here with its search and department filter — every name on it is a real one.',
+                'لسه مفيش خريج منشور. أول ما ملف يتوافق عليه بيظهر هنا بالبحث وفلتر القسم — وكل اسم فيه حقيقي.',
             )}</p>
-            <p className="azu-comm-fine">{L(`${dirCount} of ${DIR_MIN} confirmed so far.`, `${dirCount} من ${DIR_MIN} لحد دلوقتي.`)}</p>
             <button type="button" className="azu-cbtn primary sm" onClick={() => { const el = document.getElementById('alumni-me'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
                 {L('Add yourself as a graduate', 'أضف نفسك كخريج')}
             </button>
