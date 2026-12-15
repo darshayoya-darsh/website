@@ -82,7 +82,18 @@ let missing = 0;
 try {
     for (const c of CHECKS) {
         const want = c.codeKey(code);
-        const got = c.dbKey(await dbRows(c));
+        let got;
+        try {
+            got = c.dbKey(await dbRows(c));
+        } catch (e) {
+            /* A table the public role may no longer read (news is sign-in only since 2026-12-15).
+               The check cannot see it, so it says so instead of blocking every deploy. */
+            if (/\b(401|403|42501)\b|permission denied|JWT/i.test(String(e && e.message || e))) {
+                rows.push({ name: c.name, code: want.length, db: null, onlyInCode: 0, onlyInDatabase: 0, sampleCodeOnly: [], result: 'skipped (sign-in only)' });
+                continue;
+            }
+            throw e;
+        }
         const dbSet = new Set(got);
         const codeSet = new Set(want);
         const onlyCode = [...new Set(want.filter((x) => !dbSet.has(x)))];
