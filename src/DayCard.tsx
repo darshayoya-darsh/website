@@ -38,6 +38,12 @@ const daysBetween = (fromIso: string, toIso: string) => {
     return Math.round((b - a) / 86400000);
 };
 
+/* فرقة الطالب من بيانات حسابه، لو لسه ما حفظش جدوله في «جدولي». */
+function cohortFromProfile(u: { faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }) {
+    if (!u || !u.faculty || !u.department || !u.year) return null;
+    return { faculty: u.faculty, category: 'basic' as const, department: u.department, year: u.year, track: u.track || null };
+}
+
 export function DayCard() {
     const lang = useLang();
     const session = useAuth();
@@ -49,8 +55,8 @@ export function DayCard() {
         if (!session) { setCohort(null); setRows(null); return; }
         let live = true;
         getSaved()
-            .then((c) => { if (live) setCohort(c); })
-            .catch(() => { /* no saved cohort, or offline: the card simply stays out of the way */ });
+            .then((c) => { if (live) setCohort(c || cohortFromProfile(session.user)); })
+            .catch(() => { if (live) setCohort(cohortFromProfile(session.user)); });
         return () => { live = false; };
     }, [session?.user.id]);
 
@@ -70,6 +76,20 @@ export function DayCard() {
         loadCalendarExams(cohort, lang === 'en' ? 'en' : 'ar').then((r) => { if (live) setCalExams(r); }).catch(() => { if (live) setCalExams([]); });
         return () => { live = false; };
     }, [cohort?.faculty, cohort?.category, cohort?.department, cohort?.year]);
+
+    /* الحساب اللي لسه ما اختارش فرقته في «جدولي»: الكارت مش بيختفي، بيعرض حالة السنة
+       من بيانات حسابه والتقويم المركزي للكلية. الغياب الكامل لسه وارد لو مفيش كلية أصلًا. */
+    if (session && !cohort) {
+        return <section className="azu-day" dir={lang === 'ar' ? 'rtl' : 'ltr'} aria-labelledby="azu-day-title">
+            <div className="azu-day-head">
+                <div className="azu-day-kicker">{L('Your day', 'يومك')}</div>
+                <h2 className="azu-day-title" id="azu-day-title">{L('My day', 'يومي')}</h2>
+                <div className="azu-day-date">{dateLabel(cairoToday().iso)}</div>
+            </div>
+            <p className="azu-day-empty">{L('Add your faculty, department and year to see your day.', 'ضيف كليتك وقسمك وسنتك عشان تشوف يومك.')}</p>
+            <p><Link to="/academic" className="azu-btn azu-btn-outline">{L('Open my academic details', 'افتح بياناتي الدراسية')}</Link></p>
+        </section>;
+    }
 
     if (!session || !cohort) return null;
 

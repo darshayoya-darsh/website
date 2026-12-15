@@ -161,7 +161,7 @@ export function ScheduleTool() {
             <div className="azu-sched">
                 {cal.map((c) => <div key={c.id} className="azu-sched-slot">
                     <span className="azu-sched-time" dir="ltr">{c.starts_on}{c.ends_on ? ` → ${c.ends_on}` : ''}</span>
-                    <span className="azu-sched-course">{pickLang(c.title_en, c.title_ar)}{c.is_approximate ? <small> ({L('approximate', 'تقريبي')})</small> : null}{(pickLang(c.note_en, c.note_ar) || '') ? <small> · {pickLang(c.note_en, c.note_ar)}</small> : null}</span>
+                    <span className="azu-sched-course">{pickLang(c.title_en, c.title_ar)}{c.is_approximate ? <small> ({L('approximate', 'تقريبي')})</small> : null}{(pickLang(c.note_en || '', c.note_ar) || '') ? <small> · {pickLang(c.note_en || '', c.note_ar)}</small> : null}</span>
                 </div>)}
             </div>
         </div>}
