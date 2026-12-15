@@ -52,7 +52,11 @@ create index if not exists pcr_profile_idx on public.profile_change_requests (pr
 create index if not exists pcr_status_idx on public.profile_change_requests (status, created_at desc);
 
 alter table public.lecture_links enable row level security;
+/* Supabase grants anon and authenticated on every new table by default; this table is for
+   signed-in students of the cohort only, so the public role keeps nothing. */
+revoke all on public.lecture_links from anon, public;
 alter table public.profile_change_requests enable row level security;
+revoke all on public.profile_change_requests from anon, public;
 
 drop policy if exists lecture_links_read on public.lecture_links;
 create policy lecture_links_read on public.lecture_links

@@ -27,7 +27,7 @@ create table if not exists public.notif_exam_settings (
 insert into public.notif_exam_settings (id) values (true) on conflict (id) do nothing;
 
 alter table public.notif_exam_settings enable row level security;
-revoke all on public.notif_exam_settings from anon, public;
+revoke all on public.notif_exam_settings from anon, authenticated, public;
 grant select on public.notif_exam_settings to authenticated;
 grant update (enabled, due_hour) on public.notif_exam_settings to authenticated;
 drop policy if exists nes_super_select on public.notif_exam_settings;
