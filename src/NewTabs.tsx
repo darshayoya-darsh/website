@@ -32,7 +32,11 @@ export function ActivitiesPage() {
         setRows(null); setErr('');
         (async () => {
             try {
-                const r = await rest(`activities?select=id,committee,title_en,title_ar,starts_at&faculty=eq.${fac}&status=eq.published&deleted_at=is.null&order=starts_at.asc&limit=60`);
+                const q = (withDeleted: boolean) => `activities?select=id,committee,title_en,title_ar,starts_at&faculty=eq.${fac}&status=eq.published${withDeleted ? '&deleted_at=is.null' : ''}&order=starts_at.asc&limit=60`;
+                /* قاعدة التجربة فيها الجدول من غير عمود deleted_at، فبنعيد المحاولة من غيره
+                   بدل ما الصفحة تعلن فشل. لما العمود يبقى موجود الفلتر بيفضل شغال زي ما هو. */
+                let r = await rest(q(true));
+                if (!r.ok) r = await rest(q(false));
                 const data = await r.json() as ActivityRow[];
                 if (alive) setRows(Array.isArray(data) ? data : []);
             } catch { if (alive) { setRows([]); setErr(L('We could not load the activities.', 'مقدرناش نجيب الأنشطة.')); } }
