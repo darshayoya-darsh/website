@@ -39,6 +39,7 @@ export interface AlumniPublic {
     job_title: string | null; employer: string | null; city: string | null; country: string | null;
     linkedin_url: string | null; portfolio_url: string | null;
     open_to_mentoring: boolean; mentoring_topics: string[] | null;
+    dept_id?: string | null; program_id?: string | null;
     verification: string; visibility: string;
 }
 
@@ -54,6 +55,7 @@ export interface MyAlumni {
     country: string | null; linkedin_url: string | null; portfolio_url: string | null;
     email: string; phone: string | null; email_verified_at: string | null;
     visibility: string; open_to_mentoring: boolean; mentoring_topics: string[] | null;
+    dept_id?: string | null; program_id?: string | null;
     open_to_contact: boolean; review_note: string | null;
 }
 
@@ -118,6 +120,9 @@ export const joinList = (activityId: number) => rpc<JoinRow[]>('activity_join_li
 /* ---- alumni ---- */
 export const alumniRegister = (payload: Record<string, unknown>) =>
     rpc<{ ok: boolean; id: number; status: ActivityStatus; verify_token: string }>('alumni_register', { p_payload: payload });
+/* ربط الخريج بالقسم والبرنامج من لائحة المنصة (معرّفات data.ts) بدل نص حر. */
+export const alumniSetLinks = (id: number, deptId: string | null, programId: string | null) =>
+    rpc<{ ok: boolean; id: number }>('alumni_set_links', { p_id: id, p_dept: deptId, p_program: programId });
 export const alumniVerify = (token: string) => rpc<{ ok: boolean; id: number; verification: string }>('alumni_verify', { p_token: token });
 export const alumniSave = (payload: Record<string, unknown>) =>
     rpc<{ ok: boolean; id: number; status: ActivityStatus }>('alumni_save', { p_payload: payload });
