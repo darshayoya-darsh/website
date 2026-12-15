@@ -67,7 +67,7 @@ export function DayCard() {
     React.useEffect(() => {
         if (!cohort) { setCalExams([]); return; }
         let live = true;
-        loadCalendarExams(cohort).then((r) => { if (live) setCalExams(r); }).catch(() => { if (live) setCalExams([]); });
+        loadCalendarExams(cohort, lang === 'en' ? 'en' : 'ar').then((r) => { if (live) setCalExams(r); }).catch(() => { if (live) setCalExams([]); });
         return () => { live = false; };
     }, [cohort?.faculty, cohort?.category, cohort?.department, cohort?.year]);
 

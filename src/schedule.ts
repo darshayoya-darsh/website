@@ -36,19 +36,19 @@ export async function loadSchedule(c: { faculty: string; category: string; depar
 export interface CalRow {
     id: number; faculty: string; kind: 'study' | 'exam' | 'holiday';
     title_ar: string; title_en: string; starts_on: string; ends_on: string | null;
-    is_approximate: boolean; note_ar: string | null;
+    is_approximate: boolean; note_ar: string | null; note_en: string | null;
 }
 export async function loadCalendar(faculty: string): Promise<CalRow[]> {
-    const r = await call(`/academic_calendar?select=id,faculty,kind,title_ar,title_en,starts_on,ends_on,is_approximate,note_ar&faculty=eq.${encodeURIComponent(faculty)}&order=starts_on.asc&limit=50`);
+    const r = await call(`/academic_calendar?select=id,faculty,kind,title_ar,title_en,starts_on,ends_on,is_approximate,note_ar,note_en&faculty=eq.${encodeURIComponent(faculty)}&order=starts_on.asc&limit=50`);
     return r.json();
 }
 /* فترات الامتحانات بقت صفوف امتحان لفرقة الطالب، عشان «يومي» يعرضها زي أي امتحان. */
-export async function loadCalendarExams(c: Cohort): Promise<SlotRow[]> {
+export async function loadCalendarExams(c: Cohort, lang: 'ar' | 'en' = 'ar'): Promise<SlotRow[]> {
     const cal = await loadCalendar(c.faculty).catch(() => [] as CalRow[]);
     return cal.filter((x) => x.kind === 'exam').map((x) => ({
         id: -x.id, faculty: x.faculty, category: c.category, department: c.department, year: c.year, track: null,
         day: isoWeekday(x.starts_on), start_time: '00:00', end_time: '23:59',
-        course: x.title_ar, kind: 'lecture' as const, room: null, instructor: null,
+        course: (lang === 'en' ? x.title_en : x.title_ar), kind: 'lecture' as const, room: null, instructor: null,
         sched_type: 'exam' as const, exam_date: x.starts_on,
     }));
 }
