@@ -10,13 +10,17 @@ import { useAuth } from './auth';
 import { rest, rpc } from './api';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
-    newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, alumniSetLinks, contactRequest,
+    newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, alumniSetLinks, alumniSetNames, contactRequest,
     fmtDateTime, fmtDate, postOpportunity,
     PURPOSE_LABELS, type Activity, type AlumniPublic, type MyAlumni, type JoinStatus, type ContactRow,
 } from './newtabs';
 import { graduatesMatchLabel } from './newtabs';
 
 const L = pickLang;
+/* في العربي بنعرض الاسم العربي لو موجود، وفي الإنجليزي الإنجليزي، وإلا الاسم الأساسي. */
+const shownName = (a: { full_name: string; full_name_ar?: string | null; full_name_en?: string | null }) =>
+    (pickLang(a.full_name_en || a.full_name, a.full_name_ar || a.full_name));
+
 const facultyLabel = (id: string | null | undefined) => {
     const f = FACULTIES.find((x) => x.id === id);
     return f ? pickLang(f.en, f.ar) : (id || '');
@@ -195,7 +199,7 @@ export function ActivitiesPage() {
 
 interface AlumniOpp { id: number; title: string; org: string; kind: string | null; section: string; description: string; closes_at: string | null; apply_url: string | null; source_url: string; status: string; alumni_id: number | null; posted_by: string | null }
 
-const emptyReg = { full_name: '', department: '', dept_id: '', program_id: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
+const emptyReg = { full_name: '', full_name_ar: '', full_name_en: '', department: '', dept_id: '', program_id: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
 const emptyOpp = { title: '', org: '', kind: '', description: '', closes_at: '', apply_url: '', section: 'jobs' };
 
 /* عدد الخريجين المؤكدين اللي بعده الدليل بيفتح. أقل من كده الدليل مقفول
@@ -234,7 +238,7 @@ export function AlumniPage() {
         try {
             const [o, d] = await Promise.all([
                 rest('/v_alumni_opportunities?select=id,title,org,kind,section,description,closes_at,apply_url,source_url,status,alumni_id,posted_by&limit=60'),
-                rest('/v_alumni_public?select=id,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,open_to_mentoring,mentoring_topics,verification,visibility,dept_id,program_id&limit=300'),
+                rest('/v_alumni_public?select=id,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,open_to_mentoring,mentoring_topics,verification,visibility,dept_id,program_id,full_name_ar,full_name_en&limit=300'),
             ]);
             const oj = await o.json(); const dj = await d.json();
             setOpps(Array.isArray(oj) ? oj : []);
@@ -245,7 +249,7 @@ export function AlumniPage() {
     const loadMine = React.useCallback(async () => {
         if (!signedIn) { setMy(null); return; }
         try {
-            const r = await rest('/alumni_profiles?select=id,status,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,email,phone,email_verified_at,visibility,open_to_mentoring,mentoring_topics,open_to_contact,review_note,dept_id,program_id');
+            const r = await rest('/alumni_profiles?select=id,status,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,email,phone,email_verified_at,visibility,open_to_mentoring,mentoring_topics,open_to_contact,review_note,dept_id,program_id,full_name_ar,full_name_en');
             const j = await r.json() as MyAlumni[];
             setMy(Array.isArray(j) && j.length ? j[0] : null);
             const s = await rest('/alumni_contact_requests?select=id,alumni_id,from_profile_id,purpose,message,status,decision_note,created_at,expires_at&from_profile_id=eq.' + auth!.user.id);
@@ -274,7 +278,7 @@ export function AlumniPage() {
         if (yearFilter && String(a.grad_year || '') !== yearFilter.trim()) return false;
         if (cityFilter && !(a.city || '').toLowerCase().includes(cityFilter.trim().toLowerCase())) return false;
         if (!needle) return true;
-        const t = `${a.full_name} ${a.job_title || ''} ${a.employer || ''} ${a.city || ''} ${a.department || ''} ${a.grad_year || ''}`.toLowerCase();
+        const t = `${a.full_name} ${a.full_name_ar || ''} ${a.full_name_en || ''} ${a.job_title || ''} ${a.employer || ''} ${a.city || ''} ${a.department || ''} ${a.grad_year || ''}`.toLowerCase();
         return t.includes(needle);
     });
 
@@ -296,7 +300,12 @@ export function AlumniPage() {
                 portfolio_url: null, email: reg.email.trim(), phone: reg.phone || null,
                 consent: true, consent_version: 'v1',
             });
-            if (r && r.id) { try { await alumniSetLinks(r.id, reg.dept_id || null, reg.program_id || null); } catch { /* الملف اتحفظ؛ الربط يتظبط من ملفي */ } }
+            if (r && r.id) {
+                try { await alumniSetLinks(r.id, reg.dept_id || null, reg.program_id || null); } catch { /* الملف اتحفظ؛ الربط يتظبط من ملفي */ }
+                if (reg.full_name_ar.trim() || reg.full_name_en.trim()) {
+                    try { await alumniSetNames(r.id, reg.full_name_ar.trim() || null, reg.full_name_en.trim() || null); } catch { /* الأسماء تتظبط من ملفي */ }
+                }
+            }
             setPendingToken(r.verify_token || '');
         }, L('Profile saved. Confirm your email to send it for review.', 'الملف اتحفظ. أكّد إيميلك عشان يتبعت للمراجعة.'));
     };
@@ -382,7 +391,7 @@ export function AlumniPage() {
                         ? <p className="azu-comm-p">{L('No graduate matches this search yet.', 'مفيش خريج مطابق للبحث ده لحد دلوقتي.')}</p>
                         : <ul className="azu-ticks">{shown.slice(0, 60).map((a) => <li key={a.id}>
                             <button type="button" className="azu-linkbtn" onClick={() => { setOpenId(openId === a.id ? null : a.id); setMessage(''); setMsg(null); }}>
-                                {a.full_name}{a.job_title ? ` — ${a.job_title}` : ''}
+                                {shownName(a)}{a.job_title ? ` — ${a.job_title}` : ''}
                             </button>
                             <span className="azu-comm-fine"> · {facultyLabel(a.faculty)}{a.grad_year ? ` · ${a.grad_year}` : ''}{a.city ? ` · ${a.city}` : ''}</span>
                             {a.open_to_mentoring ? <span className="azu-comm-pill is-open"> {L('Mentoring', 'إرشاد')}</span> : null}
@@ -435,7 +444,7 @@ export function AlumniPage() {
             const a = (dir || []).find((x) => x.id === openId);
             if (!a) return null;
             return <div className="azu-comm-block">
-                <h4 className="azu-comm-formh">{a.full_name}</h4>
+                <h4 className="azu-comm-formh">{shownName(a)}</h4>
                 <ul className="azu-ticks">
                     <li>{facultyLabel(a.faculty)}{a.department ? ` · ${a.department}` : ''}{a.grad_year ? ` · ${a.grad_year}` : ''}</li>
                     {a.job_title && <li>{a.job_title}{a.employer ? ` — ${a.employer}` : ''}</li>}
@@ -479,6 +488,8 @@ export function AlumniPage() {
                 )}</p>
                 <div className="azu-comm-formgrid">
                     <label className="azu-field">{L('Full name', 'الاسم بالكامل')}<input className="azu-input" value={reg.full_name} onChange={(e) => setReg({ ...reg, full_name: e.target.value })} required maxLength={120} /></label>
+                    <label className="azu-field">{L('Name in Arabic (optional)', 'الاسم بالعربي (اختياري)')}<input className="azu-input" value={reg.full_name_ar} onChange={(e) => setReg({ ...reg, full_name_ar: e.target.value })} maxLength={120} /></label>
+                    <label className="azu-field">{L('Name in English (optional)', 'الاسم بالإنجليزي (اختياري)')}<input className="azu-input" dir="ltr" value={reg.full_name_en} onChange={(e) => setReg({ ...reg, full_name_en: e.target.value })} maxLength={120} /></label>
                     <label className="azu-field">{L('Department', 'القسم')}
                         <select className="azu-input" value={reg.dept_id} onChange={(e) => setReg({ ...reg, dept_id: e.target.value, department: DEPARTMENTS.find((d) => d.id === e.target.value)?.en || '' })}>
                             <option value="">{L('Choose…', 'اختار…')}</option>
@@ -519,6 +530,18 @@ export function AlumniPage() {
                     {my.review_note && <li>{L('Review note', 'ملاحظة المراجعة')}: {my.review_note}</li>}
                 </ul>
                 <div className="azu-comm-block">
+                    <h4 className="azu-comm-formh">{L('Your name in both languages', 'اسمك بالعربي والإنجليزي')}</h4>
+                    <div className="azu-comm-formgrid">
+                        <label className="azu-field">{L('Arabic name', 'الاسم بالعربي')}
+                            <input className="azu-input" defaultValue={my.full_name_ar || ''} maxLength={120}
+                                onBlur={(e) => act('names', () => alumniSetNames(my.id, e.target.value.trim() || null, my.full_name_en || null), L('Saved.', 'اتحفظ.'))} />
+                        </label>
+                        <label className="azu-field">{L('English name', 'الاسم بالإنجليزي')}
+                            <input className="azu-input" dir="ltr" defaultValue={my.full_name_en || ''} maxLength={120}
+                                onBlur={(e) => act('names', () => alumniSetNames(my.id, my.full_name_ar || null, e.target.value.trim() || null), L('Saved.', 'اتحفظ.'))} />
+                        </label>
+                    </div>
+                    <p className="azu-comm-fine">{L('The Arabic interface shows the Arabic name, the English one shows the English name.', 'الواجهة العربية بتعرض الاسم العربي، والإنجليزية بتعرض الإنجليزي.')}</p>
                     <h4 className="azu-comm-formh">{L('Department and programme', 'القسم والبرنامج')}</h4>
                     <div className="azu-comm-formgrid">
                         <label className="azu-field">{L('Department', 'القسم')}
