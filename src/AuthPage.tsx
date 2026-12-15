@@ -217,7 +217,7 @@ function AccountDetails() {
             <label className="azu-field">{pickLang('Type', ACC_AR.kind)}
                 <select className={sel} value={category} onChange={(e) => { setCategory(e.target.value as 'basic' | 'special'); setDept(''); setTrack(''); }}>
                     <option value="basic">{pickLang('Core department', ACC_AR.coreDept)}</option>
-                    <option value="special">{pickLang('Distinguished program', ACC_AR.specialProg)}</option>
+                    <option value="special">{pickLang('Special programme', ACC_AR.specialProg)}</option>
                 </select>
             </label>
             <label className="azu-field">{category === 'special' ? pickLang('Program', ACC_AR.program) : pickLang('Department', ACC_AR.department)}
