@@ -152,6 +152,19 @@ const EN_DATE: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', ye
 const AR_TIME: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
 const EN_TIME: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' };
 
+/* "1 graduate matches" / "3 graduates match", and the Arabic forms that go with them:
+   singular, dual, then the plural that fits the count. A raw count with "(s)" is not
+   English and not Arabic. */
+export function graduatesMatchLabel(n: number): string {
+    const num = new Intl.NumberFormat(LOCALE()).format(n);
+    if (currentLang() !== 'ar') return n === 1 ? '1 graduate matches.' : `${num} graduates match.`;
+    if (n === 0) return 'مفيش خريج مطابق.';
+    if (n === 1) return 'خريج واحد مطابق.';
+    if (n === 2) return 'خريجان مطابقان.';
+    if (n <= 10) return `${num} خريجين مطابقين.`;
+    return `${num} خريج مطابق.`;
+}
+
 export function fmtDateTime(iso: string | null | undefined): string {
     if (!iso) return '';
     const d = new Date(iso);

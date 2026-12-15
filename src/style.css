@@ -4987,10 +4987,6 @@ html.pal-new .azu-lab-fallback { background: #1a2a28; border-color: #2c4a46; col
 /* native date/time picker icons, tinted to match instead of the browser default */
 .azu-pl-form input[type=date]::-webkit-calendar-picker-indicator,
 .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { opacity: .5; cursor: pointer; }
-.azu-pl-form select { appearance: none; -webkit-appearance: none; padding-right: 34px;
-    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230c3a34' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: left 12px center; }
-html[dir=ltr] .azu-pl-form select { background-position: right 12px center; }
 html.pal-new .azu-pl-hours input[type=range]::-webkit-slider-runnable-track,
 html.pal-new .azu-pt-temp input[type=range]::-webkit-slider-runnable-track { background: linear-gradient(90deg, #1f3333, #275c55); }
 html.pal-new .azu-pl-hours input[type=range]::-webkit-slider-thumb,
@@ -5003,7 +4999,6 @@ html.pal-new .azu-pl-hours input[type=range]::-moz-range-progress,
 html.pal-new .azu-pt-temp input[type=range]::-moz-range-progress { background: #275c55; }
 html.pal-new .azu-pl-form input[type=date]::-webkit-calendar-picker-indicator,
 html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { filter: invert(1); opacity: .6; }
-html.pal-new .azu-pl-form select { background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cadee2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
 
 /* ===== Presentation builder (Tools) ===== */
 .azu-dk-wrap { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); margin-top: 26px; align-items: start; }
@@ -5315,6 +5310,7 @@ body.azu-install-open .azu-agent-fab { bottom: 112px; }
 .azu-comm-pill.is-open { color:#1e6b3a; border-color:#bcdcc6; background:#eef8f1; }
 .azu-comm-pill.is-full { color:#8a6d10; border-color:#e6d6a5; background:#fdf8e9; }
 .azu-comm-pill.is-paused { color:#8a5a10; border-color:#ecd6b3; background:#fdf5e9; }
+.azu-comm-pill.is-wait { color:#8a5a10; border-color:#ecd6b3; background:#fdf5e9; }
 .azu-comm-pill.is-archived { color:var(--azu-muted); background:var(--azu-soft); }
 .azu-comm-spin { width:14px; height:14px; border-radius:50%; border:2px solid var(--azu-line); border-top-color:var(--azu-accent);
   display:inline-block; margin-inline-end:8px; animation:azu-comm-spin .8s linear infinite; vertical-align:-2px; }
@@ -5351,3 +5347,22 @@ body.azu-install-open .azu-agent-fab { bottom: 112px; }
 
 /* التاريخ والوقت بيتكتبوا على سطر واحد في اللغتين: مفيش «م» تنزل لوحدها تحت. */
 .azu-date { white-space: nowrap; }
+
+/* ===== selects: one caret for the whole site, with its own reserved space =====
+   The caret sits at the end of the field (left in Arabic, right in English) and that
+   side keeps 34px reserved for it, so a long option label can never run under it.
+   The label itself starts where the neighbouring fields start, so a row of fields
+   lines up. Native arrows ignore the reserved space, which is what made the label
+   and the arrow collide in RTL. */
+:root { --azu-caret: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230c3a34' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+html.pal-new, html.pal-mid { --azu-caret: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23cadee2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E"); }
+select:not([multiple]):not([size]) {
+    appearance: none; -webkit-appearance: none;
+    background-image: var(--azu-caret); background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-left: 12px; padding-right: 34px;
+}
+html[dir="rtl"] select:not([multiple]):not([size]) {
+    background-position: left 12px center;
+    padding-left: 34px; padding-right: 12px;
+}

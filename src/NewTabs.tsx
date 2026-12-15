@@ -14,6 +14,7 @@ import {
     fmtDateTime, fmtDate, postOpportunity,
     PURPOSE_LABELS, type Activity, type AlumniPublic, type MyAlumni, type JoinStatus, type ContactRow,
 } from './newtabs';
+import { graduatesMatchLabel } from './newtabs';
 
 const L = pickLang;
 const facultyLabel = (id: string | null | undefined) => {
@@ -192,7 +193,7 @@ export function ActivitiesPage() {
    faculty is a filter here, never a wall. Contact is a request the other side
    accepts; no phone number and no email is ever shown. */
 
-interface AlumniOpp { id: number; title: string; org: string; kind: string | null; section: string; description: string; closes_at: string | null; apply_url: string | null; source_url: string; alumni_id: number | null; posted_by: string | null }
+interface AlumniOpp { id: number; title: string; org: string; kind: string | null; section: string; description: string; closes_at: string | null; apply_url: string | null; source_url: string; status: string; alumni_id: number | null; posted_by: string | null }
 
 const emptyReg = { full_name: '', department: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
 const emptyOpp = { title: '', org: '', kind: '', description: '', closes_at: '', apply_url: '', section: 'jobs' };
@@ -225,7 +226,7 @@ export function AlumniPage() {
     const loadPublic = React.useCallback(async () => {
         try {
             const [o, d] = await Promise.all([
-                rest('/v_alumni_opportunities?select=id,title,org,kind,section,description,closes_at,apply_url,source_url,alumni_id,posted_by&limit=60'),
+                rest('/v_alumni_opportunities?select=id,title,org,kind,section,description,closes_at,apply_url,source_url,status,alumni_id,posted_by&limit=60'),
                 rest('/v_alumni_public?select=id,full_name,faculty,department,grad_year,job_title,employer,city,country,linkedin_url,portfolio_url,open_to_mentoring,mentoring_topics,verification,visibility&limit=300'),
             ]);
             const oj = await o.json(); const dj = await d.json();
@@ -295,7 +296,7 @@ export function AlumniPage() {
             });
             setOppForm({ ...emptyOpp });
             setShowOppForm(false);
-        }, L('Posted. Other graduates see it here, and it shows in Opportunities too.', 'اتنشرت. الخريجين بيشوفوها هنا، وبتظهر في تاب الفرص كمان.'));
+        }, L('Posted. Graduates see it here now; an admin reviews it before it goes on the public Opportunities page.', 'اتنشرت. الخريجين بيشوفوها هنا دلوقتي، والإدارة بتراجعها قبل ما تظهر في صفحة الفرص العامة.'));
     };
 
     return <section className="azu-section azu-flow">
@@ -329,7 +330,7 @@ export function AlumniPage() {
                 </label>
             </div>
             {dir === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
-                : <p className="azu-comm-fine">{L(`${shown.length} graduate(s) match.`, `${shown.length} خريج مطابق.`)}</p>}
+                : <p className="azu-comm-fine">{graduatesMatchLabel(shown.length)}</p>}
         </div>
 
         <div className="azu-comm-grid">
@@ -352,12 +353,13 @@ export function AlumniPage() {
                 {opps === null ? <Note>{L('Loading…', 'بيحمّل…')}</Note>
                     : alumniPosts.length === 0
                         ? <p className="azu-comm-p">{L(
-                            'No graduate has posted an opening yet. A graduate with a role at their company can post it, and other graduates see it here and in Opportunities.',
-                            'لسه مفيش خريج نشر فرصة. الخريج اللي عنده وظيفة في شركته يقدر ينشرها، والخريجين التانيين بيشوفوها هنا وفي تاب الفرص.',
+                            'No graduate has posted an opening yet. A graduate with a role at their company can post it: other graduates see it here at once, and it moves to the Opportunities page once an admin approves it.',
+                            'لسه مفيش خريج نشر فرصة. الخريج اللي عنده وظيفة في شركته يقدر ينشرها: الخريجين التانيين بيشوفوها هنا على طول، وبتنتقل لصفحة الفرص بعد موافقة الإدارة.',
                         )}</p>
                         : <ul className="azu-ticks">{alumniPosts.slice(0, 12).map((o) => <li key={o.id}>
                             {o.apply_url ? <a className="azu-linkbtn" href={o.apply_url} target="_blank" rel="noreferrer">{o.title}</a> : <span>{o.title}</span>}
                             <span className="azu-comm-fine"> — {o.org}{o.posted_by ? ` · ${o.posted_by}` : ''}{o.closes_at ? <> · <span className="azu-date">{fmtDate(o.closes_at)}</span></> : null}</span>
+                            {o.status !== 'published' && <span className="azu-comm-pill is-wait"> {L('Waiting for approval', 'بانتظار الموافقة')}</span>}
                         </li>)}</ul>}
                 {isVerified && <>
                     <button type="button" className="azu-cbtn sm" onClick={() => setShowOppForm(!showOppForm)}>
@@ -377,8 +379,8 @@ export function AlumniPage() {
                         <button type="submit" className="azu-cbtn primary" disabled={busy === 'opp' || oppForm.description.trim().length < 20 || !oppForm.apply_url.trim()}>
                             {busy === 'opp' ? L('Posting…', 'بيتشر…') : L('Post it', 'انشرها')}
                         </button>
-                        <p className="azu-comm-fine">{L('Posting needs a reviewed graduate profile, so the board stays real.',
-                            'النشر محتاج ملف خريج اتراجع، عشان اللوحة تفضل حقيقية.')}</p>
+                        <p className="azu-comm-fine">{L('Posting needs a reviewed graduate profile, so the board stays real. Your post appears here immediately and on the public Opportunities page after an admin approves it.',
+                            'النشر محتاج ملف خريج اتراجع، عشان اللوحة تفضل حقيقية. فرصتك بتظهر هنا فورًا، وفي صفحة الفرص العامة بعد موافقة الإدارة.')}</p>
                     </form>}
                 </>}
                 {!isVerified && <p className="azu-comm-fine">{L(

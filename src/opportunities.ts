@@ -17,7 +17,7 @@ export interface OppRow {
     id: number; section: OppSection; title: string; org: string; kind: string | null; description: string;
     specialties: string[]; audience: string | null; conditions: string | null;
     opens_at: string | null; closes_at: string | null; apply_url: string | null; source_url: string;
-    last_verified: string; status: 'published' | 'hidden'; created_at?: string; updated_at?: string;
+    last_verified: string; /* pending = a graduate posted it and an admin has not approved it yet */ status: 'published' | 'hidden' | 'pending'; created_at?: string; updated_at?: string;
     /* Set when a reviewed graduate posted it, so the card can say so. */
     alumni_id?: number | null;
     /* Worked out by the database (public.opp_state) so the browser clock cannot change it. */

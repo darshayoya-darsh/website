@@ -1212,7 +1212,7 @@ function OppAdmin() {
                     <select className="azu-input" value={v.section} onChange={(e) => setV({ ...v, section: e.target.value as OppRow['section'] })}>{OPP_SECTIONS.map((s) => <option key={s.id} value={s.id}>{s.ar}</option>)}</select>
                 </label>
                 <label className="azu-field">Publication
-                    <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as OppRow['status'] })}><option value="published">{tr('adm.t.published')}</option><option value="hidden">{tr('adm.t.hidden_draft')}</option></select>
+                    <select className="azu-input" value={v.status} onChange={(e) => setV({ ...v, status: e.target.value as OppRow['status'] })}><option value="published">{tr('adm.t.published')}</option><option value="hidden">{tr('adm.t.hidden_draft')}</option><option value="pending">{pickLang('Waiting for approval', 'بانتظار الموافقة')}</option></select>
                 </label>
             </div>
             <label className="azu-field">{tr('adm.t.title')}<input className="azu-input" value={v.title} maxLength={200} onChange={(e) => setV({ ...v, title: e.target.value })} /></label>
@@ -1245,7 +1245,7 @@ function OppAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{pickLang(OPP_SECTIONS.find((s) => s.id === r.section)?.en || '', OPP_SECTION_AR[r.section] || '')} · {r.org} · {pickLang(OPP_STATE_AR[oppState(r)], OPP_STATE_AR2[oppState(r)])} · {r.status === 'published' ? pickLang('Published', 'منشور') : pickLang('Hidden', 'مخفي')}</span>
+                <span className="azu-admin-row-meta">{pickLang(OPP_SECTIONS.find((s) => s.id === r.section)?.en || '', OPP_SECTION_AR[r.section] || '')} · {r.org} · {pickLang(OPP_STATE_AR[oppState(r)], OPP_STATE_AR2[oppState(r)])} · {r.status === 'published' ? pickLang('Published', 'منشور') : r.status === 'pending' ? pickLang('Waiting for approval (posted by a graduate)', 'بانتظار الموافقة (من خريج)') : pickLang('Hidden', 'مخفي')}</span>
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => startEdit(r)}>{tr('adm.t.edit')}</button>
