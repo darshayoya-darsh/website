@@ -1,6 +1,6 @@
 /* Activities + Alumni data layer. Every rule lives in the database; this file
    calls it and turns the codes it raises into the two sentences the site shows. */
-import { rpc } from './api';
+import { rpc, rest } from './api';
 import { pickLang, currentLang } from './labels';
 import { plural } from './plural';
 
@@ -56,8 +56,8 @@ export interface MyAlumni {
     country: string | null; linkedin_url: string | null; portfolio_url: string | null;
     email: string; phone: string | null; email_verified_at: string | null;
     visibility: string; open_to_mentoring: boolean; mentoring_topics: string[] | null;
-    dept_id?: string | null; program_id?: string | null;
     full_name_ar?: string | null; full_name_en?: string | null;
+    dept_id?: string | null; program_id?: string | null;
     open_to_contact: boolean; review_note: string | null;
 }
 
@@ -120,11 +120,12 @@ export const joinDecide = (id: number, status: JoinStatus, note?: string) =>
 export const joinList = (activityId: number) => rpc<JoinRow[]>('activity_join_list', { p_activity_id: activityId });
 
 /* ---- alumni ---- */
-export const alumniRegister = (payload: Record<string, unknown>) =>
-    rpc<{ ok: boolean; id: number; status: ActivityStatus; verify_token: string }>('alumni_register', { p_payload: payload });
 /* الاسم بالعربي والإنجليزي: full_name يفضل الأساسي، والاتنين بيظهروا في الدليل. */
 export const alumniSetNames = (id: number, nameAr: string | null, nameEn: string | null) =>
     rpc<{ ok: boolean; id: number }>('alumni_set_names', { p_id: id, p_name_ar: nameAr, p_name_en: nameEn });
+
+export const alumniRegister = (payload: Record<string, unknown>) =>
+    rpc<{ ok: boolean; id: number; status: ActivityStatus; verify_token: string }>('alumni_register', { p_payload: payload });
 
 /* ربط الخريج بالقسم والبرنامج من لائحة المنصة (معرّفات data.ts) بدل نص حر. */
 export const alumniSetLinks = (id: number, deptId: string | null, programId: string | null) =>
@@ -139,6 +140,13 @@ export const alumniReview = (id: number, status: ActivityStatus, note?: string) 
    nothing reaches the directory without a second look. */
 export const alumniAdminAdd = (payload: Record<string, unknown>) =>
     rpc<{ ok: boolean; id: number; status: ActivityStatus }>('alumni_admin_add', { p_payload: payload });
+/* عدّاد "مستنيين الموافقة" في لوحة الإدارة. بيقرأ نفس الجدول اللي اللوحة بتقرأ منه،
+   فالحماية (RLS) هي اللي بتحدد النطاق: مشرف الكلية بيشوف كليته، والسوبر بيشوف الكل. */
+export async function alumniQueueCount(): Promise<number> {
+    const r = await rest('/alumni_profiles?select=id&deleted_at=is.null&status=in.(pending,draft)&limit=500');
+    const j = await r.json();
+    return Array.isArray(j) ? j.length : 0;
+}
 export const contactRequest = (alumniId: number, purpose: string, message: string) =>
     rpc<{ ok: boolean; id: number; status: ContactStatus; reaches_alumni_in_app: boolean }>('alumni_contact_request', { p_alumni_id: alumniId, p_purpose: purpose, p_message: message });
 export const contactDecide = (id: number, status: 'approved' | 'declined', note?: string) =>

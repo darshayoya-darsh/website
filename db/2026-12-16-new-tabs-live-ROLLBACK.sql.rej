@@ -1,0 +1,67 @@
+--- db/2026-12-16-new-tabs-live-ROLLBACK.sql
++++ db/2026-12-16-new-tabs-live-ROLLBACK.sql
+@@ -29,6 +29,10 @@ drop view if exists public.opportunities_live;
+ delete from public.opportunities where status = 'pending' and alumni_id is not null;
+ 
+ alter table public.opportunities drop column if exists alumni_id;
++alter table public.alumni_profiles drop column if exists dept_id;
++alter table public.alumni_profiles drop column if exists program_id;
++alter table public.alumni_profiles drop column if exists full_name_ar;
++alter table public.alumni_profiles drop column if exists full_name_en;
+ 
+ do $$
+ declare c record;
+@@ -46,9 +50,11 @@ alter table public.opportunities
+ create or replace view public.opportunities_live
+ with (security_invoker = on) as
+ select
+-    o.*,
+-    public.opp_state(o.opens_at, o.closes_at) as state,
+-    (o.closes_at - ((now() at time zone 'Africa/Cairo')::date)) as days_left
++    id, created_at, updated_at, created_by, section, title, org, kind, description,
++    specialties, audience, conditions, opens_at, closes_at, apply_url, source_url,
++    last_verified, status, deleted_at, deleted_by,
++    public.opp_state(opens_at, closes_at) as state,
++    (closes_at - ((now() at time zone 'Africa/Cairo')::date)) as days_left
+ from public.opportunities o
+ where o.status = 'published' and o.deleted_at is null;
+ grant select, insert, update, delete on public.opportunities_live to anon, authenticated;
+@@ -69,7 +75,7 @@ drop table if exists public.faculty_group_admins;
+ 
+ 
+ -- ----------------------------------------------------------------------
+--- ٤) الدوال — ٣١ دالة
++-- ٤) الدوال — ٣٢ دالة
+ -- ----------------------------------------------------------------------
+ 
+ drop function if exists public.activity_save(jsonb);
+@@ -84,6 +90,8 @@ drop function if exists public.alumni_verify(text);
+ drop function if exists public.alumni_save(jsonb);
+ drop function if exists public.alumni_admin_review(bigint, text, text);
+ drop function if exists public.alumni_admin_add(jsonb);
++drop function if exists public.alumni_set_links(bigint, text, text);
++drop function if exists public.alumni_set_names(bigint, text, text);
+ drop function if exists public.alumni_contact_request(bigint, text, text);
+ drop function if exists public.alumni_contact_decide(bigint, text, text);
+ drop function if exists public.alumni_contact_list(bigint);
+@@ -105,6 +113,10 @@ drop function if exists public.can_create_content(text, text, text, smallint);
+ drop function if exists public.is_faculty_group_admin(text);
+ drop function if exists public.my_faculty();
+ drop function if exists public.switch_on(text);
++drop function if exists public.notif_alumni_new();
++
++-- الإشعارات اللي الهجرة دي ولّدتها
++delete from public.notifications where event_key in ('alumni.contact','alumni.signup');
+ 
+ 
+ -- ----------------------------------------------------------------------
+@@ -169,7 +181,8 @@ select
+                         'alumni_save','alumni_admin_review','alumni_contact_request','alumni_contact_decide',
+                         'alumni_contact_list','alumni_contacts_expire','alumni_post_opportunity','community_my_link',
+                         'community_panel','community_create_group','community_set_count','community_group_status',
+-                        'community_rotate_link','community_reorder','community_assign_admin','notif_activity','content_lifecycle_guard')) as functions_0,
++                        'community_rotate_link','community_reorder','community_assign_admin','notif_activity','content_lifecycle_guard',
++                        'alumni_admin_add','alumni_set_links','alumni_set_names','notif_alumni_new')) as functions_0,
+   (select count(*) from information_schema.columns where table_schema = 'public'
+       and table_name = 'admin_grants' and column_name in ('can_create','can_review')) as admin_grant_cols_0,
+   (select count(*) from information_schema.columns where table_schema = 'public'

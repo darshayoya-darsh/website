@@ -31,6 +31,7 @@ import { MessagesAdmin } from './AdminMessages';
 import { ComAdmin } from './AdminCom';
 import { AdminCommunity } from './Community';
 import { AdminActivities, AdminAlumni } from './AdminNewTabs';
+import { alumniQueueCount } from './newtabs';
 import { AcadAdmin } from './AdminAcad';
 import { ResCatsAdmin } from './AdminResCats';
 import { SiteContentAdmin } from './SiteContentAdmin';
@@ -1665,6 +1666,8 @@ export function AdminPage() {
     const [files, setFiles] = React.useState<FileRow[]>([]);
     const [requests, setRequests] = React.useState<AdminRequest[]>([]);
     const [loadErr, setLoadErr] = React.useState('');
+    /* عدّاد الخريجين المستنيين موافقة، على التاب نفسه عشان يبان من غير ما تفتحه. */
+    const [alumQueue, setAlumQueue] = React.useState(0);
     const loc = useLocation();
     const [tab, setTab] = React.useState<Tab>(() => {
         /* الإشعار في الهيدر بيفتح اللوحة على التاب المطلوب (?tab=...)،
@@ -1713,6 +1716,12 @@ export function AdminPage() {
     }, []);
 
     React.useEffect(() => { if (session) reload(); }, [session, reload]);
+    React.useEffect(() => {
+        if (!session) { setAlumQueue(0); return; }
+        let dead = false;
+        alumniQueueCount().then((n) => { if (!dead) setAlumQueue(n); }).catch(() => { /* الشبكة أو الصلاحية: من غير عدّاد */ });
+        return () => { dead = true; };
+    }, [session, tab]);
     React.useEffect(() => { void loadResCats(); }, []);
 
     const head = <>
@@ -1759,7 +1768,7 @@ export function AdminPage() {
         ...(mgr ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
             { id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' },
             { id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' },
-            { id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap' },
+            { id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap', badge: alumQueue },
         ] }] : []),
         ...(mgr ? [{ ar: tr('adm.group.team'), tabs: [
             { id: 'admins' as Tab, ar: tr('adm.tab.admins'), icon: 'user' },
