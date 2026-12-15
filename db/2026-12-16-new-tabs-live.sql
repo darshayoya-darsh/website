@@ -1820,3 +1820,44 @@ select
 
 
 commit;
+
+
+-- ======================================================================
+-- ملحق ما قبل الإطلاق (١٥ ديسمبر) — إصلاحان لازم ينفذوا بعد المايغريشن
+-- مصدرهم: 2026-12-15-prelive-fixes.sql من صاحب التصميم
+-- ١) الزائر يقدر يقرا دليل الخريجين: grant execute على switch_on للـanon
+-- ٢) زرار الرفض في تاب الخريجين: draft → rejected بقى مسموح
+-- ======================================================================
+
+-- Pre-launch fixes, 15 Dec 2026
+-- 1) The alumni directory has to open for a visitor who is not signed in.
+--    v_alumni_public calls switch_on('alumnidir'); the view is granted to anon
+--    but the function was revoked from anon, so an anonymous read failed with
+--    42501 permission denied for function switch_on. switch_on only reads a
+--    boolean from site_switches, so anon may execute it.
+-- 2) The Reject button on a draft graduate row did nothing but show an error:
+--    the lifecycle guard allowed draft -> pending/published/archived only, so
+--    draft -> rejected raised bad_transition and the row stayed in the review
+--    queue. A draft can now be rejected, which is what the button offers.
+
+begin;
+
+grant execute on function public.switch_on(text) to anon;
+
+do $fix$
+declare d text;
+begin
+  d := pg_get_functiondef('public.content_lifecycle_guard()'::regprocedure);
+  if position('''pending'',''published'',''archived''' in d) > 0 then
+    d := replace(d,
+      '''pending'',''published'',''archived''',
+      '''pending'',''published'',''rejected'',''archived''');
+    execute d;
+  end if;
+end $fix$;
+
+commit;
+
+-- verification (run separately)
+-- select has_function_privilege('anon','public.switch_on(text)','EXECUTE') as anon_can_read_switch;
+-- select pg_get_functiondef('public.content_lifecycle_guard()'::regprocedure) like '%''pending'',''published'',''rejected'',''archived''%' as draft_can_be_rejected;
