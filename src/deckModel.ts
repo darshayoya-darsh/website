@@ -706,7 +706,8 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 },
             })));
             sl.addTable(cellRows, {
-                x: 0.9, y: top, w: W - 1.8, h: Math.max(0.8, H - top - 0.55),
+                /* مساحة الشعار في الركن: من غيرها آخر صف بيركب عليه في الملف. */
+                x: 0.9, y: top, w: W - 1.8, h: Math.max(0.8, H - top - 0.85),
                 border: { type: 'solid', color: tpl.line, pt: 0.75 },
                 fontFace: font.body, fontSize: 11, color: cInk,
                 align, rtlMode: rtl, lang: langTag, valign: 'middle', autoPage: false,

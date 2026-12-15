@@ -2,6 +2,8 @@ import React from 'react';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
 import './strings_labrpt';
+import { AddToDeck } from './deckAdd';
+import { TABLE_MAX_COLS, TABLE_MAX_ROWS } from './deckModel';
 import { t, useLang, readLang } from './i18n';
 import { compile, fmtNum, linearFit, stats } from './plotMath';
 
@@ -284,6 +286,23 @@ export function LabReportPage() {
     const addList = (k: 'equipment' | 'steps') => setRep((r) => ({ ...r, [k]: [...r[k], ''] }));
     const delList = (k: 'equipment' | 'steps', i: number) => setRep((r) => ({ ...r, [k]: r[k].filter((_, j) => j !== i) }));
 
+    /* جدول الشريحة: نفس أعمدة التجربة بأسمائها ووحداتها، وبالقيم المحسوبة زي ما
+       هي في الشيت (الأعمدة اللي معادلتها بتتحسب بتطلع بأرقامها، مش فاضية).
+       الصفوف الفاضية بتتشال، والزيادة عن سقف الشريحة بتتقص. */
+    const deckTable = () => {
+        const colsIn = cols.slice(0, TABLE_MAX_COLS);
+        const header = colsIn.map((c) => `${c.name}${c.unit ? ` (${c.unit})` : ''}`.trim() || c.id);
+        const used = rep.rows
+            .map((r, i) => ({ r, i }))
+            .filter(({ r }) => r.some((v, ci) => String(v ?? '').trim() || (cols[ci]?.formula || '').trim()))
+            .slice(0, TABLE_MAX_ROWS - 1);
+        const rows = used.map(({ i }) => colsIn.map((_, ci) => {
+            const v = table[i]?.[ci];
+            return v === null || v === undefined ? '' : fmtNum(v, d);
+        }));
+        return { header: true, rows: [header, ...rows] };
+    };
+
     const d = rep.decimals;
     const numCols = colStats.filter((c) => c.st);
 
@@ -297,6 +316,7 @@ export function LabReportPage() {
             <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => window.print()}>
                 <Icon name="download" size={16} /> {t('lr.export')}
             </button>
+            <AddToDeck table={deckTable()} defaultTitle={t('lr.deck_slide_title')} />
             <div className="azu-rpt-seg" role="group" aria-label={t('lr.lang')}>
                 <button type="button" className={`azu-rpt-segbtn${rep.lang === 'ar' ? ' is-on' : ''}`} aria-pressed={rep.lang === 'ar'} onClick={() => set('lang', 'ar')}>عربي</button>
                 <button type="button" className={`azu-rpt-segbtn${rep.lang === 'en' ? ' is-on' : ''}`} aria-pressed={rep.lang === 'en'} onClick={() => set('lang', 'en')}>English</button>
