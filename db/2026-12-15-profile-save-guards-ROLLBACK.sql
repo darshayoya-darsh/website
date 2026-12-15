@@ -1,0 +1,1 @@
+-- Re-apply db/2026-12-07-profile-save.sql to go back to the unguarded version.
