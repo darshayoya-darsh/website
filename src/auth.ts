@@ -29,7 +29,7 @@ const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
 export const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
 
-export interface SignupAcad { faculty: string; dept: string; year: string; track: string; }
+export interface SignupAcad { faculty: string; dept: string; year: string; track: string; kind?: 'student' | 'alumni'; }
 export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
     /* What the student picked at sign-up, carried on the account itself so it is still there
        when the email is confirmed on another device. */
@@ -286,6 +286,7 @@ export async function signUp(fullName: string, email: string, password: string, 
         email, password,
         data: {
             full_name: fullName,
+            account_kind: acad?.kind === 'alumni' ? 'alumni' : 'student',
             ...(acad ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
         },
     });

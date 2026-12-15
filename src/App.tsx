@@ -158,12 +158,13 @@ const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties
    بيظهر شرطة مكان الرقم، والشكل بيفضل زي ما هو من غير أي رسالة خطأ. */
 /* The four numbers come from public.home_stats() so they always agree with the content.
    The constants in the code stay only as the fallback for a failed call. */
-type HomeStats = { faculties: number; departments: number; programs: number; students: number };
+type HomeStats = { faculties: number; departments: number; programs: number; students: number; alumni?: number };
 const statsFor = (stats: HomeStats | null) => [
     { icon: 'landmark', value: stats ? String(stats.faculties) : String(FACULTIES.length), label: t('home.stat.faculties') },
     { icon: 'cap', value: stats ? String(stats.departments) : String(DEPARTMENTS.length), label: t('home.stat.departments') },
     { icon: 'spark', value: stats ? String(stats.programs) : String(PROGRAMS.length), label: t('home.stat.programs') },
     { icon: 'users', value: stats ? String(stats.students) : '—', label: t('home.stat.students') },
+    { icon: 'cap', value: stats && typeof stats.alumni === 'number' ? String(stats.alumni) : '—', label: t('home.stat.alumni') },
 ];
 
 /* ---------- Count-up stat ---------- */
