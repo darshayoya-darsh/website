@@ -191,7 +191,9 @@ export function MicroscopeTool() {
     /* Native pixels are the ceiling: a 700 px wide photo on a 310 px stage stops at 2.2×.
        The ceiling depends on how wide the photo is drawn, so it is measured here rather than
        baked into the data: on a phone the same photo is drawn smaller and carries more lenses. */
-    const zoomCap = fit.w ? Math.max(1, Math.min(6, slide ? slide.w / fit.w : 6)) : 6;
+    /* The owner's rule: a lens is usable while blowing the photo up to four times its own pixels
+       is still acceptable. Beyond that the lens is shown, but marked as out of reach. */
+    const zoomCap = fit.w ? Math.max(1, Math.min(6, slide ? (4 * slide.w) / fit.w : 6)) : 6;
     const zoom = Math.min(wanted, zoomCap);
     const zoomCapped = wanted > zoomCap + 0.01;
     const lenses = OBJECTIVES.map(o => ({ ...o, ok: o.z <= zoomCap + 0.01 }));
