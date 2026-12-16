@@ -1,4 +1,5 @@
-import React from 'react';
+import React from 'react';import { isHeic, toDisplayable, HEIC_FAIL_EN, HEIC_FAIL_AR } from './heic';
+
 import { YearTransfer } from './YearTransfer';
 import { ProfileChangeAdmin } from './ProfileChange';
 import { AboutCommentsAdmin } from './AboutComments';
@@ -293,14 +294,19 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         <label className="azu-field">{tr('adm.t.order_within_the_category')}
             <input className="azu-input" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={enter} placeholder={tr('adm.t.example_1_for_the_first_lecture')} />
         </label>
-        <input ref={inputRef} type="file" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
-            onChange={(e) => {
-                const f = e.target.files?.[0] || null;
+        <input ref={inputRef} type="file" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp,.heic,.heif"
+            onChange={async (e) => {
+                let f = e.target.files?.[0] || null;
                 e.target.value = '';
                 if (!f) {
                     setFile(null);
                     setErr(pickLang('No file was picked. Allowed: PDF, Word, PowerPoint, Excel or an image (JPG, PNG, WebP).', 'مفيش ملف اتختار. المسموح: PDF أو Word أو PowerPoint أو Excel أو صورة (JPG وPNG وWebP).'));
                     return;
+                }
+                if (f && isHeic(f)) {
+                    /* HEIC cannot be shown in any browser, so it is stored as a JPEG. */
+                    try { f = await toDisplayable(f); }
+                    catch { setFile(null); setErr(pickLang(HEIC_FAIL_EN, HEIC_FAIL_AR)); return; }
                 }
                 const bad = checkFile(f);
                 setFile(bad ? null : f);
@@ -1155,8 +1161,14 @@ function NewsAdmin() {
         setPointsText((r.points || []).join('\n')); setImg(null); setRemoveImg(false);
         if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });
     };
-    const pickImg = (f: File | null) => {
-        if (!f) { setImg(null); return; }
+    const pickImg = async (picked: File | null) => {
+        if (!picked) { setImg(null); return; }
+        /* A phone photo may be HEIC, which no browser can draw: convert it here first. */
+        let f = picked;
+        if (isHeic(picked)) {
+            try { f = await toDisplayable(picked); }
+            catch { setErr(pickLang(HEIC_FAIL_EN, HEIC_FAIL_AR)); setImg(null); return; }
+        }
         const m = validateNewsImage(f);
         if (m) { setErr(m); setImg(null); return; }
         setErr(''); setImg(f); setRemoveImg(false);
@@ -1255,7 +1267,7 @@ function NewsAdmin() {
             </div>
             <div className="azu-field">{pickLang('Image (optional, JPG, PNG or WebP up to 3 MB)', 'صورة (اختياري، JPG أو PNG أو WebP لحد ٣ ميجا)')}
                 {curImg && <img className="azu-admin-newsimg" src={curImg} alt={tr('adm.t.image_preview')} />}
-                <input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickImg(e.target.files && e.target.files[0] || null)} aria-label={tr('adm.t.choose_the_news_image')} />
+                <input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp,.heic,.heif" onChange={(e) => void pickImg(e.target.files && e.target.files[0] || null)} aria-label={tr('adm.t.choose_the_news_image')} />
                 {(v.image_key || img) && !removeImg && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setImg(null); setRemoveImg(true); }}>{tr('adm.t.remove_the_image')}</button>}
                 {curImg && <input className="azu-input" value={v.image_alt || ''} maxLength={200} placeholder={tr('adm.t.image_description_for_screen_readers')} onChange={(e) => setV({ ...v, image_alt: e.target.value })} aria-label={tr('adm.t.image_description')} />}
             </div>

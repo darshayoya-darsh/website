@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, signIn, signUp, signOut, signOutAllDevices, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, mailCapHit, takeSessionEnded } from './auth';
+import { isHeic, toDisplayable, HEIC_FAIL_EN, HEIC_FAIL_AR } from './heic';
 import { CaptchaBox, captchaOn, captchaFailed } from './captcha';
 import { pwnedCount } from './pwned';
 import { bylawTracksFor } from './bylaw';
@@ -65,11 +66,18 @@ function AvatarEditor() {
 
     const pick = () => inputRef.current?.click();
     const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const f = e.target.files?.[0];
+        const picked = e.target.files?.[0];
         e.target.value = '';
-        if (!f) return;
+        if (!picked) return;
         setErr('');
-        if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(f.type)) { setErr(pickLang('Choose an image (JPG, PNG or WebP).', ACC_AR.errImage)); return; }
+        /* A phone photo may be HEIC, which no browser can draw: convert it here first. */
+        let f = picked;
+        if (isHeic(picked)) {
+            setBusy(true);
+            try { f = await toDisplayable(picked); }
+            catch { setBusy(false); setErr(pickLang(HEIC_FAIL_EN, HEIC_FAIL_AR)); return; }
+        }
+        if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(f.type)) { setErr(pickLang('Choose an image (JPG, PNG or WebP).', ACC_AR.errImage)); setBusy(false); return; }
         if (f.size > MAX_PHOTO_BYTES) { setErr(pickLang('The image is larger than 8 MB.', ACC_AR.errImageSize)); return; }
         setBusy(true);
         try {
@@ -93,7 +101,7 @@ function AvatarEditor() {
         <button type="button" className="azu-avatar-edit" aria-label={pickLang('Change photo', ACC_AR.changePhoto)} disabled={busy} onClick={pick}>
             <Icon name="camera" size={13} />
         </button>
-        <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden onChange={onFile} />
+        <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,.heic,.heif" hidden onChange={onFile} />
         {session.user.avatarPath && <button type="button" className="azu-avatar-del" disabled={busy} onClick={() => setAskRemove(true)}>{pickLang('Remove', ACC_AR.remove)}</button>}
         {askRemove && <div className="azu-modal-back" role="presentation" onClick={() => setAskRemove(false)}>
             <div className="azu-modal" role="alertdialog" aria-modal="true" dir="auto" onClick={(e) => e.stopPropagation()}>

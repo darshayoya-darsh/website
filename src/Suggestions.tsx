@@ -1,4 +1,5 @@
-import React from 'react';
+import React from 'react';import { isHeic, toDisplayable, HEIC_FAIL_EN, HEIC_FAIL_AR } from './heic';
+
 import { Link } from '@app/router';
 import { useAuth } from './auth';
 import { Crumb } from './ui';
@@ -41,9 +42,15 @@ function SubmitCard() {
     if (!u.faculty || !u.department || !u.year) return <div className="azu-notice"><span className="azu-tag">{pickLang('Send your suggestion', SUG_AR.tag)}</span>
         <p dir="auto">{pickLang('Complete your academic details (faculty, department and year) from your account page first, then you can send your suggestion. ', SUG_AR.needAcad + ' ')}<Link to="/signin">{pickLang('Your account page', SUG_AR.accountPage)}</Link></p></div>;
 
-    const pickImg = (file: File | null) => {
+    const pickImg = async (picked: File | null) => {
         setErr('');
-        if (!file) { setImg(null); return; }
+        if (!picked) { setImg(null); return; }
+        /* Phone photos often arrive as HEIC; convert before the size and type checks. */
+        let file = picked;
+        if (isHeic(picked)) {
+            try { file = await toDisplayable(picked); }
+            catch { setImg(null); return setErr(pickLang(HEIC_FAIL_EN, HEIC_FAIL_AR)); }
+        }
         if (!IMG_EXT.test(file.name) || (file.type && !/^image\/(jpeg|png|webp)$/.test(file.type))) return setErr(pickLang('The attachment must be an image: JPG, PNG or WebP.', SUG_AR.errImg));
         if (file.size > IMG_MAX) return setErr(pickLang('The image is larger than 2 MB. Make it smaller and try again.', SUG_AR.errImgSize));
         setImg(file);
@@ -91,9 +98,9 @@ function SubmitCard() {
             </select></label>
         </div>
         <label className="azu-field">{pickLang('Message details', SUG_AR.fBody)}<textarea className="azu-input" rows={6} maxLength={4000} value={f.description} onChange={(e) => set('description', e.target.value)} placeholder={pickLang('Describe your idea or problem in detail…', SUG_AR.fBodyPh)} /></label>
-        <label className="azu-field">{pickLang('Attachment (optional, image up to 2 MB)', SUG_AR.fImg)}<input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
+        <label className="azu-field">{pickLang('Attachment (optional, image up to 2 MB)', SUG_AR.fImg)}<input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp,.heic,.heif" onChange={(e) => {
             const f = e.target.files?.[0] || null;
-            pickImg(f);
+            void pickImg(f);
             if (f && !imgName.trim()) setImgName(f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60));
         }} /></label>
         {img && <label className="azu-field">{pickLang('Attachment name (required)', 'اسم المرفق (إجباري)')}<input className="azu-input" maxLength={60} value={imgName} onChange={(e) => setImgName(e.target.value)} />{!imgName.trim() && <span className="azu-field-err" role="alert">{pickLang('Give the attachment a name first.', 'سمّي المرفق الأول.')}</span>}</label>}

@@ -1,4 +1,5 @@
-import React from 'react';
+import React from 'react';import { isHeic, toDisplayable, HEIC_FAIL_EN, HEIC_FAIL_AR } from './heic';
+
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { Crumb } from './ui';
@@ -293,8 +294,13 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
             <div className="azu-minihead">Upload file: {SCHED_AR[stype]}</div>
             <div className="azu-admin-grid">
                 <label className="azu-field">File (PDF or image, up to 10 MB)
-                    <input ref={fileRef} className="azu-input" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => {
-                        const f = e.target.files?.[0] ?? null;
+                    <input ref={fileRef} className="azu-input" type="file" accept=".pdf,image/jpeg,image/png,image/webp,.heic,.heif" onChange={async (e) => {
+                        const picked = e.target.files?.[0] ?? null;
+                        let f = picked;
+                        if (picked && isHeic(picked)) {
+                            try { f = await toDisplayable(picked); }
+                            catch { setFile(null); setErr(pickLang(HEIC_FAIL_EN, HEIC_FAIL_AR)); return; }
+                        }
                         setFile(f);
                         if (f && !label.trim()) setLabel(f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 80));
                     }} />
