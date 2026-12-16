@@ -217,7 +217,7 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
                 : <>
                     <div className="azu-admin-row-main">
                         <span className="azu-admin-row-title" dir="auto">{r.q}</span>
-                        <span className="azu-admin-row-meta">{r.status === 'live' ? 'Published' : 'Hidden'} · order {r.pos}</span>
+                        <span className="azu-admin-row-meta">{r.status === 'live' ? L('Published', 'منشور') : L('Hidden', 'مخفي')} · {L('order', 'ترتيب')} {r.pos}</span>
                     </div>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, q: r.q, a: r.a, pos: r.pos, status: r.status })}>{L('Edit', 'تعديل')}</button>
@@ -233,11 +233,11 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
         {edit && edit.id === null
             ? <div className="azu-admin-track">
                 <p className="azu-admin-term-head">{L('New question', 'سؤال جديد')}</p>
-                <input className="azu-input" dir="auto" maxLength={300} placeholder="Question" value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
-                <textarea className="azu-input azu-textarea" dir="auto" rows={4} maxLength={4000} placeholder="Answer" value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
+                <input className="azu-input" dir="auto" maxLength={300} placeholder={L('Question', 'السؤال')} value={edit.q} onChange={(e) => setEdit({ ...edit, q: e.target.value })} />
+                <textarea className="azu-input azu-textarea" dir="auto" rows={4} maxLength={4000} placeholder={L('Answer', 'الإجابة')} value={edit.a} onChange={(e) => setEdit({ ...edit, a: e.target.value })} />
                 <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy || !!bad} onClick={save}>{L('Add', 'إضافة')}</button>
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>{L('Cancel', 'إلغاء')}</button>
                 </div>
                 {bad && <p className="azu-admin-err" role="alert">{bad}</p>}
             </div>
@@ -317,8 +317,8 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                                         gains: gains.length ? gains : null,
                                     }), L('The programme data was saved.', 'تم حفظ بيانات البرنامج.'));
                                     setEdit(null);
-                                }}>Save</button>
-                            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>Cancel</button>
+                                }}>{L('Save', 'حفظ')}</button>
+                            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEdit(null)}>{L('Cancel', 'إلغاء')}</button>
                         </div>
                     </div>
                     : <>
@@ -328,9 +328,9 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
                         </div>
                         <div className="azu-admin-row-actions">
                             {state !== true && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                                onClick={() => void run(() => progSave(p.id, { is_open: true }), L('The programme was opened.', 'البرنامج اتفتح.'))}>Open</button>}
+                                onClick={() => void run(() => progSave(p.id, { is_open: true }), L('The programme was opened.', 'البرنامج اتفتح.'))}>{L('Open', 'فتح')}</button>}
                             {state !== false && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
-                                onClick={() => void run(() => progSave(p.id, { is_open: false }), L('The programme was closed.', 'البرنامج اتقفل.'))}>Close</button>}
+                                onClick={() => void run(() => progSave(p.id, { is_open: false }), L('The programme was closed.', 'البرنامج اتقفل.'))}>{L('Close', 'قفل')}</button>}
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                                 onClick={() => setEdit({
                                     id: p.id, hours: c?.hours || '', lang: c?.lang || '', duration: c?.duration || '',
@@ -353,7 +353,7 @@ function HistSection({ rows, busy, run }: { rows: HistRow[] | null; busy: boolea
     const when = (ts: string) => { const d = new Date(ts); return isNaN(d.getTime()) ? ts : d.toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); };
     const brief = (r: HistRow) => {
         const v = r.new_value || r.old_value || {};
-        const s = v.value ?? v.q ?? v.hours ?? (typeof v.enabled === 'boolean' ? (v.enabled ? 'Visible' : 'Hidden') : (v.is_open === false ? 'Closed' : v.is_open ? 'Open' : ''));
+        const s = v.value ?? v.q ?? v.hours ?? (typeof v.enabled === 'boolean' ? (v.enabled ? L('Visible', 'ظاهر') : L('Hidden', 'مخفي')) : (v.is_open === false ? L('Closed', 'مقفول') : v.is_open ? L('Open', 'مفتوح') : ''));
         return String(s ?? '').slice(0, 70);
     };
     return <div>

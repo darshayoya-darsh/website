@@ -7,16 +7,16 @@ import { AREAS1, AREAS2 } from './dictH';
 export type Subject = 'physics' | 'chemistry' | 'astromet' | 'botany' | 'micro' | 'math' | 'cs' | 'geology' | 'zoology';
 export type Term = { en: string; ar: string; def: string; subject: Subject; area: string; rel?: string[]; ex?: string; lat?: string };
 
-export const SUBJECTS: { id: Subject; ar: string }[] = [
-    { id: 'physics', ar: 'الفيزياء' },
-    { id: 'chemistry', ar: 'الكيمياء' },
-    { id: 'astromet', ar: 'الفلك والأرصاد' },
-    { id: 'botany', ar: 'النبات' },
-    { id: 'micro', ar: 'الميكروبيولوجي' },
-    { id: 'math', ar: 'الرياضيات' },
-    { id: 'cs', ar: 'علوم الحاسب' },
-    { id: 'geology', ar: 'الجيولوجيا' },
-    { id: 'zoology', ar: 'الحيوان' },
+export const SUBJECTS: { id: Subject; ar: string; en: string }[] = [
+    { id: 'physics', ar: 'الفيزياء', en: 'Physics' },
+    { id: 'chemistry', ar: 'الكيمياء', en: 'Chemistry' },
+    { id: 'astromet', ar: 'الفلك والأرصاد', en: 'Astronomy and meteorology' },
+    { id: 'botany', ar: 'النبات', en: 'Botany' },
+    { id: 'micro', ar: 'الميكروبيولوجي', en: 'Microbiology' },
+    { id: 'math', ar: 'الرياضيات', en: 'Mathematics' },
+    { id: 'cs', ar: 'علوم الحاسب', en: 'Computer science' },
+    { id: 'geology', ar: 'الجيولوجيا', en: 'Geology' },
+    { id: 'zoology', ar: 'الحيوان', en: 'Zoology' },
 ];
 
 /* Reference sites where a reader can check a term. They are pointers for verification,

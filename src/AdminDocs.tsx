@@ -32,7 +32,7 @@ export function AdminDocs() {
 
     const load = React.useCallback(async () => {
         try { setRows(await listKnowledge()); }
-        catch (ex) { setRows([]); setErr(humanErr(ex, 'Could not load the documents.')); }
+        catch (ex) { setRows([]); setErr(humanErr(ex, pickLang('Could not load the documents.', 'مش قادرين نحمل المستندات.'))); }
     }, []);
     React.useEffect(() => { void load(); }, [load]);
 
@@ -56,7 +56,7 @@ export function AdminDocs() {
             setText(clean);
             if (!title.trim()) setTitle(file.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120));
         } catch (ex: any) {
-            setErr(ex?.message || 'This file could not be read.');
+            setErr(ex?.message || pickLang('This file could not be read.', 'الملف ده مقدرناش نقراه.'));
         } finally { setReading(false); }
     };
 
@@ -69,7 +69,7 @@ export function AdminDocs() {
             setOk(L('Saved. The assistant answers from this document now.','اتحفظ. المساعد بقى يجاوب من المستند ده.'));
             reset();
             await load();
-        } catch (ex) { setErr(humanErr(ex, 'The document was not saved.')); }
+        } catch (ex) { setErr(humanErr(ex, pickLang('The document was not saved.', 'المستند ماتحفظش.'))); }
         finally { setBusy(false); }
     };
 
@@ -80,7 +80,7 @@ export function AdminDocs() {
             await deleteKnowledge(row.id);
             setOk(L('Deleted.','اتمسح.'));
             await load();
-        } catch (ex) { setErr(humanErr(ex, 'The document was not deleted.')); }
+        } catch (ex) { setErr(humanErr(ex, pickLang('The document was not deleted.', 'المستند ماتمسحش.'))); }
         finally { setBusy(false); }
     };
 
