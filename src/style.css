@@ -5707,3 +5707,22 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-dk-fullstage .azu-dk-stage { width: 100%; }
 .azu-dk-fullview .azu-dk-btn { color: #f4f8f2; border-color: rgba(244,248,242,.55); background: transparent; }
 .azu-dk-fullview .azu-dk-btn:hover { background: rgba(244,248,242,.12); }
+
+/* ===== Email verification notice =====
+   It carries a captcha and two controls, which do not fit in one row on a phone:
+   the box is 300px wide and the buttons ran off the edge. Below 620px the notice
+   stacks, every control is full width, and the buttons keep a 44px touch height. */
+.azu-verify { align-items: flex-start; }
+.azu-verify .azu-verify-body { display: block; flex: 1 1 auto; min-width: 0; }
+.azu-verify .azu-verify-body .azu-note { display: block; margin-top: 4px; }
+.azu-verify .azu-captcha { display: inline-block; max-width: 100%; margin-top: 8px; }
+.azu-verify .azu-captcha iframe { max-width: 100%; }
+.azu-verify .azu-verify-actions { display: flex; gap: 8px; flex: none; }
+
+@media (max-width: 620px) {
+    .azu-verify { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; }
+    .azu-verify .azu-verify-actions { flex-direction: column; width: 100%; }
+    .azu-verify .azu-verify-actions .azu-btn { width: 100%; min-height: 44px; }
+    .azu-verify input.azu-input { width: 100% !important; margin-inline-start: 0 !important; }
+    .azu-verify .azu-captcha { display: block; overflow: hidden; }
+}

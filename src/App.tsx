@@ -1633,16 +1633,16 @@ function EmailVerifyNotice() {
         } finally { setBusy(false); }
     };
 
-    return <div className="azu-confirmed" dir="auto" role="status">
+    return <div className="azu-confirmed azu-verify" dir="auto" role="status">
         <Icon name="mail" size={16} />
-        <span>
+        <span className="azu-verify-body">
             {justSignedUp && <span style={{ display: 'block' }}>{pickLang('Your account is ready. We sent a confirmation email — if it does not arrive, try sending it again in a few minutes.', 'اتعمل حسابك. بعتنا رسالة تأكيد على بريدك — لو مجتش، جرّب تبعتها تاني بعد شوية.')}</span>}
             {pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}
             {open && !capTok && <span className="azu-captcha"><CaptchaBox onToken={onCapToken} resetKey={capReset} /></span>}
             {open && <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" style={{ marginInlineStart: 8, width: 110 }} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" />}
             {msg && <span className="azu-note" style={{ display: 'block', marginTop: 4 }}>{msgText(msg, waitMin)}</span>}
         </span>
-        <span style={{ display: 'inline-flex', gap: 8, flexShrink: 0 }}>
+        <span className="azu-verify-actions">
             <button type="button" className="azu-btn" disabled={busy} onClick={askSend}>{open ? pickLang('Send a new code', 'ابعت كود جديد') : pickLang('Send code', 'ابعت الكود')}</button>
             {open && <button type="button" className="azu-btn azu-btn-primary" disabled={busy || code.trim().length < 4} onClick={confirm}>{pickLang('Confirm', 'تأكيد')}</button>}
         </span>
