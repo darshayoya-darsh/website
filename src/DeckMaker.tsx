@@ -884,6 +884,9 @@ function DeckMakerInner() {
     const [full, setFull] = React.useState(false);
     React.useEffect(() => {
         if (!full) return;
+        /* الصفحة اللي ورا المعاينة ما تتسحبش وهي مفتوحة. */
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape') { setFull(false); return; }
             if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
@@ -893,7 +896,10 @@ function DeckMakerInner() {
             }
         };
         window.addEventListener('keydown', onKey);
-        return () => window.removeEventListener('keydown', onKey);
+        return () => {
+            window.removeEventListener('keydown', onKey);
+            document.body.style.overflow = prev;
+        };
     }, [full, plan.length]);
     /* نسخ تنسيق شريحة: بنشيل الألوان وخيارات الصورة من شريحة ونحطهم على غيرها. */
     const [fmtClip, setFmtClip] = React.useState<{ colors?: SlideColors; imgShape?: ImgShape; imgShadow?: number } | null>(null);
