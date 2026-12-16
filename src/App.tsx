@@ -1594,6 +1594,8 @@ function EmailVerifyNotice() {
         try {
             await sendVerifyCode(token);
             setOpen(true);
+            /* A captcha token is good for one request: the next send needs a new one. */
+            setCapTok(''); setCapReset(n => n + 1);
             setMsg('sent');
         } catch (ex) {
             setOpen(true);
