@@ -197,12 +197,20 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         try {
             let toSend = file; let note = '';
             if (compress && /\.pdf$/i.test(file.name)) {
+                /* الضغط تحسين للحجم بس، ومينفعش يمنع الرفع أو يعلّق الزرار من غير رسالة.
+                   أي فشل أو تعليق هنا بينتهي برفع الملف الأصلي زي ما هو. */
                 setProg(tr('adm.t.compressing_the_pdf'));
-                const { compressPdf } = await import('./pdfCompress');
-                const r = await compressPdf(file, (p) => setProg(`${tr('adm.t.compressing_the_pdf')} ${Math.round(p * 100)}%`));
-                if (r.changed) { toSend = r.file; note = ` (${tr('adm.t.compressed_from')} ${fmtSize(r.before)} → ${fmtSize(r.after)})`; }
-                else if (r.note) note = ` (${r.note})`;
-                setProg('');
+                const guard = <T,>(p: Promise<T>, ms: number) => Promise.race([
+                    p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error('compress-timeout')), ms)),
+                ]);
+                try {
+                    const { compressPdf } = await guard(import('./pdfCompress'), 20000);
+                    const r = await guard(compressPdf(file, (pc) => setProg(`${tr('adm.t.compressing_the_pdf')} ${Math.round(pc * 100)}%`)), 90000);
+                    if (r.changed) { toSend = r.file; note = ` (${tr('adm.t.compressed_from')} ${fmtSize(r.before)} → ${fmtSize(r.after)})`; }
+                    else if (r.note) note = ` (${r.note})`;
+                } catch {
+                    note = ` (${pickLang('sent as it is', 'اترفع زي ما هو')})`;
+                } finally { setProg(''); }
             }
             const row = await uploadCourseFile({
                 faculty, category, department, year: Number(year),
