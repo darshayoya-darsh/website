@@ -142,14 +142,20 @@ export function MicroscopeTool() {
         return () => ro.disconnect();
     }, [shown.length > 0]);
 
-    /* The photo is fitted inside the stage (never cropped), so every marker is on screen. */
+    /* The photo is fitted inside the stage (never cropped) and never blown up past its own
+       resolution, so every marker stays on screen and no slide turns into big soft pixels. */
     const fit = React.useMemo(() => {
         if (!slide || !box.w || !box.h) return { w: 0, h: 0 };
-        const r = Math.min(box.w / slide.w, box.h / slide.h);
+        const r = Math.min(box.w / slide.w, box.h / slide.h, 1);
         return { w: Math.round(slide.w * r), h: Math.round(slide.h * r) };
     }, [slide, box]);
 
-    const zoom = obj === 4 ? 1 : obj === 10 ? 2.2 : 6;
+    const wanted = obj === 4 ? 1 : obj === 10 ? 2.2 : 6;
+    /* Native pixels are the ceiling: a 700 px wide photo on a 310 px stage stops at 2.2×. */
+    const zoomCap = fit.w ? Math.max(1, Math.min(6, slide ? slide.w / fit.w : 6)) : 6;
+    const zoom = Math.min(wanted, zoomCap);
+    const zoomCapped = wanted > zoomCap + 0.01;
+    const lowRes = !!slide && Math.min(slide.w, slide.h) < 600;
     const blur = Math.abs(focus - 50) / 12; /* 0 when sharp */
     const sharp = blur < 0.35;
 
@@ -257,6 +263,7 @@ export function MicroscopeTool() {
                     <span className="azu-mic-label">{L('Fine focus', 'ضبط البؤرة')}</span>
                     <input type="range" min={0} max={100} value={focus} onChange={e => setFocus(Number(e.target.value))} aria-label={L('Fine focus', 'ضبط البؤرة')} />
                     <span className={`azu-mic-sharp${sharp ? ' on' : ''}`}>{sharp ? L('in focus', 'واضحة') : L('out of focus', 'مش واضحة')}</span>
+                    {zoomCapped && <span className="azu-mic-cap">{L('zoom limited by the photo’s resolution', 'التكبير محدود بدقة الصورة')}</span>}
                 </div>
             </div>
 
@@ -300,6 +307,7 @@ export function MicroscopeTool() {
                 <a href={slide.credit.licenceUrl} target="_blank" rel="noreferrer noopener">{slide.credit.licence}</a> ·{' '}
                 <a href={slide.credit.page} target="_blank" rel="noreferrer noopener">{L('source on Wikimedia Commons', 'المصدر على ويكيميديا كومنز')}</a>
                 {slide.stainEn && <><br />{L(slide.stainEn, slide.stainAr || '')}</>}
+                {lowRes && <><br />{L(`Image resolution is limited (${slide.w}×${slide.h} px).`, `دقة الصورة محدودة (${slide.w}×${slide.h} بكسل).`)}</>}
             </p>}
         </>}
 

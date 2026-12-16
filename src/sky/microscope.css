@@ -49,3 +49,6 @@
   /* Course chips wrap, so no course is ever off the edge of the screen. */
   .azu-mic-course { flex: 0 0 auto; font-size: 12px; padding: 6px 9px; }
 }
+
+/* Shown when the photo's own resolution caps the zoom below the chosen objective. */
+.azu-mic-cap { font-size: 11px; opacity: .6; font-style: italic; }

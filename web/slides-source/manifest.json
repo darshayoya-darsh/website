@@ -1,5 +1,5 @@
 {
- "version": "azu-microscope-2026-12-16-r2",
+ "version": "azu-microscope-2026-12-16-wave2",
  "courses": [
   {
    "id": "histology",
@@ -7,24 +7,9 @@
    "ar": "علم الأنسجة"
   },
   {
-   "id": "botany",
-   "en": "Botany / Plant anatomy",
-   "ar": "علم النبات وتشريح النبات"
-  },
-  {
-   "id": "zoology",
-   "en": "Zoology / Animal histology",
-   "ar": "علم الحيوان وأنسجة الحيوان"
-  },
-  {
    "id": "microbiology",
    "en": "Microbiology",
    "ar": "علم الأحياء الدقيقة"
-  },
-  {
-   "id": "parasitology",
-   "en": "Parasitology",
-   "ar": "علم الطفيليات"
   },
   {
    "id": "haematology",
@@ -32,9 +17,24 @@
    "ar": "علم الدم"
   },
   {
+   "id": "botany",
+   "en": "Botany / Plant anatomy",
+   "ar": "علم النبات وتشريح النبات"
+  },
+  {
    "id": "cell-biology",
    "en": "Cell biology",
    "ar": "علم الخلية"
+  },
+  {
+   "id": "parasitology",
+   "en": "Parasitology",
+   "ar": "علم الطفيليات"
+  },
+  {
+   "id": "zoology",
+   "en": "Zoology / Animal histology",
+   "ar": "علم الحيوان وأنسجة الحيوان"
   }
  ],
  "slides": [
@@ -186,31 +186,6 @@
    "id": "021",
    "course": "botany",
    "file": "021-botany-stem-cross-section.jpg",
-   "w": 1000,
-   "h": 563,
-   "titleEn": "Stem, cross section",
-   "titleAr": "الساق - مقطع عرضي",
-   "stainEn": "not stated",
-   "stainAr": "غير مذكور",
-   "credit": {
-    "title": "Woody Dicot Stem- Lenticel Development in Sambucus - 36421590740 02.jpg",
-    "author": "bccoer",
-    "licence": "CC0",
-    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
-    "page": "https://commons.wikimedia.org/wiki/File:Woody_Dicot_Stem-_Lenticel_Development_in_Sambucus_-_36421590740_02.jpg"
-   },
-   "spots": [],
-   "_src": {
-    "organism": "",
-    "desc": "cross section: Sambucus stem\nmagnification: 100x\nBerkshire Community College Bioscience Image Library\nLenticels are interruptions in the impermeable corky phellem that allow for transpiration and gas exchange. They form below and around sub stomatal cavities very early in periderm development. \nParenchyma cells around substomatal cavities loose their chloroplasts, and rapidly divide to produce large round masses of thin walled complementary cells. Rapid growth of complementary cells exerts upward pressure on the epidermis, causing it to rupture. \nExposed cells in the rupture site die off and are continually replaced by activities of the phellogen.  In older stems, loose complementary cells b",
-    "basis": "title",
-    "modality": "brightfield"
-   }
-  },
-  {
-   "id": "022",
-   "course": "botany",
-   "file": "022-botany-stem-cross-section.jpg",
    "w": 1000,
    "h": 563,
    "titleEn": "Stem, cross section",
@@ -410,40 +385,6 @@
    }
   },
   {
-   "id": "047",
-   "course": "cell-biology",
-   "file": "047-cell-biology-nucleus.jpg",
-   "w": 640,
-   "h": 480,
-   "titleEn": "Nucleus (Human)",
-   "titleAr": "النواة",
-   "stainEn": "not stated",
-   "stainAr": "غير مذكور",
-   "credit": {
-    "title": "Nucleus in human cheek cell.jpg",
-    "author": "Krishna satya 333",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Nucleus_in_human_cheek_cell.jpg"
-   },
-   "spots": [
-    {
-     "x": 50,
-     "y": 62,
-     "en": "Nucleus",
-     "ar": "النواة",
-     "noteEn": "Nucleus of a squamous epithelial cell.",
-     "noteAr": "نواة خلية طلائية حرشفية."
-    }
-   ],
-   "_src": {
-    "organism": "Human",
-    "desc": "The human cheek cell, with a prominent nucleus, surrounded by cytoplasm and folded cell membranes.",
-    "basis": "title",
-    "modality": "brightfield"
-   }
-  },
-  {
    "id": "050",
    "course": "haematology",
    "file": "050-haematology-basophil.jpg",
@@ -523,31 +464,6 @@
    "id": "056",
    "course": "haematology",
    "file": "056-haematology-lymphocyte.jpg",
-   "w": 1000,
-   "h": 750,
-   "titleEn": "Lymphocyte",
-   "titleAr": "اللمفاوية",
-   "stainEn": "Wright stain",
-   "stainAr": "صبغة رايت",
-   "credit": {
-    "title": "Blood-lymphocytes3.jpg",
-    "author": "Echinaceapallida",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Blood-lymphocytes3.jpg"
-   },
-   "spots": [],
-   "_src": {
-    "organism": "",
-    "desc": "Erythrocytes with lymphocytes (Blood smear with Wright's stain)",
-    "basis": "title",
-    "modality": "brightfield"
-   }
-  },
-  {
-   "id": "057",
-   "course": "haematology",
-   "file": "057-haematology-lymphocyte.jpg",
    "w": 1000,
    "h": 750,
    "titleEn": "Lymphocyte",
@@ -671,40 +587,6 @@
    }
   },
   {
-   "id": "062",
-   "course": "haematology",
-   "file": "062-haematology-neutrophil.jpg",
-   "w": 747,
-   "h": 747,
-   "titleEn": "Neutrophil",
-   "titleAr": "العدلة",
-   "stainEn": "Giemsa stain",
-   "stainAr": "صبغة جيمزا",
-   "credit": {
-    "title": "Neutrophil + monocyte (16076054013).jpg",
-    "author": "Hanna Sörensson from Karlstad, Sweden",
-    "licence": "CC BY-SA 2.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
-    "page": "https://commons.wikimedia.org/wiki/File:Neutrophil_%2B_monocyte_(16076054013).jpg"
-   },
-   "spots": [
-    {
-     "x": 73,
-     "y": 23,
-     "en": "Neutrophil",
-     "ar": "عدلة",
-     "noteEn": "Neutrophil with a multi-lobed nucleus.",
-     "noteAr": "عدلة بنواة متعددة الفصوص."
-    }
-   ],
-   "_src": {
-    "organism": "",
-    "desc": "Stain: May-Grünwald-Giemsa.",
-    "basis": "title",
-    "modality": "brightfield"
-   }
-  },
-  {
    "id": "063",
    "course": "haematology",
    "file": "063-haematology-neutrophil.jpg",
@@ -783,31 +665,6 @@
    "id": "074",
    "course": "histology",
    "file": "074-histology-artery.jpg",
-   "w": 640,
-   "h": 480,
-   "titleEn": "Artery",
-   "titleAr": "الشريان",
-   "stainEn": "not stated",
-   "stainAr": "غير مذكور",
-   "credit": {
-    "title": "ArteryVeinCS.jpg",
-    "author": "FishtailBob",
-    "licence": "CC BY-SA 4.0",
-    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-    "page": "https://commons.wikimedia.org/wiki/File:ArteryVeinCS.jpg"
-   },
-   "spots": [],
-   "_src": {
-    "organism": "",
-    "desc": "A cross section of an artery and vein.\nNote the thick wall of the artery. this is for the high pressure of blood in the artery. This is mostly made from smooth muscle. \n\nthe vein has a thin wall. this made of a small layer of smooth muscle and connective tissue. This is thin as it veins are a low pressure system.",
-    "basis": "title",
-    "modality": "brightfield"
-   }
-  },
-  {
-   "id": "075",
-   "course": "histology",
-   "file": "075-histology-artery.jpg",
    "w": 640,
    "h": 480,
    "titleEn": "Artery",
@@ -3104,6 +2961,1507 @@
     "modality": "brightfield"
    },
    "organism": ""
+  },
+  {
+   "id": "phil-6",
+   "course": "haematology",
+   "file": "phil_6.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Peripheral blood smear in chronic myeloid leukaemia (blast crisis)",
+   "titleAr": "مسحة دم محيطي في ابيضاض الدم النقوي المزمن (أزمة الانفجار)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of a patient’s peripheral blood sample, reveals histopathologic changes indicative of what is referred to as a blast crisis in a case of chronic myelogenous leukemia (CML).",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=6"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-31",
+   "course": "histology",
+   "file": "phil_31.jpg",
+   "w": 700,
+   "h": 466,
+   "titleEn": "Lymph node section with Hamazaki-Wesenberg bodies",
+   "titleAr": "قطاع في عقدة لمفاوية مع أجسام هامازاكي-ويسنبرغ",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph depicts some of the histologic details seen in a lymph node tissue sample, which revealed the presence of yellow-brown, football shaped, Hamazaki-Wesenberg bodies, sometimes referred to as yellow bodies. The presence of these Hamazaki-Wesenberg bodies, is a benign finding, howev",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=31"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-30",
+   "course": "parasitology",
+   "file": "phil_30.jpg",
+   "w": 700,
+   "h": 465,
+   "titleEn": "Canine bone marrow smear in leishmaniasis",
+   "titleAr": "مسحة نقي عظم من كلب في داء الليشمانيات",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "This photomicrograph depicts some of the histopathologic details seen in a canine bone marrow smear, processed using Giemsa stain, in a case of leishmaniasis. In this particular view, you are able to see the presence of the responsible, Leishmania donovani parasites, contained within one of the bone",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=30"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-34",
+   "course": "parasitology",
+   "file": "phil_34.jpg",
+   "w": 700,
+   "h": 467,
+   "titleEn": "Bladder wall section with Schistosoma haematobium eggs",
+   "titleAr": "قطاع في جدار المثانة مع بويضات البلهارسيا الدموية",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "This photomicrograph depicts some of the histopathologic details seen in a bladder tissue specimen, in a case of schistosomiasis haematobium, also known as urinary blood fluke, caused by the parasitic flatworm, Schistosoma haematobium . Note the presence of clusters of S. haematobium ova, surrounded",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=34"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-35",
+   "course": "parasitology",
+   "file": "phil_35.jpg",
+   "w": 700,
+   "h": 467,
+   "titleEn": "Bladder wall section with Schistosoma haematobium eggs (second field)",
+   "titleAr": "قطاع في جدار المثانة مع بويضات البلهارسيا الدموية (حقل ثانٍ)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "This photomicrograph depicts some of the histopathologic details seen in a bladder tissue specimen, in a case of schistosomiasis haematobium, also known as urinary blood fluke, caused by the parasitic flatworm, Schistosoma haematobium . Note the presence of clusters of S. haematobium ova, surrounded",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=35"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-32",
+   "course": "histology",
+   "file": "phil_32.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Lymph node section, iron stain, Hamazaki-Wesenberg bodies",
+   "titleAr": "قطاع في عقدة لمفاوية بصبغة الحديد مع أجسام هامازاكي-ويسنبرغ",
+   "stainEn": "Iron stain",
+   "stainAr": "صبغة الحديد",
+   "credit": {
+    "title": "This photomicrograph depicts some of the histologic details seen in a lymph node tissue sample, processed using an iron stain, which revealed the presence of yellow-brown, football shaped, Hamazaki-Wesenberg bodies, sometimes referred to as yellow bodies. The presence of these Hamazaki-Wesenberg bod",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=32"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-37",
+   "course": "histology",
+   "file": "phil_37.jpg",
+   "w": 700,
+   "h": 467,
+   "titleEn": "Kidney section, PAS stain, nodular glomerulosclerosis",
+   "titleAr": "قطاع في الكلية بصبغة PAS في التصلب الكبيبي العقيدي",
+   "stainEn": "PAS stain",
+   "stainAr": "صبغة PAS",
+   "credit": {
+    "title": "This photomicrograph depicts some of the histopathologic details seen in a periodic acid–Schiff (PAS) stained kidney tissue sample, in a case of nodular glomerulosclerosis, otherwise known as Kimmelstiel-Wilson syndrome, which is a form of diabetic nephropathy, associated with long-standing diabetes",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=37"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-68",
+   "course": "histology",
+   "file": "phil_68.jpg",
+   "w": 700,
+   "h": 465,
+   "titleEn": "Liver section in Reye syndrome",
+   "titleAr": "قطاع في الكبد في متلازمة راي",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "This photomicrograph revealed histopathologic changes found in a liver tissue autopsy specimen, from a child who died of Reye's syndrome. The hepatocytes, or liver cells, are seen as pale staining, due to the accumulation of intracellular fat droplets. The tissue section was harvested from a frozen ",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=68"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-70",
+   "course": "histology",
+   "file": "phil_70.jpg",
+   "w": 700,
+   "h": 465,
+   "titleEn": "Skeletal muscle section in Duchenne muscular dystrophy",
+   "titleAr": "قطاع في عضلة هيكلية في الحثل العضلي الدوشيني",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph revealed histopathologic changes found in a skeletal muscle tissue harvested from the gastrocnemius muscle, of a patient with a fatal case of Duchenne muscular dystrophy (DMD), also known as pseudohypertrophic muscular dystrophy. This cross section of the muscle, shows extensive",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=70"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-72",
+   "course": "histology",
+   "file": "phil_72.jpg",
+   "w": 700,
+   "h": 465,
+   "titleEn": "Lung section with a ferruginous (asbestos) body",
+   "titleAr": "قطاع في الرئة مع جسم صدئي (أسبست)",
+   "stainEn": "Iron stain",
+   "stainAr": "صبغة الحديد",
+   "credit": {
+    "title": "This photomicrograph revealed the presence of what is known as a ferruginous body, in a section of lung tissue. In this case, a fiber of asbestos, or a related substance, had been coated by an iron-protein complex, and then surrounded by macrophages. This specimen was processed, using a Prussian blu",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=72"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-67",
+   "course": "histology",
+   "file": "phil_67.jpg",
+   "w": 700,
+   "h": 462,
+   "titleEn": "Liver section in Reye syndrome (second field)",
+   "titleAr": "قطاع في الكبد في متلازمة راي (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph revealed histopathologic changes found in a liver tissue autopsy specimen, from a child who died of Reye's syndrome. The hepatocytes, or liver cells, are seen as pale staining, due to the accumulation of intracellular fat droplets.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=67"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-140",
+   "course": "parasitology",
+   "file": "phil_140.jpg",
+   "w": 700,
+   "h": 468,
+   "titleEn": "Brain section with Balamuthia mandrillaris trophozoites",
+   "titleAr": "قطاع في الدماغ مع أطوار تغذية الأميبا بالاموثيا ماندريلاريس",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph revealed the presence of parasitic, Balamuthia mandrillaris amoebic trophozoites, in the case of a brain infection known as granulomatous amebic encephalitis (GAE).",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=140"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-65",
+   "course": "histology",
+   "file": "phil_65.jpg",
+   "w": 700,
+   "h": 470,
+   "titleEn": "Prostate section, adenocarcinoma",
+   "titleAr": "قطاع في البروستاتا في الورم الغدي",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph revealed histopathologic changes indicative of adenocarcinoma of the prostate.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=65"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-267",
+   "course": "microbiology",
+   "file": "phil_267.jpg",
+   "w": 700,
+   "h": 554,
+   "titleEn": "Gram-stained smear of Malassezia pachydermatis",
+   "titleAr": "مسحة بصبغة غرام للفطر مالاسيزيا باشيدرماتيس",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "This Gram-stained photomicrograph, depicts numbers of Malassezia pachydermatis fungal organisms.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=267"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-268",
+   "course": "microbiology",
+   "file": "phil_268.jpg",
+   "w": 700,
+   "h": 552,
+   "titleEn": "Gram-stained smear of Malassezia pachydermatis (small cluster)",
+   "titleAr": "مسحة بصبغة غرام للفطر مالاسيزيا باشيدرماتيس (عنقود صغير)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "This Gram-stained photomicrograph, depicts numbers of Malassezia pachydermatis fungal organisms.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=268"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-294",
+   "course": "microbiology",
+   "file": "phil_294.jpg",
+   "w": 700,
+   "h": 473,
+   "titleEn": "Smear with Histoplasma capsulatum yeast forms",
+   "titleAr": "مسحة مع أطوار خميرة هستوبلازما كابسولاتوم",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of an unidentified tissue specimen, reveals numerous yeast form, Histoplasma capsulatum organisms. This fungus shows thermal dimorphism. It assumes a mold form at 25 ° C, and a yeast form at 37 ° C.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=294"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-299",
+   "course": "microbiology",
+   "file": "phil_299.jpg",
+   "w": 700,
+   "h": 476,
+   "titleEn": "Fungal conidia with tuberculate spores",
+   "titleAr": "كونيديات فطرية ذات أبواغ ثؤلولية",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph reveals a number of asexual spores, or conidia, including tuberculate, or knobby studded macroconidia, and very small spheroid microconidia of the fungal organism, Histoplasma capsulatum .",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=299"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-318",
+   "course": "parasitology",
+   "file": "phil_318.jpg",
+   "w": 700,
+   "h": 473,
+   "titleEn": "Faecal specimen, chlorazol black stain, parasite cyst",
+   "titleAr": "عينة براز بصبغة الكلورازول الأسود مع كيسة طفيلية",
+   "stainEn": "Chlorazol black E stain",
+   "stainAr": "صبغة الكلورازول الأسود",
+   "credit": {
+    "title": "Under a magnification of 900X, this photomicrograph of a chlorazol black-stained specimen, revealed the presence of a cyst of the parasitic organism, Entamoeba coli .",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=318"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-337",
+   "course": "parasitology",
+   "file": "phil_337.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Brain section in granulomatous amoebic encephalitis",
+   "titleAr": "قطاع في الدماغ في التهاب الدماغ الأميبي الحبيبي",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph reveals some of the histopathology seen in a section of brain tissue, harvested from a patient with a case of malaria. In this view, you can see a mature schizont, which was harboring numerous, soon to be liberated, merozoites.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=337"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-336",
+   "course": "parasitology",
+   "file": "phil_336.jpg",
+   "w": 700,
+   "h": 471,
+   "titleEn": "Entamoeba histolytica trophozoite, trichrome stain",
+   "titleAr": "طور تغذية الأميبا الحالة للنسج بصبغة ثلاثية الألوان",
+   "stainEn": "Trichrome stain",
+   "stainAr": "صبغة ثلاثية الألوان",
+   "credit": {
+    "title": "This photomicrograph of a trichrome-stained specimen, revealed a trophozoite-staged, Entamoeba histolytica protozoan parasite, which contained a number of ingested red blood cells (RBCs).",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=336"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1422",
+   "course": "parasitology",
+   "file": "phil_1422.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Vermamoeba vermiformis cyst, trichrome stain",
+   "titleAr": "كيسة الفيرماميبا الدودية بصبغة ثلاثية الألوان",
+   "stainEn": "Trichrome stain",
+   "stainAr": "صبغة ثلاثية الألوان",
+   "credit": {
+    "title": "This photomicrograph of a trichrome stained tissue specimen, revealed the presence of a cyst of a Vermamoeba vermiformis , formerly Hartmannella vermiformis , parasitic amoeba. This cyst morphology was atypical, for usually V. vermiformis only contains a single nucleus,",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1422"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1423",
+   "course": "parasitology",
+   "file": "phil_1423.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Vermamoeba vermiformis cyst, trichrome stain (second field)",
+   "titleAr": "كيسة الفيرماميبا الدودية بصبغة ثلاثية الألوان (حقل ثانٍ)",
+   "stainEn": "Trichrome stain",
+   "stainAr": "صبغة ثلاثية الألوان",
+   "credit": {
+    "title": "This photomicrograph of a trichrome stained specimen, revealed the presence of a cyst of a Vermamoeba vermiformis , formerly Hartmannella vermiformis , parasitic amoeba. Note how the cyst wall is composed of two layers, and wrinkled, outer ectocyst, and an inner endocyst wall.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1423"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1417",
+   "course": "parasitology",
+   "file": "phil_1417.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Plasmodium malariae schizont in a blood smear",
+   "titleAr": "شيزونت المتصورة الملارية في مسحة دم",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of a blood smear, reveals the presence of a young, immature, Plasmodium malariae schizont.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1417"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1415",
+   "course": "parasitology",
+   "file": "phil_1415.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Plasmodium malariae schizont, Giemsa-stained blood film",
+   "titleAr": "شيزونت المتصورة الملارية بصبغة جيمزا",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Under a magnification of 1125X, this Giemsa-stained blood sample revealed the presence of an old Plasmodium malariae trophozoite.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1415"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1419",
+   "course": "parasitology",
+   "file": "phil_1419.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Mouse brain section with amoebic infection",
+   "titleAr": "قطاع في دماغ فأر مع عدوى أميبية",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of a mouse brain tissue sample, revealed the presence of some of the histopathology brought on by an amoebic, Acanthamoeba polyphaga infection. Note that there were a number of A. polyphaga cysts in the field of view. See PHIL 1420, for a view of this specimen at a higher magnif",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1419"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1413",
+   "course": "parasitology",
+   "file": "phil_1413.jpg",
+   "w": 700,
+   "h": 467,
+   "titleEn": "Babesia sp. ring forms in a blood smear",
+   "titleAr": "أطوار حلقية للبابيزيا في مسحة دم",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph revealed the presence of an older ring-form, Babesia sp. protozoan parasite in a blood smear. This older ring-form was intraerythrocytic, and displayed two chromatin masses.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1413"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1424",
+   "course": "parasitology",
+   "file": "phil_1424.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Acanthamoeba polyphaga trophozoite, phase contrast",
+   "titleAr": "طور تغذية الأكانثاميبا بوليفاجا بتباين الطور",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Using phase contrast imaging, and magnified 1125X, this photomicrograph depicts an Acanthamoeba polyphaga protozoan cyst.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1424"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1420",
+   "course": "parasitology",
+   "file": "phil_1420.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Mouse brain section with amoebic infection (second field)",
+   "titleAr": "قطاع في دماغ فأر مع عدوى أميبية (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of a mouse brain tissue sample, revealed the presence of some of the histopathology brought on by an amoebic, Acanthamoeba polyphaga infection. Note that there were a number of A. polyphaga cysts in the field of view. See PHIL 1419, for another view of this specimen at a lower m",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1420"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1426",
+   "course": "parasitology",
+   "file": "phil_1426.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Acanthamoeba polyphaga cyst",
+   "titleAr": "كيسة الأكانثاميبا بوليفاجا",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph shows you some of the ultrastructural morphology exhibited by an Acanthamoeba polyphaga parasitic cyst.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1426"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1425",
+   "course": "parasitology",
+   "file": "phil_1425.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Acanthamoeba polyphaga trophozoite, phase contrast (second field)",
+   "titleAr": "طور تغذية الأكانثاميبا بوليفاجا بتباين الطور (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Using phase contrast imaging, and magnified 1125X, this photomicrograph depicts an Acanthamoeba polyphaga protozoan cyst.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1425"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1414",
+   "course": "parasitology",
+   "file": "phil_1414.jpg",
+   "w": 700,
+   "h": 467,
+   "titleEn": "Babesia sp. ring forms in a blood smear (second field)",
+   "titleAr": "أطوار حلقية للبابيزيا في مسحة دم (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This blood smear photomicrograph revealed the presence of ring-form, Babesia sp. protozoan parasites, with multiple organisms occupying a single erythrocyte in the upper right.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1414"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1421",
+   "course": "parasitology",
+   "file": "phil_1421.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Mouse brain section with amoebic infection (third field)",
+   "titleAr": "قطاع في دماغ فأر مع عدوى أميبية (حقل ثالث)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of a mouse brain tissue sample, revealed the presence of some of the histopathology brought on by an amoebic, Acanthamoeba polyphaga infection. Note that there were a number of A. polyphaga cysts in the field of view.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1421"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1434",
+   "course": "parasitology",
+   "file": "phil_1434.jpg",
+   "w": 700,
+   "h": 466,
+   "titleEn": "Strongyloides filariform larva, coiled",
+   "titleAr": "يرقة ممشوقة من الإسترونغيلويدس ملتفة",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 400X, this photomicrograph depicted a curled Strongyloides sp. filariform larva. You are able to see both, the worm's head, and it's tail end as well.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1434"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1432",
+   "course": "parasitology",
+   "file": "phil_1432.jpg",
+   "w": 700,
+   "h": 466,
+   "titleEn": "Strongyloides filariform larvae, 100x",
+   "titleAr": "يرقات ممشوقة من الإسترونغيلويدس بتكبير 100",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 100X, this photomicrograph depicted a number of Strongyloides sp. filariform larvae.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1432"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1416",
+   "course": "parasitology",
+   "file": "phil_1416.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Plasmodium malariae schizont in a blood smear (second field)",
+   "titleAr": "شيزونت المتصورة الملارية في مسحة دم (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of a blood smear, reveals the presence of an old, immature, Plasmodium malariae schizont.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1416"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1431",
+   "course": "parasitology",
+   "file": "phil_1431.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Whole mount of a Strongyloides filariform larva in faeces",
+   "titleAr": "مسحة كاملة ليرقة إسترونغيلويدس ممشوقة في البراز",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 100X, this whole mount photomicrograph revealed some of the ultrastructural morphology exhibited by a hookworm filariform larva.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1431"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1430",
+   "course": "parasitology",
+   "file": "phil_1430.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Tail end of a Strongyloides filariform larva",
+   "titleAr": "نهاية ذيل يرقة إسترونغيلويدس ممشوقة",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 400X, this photomicrograph revealed some of the ultrastructural morphology exhibited by the tail end of a hookworm filariform larva.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1430"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1455",
+   "course": "parasitology",
+   "file": "phil_1455.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Plasmodium ovale in a Giemsa-stained blood smear",
+   "titleAr": "المتصورة البيضية في مسحة دم بصبغة جيمزا",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 1000X, this photomicrograph of a blood smear, reveals the presence of a Plasmodium ovale microgametocyte, contained within an oval-shaped erythrocyte, or red blood cell (RBC). Note that the RBC was also stippled with Schüffner’s dots.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1455"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1463",
+   "course": "parasitology",
+   "file": "phil_1463.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Trichrome-stained faecal smear with a parasite",
+   "titleAr": "مسحة براز بصبغة ثلاثية الألوان مع طفيل",
+   "stainEn": "Trichrome stain",
+   "stainAr": "صبغة ثلاثية الألوان",
+   "credit": {
+    "title": "Under a low magnification of magnification of 1000X, this trichrome stained photomicrograph revealed the presence of an atypical Endolimax nana amoebic trophozoite. In this case, along with its single karyosome, this atypical trophozoite displays a nucleus that also contained an eccentrically placed",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1463"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1451",
+   "course": "parasitology",
+   "file": "phil_1451.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Tissue section through a parasitic cyst, low power",
+   "titleAr": "قطاع نسيجي في كيسة طفيلية بتكبير منخفض",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a low magnification of only 10X, this photomicrograph revealed some of the ultrastructural morphology seen in a cut section of an Echinococcus sp. hydatid cyst.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1451"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1447",
+   "course": "parasitology",
+   "file": "phil_1447.jpg",
+   "w": 700,
+   "h": 467,
+   "titleEn": "Strongyloides filariform larva, 400x",
+   "titleAr": "يرقة إسترونغيلويدس ممشوقة بتكبير 400",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 400X, this photomicrograph depicted a Strongyloides sp. filariform larva.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1447"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1466",
+   "course": "parasitology",
+   "file": "phil_1466.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Parasite cyst in faeces, chlorazol black stain",
+   "titleAr": "كيسة طفيلية في البراز بصبغة الكلورازول الأسود",
+   "stainEn": "Chlorazol black E stain",
+   "stainAr": "صبغة الكلورازول الأسود",
+   "credit": {
+    "title": "This photomicrograph of a fecal specimen, processed using chlorazol black stain, revealed the presence of a parasite protozoon, amebic, Iodamoeba bütschlii ( buetschlii ) cyst.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1466"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1471",
+   "course": "parasitology",
+   "file": "phil_1471.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Mesocestoides tapeworm proglottids",
+   "titleAr": "عقل الدودة الشريطية ميزوسيستويدس",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph, reveals some of the ultrastructural details exhibited by a parasitic Mesocestoides sp. tapeworm, in the region of the worm’s proximal proglottids.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1471"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1452",
+   "course": "parasitology",
+   "file": "phil_1452.jpg",
+   "w": 700,
+   "h": 469,
+   "titleEn": "Echinococcus protoscoleces in cyst tissue, 40x",
+   "titleAr": "رؤوس أكياس الإكينوكوكس في نسيج الكيسة بتكبير 40",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a low magnification of 40X, this photomicrograph revealed numbers of clustered Echinococcus sp. protoscoleces in this cut section of a hydatid cyst.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1452"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1473",
+   "course": "parasitology",
+   "file": "phil_1473.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Taenia tapeworm ovum",
+   "titleAr": "بويضة الدودة الشريطية تينية",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph, reveals some of the ultrastructural details exhibited by an ovum of the parasitic Taenia sp. tapeworm. The developing embryonal worm’s hooklets are visible in this view.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1473"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1472",
+   "course": "parasitology",
+   "file": "phil_1472.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Mesocestoides tapeworm proglottids, 40x",
+   "titleAr": "عقل الدودة الشريطية ميزوسيستويدس بتكبير 40",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 40X, this photomicrograph, reveals some of the ultrastructural details exhibited by a parasitic Mesocestoides sp. tapeworm, in the region of the worm’s proximal proglottids.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1472"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1448",
+   "course": "parasitology",
+   "file": "phil_1448.jpg",
+   "w": 700,
+   "h": 478,
+   "titleEn": "Strongyloides filariform larva",
+   "titleAr": "يرقة إسترونغيلويدس ممشوقة",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph depicts a Strongyloides sp. filariform larva.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1448"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1454",
+   "course": "parasitology",
+   "file": "phil_1454.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Plasmodium vivax ring forms in one erythrocyte",
+   "titleAr": "أطوار حلقية للمتصورة البيضية داخل كرية دم واحدة",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of a blood smear reveals the presence of two Plasmodium vivax ring-forms within a single infected erythrocyte, or red blood cell (RBC). Note that the RBC was also stippled with Schüffner’s dots.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1454"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1509",
+   "course": "parasitology",
+   "file": "phil_1509.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Tail end of a parasitic nematode larva, 600x",
+   "titleAr": "نهاية ذيل يرقة نيماتودا طفيلية بتكبير 600",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 600X, this photomicrograph reveals ultrastructural details displayed on the tail-end of a parasitic nematode (roundworm), Strongyloides stercoralis , which included its characteristic notch.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1509"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1511",
+   "course": "parasitology",
+   "file": "phil_1511.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Egg of a parasitic nematode",
+   "titleAr": "بويضة نيماتودا طفيلية",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph reveals ultrastructural details exhibited by an egg of a parasitic nematode of the genus, Trichostrongylus .",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1511"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1513",
+   "course": "parasitology",
+   "file": "phil_1513.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Hookworm filariform larva",
+   "titleAr": "يرقة ممشوقة للدودة الشصية",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph reveals ultrastructural details exhibited by a parasitic hookworm filariform larva.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1513"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1512",
+   "course": "parasitology",
+   "file": "phil_1512.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Egg packet of the flea tapeworm",
+   "titleAr": "علبة بويضات الدودة الشريطية البرغوثية",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph reveals ultrastructural details exhibited by an egg packet of the parasitic flea tapeworm, Dipylidium caninum .",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1512"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1510",
+   "course": "parasitology",
+   "file": "phil_1510.jpg",
+   "w": 700,
+   "h": 461,
+   "titleEn": "Tail end of a parasitic nematode larva, 600x (second field)",
+   "titleAr": "نهاية ذيل يرقة نيماتودا طفيلية بتكبير 600 (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 600X, this photomicrograph reveals ultrastructural details displayed on the tail-end of an unidentified parasitic nematode (roundworm).",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1510"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1517",
+   "course": "parasitology",
+   "file": "phil_1517.jpg",
+   "w": 700,
+   "h": 465,
+   "titleEn": "Parasitic nematode larvae, 128x",
+   "titleAr": "يرقات نيماتودا طفيلية بتكبير 128",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 128X, this photomicrograph reveals ultrastructural details displayed by a parasitic nematode (roundworm), Strongyloides stercoralis , which was in its filariform larval stage of development.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1517"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1467",
+   "course": "parasitology",
+   "file": "phil_1467.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Tapeworm ovum, unstained wet preparation",
+   "titleAr": "بويضة دودة شريطية في مستحضر رطب غير مصبوغ",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of an unstained specimen, reveals some of the ultrastructural details exhibited by a Mesocestoides sp. tapeworm proglottid.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1467"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1470",
+   "course": "parasitology",
+   "file": "phil_1470.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Mesocestoides tapeworm proglottids, 40x (second field)",
+   "titleAr": "عقل الدودة الشريطية ميزوسيستويدس بتكبير 40 (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 40X, this photomicrograph, reveals some of the ultrastructural details exhibited by a parasitic Mesocestoides sp. tapeworm, in the region of the worm’s distal proglottids.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1470"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1534",
+   "course": "parasitology",
+   "file": "phil_1534.jpg",
+   "w": 700,
+   "h": 461,
+   "titleEn": "Trematode egg",
+   "titleAr": "بويضة تريماتودا",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Magnified 400X, this photomicrograph revealed some of the ultrastructural morphology exhibited by a single trematode Paragonimus westermani egg.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1534"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1536",
+   "course": "parasitology",
+   "file": "phil_1536.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Fasciolopsis buski egg in faeces",
+   "titleAr": "بويضة فاسيولوبسيس بوسكي في البراز",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Magnified 128X this photomicrograph revealed the presence of a single, trematode, Fasciolopsis buski egg, which is described as broadly ellipsoidal, operculated, and measuring 130µm to 150µm long, by 60 µm to 90µm wide.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1536"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1516",
+   "course": "parasitology",
+   "file": "phil_1516.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Gravid proglottids of Taenia tapeworm",
+   "titleAr": "عقل حبلى للدودة الشريطية تينية",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph reveals structural details exhibited by a number of gravid proglottids of the parasitic tapeworm, Diphyllobothrium latum .",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1516"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1464",
+   "course": "parasitology",
+   "file": "phil_1464.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Parasite inside an erythrocyte in a blood smear",
+   "titleAr": "طفيل داخل كرية دم في مسحة دم",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of a blood smear, revealed some of the ultrastructural morphology exhibited by a trophic staged, intraerythrocytic, Babesia microti protozoon parasite.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1464"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1540",
+   "course": "parasitology",
+   "file": "phil_1540.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Fasciola hepatica egg",
+   "titleAr": "بويضة فاسيولا هيباتيكا",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Magnified 128X, this photomicrograph revealed the presence of a trematode, Fasciola hepatica , or sheep liver fluke egg, which is described as broadly ellipsoidal, operculated, and measure 130µm to 150µm long by 60µm to 90µm wide.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1540"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1514",
+   "course": "parasitology",
+   "file": "phil_1514.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Hookworm larva",
+   "titleAr": "يرقة دودة شصية",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph reveals ultrastructural details exhibited by a parasitic hookworm filariform larva.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1514"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1544",
+   "course": "parasitology",
+   "file": "phil_1544.jpg",
+   "w": 700,
+   "h": 462,
+   "titleEn": "Infertile Ascaris egg",
+   "titleAr": "بويضة أسكاريس غير مخصبة",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Magnified 128X, this photomicrograph revealed some of the ultrastructural features displayed by an infertile, Ascaris lumbricoides egg.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1544"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1539",
+   "course": "parasitology",
+   "file": "phil_1539.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Ascaris egg",
+   "titleAr": "بويضة أسكاريس",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a high magnification of 400X, this photomicrograph revealed some of the ultrastructural morphology exhibited by a trematode, Fasciolopsis buski egg, which is described as broadly ellipsoidal, operculated and measuring 130µm to 150µm long, by 60 µm to 90µm wide.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1539"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1469",
+   "course": "parasitology",
+   "file": "phil_1469.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Mesocestoides tapeworm proglottids",
+   "titleAr": "عقل الدودة الشريطية ميزوسيستويدس",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph, reveals some of the ultrastructural details exhibited by a parasitic Mesocestoides sp. tapeworm, in the region of the worm’s distal proglottids.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1469"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1542",
+   "course": "parasitology",
+   "file": "phil_1542.jpg",
+   "w": 700,
+   "h": 463,
+   "titleEn": "Fertile Ascaris egg",
+   "titleAr": "بويضة أسكاريس خصبة",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Magnified 128X, this photomicrograph revealed some of the ultrastructural features displayed by a fertile, Ascaris lumbricoides egg. A. lumbricoides is the largest nematode (roundworm) parasitizing the human intestine.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1542"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1543",
+   "course": "parasitology",
+   "file": "phil_1543.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Fertilised Ascaris egg",
+   "titleAr": "بويضة أسكاريس ملقحة",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Magnified 128X, this photomicrograph revealed some of the ultrastructural features displayed by a fertilized, decorticated, Ascaris lumbricoides egg. A. lumbricoides is the largest nematode (roundworm) parasitizing the human intestine.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1543"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1547",
+   "course": "parasitology",
+   "file": "phil_1547.jpg",
+   "w": 700,
+   "h": 461,
+   "titleEn": "Strongyloides larvae",
+   "titleAr": "يرقات إسترونغيلويدس",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 128X, this photomicrograph revealed the presence of a number of Strongyloides sp. filariform, larval-staged organisms. Infective, third-stage filariform larvae (L3) of Strongyloides stercoralis are up to 600µm long. The tail is notched (see PHIL 1509, under higher magnificat",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1547"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1535",
+   "course": "parasitology",
+   "file": "phil_1535.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Paragonimus egg",
+   "titleAr": "بويضة باراغونيموس",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Magnified 100X, this photomicrograph revealed some of the ultrastructural morphology of a trematode Paragonimus westermani egg.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1535"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1549",
+   "course": "parasitology",
+   "file": "phil_1549.jpg",
+   "w": 700,
+   "h": 462,
+   "titleEn": "Infertile Ascaris egg (second field)",
+   "titleAr": "بويضة أسكاريس غير مخصبة (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Magnified 128X, this photomicrograph revealed some of the ultrastructural features displayed by an infertile, decorticated, Ascaris lumbricoides egg.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1549"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1461",
+   "course": "parasitology",
+   "file": "phil_1461.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Entamoeba histolytica trophozoite, trichrome stain (second field)",
+   "titleAr": "طور تغذية الأميبا الحالة للنسج بصبغة ثلاثية الألوان (حقل ثانٍ)",
+   "stainEn": "Trichrome stain",
+   "stainAr": "صبغة ثلاثية الألوان",
+   "credit": {
+    "title": "This trichrome stained photomicrograph displayed an amoebic, Entamoeba histolytica trophozoite that contained an atypical nucleus, due to the eccentrically placed karyosome, which is normally centrally placed.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1461"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1456",
+   "course": "parasitology",
+   "file": "phil_1456.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Ring form of a parasite inside an erythrocyte",
+   "titleAr": "طور حلقي لطفيل داخل كرية دم",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 1000X, this photomicrograph of a blood smear, reveals the presence of an erythrocyte containing a Plasmodium vivax ring-form parasite exhibiting two chromatin dots.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1456"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1546",
+   "course": "parasitology",
+   "file": "phil_1546.jpg",
+   "w": 700,
+   "h": 464,
+   "titleEn": "Two Strongyloides filariform larvae",
+   "titleAr": "يرقتان ممشوقتان من الإسترونغيلويدس",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a magnification of 128X, this photomicrograph revealed the presence of two, Strongyloides sp. filariform, larval-staged organisms. Infective, third-stage filariform larvae (L3) of Strongyloides stercoralis are up to 600µm long. The tail is notched (see PHIL 1509, under higher magnification), a",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1546"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1538",
+   "course": "parasitology",
+   "file": "phil_1538.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Ascaris egg (second field)",
+   "titleAr": "بويضة أسكاريس (حقل ثانٍ)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Under a high magnification of 400X, this photomicrograph revealed some of the ultrastructural morphology exhibited by a trematode, Fasciolopsis buski egg, which is described as broadly ellipsoidal, operculated, and measuring 130µm to 150µm long, by 60 µm to 90µm wide.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1538"
+   },
+   "spots": []
+  },
+  {
+   "id": "phil-1460",
+   "course": "parasitology",
+   "file": "phil_1460.jpg",
+   "w": 700,
+   "h": 460,
+   "titleEn": "Balantidium coli cyst, unstained wet mount",
+   "titleAr": "كيسة البالانتيديوم القولوني في مستحضر رطب غير مصبوغ",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "This photomicrograph of an unstained wet mount fecal sample, depicts a Balantidium coli cyst, which was juxtaposed with a Trichuris sp. ovum in such a way, as to give the appearance that the ovum was inside the cyst.",
+    "author": "CDC / Public Health Image Library (PHIL)",
+    "licence": "Public Domain",
+    "licenceUrl": "https://wwwn.cdc.gov/phil/FAQ.aspx",
+    "page": "https://phil.cdc.gov/Details.aspx?pid=1460"
+   },
+   "spots": []
+  },
+  {
+   "id": "wc-B0009829",
+   "course": "zoology",
+   "file": "wc_B0009829.jpg",
+   "w": 1600,
+   "h": 1095,
+   "titleEn": "Parasitoid wasp (Wallaceaphytis kikiae), whole mount under the light microscope",
+   "titleAr": "دبور طفيلي (والاسافيتيس كيكياي) محضّر كامل تحت المجهر الضوئي",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Parasitoid wasp Wallaceaphytis kikiae, LM.",
+    "author": "Andrew Polaszek, Natural History Museum",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "page": "https://wellcomecollection.org/works/wvqynha8/images/B0009829"
+   },
+   "spots": []
+  },
+  {
+   "id": "wc-B0009427",
+   "course": "histology",
+   "file": "wc_B0009427.jpg",
+   "w": 1600,
+   "h": 1128,
+   "titleEn": "Section of human skin, epidermis and dermis",
+   "titleAr": "قطاع في جلد الإنسان: البشرة والأدمة",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Human skin section, histology",
+    "author": "Kevin Mackenzie, University of Aberdeen",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "page": "https://wellcomecollection.org/works/pbfv4uhw/images/B0009427"
+   },
+   "spots": []
+  },
+  {
+   "id": "wc-B0009845",
+   "course": "histology",
+   "file": "wc_B0009845.jpg",
+   "w": 1600,
+   "h": 1067,
+   "titleEn": "Villi and goblet cells in rat intestine",
+   "titleAr": "زغابات وخلايا كأسية في أمعاء الجرذ",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Villi and goblet cells in rat gut, LM",
+    "author": "Kevin Mackenzie, University of Aberdeen",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "page": "https://wellcomecollection.org/works/s6fv6td4/images/B0009845"
+   },
+   "spots": []
+  },
+  {
+   "id": "wc-B0007583",
+   "course": "histology",
+   "file": "wc_B0007583.jpg",
+   "w": 1300,
+   "h": 1030,
+   "titleEn": "Light micrograph of a section of skin",
+   "titleAr": "صورة مجهرية ضوئية لقطاع في الجلد",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Light micrograph of section of skin",
+    "author": "Kevin Mackenzie, University of Aberdeen",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
+    "page": "https://wellcomecollection.org/works/k3ke3yeu/images/B0007583"
+   },
+   "spots": []
   }
  ]
 }
