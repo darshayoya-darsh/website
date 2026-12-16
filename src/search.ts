@@ -1,8 +1,10 @@
 import { DEPARTMENTS, PROGRAMS, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { RESEARCH_DISCIPLINES, RESOURCES, KIND_LABEL, discAr } from './research';
+import { cityLabel } from './labels';
 
-export type SearchItem = { g: string; t: string; s?: string; to: string; k: string; f?: string };
+/* ta: العنوان بالعربي لما العنوان الأساسي إنجليزي (اسم صفحة)، عشان الواجهة العربية متعرضش لاتيني. */
+export type SearchItem = { g: string; t: string; ta?: string; s?: string; to: string; k: string; f?: string };
 
 export const normAr = (s: string) => s.toLowerCase()
     .replace(/[ً-ْٰـ]/g, '')
@@ -14,10 +16,10 @@ export const SEARCH_GROUP_ORDER: string[] = [...GROUPS];
 
 export const SEARCH_ITEMS: SearchItem[] = (() => {
     const items: SearchItem[] = [];
-    const push = (g: string, t: string, s: string | undefined, to: string, extra = '') =>
-        items.push({ g, t, s, to, k: normAr(`${t} ${s ?? ''} ${extra}`) });
+    const push = (g: string, t: string, s: string | undefined, to: string, extra = '', ta?: string) =>
+        items.push({ g, t, ta, s, to, k: normAr(`${t} ${ta ?? ''} ${s ?? ''} ${extra}`) });
 
-    for (const f of FACULTIES) push('الكليات', `علوم ${f.ar.split(' ')[1]} — ${f.city}`, f.en, `/academic/${f.id}`, 'كلية علوم');
+    for (const f of FACULTIES) push('الكليات', `علوم ${f.ar.split(' ')[1]} — ${cityLabel(f.city)}`, f.en, `/academic/${f.id}`, 'كلية علوم');
 
     for (const d of DEPARTMENTS) push('الأقسام', d.ar, d.en, `/academic/boys-cairo/basic/${d.id}`, `قسم ${d.ar}`);
 
@@ -25,27 +27,27 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
     // for (const p of PROGRAMS) push('البرامج المتميزة', p.ar, p.en, `/academic/boys-cairo/special/${p.id}`, 'برنامج');
     for (const s of SOFTWARE) push('البرامج العلمية', s.name, SOFTWARE_DISCIPLINES.find(d => d.id === s.disc)?.ar, `/tools/software/${s.id}`, 'برنامج علمي software');
 
-    push('الصفحات', 'Interactive periodic table', 'العناصر الـ118 وخصائصها وتلوين حسب الفئة والحالة والسالبية', '/tools/periodic', 'جدول دوري عناصر periodic table elements chemistry');
-    push('الصفحات', '3D models', 'جزيئات البروتين والـDNA ومجسمات مراصد ومركبات ناسا', '/tools/models', 'مجسمات 3d ثلاثي الأبعاد جزيئات بروتين dna نموذج ناسا هابل molecule model');
+    push('الصفحات', 'Interactive periodic table', 'العناصر الـ118 وخصائصها وتلوين حسب الفئة والحالة والسالبية', '/tools/periodic', 'جدول دوري عناصر periodic table elements chemistry', 'الجدول الدوري التفاعلي');
+    push('الصفحات', '3D models', 'جزيئات البروتين والـDNA ومجسمات مراصد ومركبات ناسا', '/tools/models', 'مجسمات 3d ثلاثي الأبعاد جزيئات بروتين dna نموذج ناسا هابل molecule model', 'المجسمات ثلاثية الأبعاد');
     push('الصفحات', 'منشئ العرض التقديمي', 'توليد ملف PowerPoint من عناوينك ونقطك بقالب وخط وألوان متناسقة', '/tools/deck', 'powerpoint pptx عرض تقديمي بوربوينت presentation slides سلايدات');
     push('الصفحات', 'المنظم الدراسي', 'عد تنازلي للامتحانات وخطة مذاكرة ومؤقت بومودورو', '/tools/planner', 'منظم دراسي امتحانات مذاكرة بومودورو planner pomodoro countdown exam study');
-    push('الصفحات', 'Science dictionary', 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف', '/tools/dictionary', 'قاموس مصطلحات dictionary glossary terms');
+    push('الصفحات', 'Science dictionary', 'مصطلحات الفيزياء والكيمياء بالإنجليزي والعربي مع تعريف', '/tools/dictionary', 'قاموس مصطلحات dictionary glossary terms', 'المعجم العلمي');
     push('الصفحات', 'المعمل', 'محاكاة فيزياء وكيمياء تفاعلية ومعامل افتراضية للنبات والحيوان والتشريح', '/tools/lab', 'معمل محاكاة PhET virtual lab simulation تجارب');
     push('الصفحات', 'جدولي', 'جدول المحاضرات حسب القسم والفرقة والشعبة، حفظ وتنزيل لتقويم جوجل', '/tools/schedule', 'جدول محاضرات schedule timetable تقويم');
-    push('الصفحات', 'Academic calculator', 'حساب المعدل الفصلي والتراكمي وحاسبة الهدف', '/tools/calculator', 'GPA معدل حسابة');
+    push('الصفحات', 'Academic calculator', 'حساب المعدل الفصلي والتراكمي وحاسبة الهدف', '/tools/calculator', 'GPA معدل حسابة', 'الحاسبة الأكاديمية');
     push('الصفحات', 'راسم الدوال', 'اكتب دالة وتشوف رسمها فورًا، وغيّر المعاملات والمجال والتقريب', '/tools/grapher', 'رسم دوال رسم بياني graph plot function grapher منحنى دالة');
     push('الصفحات', 'مولّد تقارير التجارب', 'هيكل تقرير تجربة بجداول وحسابات تلقائية وتصدير PDF', '/tools/lab-report', 'تقرير تجربة معمل lab report تجارب حساب متوسط انحراف PDF');
     push('الصفحات', 'تجارب وخبرات', 'تجارب طلاب وخريجين في التدريب والمهارات', '/experiences', 'experiences تجارب خبرات تدريب');
-    push('الصفحات', 'Science software library', 'دليل البرامج لكل تخصص', '/tools/software', 'software hub');
+    push('الصفحات', 'Science software library', 'دليل البرامج لكل تخصص', '/tools/software', 'software hub', 'مكتبة البرامج العلمية');
     push('الصفحات', 'أدوات الطالب', undefined, '/tools', 'tools');
     push('الصفحات', 'الدليل الأكاديمي', 'الكليات والأقسام والمواد', '/academic', 'academic');
     push('الصفحات', 'البحث العلمي', 'Research Hub — المصادر والمنصات وأدوات الباحث', '/research', 'research بحث علمي');
 
-    push('البحث العلمي', 'Research Hub', 'بوابة البحث العلمي — أكاديمية ومكتبة وأدوات ودوريات', '/research', 'research hub بحث');
-    push('البحث العلمي', 'Research Academy', 'سبع مراحل من الأساسيات للنشر', '/research/academy', 'academy كورس تعلم بحث');
-    push('البحث العلمي', 'Science library', 'قواعد بيانات ومستودعات ومصادر لكل التخصصات', '/research/resources', 'resources مكتبة مصادر');
-    push('البحث العلمي', 'Researcher tools', 'اكتشاف الأبحاث، إدارة المراجع، الكتابة، التحليل', '/research/tools', 'tools أدوات باحث');
-    push('البحث العلمي', 'Journals and magazines', 'الفرق بين المحكمة والمفترسة وقبل النشر', '/research/journals', 'journals نشر مجلة تحكيم');
+    push('البحث العلمي', 'Research Hub', 'بوابة البحث العلمي — أكاديمية ومكتبة وأدوات ودوريات', '/research', 'research hub بحث', 'بوابة البحث العلمي');
+    push('البحث العلمي', 'Research Academy', 'سبع مراحل من الأساسيات للنشر', '/research/academy', 'academy كورس تعلم بحث', 'أكاديمية البحث العلمي');
+    push('البحث العلمي', 'Science library', 'قواعد بيانات ومستودعات ومصادر لكل التخصصات', '/research/resources', 'resources مكتبة مصادر', 'المكتبة العلمية');
+    push('البحث العلمي', 'Researcher tools', 'اكتشاف الأبحاث، إدارة المراجع، الكتابة، التحليل', '/research/tools', 'tools أدوات باحث', 'أدوات الباحث');
+    push('البحث العلمي', 'Journals and magazines', 'الفرق بين المحكمة والمفترسة وقبل النشر', '/research/journals', 'journals نشر مجلة تحكيم', 'الدوريات والمجلات');
     for (const d of RESEARCH_DISCIPLINES) push('البحث العلمي', `بحث ${d.ar}`, d.en, `/research/discipline/${d.id}`, `research ${d.en} تخصص مصادر`);
     for (const r of RESOURCES) {
         const to = r.disc.length ? `/research/discipline/${r.disc[0]}` : '/research/resources';
@@ -57,8 +59,8 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
     push('الصفحات', 'عن المنصة', 'من نحن', '/about', 'about');
     push('الصفحات', 'الأسئلة الشائعة', undefined, '/faq', 'faq اسئلة');
     push('الصفحات', 'تواصل معنا', undefined, '/contact', 'contact');
-    push('الصفحات', 'Report a problem page', undefined, '/report', 'report مشكلة بلاغ');
-    push('الصفحات', 'Sign in', undefined, '/signin', 'sign in login دخول');
+    push('الصفحات', 'Report a problem page', undefined, '/report', 'report مشكلة بلاغ', 'الإبلاغ عن مشكلة');
+    push('الصفحات', 'Sign in', undefined, '/signin', 'sign in login دخول', 'تسجيل الدخول');
 
     return items;
 })();
@@ -71,14 +73,14 @@ function courseItems(ver: number): SearchItem[] {
     if (courseCache && courseCache.ver === ver) return courseCache.items;
     const items: SearchItem[] = [];
     for (const f of FACULTIES) {
-        const fl = `علوم ${f.ar.split(' ')[1]} — ${f.city}`;
+        const fl = `علوم ${f.ar.split(' ')[1]} — ${cityLabel(f.city)}`;
         for (const d of DEPARTMENTS) for (const y of [1, 2, 3, 4]) {
             const tracks = bylawTracksFor(f.id, d.id, y);
             tracks.forEach((tr, ti) => {
                 for (const term of [1, 2]) {
                     const courses = term === 1 ? tr.t1 : tr.t2;
                     courses.forEach((c, ci) => {
-                        const sub = `${d.ar} — ${YEAR_NAMES[y]} — ${TERM_NAMES[term]}${tracks.length > 1 ? ` — Track ${tr.track}` : ''} — ${fl}`;
+                        const sub = `${d.ar} — ${YEAR_NAMES[y]} — ${TERM_NAMES[term]}${tracks.length > 1 ? ` — شعبة ${tr.track}` : ''} — ${fl}`;
                         const cbase = tracks.length > 1
                             ? `/academic/${f.id}/basic/${d.id}/year/${y}/track/${ti}/term/${term}`
                             : `/academic/${f.id}/basic/${d.id}/year/${y}/term/${term}`;

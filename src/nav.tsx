@@ -7,6 +7,7 @@ import { useAcad } from './acadStore';
 import { Avatar } from './Avatar';
 import { useSite, switchOn } from './siteStore';
 import { t, useLang } from './i18n';
+import { pickLang } from './labels';
 import { useHeaderStagger } from './headerStagger';
 
 /* Native <dialog> modals: they live in the browser top layer, so they stay
@@ -148,7 +149,7 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
                 {SEARCH_GROUP_ORDER.filter(g => byGroup[g]?.length).map(g => <div key={g} className="azu-search-group">
                     <div className="azu-search-group-name" dir="auto">{g}</div>
                     {byGroup[g].slice(0, 8).map((r, i) => <Link key={`${r.to}-${i}`} to={r.to} className="azu-search-item" onClick={onClose} dir="auto">
-                        <span className="azu-search-item-t">{r.t}</span>
+                        <span className="azu-search-item-t">{pickLang(r.t, r.ta ?? r.t)}</span>
                         {r.s && <span className="azu-search-item-s">{r.s}</span>}
                     </Link>)}
                 </div>)}

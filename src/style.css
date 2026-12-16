@@ -1419,8 +1419,12 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 .azu-modal-list .azu-modal-more { color: var(--azu-faint); font-weight: 600; }
 @media (max-width: 760px) {
   .azu-admin-shell { grid-template-columns: 1fr; }
-  .azu-admin-nav { flex-direction: row; overflow-x: auto; position: static; padding-bottom: 6px; }
-  .azu-admin-tab { white-space: nowrap; }
+  /* على الموبايل الشريط بيتزح أفقياً. min-width:0 لازم عشان الجريد ميمدّد الشريط
+     لعرض محتواه بدل ما يسكروله، وده اللي كان بيقص آخر تاب من غير طريقة توصله. */
+  .azu-admin-nav { flex-direction: row; overflow-x: auto; position: static; padding-bottom: 6px; min-width: 0; max-width: 100%; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+  .azu-admin-nav::-webkit-scrollbar { height: 6px; }
+  .azu-admin-nav::-webkit-scrollbar-thumb { background: rgba(var(--azu-hero-rgb), .28); border-radius: 3px; }
+  .azu-admin-tab { white-space: nowrap; flex: none; }
 }
 
 .azu-account-block { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; border-top: 1px solid #dbdccc; }
