@@ -3,7 +3,11 @@
 .azu-mic-controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px; }
 .azu-mic-group { display: flex; align-items: center; gap: 6px; }
 .azu-mic-label { font-size: 12px; opacity: .7; }
-.azu-mic-obj { min-width: 48px; justify-content: center; }
+.azu-mic-obj { min-width: 48px; justify-content: center; position: relative; }
+.azu-mic-obj em { font-style: normal; font-size: 10px; opacity: .85; }
+.azu-mic-obj.off { opacity: .5; border-style: dashed; }
+.azu-mic-obj.off i { position: absolute; top: 3px; inset-inline-end: 4px; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .6; }
+.azu-mic-obj.off.on { opacity: .8; }
 .azu-mic-obj.on { background: #1d6f5f; color: #fff; border-color: #1d6f5f; }
 .azu-mic-focus { flex: 1 1 220px; min-width: 180px; }
 .azu-mic-focus input[type="range"] { flex: 1 1 auto; accent-color: #1d6f5f; min-width: 110px; }

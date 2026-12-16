@@ -34,7 +34,16 @@ type Index = { version: number; total: number; courses: CourseRow[]; slides: Met
    That keeps the page light whether the library has a hundred slides or a few thousand. */
 const BASE = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.BASE_URL || '/website/';
 const INDEX_URL = `${BASE}slides/index.json`;
-const OBJECTIVES = [4, 10, 40];
+/* The six objectives a real light microscope has. `z` is how far the photo is blown up relative
+   to the fitted view; a slide can only carry the objectives its own pixel count supports. */
+const OBJECTIVES = [
+    { n: 2, z: 1, oil: false },
+    { n: 4, z: 1.35, oil: false },
+    { n: 10, z: 2, oil: false },
+    { n: 20, z: 3, oil: false },
+    { n: 40, z: 4.5, oil: false },
+    { n: 100, z: 6, oil: true },
+];
 
 /* Marker positions arrive as percentages (0-100); older data used fractions (0-1). */
 function normalise(sl: Slide): Slide {
@@ -178,11 +187,14 @@ export function MicroscopeTool() {
         return Math.round(Math.min(ceiling, Math.max(want, floor)));
     }, [narrow, slide, box.w, vp.h]);
 
-    const wanted = obj === 4 ? 1 : obj === 10 ? 2.2 : 6;
-    /* Native pixels are the ceiling: a 700 px wide photo on a 310 px stage stops at 2.2×. */
+    const wanted = (OBJECTIVES.find(o => o.n === obj) || OBJECTIVES[2]).z;
+    /* Native pixels are the ceiling: a 700 px wide photo on a 310 px stage stops at 2.2×.
+       The ceiling depends on how wide the photo is drawn, so it is measured here rather than
+       baked into the data: on a phone the same photo is drawn smaller and carries more lenses. */
     const zoomCap = fit.w ? Math.max(1, Math.min(6, slide ? slide.w / fit.w : 6)) : 6;
     const zoom = Math.min(wanted, zoomCap);
     const zoomCapped = wanted > zoomCap + 0.01;
+    const lenses = OBJECTIVES.map(o => ({ ...o, ok: o.z <= zoomCap + 0.01 }));
     /* A wide photo can be sharp and still have a short side, so judge the long side. */
     const lowRes = !!slide && Math.max(slide.w, slide.h) < 700;
     const blur = Math.abs(focus - 50) / 12; /* 0 when sharp */
@@ -292,13 +304,21 @@ export function MicroscopeTool() {
             <div className="azu-mic-controls">
                 <div className="azu-mic-group">
                     <span className="azu-mic-label">{L('Objective', 'العدسة')}</span>
-                    {OBJECTIVES.map(o => <button key={o} type="button" className={`azu-btn azu-mic-obj${o === obj ? ' on' : ''}`} onClick={() => { setObj(o); setPan({ x: 0, y: 0 }); }} dir="ltr">{o}×</button>)}
+                    {lenses.map(o => <button
+                        key={o.n}
+                        type="button"
+                        dir="ltr"
+                        className={`azu-btn azu-mic-obj${o.n === obj ? ' on' : ''}${o.ok ? '' : ' off'}`}
+                        aria-pressed={o.n === obj}
+                        title={o.ok ? undefined : L('This photo cannot carry this magnification', 'دقة الصورة مش كافية لهذا التكبير')}
+                        onClick={() => { setObj(o.n); setPan({ x: 0, y: 0 }); }}
+                    >{o.n}×{o.oil ? <em>{L(' oil', ' زيت')}</em> : null}{o.ok ? null : <i aria-hidden="true" />}</button>)}
                 </div>
                 <div className="azu-mic-group azu-mic-focus">
                     <span className="azu-mic-label">{L('Fine focus', 'ضبط البؤرة')}</span>
                     <input type="range" min={0} max={100} value={focus} onChange={e => setFocus(Number(e.target.value))} aria-label={L('Fine focus', 'ضبط البؤرة')} />
                     <span className={`azu-mic-sharp${sharp ? ' on' : ''}`}>{sharp ? L('in focus', 'واضحة') : L('out of focus', 'مش واضحة')}</span>
-                    {zoomCapped && <span className="azu-mic-cap">{L('zoom limited by the photo’s resolution', 'التكبير محدود بدقة الصورة')}</span>}
+                    {zoomCapped && <span className="azu-mic-cap" role="status">{L('This photo’s resolution cannot carry this magnification — it stops at the sharpest it can be.', 'دقة الصورة مش كافية لهذا التكبير — بيتوقف عند أقصى وضوح ممكن.')}</span>}
                 </div>
             </div>
 
