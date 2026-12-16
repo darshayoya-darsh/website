@@ -860,14 +860,97 @@ async function mailUsedToday(env) {
     return { key, used };
 }
 
-/* ---- Sign-in with a per-account lockout ---------------------------------
-   The project has a per-IP cap but nothing that stops one password after
-   another being tried on the same student account. Five wrong passwords
-   inside fifteen minutes lock that account for fifteen minutes. The count
-   lives in KV (approximate, which is enough here), and the answer the page
-   gets says nothing technical. */
-const LOGIN_MAX_FAILS = 5;
-const LOGIN_WINDOW_S = 900;
+/* ---- Sign-in lockout, counted in the database ----------------------------
+   Five wrong passwords inside fifteen minutes lock that account for fifteen
+   minutes, and a hundred failures from one address inside an hour lock that
+   address for half an hour (high enough that a shared campus network is not
+   punished for one person's typos).
+   The counter used to live in KV, which is approximate and only covers calls
+   that come through this Worker. It now lives in the database (login_guard),
+   and the Supabase Auth hook (hook_password_verification_attempt) enforces the
+   same lock inside the sign-in service, so a direct call to
+   /auth/v1/token is locked too. Database errors fail open: availability beats
+   strictness at launch scale. */
+const LOGIN_MAX_FAILS = 5, LOGIN_WINDOW_S = 900, LOGIN_LOCK_S = 900;
+const LOGIN_IP_MAX = 100, LOGIN_IP_LOCK_S = 1800;
+
+async function guardRpc(env, fn, body) {
+    try {
+        const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/${fn}`, {
+            method: 'POST',
+            headers: {
+                apikey: env.SUPA_KEY,
+                Authorization: `Bearer ${env.SUPA_KEY}`,
+                'x-azu-rl': env.RL_SECRET || '',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(body),
+            signal: AbortSignal.timeout(4000),
+        });
+        if (!r.ok) return null;
+        return await r.json();
+    } catch { return null; }
+}
+
+async function guardWait(env, key) { return Number(await guardRpc(env, 'login_guard_wait', { p_key: key })) || 0; }
+async function guardHit(env, key, cap, windowS, lockS) {
+    return Number(await guardRpc(env, 'login_guard_hit', { p_key: key, p_cap: cap, p_window_s: windowS, p_lock_s: lockS })) || 0;
+}
+function guardClear(env, key) { return guardRpc(env, 'login_guard_clear', { p_key: key }); }
+
+/* ---- Leaked passwords (Pwned Passwords, k-anonymity) ---------------------
+   Only the first five characters of the SHA-1 leave the Worker: never the
+   password, never the whole hash. Free, no key, no account. A password seen
+   in a breach is refused with one plain sentence; a network failure lets the
+   request through, because the page ran the same check in the browser first. */
+const PWNED_MSG = 'كلمة السر دي ظهرت في تسريبات معروفة. اختار كلمة سر تانية مش مستخدمة في أي موقع.';
+
+async function pwnedCount(password) {
+    if (!password || password.length < 6) return 0;
+    try {
+        const buf = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(password));
+        const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+        const r = await fetch(`https://api.pwnedpasswords.com/range/${hex.slice(0, 5)}`, {
+            headers: { 'Add-Padding': 'true', 'User-Agent': 'AZU-Science' },
+            signal: AbortSignal.timeout(4000),
+        });
+        if (!r.ok) return 0;
+        const suffix = hex.slice(5);
+        const text = await r.text();
+        for (const line of text.split('\n')) {
+            const i = line.indexOf(':');
+            if (i > 0 && line.slice(0, i).trim().toUpperCase() === suffix) return Number(line.slice(i + 1)) || 1;
+        }
+        return 0;
+    } catch { return 0; }
+}
+
+/* The captcha token, when the project has captcha turned on, travels in
+   gotrue_meta_security. With captcha off the field is left out entirely, so
+   nothing changes until the keys are in place. */
+function withCaptcha(body, token) {
+    const t = String(token || '').trim();
+    return t ? { ...body, gotrue_meta_security: { captcha_token: t } } : body;
+}
+
+/* One pass-through for the auth endpoints, so the page keeps seeing exactly the
+   codes it already handles. */
+async function proxyAuth(env, target, method, body, token) {
+    let r;
+    try {
+        r = await fetch(target, {
+            method,
+            headers: {
+                apikey: env.SUPA_KEY,
+                'Content-Type': 'application/json',
+                ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+            body: JSON.stringify(body),
+        });
+    } catch { return json({ error: 'تعذر الاتصال الآن. جرّب تاني.' }, 502); }
+    const text = await r.text();
+    return new Response(text, { status: r.status, headers: cors({ 'Content-Type': 'application/json; charset=utf-8' }) });
+}
 
 async function handleLogin(request, env) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
@@ -878,40 +961,81 @@ async function handleLogin(request, env) {
     if (!email || !password) return json({ ok: false, error: 'اكتب الإيميل وكلمة السر.' }, 400);
 
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
-    if (await kvLimit(env, `login:${ip}`, 40, 3600)) {
-        return json({ ok: false, code: 'busy', error: 'محاولات كتير دلوقتي. جرّب بعد شوية.' }, 429);
-    }
+    const emailKey = `e:${email}`, ipKey = `i:${ip}`;
 
-    const key = `lf:${email}`;
-    if (env.AZU_CACHE) {
-        let o = null;
-        try { const raw = await env.AZU_CACHE.get(key); if (raw) o = JSON.parse(raw); } catch { /* no record */ }
-        const until = Number(o?.until) || 0;
-        if (until > Date.now()) return json({ ok: false, code: 'locked', wait: Math.ceil((until - Date.now()) / 1000) }, 429);
-    }
+    /* Already locked? Answer before touching the sign-in service. */
+    const w1 = await guardWait(env, emailKey);
+    if (w1 > 0) return json({ ok: false, code: 'locked', wait: w1 }, 429);
+    const w2 = await guardWait(env, ipKey);
+    if (w2 > 0) return json({ ok: false, code: 'locked', wait: w2 }, 429);
 
     const r = await fetch(`${env.SUPA_URL}/auth/v1/token?grant_type=password`, {
         method: 'POST',
         headers: { apikey: env.SUPA_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify(withCaptcha({ email, password }, b?.captcha_token)),
     });
     const d = await r.json().catch(() => ({}));
     if (r.ok) {
-        if (env.AZU_CACHE) { try { await env.AZU_CACHE.delete(key); } catch { /* ignore */ } }
+        await Promise.all([guardClear(env, emailKey), guardClear(env, ipKey)]);
         return json({ ok: true, session: d }, 200);
     }
     const code = `${d?.error_code || ''} ${d?.error || ''} ${d?.msg || ''}`;
+
+    /* The Auth hook refuses a locked account with its own sentence; answer as
+       the same lock so the page shows one clear line with the wait. */
+    if (/كلمة السر الغلط كبير|maximum number of password/i.test(code)) {
+        const wait = await guardWait(env, emailKey);
+        return json({ ok: false, code: 'locked', wait: wait || LOGIN_LOCK_S }, 429);
+    }
+
     const bad = r.status === 400 || r.status === 401 || /invalid_credentials|invalid login|invalid_grant/i.test(code);
-    if (bad && env.AZU_CACHE) {
-        let n = 0;
-        try { const raw = await env.AZU_CACHE.get(key); if (raw) n = Number(JSON.parse(raw)?.n) || 0; } catch { /* ignore */ }
-        n += 1;
-        const lock = n >= LOGIN_MAX_FAILS;
-        const rec = lock ? { n: 0, until: Date.now() + LOGIN_WINDOW_S * 1000 } : { n, until: 0 };
-        try { await env.AZU_CACHE.put(key, JSON.stringify(rec), { expirationTtl: LOGIN_WINDOW_S }); } catch { /* soft */ }
-        if (lock) return json({ ok: false, code: 'locked', wait: LOGIN_WINDOW_S }, 429);
+    if (bad) {
+        const [l1, l2] = await Promise.all([
+            guardHit(env, emailKey, LOGIN_MAX_FAILS, LOGIN_WINDOW_S, LOGIN_LOCK_S),
+            guardHit(env, ipKey, LOGIN_IP_MAX, 3600, LOGIN_IP_LOCK_S),
+        ]);
+        const lock = Math.max(l1, l2);
+        if (lock > 0) return json({ ok: false, code: 'locked', wait: lock }, 429);
     }
     return json({ ok: false, error_code: d?.error_code || '', msg: d?.msg || d?.message || '', error: d?.error || '' }, r.status);
+}
+
+/* ---- Sign-up, password change, reset and resend through the Worker --------
+   These exist so the leaked-password check runs on the server, not only in
+   the page. The body goes to Supabase unchanged (plus the captcha token when
+   there is one) and the answer comes back as it was. */
+async function handleSignup(request, env, url) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    if (await pwnedCount(String(b?.password || '')) > 0) return json({ code: 'pwned', error_code: 'pwned', msg: PWNED_MSG }, 400);
+    const q = url.searchParams.get('redirect_to');
+    const target = `${env.SUPA_URL}/auth/v1/signup${q ? `?redirect_to=${encodeURIComponent(q)}` : ''}`;
+    return proxyAuth(env, target, 'POST', withCaptcha(b, b?.captcha_token), null);
+}
+
+async function handleSetPassword(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const auth = request.headers.get('Authorization') || '';
+    if (!auth.startsWith('Bearer ')) return json({ error: 'unauthorized' }, 401);
+    let b;
+    try { b = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    if (await pwnedCount(String(b?.password || '')) > 0) return json({ code: 'pwned', error_code: 'pwned', msg: PWNED_MSG }, 400);
+    return proxyAuth(env, `${env.SUPA_URL}/auth/v1/user`, 'PUT', b, auth.slice(7));
+}
+
+async function handleRecover(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const b = await request.json().catch(() => null);
+    if (!b) return json({ error: 'طلب غير صالح.' }, 400);
+    return proxyAuth(env, `${env.SUPA_URL}/auth/v1/recover`, 'POST', withCaptcha(b, b?.captcha_token), null);
+}
+
+async function handleResend(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const b = await request.json().catch(() => null);
+    if (!b) return json({ error: 'طلب غير صالح.' }, 400);
+    return proxyAuth(env, `${env.SUPA_URL}/auth/v1/resend`, 'POST', withCaptcha(b, b?.captcha_token), null);
 }
 
 /* ---------- AI agent (existing) ---------- */
@@ -1425,6 +1549,10 @@ export default {
             if (url.pathname === '/study') return await handleStudy(request, env);
             if (url.pathname === '/deck-ai') return await handleDeckAi(request, env, url);
             if (url.pathname === '/auth/login') return await handleLogin(request, env);
+            if (url.pathname === '/auth/signup') return await handleSignup(request, env, url);
+            if (url.pathname === '/auth/password') return await handleSetPassword(request, env);
+            if (url.pathname === '/auth/recover') return await handleRecover(request, env);
+            if (url.pathname === '/auth/resend') return await handleResend(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env, ctx);
         } catch (e) {
             await logError(env, request, e, 500);
