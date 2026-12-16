@@ -285,6 +285,16 @@ const TOURS: Tour[] = [
     },
 ];
 
+/* The engine names eclipse kinds in English; these are the Arabic words. */
+function eclipseKind(kind: string, ar: boolean): string {
+    const map: Record<string, [string, string]> = {
+        total: ['Total', 'كلي'], annular: ['Annular', 'حلقي'], partial: ['Partial', 'جزئي'],
+        penumbral: ['Penumbral', 'شبه ظلي'], 'total-penumbral': ['Total penumbral', 'شبه ظلي كلي'],
+    };
+    const m = map[kind] || [kind, kind];
+    return ar ? m[1] : m[0];
+}
+
 export function SkyTool() {
     const ar = readLang() === 'ar';
     const L = (en: string, arabic: string) => pickLang(en, arabic);
@@ -303,6 +313,7 @@ export function SkyTool() {
     const [geo, setGeo] = React.useState<{ lat: number; lon: number; label: string } | null>(null);
     const [labels, setLabels] = React.useState(true);
     const [clock, setClock] = React.useState(() => Date.now());
+    const [ecl, setEcl] = React.useState<{ solar?: { t: number; kind: string }; lunar?: { t: number; kind: string } } | null>(null);
     const [tourId, setTourId] = React.useState<string | null>(null);
     const [tourStep, setTourStep] = React.useState(0);
     const [tourOpen, setTourOpen] = React.useState(false);
@@ -375,6 +386,25 @@ export function SkyTool() {
         })();
         return () => { dead = true; };
     }, [when, loc.lat, loc.lon]);
+
+    /* The next solar and lunar eclipses, from the same engine that places the planets. */
+    React.useEffect(() => {
+        let dead = false;
+        (async () => {
+            try {
+                const A = await loadEngine();
+                const start = new Date();
+                const se = A.SearchGlobalSolarEclipse(start);
+                const le = A.SearchLunarEclipse(start);
+                if (dead) return;
+                setEcl({
+                    solar: { t: se.peak.date.getTime(), kind: String(se.kind) },
+                    lunar: { t: le.peak.date.getTime(), kind: String(le.kind) },
+                });
+            } catch { /* the panel simply stays hidden if the engine cannot answer */ }
+        })();
+        return () => { dead = true; };
+    }, []);
 
     /* AR: while it is on, the device's own compass and tilt drive the view.
        If no reading arrives the tool says so and falls back to the normal view. */
@@ -821,6 +851,29 @@ export function SkyTool() {
                 {separation(mA, mB) < 1 && <span dir="ltr"> ({(separation(mA, mB) * 60).toFixed(1)}′)</span>}
             </p>}
             {(mA || mB) && <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setMA(null); setMB(null); }}>{L('Clear', 'مسح')}</button>}
+        </div>}
+
+        {sel && sel.mag !== null && <div className="azu-sky-mag" role="group" aria-label={L('Brightness scale', 'مقياس السطوع')}>
+            <div className="azu-sky-mag-head">
+                <b>{L('Brightness', 'السطوع')}</b>
+                <span>{L('Apparent magnitude', 'القدر الظاهري')}: <b dir="ltr">{fmt(sel.mag, 2)}</b></span>
+            </div>
+            <div className="azu-sky-mag-bar" aria-hidden="true">
+                <span className="azu-sky-mag-mark" style={{ insetInlineStart: `${Math.max(0, Math.min(100, ((-27 - Math.max(-27, Math.min(7, sel.mag))) / -34) * -100))}%` }} />
+            </div>
+            <div className="azu-sky-mag-ends">
+                <span>{L('brighter −27 (the Sun)', 'أسطع −٢٧ (الشمس)')}</span>
+                <span>{L('fainter +6 (the eye limit)', 'أخفت +٦ (حد العين)')}</span>
+            </div>
+        </div>}
+
+        {ecl && <div className="azu-sky-ecl">
+            <b>{L('Next eclipses', 'الكسوف والخسوف الجايين')}</b>
+            <ul>
+                {ecl.solar && <li>{L('Solar', 'كسوف شمسي')}: <b dir="ltr">{new Date(ecl.solar.t).toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}</b> <span className="azu-tag">{eclipseKind(ecl.solar.kind, ar)}</span></li>}
+                {ecl.lunar && <li>{L('Lunar', 'خسوف قمري')}: <b dir="ltr">{new Date(ecl.lunar.t).toLocaleDateString(ar ? 'ar-EG' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' })}</b> <span className="azu-tag">{eclipseKind(ecl.lunar.kind, ar)}</span></li>}
+            </ul>
+            <p className="azu-sky-ecl-note">{L('These are worldwide dates. Whether you can see it from your own city needs a local check.', 'التواريخ دي عالمية. إنك تشوفه من مدينتك محتاج حساب محلي.')}</p>
         </div>}
 
         <div className="azu-sky-info" role="status">
