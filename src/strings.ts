@@ -9,6 +9,17 @@ type Row = Record<Lang, string>;
 /* نصوص الشاشات الكبيرة بتوصل مع الشاشة نفسها (ملفات strings_*.ts) وبتتسجل هنا عند تحميلها. */
 export function registerStrings(more: Record<string, Row>) { Object.assign(STRINGS, more); }
 
+/* البحث العكسي: نص إنجليزي معروف → النص العربي المقابل. بيستخدمه عرض رسالة الخطأ
+   عشان الرسالة اللي اتولدت والإنجليزي هو لغة الواجهة تفضل مفهومة بعد تبديل اللغة. */
+export function arFor(en: string): string | undefined {
+    const want = en.trim();
+    for (const k of Object.keys(STRINGS)) {
+        const r = STRINGS[k];
+        if (r && r.en === want && r.ar) return r.ar;
+    }
+    return undefined;
+}
+
 export const STRINGS: Record<string, Row> = {
 'deck.close': { en: 'Close message', ar: 'إغلاق الرسالة' },
 

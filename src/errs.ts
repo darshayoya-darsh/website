@@ -3,6 +3,7 @@
    وأي رسالة جاية من قاعدة البيانات (اسم عمود/جدول، صلاحية، قيد) بتتحول لرسالة قصيرة
    بلغة الواجهة، والتفاصيل بتتسجل في الكونسول بس. */
 import { readLang } from './i18n';
+import { arFor } from './strings';
 
 const TECH = /undefined|null|NaN|is not a function|is not defined|Cannot read|Cannot set|TypeError|ReferenceError|\[object|violates|constraint|row-level|policy|PGRST|JWT|JSON|fetch|does not exist|permission denied|duplicate key|invalid input|syntax error|relation |column |schema|foreign key|network|timeout|aborted|Failed to/i;
 /* كود داخلي من غير مسافات (grants / publish / overview) مش رسالة للمستخدم. */
@@ -69,6 +70,9 @@ export function humanErrPair(e: unknown, enFb?: string, arFb?: string): { en: st
         return { en: fbEn, ar: fbAr };
     }
     if (AR.test(m)) return { en: WORKER_EN[m.replace(/\s+/g, ' ').trim()] || fbEn, ar: m };
+    /* رسالة إنجليزيّة من التطبيق نفسه: نجيب مقابلها العربي من جدول النصوص. */
+    const ar = arFor(m);
+    if (ar) return { en: m, ar };
     return { en: m, ar: arFb === undefined ? GENERIC_AR : fbAr };
 }
 

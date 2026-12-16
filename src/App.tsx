@@ -1637,7 +1637,7 @@ function EmailVerifyNotice() {
         } finally { setBusy(false); }
     };
 
-    return <div className="azu-confirmed azu-verify" dir="auto" role="status">
+    return <div className="azu-confirmed azu-verify" dir={readLang() === 'ar' ? 'rtl' : 'ltr'} role="status">
         <Icon name="mail" size={16} />
         <span className="azu-verify-body">
             {justSignedUp && <span style={{ display: 'block' }}>{pickLang('Your account is ready. We sent a confirmation email — if it does not arrive, try sending it again in a few minutes.', 'اتعمل حسابك. بعتنا رسالة تأكيد على بريدك — لو مجتش، جرّب تبعتها تاني بعد شوية.')}</span>}
