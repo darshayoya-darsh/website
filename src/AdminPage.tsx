@@ -184,6 +184,13 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const [compress, setCompress] = React.useState(true);
     const [prog, setProg] = React.useState('');
     const pickList = category === 'basic' && courseOpts.length > 0;
+    /* سبب الرفض لازم يبان للمشرف بالعربي: النوع أو الحجم، مش حقل بيتفضّى في صمت. */
+    const checkFile = (f: File): string => {
+        if (f.size > 25 * 1024 * 1024) return pickLang('The file is larger than 25 MB. Make it smaller or split it, then try again.', 'الملف أكبر من ٢٥ ميجا. صغّره أو قسّمه وجرّب تاني.');
+        if (f.size === 0) return pickLang('The file is empty.', 'الملف فاضي.');
+        if (!/\.(pdf|doc|docx|ppt|pptx|xls|xlsx|jpg|jpeg|png|webp)$/i.test(f.name)) return pickLang('That file type is not supported. PDF, Word, PowerPoint, Excel or an image (JPG, PNG, WebP) only.', 'النوع ده مش مدعوم. المسموح: PDF أو Word أو PowerPoint أو Excel أو صورة (JPG وPNG وWebP).');
+        return '';
+    };
     const ready = faculty && department && year && course.trim() && kind && file && title.trim() && !busy;
 
     const upload = async () => {
@@ -191,7 +198,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         setErr(''); setOk('');
         /* الاسم إجباري: مفيش رفع من غير اسم، ومش بناخده من اسم الملف. */
         if (!title.trim()) { setErr(tr('adm.t.need_file_title')); return; }
-        const bad = validateUpload(file);
+        const bad = checkFile(file) || validateUpload(file);
         if (bad) { setErr(bad); return; }
         setBusy(true);
         try {
@@ -280,7 +287,18 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             <input className="azu-input" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value.replace(/\D/g, '').slice(0, 4))} onKeyDown={enter} placeholder={tr('adm.t.example_1_for_the_first_lecture')} />
         </label>
         <input ref={inputRef} type="file" hidden accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.webp"
-            onChange={(e) => { const f = e.target.files?.[0] || null; e.target.value = ''; setFile(f); setErr(f ? validateUpload(f) : ''); }} />
+            onChange={(e) => {
+                const f = e.target.files?.[0] || null;
+                e.target.value = '';
+                if (!f) {
+                    setFile(null);
+                    setErr(pickLang('No file was picked. Allowed: PDF, Word, PowerPoint, Excel or an image (JPG, PNG, WebP).', 'مفيش ملف اتختار. المسموح: PDF أو Word أو PowerPoint أو Excel أو صورة (JPG وPNG وWebP).'));
+                    return;
+                }
+                const bad = checkFile(f);
+                setFile(bad ? null : f);
+                setErr(bad);
+            }} />
         <div className="azu-admin-filepick">
             <button type="button" className="azu-btn azu-btn-outline" onClick={() => inputRef.current?.click()}>
                 <Icon name="upload" size={15} /> {file ? tr('adm.t.change_file') : tr('adm.t.choose_file')}
