@@ -9,6 +9,57 @@ const raw = JSON.parse(readFileSync(src, 'utf8'));
 const slides = Array.isArray(raw) ? raw : (raw.slides || []);
 const courses = Array.isArray(raw.courses) ? raw.courses : [];
 
+/* Two slides can carry the same title ("Lymph node" x4), and a list where two rows read the
+   same tells the student nothing. Where titles collide we add what actually separates them:
+   the stain, else the magnification, else the source image id. The source manifest is left
+   untouched; only the served labels change. */
+const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+const vagueStain = (t) => !t || /^(not stated|stain \(unspecified\)?|unspecified|unknown)$/i.test(String(t).trim());
+function sourceTag(s) {
+    const f = String(s.file || '');
+    let m = f.match(/^phil[_-]?(\d+)/i);
+    if (m) return `PHIL ${m[1]}`;
+    m = f.match(/^bcc[_-]?(\d+)/i);
+    if (m) return `BCC ${m[1]}`;
+    m = f.match(/^r([45])-/i);
+    if (m) return `R${m[1]}`;
+    m = f.match(/^(\d+)\.jpg$/i);
+    if (m) return `UDE ${m[1]}`;
+    const t = String((s.credit && s.credit.title) || '').replace(/\.(jpg|jpeg|png)$/i, '');
+    if (!t) return f.replace(/\.jpg$/i, '');
+    return t.length > 26 ? `${t.slice(0, 26).trim()}…` : t;
+}
+function pickTag(s, lang) {
+    const stain = lang === 'ar' ? (s.stainAr || s.stainEn) : s.stainEn;
+    if (!vagueStain(stain)) return stain;
+    const mag = String(s.titleEn || '').match(/\b(\d{1,3})\s*[x×]\b/i);
+    if (mag) return `${mag[1]}x`;
+    return sourceTag(s);
+}
+const groups = new Map();
+for (const s of slides) {
+    const k = norm(s.titleEn);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(s);
+}
+let renamed = 0;
+for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    const seen = new Map();
+    for (const s of list) {
+        let tag = pickTag(s, 'en');
+        let tagAr = vagueStain(s.stainEn) ? tag : (s.stainAr || tag);
+        let key = norm(tag);
+        let n = seen.get(key) || 0;
+        seen.set(key, n + 1);
+        if (n) { tag = `${tag} ${n + 1}`; tagAr = `${tagAr} ${n + 1}`; }
+        s.titleEn = `${String(s.titleEn).trim()} — ${tag}`;
+        s.titleAr = `${String(s.titleAr || s.titleEn).trim()} — ${tagAr}`;
+        renamed += 1;
+    }
+}
+console.log('disambiguated %d slides in %d repeated title groups', renamed, [...groups.values()].filter((l) => l.length > 1).length);
+
 const byCourse = new Map();
 for (const s of slides) {
     const c = s.course || 'other';
