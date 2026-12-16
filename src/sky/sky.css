@@ -95,3 +95,9 @@
 .azu-sky-night .azu-btn-primary { background: #8a1f1a; color: #fff; border-color: #8a1f1a; }
 .azu-sky-night .azu-sky-info, .azu-sky-night .azu-sky-mag, .azu-sky-night .azu-sky-ecl, .azu-sky-night .azu-sky-sun, .azu-sky-night .azu-sky-tour-card, .azu-sky-night .azu-sky-measure { background: #200606; border-color: #5a1a1a; color: #ffb0a8; }
 .azu-sky-night .azu-sky-wrap { border-color: #5a1a1a; }
+.azu-sky-night .azu-sky-q { background: #200606; color: #ffb0a8; border-color: #5a1a1a; }
+.azu-sky-night .azu-sky-q::placeholder { color: #b45a52; }
+.azu-sky-night .azu-sky-hits { background: #200606; border-color: #5a1a1a; box-shadow: 0 10px 24px rgba(0,0,0,.5); }
+.azu-sky-night .azu-sky-hit:hover, .azu-sky-night .azu-sky-hit:focus-visible { background: rgba(255, 138, 128, .12); }
+.azu-sky-night .azu-sky-mag-bar { filter: sepia(1) hue-rotate(-40deg) saturate(2.2) brightness(.8); }
+.azu-sky-night .azu-sky-time input[type="range"] { accent-color: #8a1f1a; }
