@@ -1,13 +1,13 @@
 import React from 'react';
 import { readLang, t } from './i18n';
-import { Link } from '@app/router';
+import { Link, useParams } from '@app/router';
 import { Icon } from './Icon';
 import { pickLang, pickList } from './labels';
 import { SCH_AR } from './scholarshipsAr';
 import { Reveal, Crumb } from './ui';
 import { SCH_SECTIONS, LEVEL_AR, CHECKED_AR, COUNTRY_NOTES, countriesOf, forSection, openToAll, currentScholarships } from './scholarships';
 import type { Scholarship, SchSection, SchLevel } from './scholarships';
-import { useScholarships, useScholarshipsFallback } from './schStore';
+import { useScholarships, useScholarshipsFallback, ensureScholarships } from './schStore';
 import './strings_sc';
 
 const lvlLabel = (l: string) => t('sch.lvl_' + l);
@@ -78,6 +78,7 @@ function Note() {
 }
 
 export function ScholarshipsHub() {
+    ensureScholarships();
     useScholarships();
     const [cty, setCty] = React.useState('');
     const [lvl, setLvl] = React.useState('');
@@ -116,6 +117,7 @@ export function ScholarshipsHub() {
 }
 
 export function ScholarshipSection({ sec }: { sec: SchSection }) {
+    ensureScholarships();
     useScholarships();
     const [cty, setCty] = React.useState('');
     const [lvl, setLvl] = React.useState('');
@@ -151,4 +153,15 @@ export function ScholarshipSection({ sec }: { sec: SchSection }) {
             <Link to="/scholarships" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {pickLang('All fields', 'كل التخصصات')}</Link>
         </div>
     </section>;
+}
+
+/* The section page is one route by id, so the section list does not ride in the entry chunk. */
+export function ScholarshipSectionById() {
+    const { id } = useParams();
+    const sec = SCH_SECTIONS.find((d: SchSection) => d.id === id);
+    if (!sec) return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('sch.crumb'), to: '/scholarships' }]} />
+        <p className="azu-sch-note" dir="auto">{t('sch.section_missing')}</p>
+    </section>;
+    return <ScholarshipSection sec={sec} />;
 }

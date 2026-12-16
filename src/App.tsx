@@ -81,8 +81,7 @@ const ResearchTools = React.lazy(() => import('./Research').then(m => ({ default
 const ResearchJournals = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchJournals })));
 const ResearchDisciplineById = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchDisciplineById })));
 const ScholarshipsHub = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipsHub })));
-const ScholarshipSection = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipSection })));
-import { SCH_SECTIONS } from './scholarships';
+const ScholarshipSectionById = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipSectionById })));
 import { FAQ_AR, FAQ_UI_AR, ACC_AR } from './ar3';
 import { useScholarships } from './schStore';
 const WORKER_URL = WORKER_BASE;
@@ -1662,7 +1661,7 @@ function MemberApp() {
                 {/* راوت واحد بالمعرّف: بيانات البحث بتتحمّل مع صفحته بس، مش مع الرئيسية. */}
                 <Route path="/research/discipline/:id" element={<ResearchDisciplineById />} />
                 <Route path="/scholarships" element={<ScholarshipsHub />} />
-                {SCH_SECTIONS.map(d => <Route key={d.id} path={`/scholarships/${d.id}`} element={<ScholarshipSection sec={d} />} />)}
+                <Route path="/scholarships/:id" element={<ScholarshipSectionById />} />
                 <Route path="/opportunities" element={<SectionGate k="opportunities"><OpportunitiesPage /></SectionGate>} />
                 <Route path="/news" element={<SignedInGate><section className="azu-section azu-flow">
                     <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.news') }]} />

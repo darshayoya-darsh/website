@@ -1,8 +1,6 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
-import { SCHOLARSHIPS, setScholarships } from './scholarships';
 import { FALLBACK_UPDATED } from './fallback';
-import fallbackScholarships from './fallback/scholarships.json';
 import type { Scholarship, SchId, SchLevel } from './scholarships';
 
 /* Scholarships published from the admin panel (table `scholarships`, public read of published rows).
@@ -45,12 +43,24 @@ function load(): Promise<Scholarship[]> {
     if (!inflight) {
         inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&deleted_at=is.null&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('sch'); return r.json(); })
-            .then((rows: SchRow[]) => { if (!Array.isArray(rows)) throw new Error('sch'); cache = rows.map(rowToSch); setScholarships(cache); return cache; })
-            .catch(() => {
+            .then(async (rows: SchRow[]) => {
+                if (!Array.isArray(rows)) throw new Error('sch');
+                cache = rows.map(rowToSch);
+                const { setScholarships } = await import('./scholarships');
+                setScholarships(cache);
+                return cache;
+            })
+            .catch(async () => {
                 /* The dated copy taken from the database beats the built-in list: it carries every
-                   scholarship the panel has published, not only the ones the code shipped with. */
-                const fb = (fallbackScholarships as unknown as SchRow[]).map(rowToSch);
+                   scholarship the panel has published, not only the ones the code shipped with.
+                   Both live in their own chunks: first paint never needs them. */
+                const [{ setScholarships }, fbMod] = await Promise.all([
+                    import('./scholarships'),
+                    import('./fallback/scholarships.json'),
+                ]);
+                const fb = ((fbMod.default || []) as unknown as SchRow[]).map(rowToSch);
                 if (fb.length) { fromFallback = true; cache = fb; setScholarships(fb); return fb; }
+                const { SCHOLARSHIPS } = await import('./scholarships');
                 cache = SCHOLARSHIPS;
                 return cache;
             });
@@ -64,7 +74,17 @@ export function useScholarshipsFallback(): { fallback: boolean; updated: string 
 }
 
 export function useScholarships(): Scholarship[] {
-    const [list, setList] = React.useState<Scholarship[]>(cache || SCHOLARSHIPS);
+    const [list, setList] = React.useState<Scholarship[]>(cache || []);
     React.useEffect(() => { let live = true; load().then((v) => { if (live) setList(v); }); return () => { live = false; }; }, []);
     return list;
+}
+
+/* The scholarship pages read the list synchronously, so they wait for it instead of drawing an
+   empty page: the route's own Suspense boundary shows the usual loading state until it lands. */
+let settled = false;
+let suspensePromise: Promise<void> | null = null;
+export function ensureScholarships(): void {
+    if (settled) return;
+    if (!suspensePromise) suspensePromise = load().then(() => { settled = true; });
+    throw suspensePromise;
 }
