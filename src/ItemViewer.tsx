@@ -22,7 +22,7 @@ async function loadPdfLib(): Promise<any> {
         pdfjs.GlobalWorkerOptions.workerSrc = `${base}pdf.worker.min.js`;
         /* الخطوط القياسية (Helvetica وأخواتها) لازم تتحمّل من ملفاتها: من غيرها pdf.js
            بيرسم بخط بديل وناس بتشوف حروف ناقصة (i و I مثلاً) في الملفات اللي خطها مش مدمج. */
-        pdfjs.GlobalWorkerOptions.standardFontDataUrl = `${base}standard_fonts/`;
+        pdfjs.__azuStandardFonts = `${base}standard_fonts/`;
     }
     return pdfjs;
 }
@@ -103,7 +103,7 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                 const url = `${WORKER}/file-view?id=${item.id}`;
                 if (isPdf) {
                     const pdfjs = await loadPdfLib();
-                    const task = pdfjs.getDocument({ url, httpHeaders: { Authorization: `Bearer ${at}` }, rangeChunkSize: 131072, disableAutoFetch: true, disableStream: false, isEvalSupported: false });
+                    const task = pdfjs.getDocument({ url, httpHeaders: { Authorization: `Bearer ${at}` }, rangeChunkSize: 131072, disableAutoFetch: true, disableStream: false, isEvalSupported: false, standardFontDataUrl: pdfjs.__azuStandardFonts });
                     pdf = await task.promise as PdfDoc;
                     if (dead) { pdf.destroy(); return; }
                     const p1 = await pdf.getPage(1); const v = p1.getViewport({ scale: 1 });
