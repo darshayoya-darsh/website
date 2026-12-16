@@ -846,7 +846,11 @@ function DeckMakerInner() {
                 if (band !== bg) check(p, 'band', tpl.bandInk, band);
                 else check(p, 'ink', ink, bg);
             }
-            check(p, 'ink', ink, bg);
+            /* ink بيتقاس بس لو فعلًا مكتوب على الشريحة: نقط عادية أو صفوف جدول. شريحة كل
+               نقطها مميزة (وضع الضغطة) وعنوانها على الشريط مش بتستخدم ink خالص. */
+            const plainBullet = p.bullets.some((b) => !b.hot);
+            const tableBody = !!(p.table && p.table.rows.length > (p.table.header ? 1 : 0));
+            if (plainBullet || tableBody || (p.title.trim() && band === bg)) check(p, 'ink', ink, bg);
             if (p.bullets.some((b) => b.hot)) check(p, 'accent', acc, bg);
             if (p.table?.header) check(p, 'band', tpl.bandInk, acc);
         }
