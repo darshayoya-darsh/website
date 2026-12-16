@@ -1643,6 +1643,18 @@ function DeckMakerInner() {
                         <button type="button" className="azu-dk-btn" onClick={applyFmtToSel}>{t('deck.fmt_apply', { n: sel.length })}</button>
                         <button type="button" className="azu-dk-btn" onClick={() => setSel([])}>{t('deck.sel_clear')}</button>
                     </div> : null}
+                    {/* عدد الشرائح ظاهر دايمًا، والحد بيبان لما تقرب منه، والزرار بيفضل في مكانه. */}
+                    <div className="azu-dk-addrow">
+                        <span className="azu-dk-slidecount" aria-live="polite">
+                            {t('deck.slides_count', { n: Math.min(at + 1, slides.length), max: slides.length })}
+                        </span>
+                        <button type="button" className="azu-dk-add" onClick={addSlide} disabled={slides.length >= MAX_INPUT_SLIDES}>
+                            <Icon name="add" size={15} />{t('deck.add_slide')}
+                        </button>
+                    </div>
+                    {slides.length >= MAX_INPUT_SLIDES && <p className="azu-dk-note azu-dk-limit" role="status">
+                        {t('deck.slides_limit', { max: MAX_INPUT_SLIDES })}
+                    </p>}
                     <div className="azu-dk-list">
                         {slides.map((sl, i) => <div key={sl.id} data-sidx={i}
                             className={activeSrc === sl.id ? 'azu-dk-slidecard is-active' : 'azu-dk-slidecard'}
@@ -2031,19 +2043,6 @@ function DeckMakerInner() {
                             </div>
                         </div>)}
                     </div>
-                    {/* عدد الشرائح ظاهر دايمًا، والحد بيبان لما تقرب منه، والزرار بيفضل في مكانه. */}
-                    <div className="azu-dk-addrow">
-                        <span className="azu-dk-slidecount" aria-live="polite">
-                            {t('deck.slides_count', { n: Math.min(at + 1, slides.length), max: slides.length })}
-                        </span>
-                        <button type="button" className="azu-dk-add" onClick={addSlide} disabled={slides.length >= MAX_INPUT_SLIDES}>
-                            <Icon name="add" size={15} />{t('deck.add_slide')}
-                        </button>
-                    </div>
-                    {slides.length >= MAX_INPUT_SLIDES && <p className="azu-dk-note azu-dk-limit" role="status">
-                        {t('deck.slides_limit', { max: MAX_INPUT_SLIDES })}
-                    </p>}
-
                     <StarterPanel hasContent={filled.length > 0} onApply={(next) => { setSlides(next); setAt(0); }} />
 
                     <details className="azu-dk-paste">
