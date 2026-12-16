@@ -221,7 +221,7 @@ export function MicroscopeTool() {
     }
 
     /* Virtualised list: only the rows on screen are in the DOM, so a few thousand slides cost the same. */
-    const ROW_H = 52;
+    const ROW_H = 56;
     const MIN_COL = 210;
     const cols = Math.max(1, Math.floor((listBox.w || 320) / MIN_COL));
     const rowCount = Math.ceil(shown.length / cols);
