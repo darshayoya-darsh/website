@@ -69,3 +69,21 @@ Supabase بيعتبر أي رد غير 200 فشل في العملية نفسها
 - الواجهة/الـWorker: نشر النسخة السابقة.
 - قاعدة البيانات: `db/2026-12-16-email-verified-ROLLBACK.sql`.
 - Supabase: إعادة `Confirm email` = ON (مش مستحسن: بيرجّع مشكلة قفل التسجيل).
+
+## أوامر النشر (بدون أي مفاتيح في الملف)
+
+```bash
+# الـWorker على التجريبي (التوكن من الفولت في متغير بيئة، مش في الملف)
+cd worker && CLOUDFLARE_API_TOKEN="$(cat /home/sandbox/.vault/cloudflare-*/password)" \
+  npx wrangler deploy --config wrangler.test.toml
+
+# بناء lane التجريبي
+cd web && AZU_LANE=test AZU_BASE=/website/test/ \
+  AZU_SUPA_URL=https://jmasuuflxbpomzodiyqo.supabase.co \
+  VITE_SUPA_URL=https://jmasuuflxbpomzodiyqo.supabase.co \
+  AZU_SUPA_KEY=<publishable key للتجريبي> npm run build
+
+# نشر مجلد web/dist على فرع gh-pages تحت test/ ثم على الحي تحت الجذر
+```
+
+الحي بنفس الخطوات مع `wrangler.toml` (بدون `.test`) ومفاتيح مشروع الحي.
