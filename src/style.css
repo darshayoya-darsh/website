@@ -5132,7 +5132,7 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-undo-btn { background: #fff; color: #0C3A34; border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
 .azu-dk-undo-x { background: transparent; border: 0; color: #fff; opacity: .8; cursor: pointer; display: inline-flex; }
 /* زرار حذف الشريحة بعيد عن زراير الشريحة التانية عشان الضغط الغلط */
-.azu-dk-slidecard .azu-dk-iconbtn { width: 44px; height: 44px; }
+.azu-dk-slidecard .azu-dk-iconbtn { width: 44px; height: 44px; flex: 0 0 44px; }
 .azu-dk-slidecard .azu-dk-iconbtn.azu-dk-del { margin-inline-start: 22px; border-color: rgba(180,60,50,.55); color: #9a2f27; background: rgba(180,60,50,.08); }
 .azu-dk-slidecard .azu-dk-iconbtn.azu-dk-del:hover:not(:disabled) { background: rgba(180,60,50,.16); }
 .azu-dk-local { margin-bottom: 10px; }
