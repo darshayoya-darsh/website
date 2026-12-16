@@ -581,14 +581,16 @@ function DeckMakerInner() {
     const loaded = React.useMemo(() => loadDraft(), []);
     const fromUrl = React.useMemo(() => deckFromUrl(), []);
     const draft = fromUrl.deck ?? loaded.draft;
-    const [settings, setSettings] = React.useState<DeckSettings>(() => draft?.settings ?? {
+    /* الغلاف الفاضي الحقيقي: مش بناخده من الحالة الحالية، لأن المسودة المحفوظة
+       بترجع بنفس بيانات الغلاف فتخلي «عرض جديد» يبدأ بعرض قديم. */
+    const blankSettings = (): DeckSettings => ({
         title: '', subtitle: '', author: '', date: today(readLang()),
         university: '', faculty: '', department: '', supervisor: '', refs: '',
         lang: readLang(), template: 'cream', font: 'office',
         progressive: true, numbers: true, closing: true, logo: true, logoMode: 'all', logoSz: 'md',
     });
-    /* الحالة الفاضية الأصلية — مرجع «عرض جديد» عشان يرجع لنفس البداية بالظبط. */
-    const blank = React.useRef<DeckSettings>(settings);
+    const [settings, setSettings] = React.useState<DeckSettings>(() => draft?.settings ?? blankSettings());
+    const blank = React.useRef<DeckSettings>(blankSettings());
     const [newAsk, setNewAsk] = React.useState(false);
     const [slides, setSlides] = React.useState<DeckSlide[]>(() => (draft?.slides?.length ? draft.slides : starter()));
     const [paste, setPaste] = React.useState(draft?.paste ?? '');
@@ -1273,7 +1275,8 @@ function DeckMakerInner() {
         setSlides(starter());
         setSavedId(null);
         setDeckMsg(null);
-        setMsg({ kind: 'ok', key: 'deck.new_ok' });
+        setMsg(null);
+        setAt(0);
     };
 
     const loadDeckList = async () => {
@@ -1474,7 +1477,7 @@ function DeckMakerInner() {
                         <button type="button" className="azu-dk-qjump" onClick={() => { if (q.page > 0) setAt(q.page - 1); }}>
                             {q.page ? t('deck.quality_jump', { n: q.page }) : t('deck.quality_jump_any')}
                         </button>
-                        {': '}{t(`deck.quality_${q.kind}`, { d: q.detail || '' })}
+                        {': '}{t(`deck.quality_${q.kind}`, { d: q.kind === 'deck_long' ? String(plan.length) : (q.detail || '') })}
                     </li>)}
                 </ul>
                 {quality.length > 8 && <p>{t('deck.quality_more', { n: quality.length - 8 })}</p>}
@@ -1544,6 +1547,13 @@ function DeckMakerInner() {
         <div className="azu-kicker">{t('deck.kicker')}</div>
         <h1 className="azu-title">{t('deck.title')}</h1>
         <p className="azu-lead">{t('deck.lead')}</p>
+        {/* زرار «عرض جديد» فوق خالص جنب عنوان الصفحة — مش مدفون في آخر الصفحة. */}
+        <div className="azu-dk-topbar">
+            <button type="button" className="azu-btn azu-btn-outline azu-dk-new" onClick={() => {
+                if (!filled.length && !settings.title.trim() && !savedId) onNewDeck();
+                else setNewAsk(true);
+            }}>{t('deck.new')}</button>
+        </div>
         {saveFail && <p className="azu-dk-savewarn" role="alert" dir="auto">{t('deck.save_fail')}</p>}
 
         <div className="azu-dk-wrap">
@@ -2125,11 +2135,6 @@ function DeckMakerInner() {
                             <button type="button" className="azu-dk-btn azu-dk-save" onClick={() => void onSaveDeck()} disabled={saving || busy}>
                                 <Icon name="upload" size={15} />{saving ? t('deck.saving') : t('deck.save')}
                             </button>
-                            <button type="button" className="azu-dk-btn azu-dk-new" onClick={() => {
-                                /* مفيش شغل يستاهل السؤال؟ نبدأ جديد على طول. */
-                                if (!filled.length && !settings.title.trim() && !savedId) onNewDeck();
-                                else setNewAsk(true);
-                            }}>{t('deck.new')}</button>
                             {usage !== null && <span className="azu-dk-usage">{t('deck.usage', { n: usage, cap: IMG_CAP })}</span>}
                         </div>
                         {newAsk && createPortal(<div className="azu-modal-back" role="dialog" aria-modal="true" aria-label={t('deck.new')}>
