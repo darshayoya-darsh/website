@@ -255,6 +255,8 @@ function TopBar() {
 
 function Footer() {
     useLang();
+    /* روابط الأقسام في الفوتر بتمشي على نفس مفاتيح التشغيل، مش روابط ثابتة. */
+    const site = useSite();
     return <footer className="azu-footer">
         <div className="azu-footer-grid">
             <div className="azu-footer-brand">
@@ -272,9 +274,9 @@ function Footer() {
                 <Link to="/scholarships">{t('nav.scholarships')}</Link>
                 <Link to="/opportunities">{t('nav.opportunities')}</Link>
                 <Link to="/news">{t('nav.news')}</Link>
-                <Link to="/activities">{t('nav.activities')}</Link>
-                <Link to="/community">{t('nav.community')}</Link>
-                <Link to="/alumni">{t('nav.alumni')}</Link>
+                {switchOn(site, 'activities') ? <Link to="/activities">{t('nav.activities')}</Link> : null}
+                {switchOn(site, 'community') ? <Link to="/community">{t('nav.community')}</Link> : null}
+                {switchOn(site, 'alumni') ? <Link to="/alumni">{t('nav.alumni')}</Link> : null}
             </div>
             <div className="azu-footer-col">
                 <div className="azu-footer-head">{t('footer.support')}</div>
