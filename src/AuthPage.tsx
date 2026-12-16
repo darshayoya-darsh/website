@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signIn, signUp, signOut, signOutAllDevices, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, mailCapHit } from './auth';
+import { useAuth, signIn, signUp, signOut, signOutAllDevices, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, mailCapHit, takeSessionEnded } from './auth';
 import { CaptchaBox, captchaOn } from './captcha';
 import { pwnedCount } from './pwned';
 import { bylawTracksFor } from './bylaw';
@@ -364,6 +364,8 @@ export function AuthPage() {
     const [capTok, setCapTok] = React.useState('');
     const [capReset, setCapReset] = React.useState(0);
     const clearCaptcha = React.useCallback(() => { setCapTok(''); setCapReset((n) => n + 1); }, []);
+    /* A session the Worker ended (30 days idle, or 90 days old) says why here, once. */
+    React.useEffect(() => { if (takeSessionEnded()) setErr(pickLang('Your session has ended. Sign in again.', 'جلستك انتهت، سجّل دخول تاني.')); }, []);
     React.useEffect(() => { if (lock <= 0) return; const t = setTimeout(() => setLock((n) => n - 1), 1000); return () => clearTimeout(t); }, [lock]);
     React.useEffect(() => { if (confirmSent) setWait(60); }, [confirmSent]);
     /* Forgot password: 'email' -> 'code' -> 'new'. */
