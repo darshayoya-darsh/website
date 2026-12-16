@@ -23,3 +23,20 @@
   .azu-sky-bar .azu-btn { font-size: 13px; padding: 7px 10px; }
   .azu-sky-city { min-width: 110px; }
 }
+
+/* Short lead on phones: one line, so the sky itself is the first thing on screen. */
+.azu-sky-lead-short { display: none; }
+.azu-sky-build { margin-top: 8px; font-size: 11px; letter-spacing: .04em; opacity: .45; }
+@media (max-width: 480px) {
+  /* The canvas sits directly under the title; controls and notes follow it. */
+  .azu-sky { display: flex; flex-direction: column; }
+  .azu-sky > .azu-sky-wrap { order: 0; margin-top: 8px; }
+  .azu-sky > .azu-lead { order: 1; }
+  .azu-sky > .azu-sky-bar { order: 2; }
+  .azu-sky > .azu-sky-time { order: 3; }
+  .azu-sky > .azu-sky-info { order: 4; }
+  .azu-sky > .azu-sky-note { order: 5; }
+  .azu-sky > .azu-sky-build { order: 6; }
+  .azu-sky-lead-full { display: none; }
+  .azu-sky-lead-short { display: inline; }
+}

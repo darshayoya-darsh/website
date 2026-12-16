@@ -5738,3 +5738,8 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 
 /* عارض الملف داخل الموقع: لو العارض الداخلي فشل بنعرض الملف نفسه في إطار. */
 .azu-viewer-embed { width: 100%; height: min(78vh, 900px); border: 0; border-radius: 12px; background: #fff; display: block; }
+
+/* Shown when a route chunk cannot load even after one automatic refresh. */
+.azu-chunk-fail { max-width: 520px; margin: 40px auto; padding: 20px 22px; border: 1px solid var(--azu-line, #dcd6c8); border-radius: 14px; background: var(--azu-card, #fff); }
+.azu-chunk-fail b { font-size: 17px; }
+.azu-chunk-fail p { margin: 8px 0 14px; font-size: 14px; line-height: 1.8; opacity: .8; }

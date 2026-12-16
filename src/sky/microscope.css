@@ -1,0 +1,39 @@
+.azu-mic-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+.azu-mic-bar .azu-btn { font-size: 13px; }
+.azu-mic-controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px; }
+.azu-mic-group { display: flex; align-items: center; gap: 6px; }
+.azu-mic-label { font-size: 12px; opacity: .7; }
+.azu-mic-obj { min-width: 48px; justify-content: center; }
+.azu-mic-obj.on { background: #1d6f5f; color: #fff; border-color: #1d6f5f; }
+.azu-mic-focus { flex: 1 1 220px; min-width: 180px; }
+.azu-mic-focus input[type="range"] { flex: 1 1 auto; accent-color: #1d6f5f; min-width: 110px; }
+.azu-mic-sharp { font-size: 12px; opacity: .6; min-width: 74px; }
+.azu-mic-sharp.on { color: #1d6f5f; opacity: 1; font-weight: 600; }
+.azu-mic-stage { display: flex; align-items: center; justify-content: center; position: relative; width: 100%; height: clamp(300px, 58vh, 560px); border-radius: 14px; overflow: hidden; background: #101418; border: 1px solid rgba(0,0,0,.18); touch-action: none; }
+.azu-mic-frame { position: relative; height: 100%; width: auto; max-width: 100%; margin: auto; transform-origin: center center; transition: filter .12s linear; }
+.azu-mic-img { width: 100%; height: 100%; object-fit: fill; display: block; user-select: none; }
+.azu-mic-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #cfe3f2; font-size: 14px; }
+.azu-mic-spot { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 0; background: transparent; cursor: pointer; padding: 0; }
+.azu-mic-spot span { display: block; width: 15px; height: 15px; margin: 9px; border-radius: 50%; border: 2px solid #ffd24a; background: rgba(255,210,74,.25); box-shadow: 0 0 0 3px rgba(0,0,0,.35); }
+.azu-mic-spot:hover span, .azu-mic-spot:focus-visible span { background: rgba(255,210,74,.65); }
+.azu-mic-info { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--azu-line, #dcd6c8); border-radius: 12px; min-height: 76px; }
+.azu-mic-info b { font-size: 16px; }
+.azu-mic-info p { margin: 6px 0 0; font-size: 14px; line-height: 1.7; }
+.azu-mic-hint { opacity: .7; }
+.azu-mic-credit { margin-top: 10px; font-size: 12px; line-height: 1.7; opacity: .7; }
+.azu-mic-credit a { color: inherit; text-decoration: underline; }
+@media (max-width: 520px) {
+  .azu-mic-stage { height: clamp(280px, 52vh, 420px); }
+  .azu-mic-bar .azu-btn { font-size: 12px; padding: 6px 9px; }
+}
+
+/* Short tab labels keep all four slides on one row on a phone, with none off the edge. */
+.azu-mic-tab-short { display: none; }
+.azu-mic-build { margin-top: 6px; font-size: 11px; letter-spacing: .04em; opacity: .45; }
+@media (max-width: 520px) {
+  .azu-mic-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .azu-mic-bar::-webkit-scrollbar { display: none; }
+  .azu-mic-bar .azu-btn { flex: 0 0 auto; white-space: nowrap; }
+  .azu-mic-tab-full { display: none; }
+  .azu-mic-tab-short { display: inline; }
+}

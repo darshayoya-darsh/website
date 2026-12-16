@@ -1,6 +1,17 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
+import { execSync } from 'node:child_process';
+
+/* A short build id shown in the tools footer, so a report can name the build it came from. */
+function buildId(): string {
+    if (process.env.AZU_BUILD) return process.env.AZU_BUILD;
+    try {
+        return execSync('git rev-parse --short HEAD', { cwd: fileURLToPath(new URL('.', import.meta.url)) }).toString().trim();
+    } catch {
+        return 'dev';
+    }
+}
 
 const testPath = (process.env.AZU_BASE || '').includes('/test/');
 const lane = process.env.AZU_LANE || 'live';
@@ -24,6 +35,7 @@ export default defineConfig({
     },
     define: {
         __AZU_LANE__: JSON.stringify(process.env.AZU_LANE || 'live'),
+        __AZU_BUILD__: JSON.stringify(buildId()),
         __AZU_SUPA_URL__: JSON.stringify(process.env.AZU_SUPA_URL || ''),
         __AZU_SUPA_KEY__: JSON.stringify(process.env.AZU_SUPA_KEY || ''),
     },

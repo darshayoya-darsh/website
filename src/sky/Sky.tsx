@@ -6,6 +6,9 @@ import { Crumb } from '../ui';
 import { STAR_B64, STAR_COUNT, LINE_B64, LINE_META, CONSTELLATIONS } from './skyData';
 import './sky.css';
 
+declare const __AZU_BUILD__: string;
+const BUILD = typeof __AZU_BUILD__ === 'string' ? __AZU_BUILD__ : 'dev';
+
 /* ================= data ================= */
 
 type Star = { ra: number; dec: number; mag: number; bv: number };
@@ -526,17 +529,23 @@ export function SkyTool() {
         <Crumb items={[{ label: L('Home', 'الرئيسية'), to: '/' }, { label: L('Tools', 'الأدوات'), to: '/tools' }, { label: L('Sky', 'التلسكوب') }]} />
         <div className="azu-kicker">{L('Tools', 'الأدوات')}</div>
         <h1 className="azu-title">{L('Sky Telescope', 'التلسكوب')}</h1>
-        <p className="azu-lead">{L(
-            'The real sky above you: stars from the Hipparcos catalogue, the Sun, the Moon with its phase, and the planets at their true places. Drag to look around, zoom in, and tap anything to read about it.',
-            'السماء الحقيقية فوقك: نجوم من كتالوج هيبارخوس، والشمس، والقمر بطوره، والكواكب في مواضعها الحقيقية. اسحب لتنقل، وقرّب، ودوس على أي جسم تقرا عنه.',
-        )}</p>
+        <p className="azu-lead">
+            <span className="azu-sky-lead-full">{L(
+                'The real sky above you: stars from the Hipparcos catalogue, the Sun, the Moon with its phase, and the planets at their true places. Drag to look around, zoom in, and tap anything to read about it.',
+                'السماء الحقيقية فوقك: نجوم من كتالوج هيبارخوس، والشمس، والقمر بطوره، والكواكب في مواضعها الحقيقية. اسحب لتنقل، وقرّب، ودوس على أي جسم تقرا عنه.',
+            )}</span>
+            <span className="azu-sky-lead-short">{L(
+                'Drag, zoom, and tap anything to read about it.',
+                'اسحب، وقرّب، ودوس على أي جسم تقرا عنه.',
+            )}</span>
+        </p>
 
         <div className="azu-sky-bar">
             <button type="button" className={`azu-btn${now ? ' azu-btn-primary' : ''}`} onClick={() => { setNow(true); setOffsetH(0); }}>
                 <Icon name="clock" size={15} /> {L('Sky now', 'السماء دلوقتي')}
             </button>
             <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.min(14, z * 1.35))} aria-label={L('Zoom in', 'تكبير')}><Icon name="search" size={15} /></button>
-            <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.max(0.6, z / 1.35))} aria-label={L('Zoom out', 'تصغير')}>-</button>
+            <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.max(0.6, z / 1.35))} aria-label={L('Zoom out', 'تصغير')}><Icon name="zoomout" size={15} /></button>
             <button type="button" className="azu-btn" onClick={() => setLabels(v => !v)}>{labels ? L('Labels on', 'الأسماء ظاهرة') : L('Labels off', 'الأسماء مخفية')}</button>
             <button type="button" className="azu-btn" onClick={locate}><Icon name="globe" size={15} /> {L('My location', 'موقعي')}</button>
             <select className="azu-input azu-sky-city" value={city} onChange={e => { setCity(Number(e.target.value)); setGeo(null); }} aria-label={L('City', 'المدينة')}>
@@ -589,6 +598,8 @@ export function SkyTool() {
             `Observer: ${loc.label} (${fmt(loc.lat, 2)}°, ${fmt(loc.lon, 2)}°) · stars from the Hipparcos catalogue (d3-celestial, BSD-3) · positions computed in your browser with the astronomy-engine library (MIT, VSOP87), checked against JPL Horizons.`,
             `موقع الرصد: ${loc.label} (${fmt(loc.lat, 2)}°، ${fmt(loc.lon, 2)}°) · النجوم من كتالوج هيبارخوس (d3-celestial، BSD-3) · المواضع بتتحسب في متصفحك بمكتبة astronomy-engine (MIT، VSOP87) ومقارنة بـJPL Horizons.`,
         )}</p>
+
+        <p className="azu-sky-build">{L('Build', 'الإصدار')} <b dir="ltr">{BUILD}</b></p>
     </section>;
 }
 

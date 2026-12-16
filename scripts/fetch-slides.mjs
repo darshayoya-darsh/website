@@ -21,7 +21,7 @@ const UA = 'AZU-Science-Microscope/1.0 (https://darshayoya-darsh.github.io/websi
 const SLIDES = [
     { id: 'onion', file: 'File:Onion Epidermis Cells W.M. 40x - 183.jpg', width: 2000 },
     { id: 'bacteria', file: 'File:Numerous Gram-Negative Bacteria in BAL Smear.jpg', width: 2000 },
-    { id: 'blood', file: 'File:Blood film 01.jpg', width: 2000 },
+    { id: 'blood', file: 'File:A blood smear with neutropenia in United States.jpg', width: 2000 },
     { id: 'epithelium', file: 'File:Under the microscope Esophagus.jpg', width: 2000 },
 ];
 

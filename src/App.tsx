@@ -7,18 +7,18 @@ import logo64 from './photos/azu-logo-64.webp';
 import logo128 from './photos/azu-logo-128.webp';
 import logo256 from './photos/azu-logo-256.webp';
 import aboutPhoto from './photos/founder-mustafa.jpg';
-const AboutHeart = React.lazy(() => import('./AboutHeart').then(m => ({ default: m.AboutHeart })));
+const AboutHeart = lazyChunk(() => import('./AboutHeart').then(m => ({ default: m.AboutHeart })));
 import { DayCard } from './DayCard';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
 import { OfficialName } from './Official';
 import { ThemeSwitch } from './ThemeSwitch';
 import { useHeaderStagger } from './headerStagger';
-const PortfolioPage = React.lazy(() => import('./Portfolio').then(m => ({ default: m.PortfolioPage })));
-const CvPage = React.lazy(() => import('./Portfolio').then(m => ({ default: m.CvPage })));
-const RoadmapPage = React.lazy(() => import('./Roadmap').then(m => ({ default: m.RoadmapPage })));
-const RecommendationsPage = React.lazy(() => import('./Recommendations').then(m => ({ default: m.RecommendationsPage })));
-const JourneyPage = React.lazy(() => import('./Journey').then(m => ({ default: m.JourneyPage })));
-const AboutComments = React.lazy(() => import('./AboutComments').then(m => ({ default: m.AboutComments })));
+const PortfolioPage = lazyChunk(() => import('./Portfolio').then(m => ({ default: m.PortfolioPage })));
+const CvPage = lazyChunk(() => import('./Portfolio').then(m => ({ default: m.CvPage })));
+const RoadmapPage = lazyChunk(() => import('./Roadmap').then(m => ({ default: m.RoadmapPage })));
+const RecommendationsPage = lazyChunk(() => import('./Recommendations').then(m => ({ default: m.RecommendationsPage })));
+const JourneyPage = lazyChunk(() => import('./Journey').then(m => ({ default: m.JourneyPage })));
+const AboutComments = lazyChunk(() => import('./AboutComments').then(m => ({ default: m.AboutComments })));
 
 /* ---------- Data ---------- */
 
@@ -32,15 +32,15 @@ import { createPortal } from 'react-dom';
 import { rpc, call } from './api';
 /* الشاشات التقيلة بتتحمّل عند فتحها بس، مش مع أول صفحة: لوحة الإدارة وصفحات
    الدخول والقانونية وصانع العرض. أسماء التصدير زي ما هي، فالاستخدام تحت مش اتغير. */
-const PrivacyPage = React.lazy(() => import('./Legal').then(m => ({ default: m.PrivacyPage })));
-const TermsPage = React.lazy(() => import('./Legal').then(m => ({ default: m.TermsPage })));
-const AuthPage = React.lazy(() => import('./AuthPage').then(m => ({ default: m.AuthPage })));
-const AdminPage = React.lazy(() => import('./AdminPage').then(m => ({ default: m.AdminPage })));
+const PrivacyPage = lazyChunk(() => import('./Legal').then(m => ({ default: m.PrivacyPage })));
+const TermsPage = lazyChunk(() => import('./Legal').then(m => ({ default: m.TermsPage })));
+const AuthPage = lazyChunk(() => import('./AuthPage').then(m => ({ default: m.AuthPage })));
+const AdminPage = lazyChunk(() => import('./AdminPage').then(m => ({ default: m.AdminPage })));
 import { MfaGate } from './MfaGate';
-const ScheduleTool = React.lazy(() => import('./ScheduleTool').then(m => ({ default: m.ScheduleTool })));
-const DeckMakerPage = React.lazy(() => import('./DeckMaker').then(m => ({ default: m.DeckMakerPage })));
-const LabPage = React.lazy(() => import('./Lab').then(m => ({ default: m.LabPage })));
-const DictionaryPage = React.lazy(() => import('./Dictionary').then(m => ({ default: m.DictionaryPage })));
+const ScheduleTool = lazyChunk(() => import('./ScheduleTool').then(m => ({ default: m.ScheduleTool })));
+const DeckMakerPage = lazyChunk(() => import('./DeckMaker').then(m => ({ default: m.DeckMakerPage })));
+const LabPage = lazyChunk(() => import('./Lab').then(m => ({ default: m.LabPage })));
+const DictionaryPage = lazyChunk(() => import('./Dictionary').then(m => ({ default: m.DictionaryPage })));
 import { Icon, BrandIcon } from './Icon';
 
 /* The official Facebook page has no username; this numeric id is its canonical address. */
@@ -50,14 +50,15 @@ export const FB_PERSONAL = 'https://www.facebook.com/da.r.sh.415963/';
 import { loadBatchLinks } from './batchLinks';
 import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
-const CommunityPage = React.lazy(() => import('./Community').then(m => ({ default: m.CommunityPage })));
-const ActivitiesPage = React.lazy(() => import('./NewTabs').then(m => ({ default: m.ActivitiesPage })));
-const AlumniPage = React.lazy(() => import('./NewTabs').then(m => ({ default: m.AlumniPage })));
+const CommunityPage = lazyChunk(() => import('./Community').then(m => ({ default: m.CommunityPage })));
+const ActivitiesPage = lazyChunk(() => import('./NewTabs').then(m => ({ default: m.ActivitiesPage })));
+const AlumniPage = lazyChunk(() => import('./NewTabs').then(m => ({ default: m.AlumniPage })));
 import { useSite, siteText, switchOn, progCfg, faqView, newsSeeded } from './siteStore';
 import { Welcome, CompleteProfile, Suspended } from './Gate';
 import { profileComplete } from './AcademicFields';
 import { t, useLang, readLang } from './i18n';
 import { LangSwitch } from './LangSwitch';
+import { lazyChunk, ChunkBoundary } from './chunk';
 import { cityLabel, pickLang, pickList, hoursLabel, langLabel } from './labels';
 import { SW_AR } from './softwareAr';
 
@@ -70,28 +71,29 @@ import { msgSend } from './msg';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE, sendVerifyCode, verifyEmailCode } from './auth';
 import { CaptchaBox, captchaOn } from './captcha';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
-const ExperiencesPage = React.lazy(() => import('./Experiences').then(m => ({ default: m.ExperiencesPage })));
-const SuggestionsPage = React.lazy(() => import('./Suggestions').then(m => ({ default: m.SuggestionsPage })));
-const NotificationsPage = React.lazy(() => import('./Notifications').then(m => ({ default: m.NotificationsPage })));
+const ExperiencesPage = lazyChunk(() => import('./Experiences').then(m => ({ default: m.ExperiencesPage })));
+const SuggestionsPage = lazyChunk(() => import('./Suggestions').then(m => ({ default: m.SuggestionsPage })));
+const NotificationsPage = lazyChunk(() => import('./Notifications').then(m => ({ default: m.NotificationsPage })));
 import { HeaderBell } from './AdminBell';
-const OpportunitiesPage = React.lazy(() => import('./Opportunities').then(m => ({ default: m.OpportunitiesPage })));
-const ResearchHub = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchHub })));
-const ResearchAcademy = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchAcademy })));
-const ResearchLibrary = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchLibrary })));
-const ResearchTools = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchTools })));
-const SkyTool = React.lazy(() => import('./sky/Sky').then(m => ({ default: m.SkyTool })));
-const ResearchJournals = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchJournals })));
-const ResearchDisciplineById = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchDisciplineById })));
-const ScholarshipsHub = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipsHub })));
-const ScholarshipSectionById = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipSectionById })));
+const OpportunitiesPage = lazyChunk(() => import('./Opportunities').then(m => ({ default: m.OpportunitiesPage })));
+const ResearchHub = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchHub })));
+const ResearchAcademy = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchAcademy })));
+const ResearchLibrary = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchLibrary })));
+const ResearchTools = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchTools })));
+const SkyTool = lazyChunk(() => import('./sky/Sky').then(m => ({ default: m.SkyTool })));
+const MicroscopeTool = lazyChunk(() => import('./sky/Microscope').then(m => ({ default: m.MicroscopeTool })));
+const ResearchJournals = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchJournals })));
+const ResearchDisciplineById = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchDisciplineById })));
+const ScholarshipsHub = lazyChunk(() => import('./Scholarships').then(m => ({ default: m.ScholarshipsHub })));
+const ScholarshipSectionById = lazyChunk(() => import('./Scholarships').then(m => ({ default: m.ScholarshipSectionById })));
 import { FAQ_AR, FAQ_UI_AR, ACC_AR } from './ar3';
 import { useScholarships } from './schStore';
 const WORKER_URL = WORKER_BASE;
-const PeriodicTablePage = React.lazy(() => import('./PeriodicTable').then(m => ({ default: m.PeriodicTablePage })));
-const Models3DPage = React.lazy(() => import('./Models3D').then(m => ({ default: m.Models3DPage })));
-const GrapherPage = React.lazy(() => import('./Grapher').then(m => ({ default: m.GrapherPage })));
-const LabReportPage = React.lazy(() => import('./LabReport').then(m => ({ default: m.LabReportPage })));
-const PlannerPage = React.lazy(() => import('./Planner').then(m => ({ default: m.PlannerPage })));
+const PeriodicTablePage = lazyChunk(() => import('./PeriodicTable').then(m => ({ default: m.PeriodicTablePage })));
+const Models3DPage = lazyChunk(() => import('./Models3D').then(m => ({ default: m.Models3DPage })));
+const GrapherPage = lazyChunk(() => import('./Grapher').then(m => ({ default: m.GrapherPage })));
+const LabReportPage = lazyChunk(() => import('./LabReport').then(m => ({ default: m.LabReportPage })));
+const PlannerPage = lazyChunk(() => import('./Planner').then(m => ({ default: m.PlannerPage })));
 import { StudyHelperPage, STUDY_ENABLED } from './StudyHelper';
 import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
@@ -1060,6 +1062,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
 function ToolsHub() {
     useLang();
     const ready = [
+        { to: '/tools/microscope', icon: 'microscope', title: 'Virtual Microscope', en: '', titleAr: 'الميكروسكوب', textAr: 'شرائح مجهرية حقيقية بترخيص حر: بشرة البصل، ودم، وبكتيريا، وبطانة المريء. غيّر العدسة ٤× و١٠× و٤٠×، واضبط البؤرة بإيدك، ودوس على أي جزء يطلع اسمه.', text: 'Real microscope slides under a free licence: onion epidermis, blood, bacteria and oesophagus lining. Change the 4x, 10x and 40x objective, focus by hand, and tap any part to read its name.' },
         { to: '/tools/sky', icon: 'telescope', title: 'Sky Telescope', en: '', titleAr: 'التلسكوب', textAr: 'السماء الحقيقية فوقك: نجوم كتالوج هيبارخوس، والشمس والقمر بطوره، والكواكب في مواضعها الحقيقية، والكوكبات بأسمائها. اسحب وقرّب ودوس على أي جسم.', text: 'The real sky above you: Hipparcos stars, the Sun, the Moon with its phase and the planets at their true places, with the constellations named. Drag, zoom and tap any object.' },
         { to: '/tools/grapher', icon: 'sigma', title: 'Function Plotter', en: '', titleAr: 'راسم الدوال', textAr: 'اكتب الدالة وتشوف رسمها فورًا، وغيّر المعاملات والمجال والتقريب والرسم بيتحدّث معاك. اسحب وكبّر بإيدك.', text: 'Type a function and see its graph at once, then change the parameters, window or rounding and the curve follows. Drag and zoom by hand.' },
         { to: '/tools/lab-report', icon: 'flask', title: 'Lab Report Builder', en: '', titleAr: 'مولّد تقارير التجارب', textAr: 'هيكل تقرير تجربة جاهز، وجداول بتحسب المعادلات والمتوسط والانحراف المعياري وميل الخط ونسبة الخطأ، وتصدير PDF عربي وإنجليزي.', text: 'A ready lab report structure with tables that work out formulas, mean, standard deviation, the line of best fit and the percentage error, and export to PDF in Arabic or English.' },
@@ -1735,7 +1738,7 @@ function MemberApp() {
             <TrackNotice />
             <MfaGate />
             <div className="azu-route">
-            <React.Suspense fallback={<div className="azu-route-wait" aria-busy="true" />}>
+            <ChunkBoundary><React.Suspense fallback={<div className="azu-route-wait" aria-busy="true" />}>
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/academic" element={<AcademicEntry />} />
@@ -1747,6 +1750,7 @@ function MemberApp() {
                 <Route path="/tools/schedule" element={<ScheduleTool />} />
                 <Route path="/tools/lab" element={<SectionGate k="lab"><LabPage /></SectionGate>} />
                 <Route path="/tools/sky" element={<SkyTool />} />
+                <Route path="/tools/microscope" element={<MicroscopeTool />} />
                 <Route path="/tools/dictionary" element={<DictionaryPage />} />
                 <Route path="/tools/periodic" element={<PeriodicTablePage />} />
                 <Route path="/tools/models" element={<Models3DPage />} />
@@ -1825,7 +1829,7 @@ function MemberApp() {
                 <Route path="/year-status" element={<YearStatusPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title={t('p404.title')} icon="search"><p>{t('p404.text')}</p><p><Link to="/" className="azu-btn azu-btn-outline">{t('p404.back')}</Link></p></SimplePage>} />
             </Routes>
-            </React.Suspense>
+            </React.Suspense></ChunkBoundary>
             </div>
             <Footer />
             <AgentChat />
@@ -1868,7 +1872,7 @@ function GuestApp() {
                 <LangSwitch />
             </header>
             <div className="azu-route">
-            <React.Suspense fallback={<div className="azu-route-wait" aria-busy="true" />}>
+            <ChunkBoundary><React.Suspense fallback={<div className="azu-route-wait" aria-busy="true" />}>
             <Routes>
                 <Route path="/" element={<Welcome />} />
                 <Route path="/signin" element={<Welcome />} />
@@ -1879,7 +1883,7 @@ function GuestApp() {
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
-            </React.Suspense>
+            </React.Suspense></ChunkBoundary>
             </div>
             <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link> · <Link to="/privacy">{pickLang('Privacy', 'الخصوصية')}</Link> · <Link to="/terms">{pickLang('Terms', 'الشروط')}</Link></span></div></footer>
         </div>

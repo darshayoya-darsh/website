@@ -26,6 +26,7 @@ export function Icon({ name, size = 24 }: { name: string; size?: number }) {
         case 'telescope': return <svg {...p}><path d="M3.5 14.5l9-5.2" /><path d="M12.5 9.3l7.6-4.4a1.2 1.2 0 0 1 1.6.44l1.4 2.4a1.2 1.2 0 0 1-.44 1.64L15 13.8" /><path d="M8 12l2.6 4.5" /><path d="M9.3 16.5L6 21" /><path d="M12 21h6" /></svg>;
         case 'globe': return <svg {...p}><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 0 20 15.3 15.3 0 0 1 0-20z" /></svg>;
         case 'search': return <svg {...p}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /></svg>;
+        case 'zoomout': return <svg {...p}><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.3-4.3" /><path d="M8 11h6" /></svg>;
         case 'clock': return <svg {...p}><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>;
         case 'calc': return <svg {...p}><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M8 6h8" /><path d="M8 11h2M14 11h2M8 15h2M14 15h2M8 19h2M14 19h2" /></svg>;
         case 'target': return <svg {...p}><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="5" /><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none" /></svg>;
