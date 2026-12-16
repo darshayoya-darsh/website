@@ -61,7 +61,17 @@ export function MicroscopeTool() {
             .then((data: unknown) => {
                 if (!alive) return;
                 const d = data as { slides?: Slide[]; courses?: Course[] } | Slide[];
-                const list = Array.isArray(d) ? d : (d.slides || []);
+                const raw = Array.isArray(d) ? d : (d.slides || []);
+                /* Marker positions arrive as percentages (0-100); older data used fractions (0-1).
+                   Normalise both to fractions so a marker always lands on the photograph. */
+                const list = raw.map(sl => ({
+                    ...sl,
+                    spots: (sl.spots || []).map(sp => ({
+                        ...sp,
+                        x: sp.x > 1.5 ? sp.x / 100 : sp.x,
+                        y: sp.y > 1.5 ? sp.y / 100 : sp.y,
+                    })),
+                }));
                 const cats = Array.isArray(d) ? [] : (d.courses || []);
                 setSlides(list);
                 setCourses(cats);
@@ -79,7 +89,8 @@ export function MicroscopeTool() {
         if (!q) return true;
         return `${sl.titleEn} ${sl.titleAr} ${sl.stainEn || ''} ${sl.stainAr || ''}`.toLowerCase().includes(q);
     });
-    const s = slides.find(x => x.id === slideId) || shown[0] || null;
+    /* The stage follows the filtered list: a search or a course that hides the open slide opens the first match instead. */
+    const s = shown.find(x => x.id === slideId) || shown[0] || null;
     const usedCourses = courses.filter(c => slides.some(sl => sl.course === c.id));
 
     const zoom = obj === 4 ? 1 : obj === 10 ? 2.2 : 6;

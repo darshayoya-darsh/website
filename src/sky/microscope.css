@@ -45,7 +45,6 @@
 .azu-mic-build { margin-top: 6px; font-size: 11px; letter-spacing: .04em; opacity: .45; }
 @media (max-width: 520px) {
   .azu-mic-list { grid-template-columns: 1fr; max-height: 168px; }
-  .azu-mic-courses { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
-  .azu-mic-courses::-webkit-scrollbar { display: none; }
-  .azu-mic-course { flex: 0 0 auto; }
+  /* Course chips wrap, so no course is ever off the edge of the screen. */
+  .azu-mic-course { flex: 0 0 auto; font-size: 12px; padding: 6px 9px; }
 }

@@ -1,213 +1,3109 @@
 {
-  "version": 1,
-  "courses": [
+ "version": "azu-microscope-2026-12-16-r2",
+ "courses": [
+  {
+   "id": "histology",
+   "en": "Histology",
+   "ar": "علم الأنسجة"
+  },
+  {
+   "id": "botany",
+   "en": "Botany / Plant anatomy",
+   "ar": "علم النبات وتشريح النبات"
+  },
+  {
+   "id": "zoology",
+   "en": "Zoology / Animal histology",
+   "ar": "علم الحيوان وأنسجة الحيوان"
+  },
+  {
+   "id": "microbiology",
+   "en": "Microbiology",
+   "ar": "علم الأحياء الدقيقة"
+  },
+  {
+   "id": "parasitology",
+   "en": "Parasitology",
+   "ar": "علم الطفيليات"
+  },
+  {
+   "id": "haematology",
+   "en": "Haematology",
+   "ar": "علم الدم"
+  },
+  {
+   "id": "cell-biology",
+   "en": "Cell biology",
+   "ar": "علم الخلية"
+  }
+ ],
+ "slides": [
+  {
+   "id": "000",
+   "course": "botany",
+   "file": "000-botany-annual-growth-rings.jpg",
+   "w": 1000,
+   "h": 664,
+   "titleEn": "Annual growth rings",
+   "titleAr": "الحلقات السنوية",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Olea europaea subsp. cuspidata01.jpg",
+    "author": "Rotational",
+    "licence": "Public domain",
+    "licenceUrl": "https://commons.wikimedia.org/wiki/File:Olea_europaea_subsp._cuspidata01.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Olea_europaea_subsp._cuspidata01.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Cross-section of trunk of Olea europaea subsp. cuspidata (Wall. ex G. Don) Cif. formerly known as Olea africana Mill. - Johannesburg, South Africa. This cross-section shows a motile set of dark stain, false annual rings overlaying less obvious true annual rings.",
+    "basis": "category",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "002",
+   "course": "botany",
+   "file": "002-botany-fern.jpg",
+   "w": 1000,
+   "h": 172,
+   "titleEn": "Fern leaflet with sori",
+   "titleAr": "ورقة سرخس تحمل بثرات بوغية",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Fern Athyrium leaf and sorus 100x.jpg",
+    "author": "Tgru001",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Fern_Athyrium_leaf_and_sorus_100x.jpg"
+   },
+   "spots": [
     {
-      "id": "microbiology",
-      "en": "Microbiology",
-      "ar": "الميكروبيولوجي"
-    },
-    {
-      "id": "histology",
-      "en": "Histology",
-      "ar": "الهستولوجي"
-    },
-    {
-      "id": "botany",
-      "en": "Botany",
-      "ar": "علم النبات"
-    },
-    {
-      "id": "zoology",
-      "en": "Zoology",
-      "ar": "علم الحيوان"
-    },
-    {
-      "id": "parasitology",
-      "en": "Parasitology",
-      "ar": "الطفيليات"
-    },
-    {
-      "id": "haematology",
-      "en": "Haematology",
-      "ar": "علم الدم"
+     "x": 33,
+     "y": 34,
+     "en": "Sorus",
+     "ar": "بثرة بوغية",
+     "noteEn": "Sorus with sporangia on the underside of the fern leaflet.",
+     "noteAr": "بثرة بوغية تحتوي على أكياس أبواغ على السطح السفلي لورقة السرخس."
     }
-  ],
-  "slides": [
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Fern Athyrium leaf and sorus 100x actual length 7.6mm",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "006",
+   "course": "botany",
+   "file": "006-botany-leaf-epidermis.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Leaf epidermis",
+   "titleAr": "بشرة الورقة",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Angiosperm Morphology Lithocyst in Upper Epidermis in Ficus Leaf (35741364504).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Angiosperm_Morphology_Lithocyst_in_Upper_Epidermis_in_Ficus_Leaf_(35741364504).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "cross section: Ficus leaf\nmagnification: 400x\n\nThe upper epidermis in Ficus is multiseriate, consisting of several layers of compact well cutinized cells, with those in the deeper layer being substantially larger than than those in the surface layer. The deepest layer is interrupted by large lithocysts, containing stalked clusters of calcium carbonate, or cystoliths. Stomata are lacking in the upper epidermis.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "008",
+   "course": "botany",
+   "file": "008-botany-maize-zea-mays.jpg",
+   "w": 1000,
+   "h": 785,
+   "titleEn": "Leaf cross-section (basswood)",
+   "titleAr": "مقطع عرضي في ورقة الزيزفون",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "20180422basswood19stack (41625441641).jpg",
+    "author": "MostlyDross from Springfield, VA, USA",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:20180422basswood19stack_(41625441641).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Basswood stem, slide No. 32, Celestron set #44412. Field of view about 2 mm wide.\n\nAmerican Optical H10 microscope, AO 10X Plan Achro objective, 5X Huygenian eyepiece, Nikon F adapter, D700, ISO 200, 1/40 second for each of 19 images stacked with CombineZP. MC-30A remote release, mirror up, exposure delay on. Five division manual steps on fine focus knob between images. White balance, minor sharpening and d-lighting applied in Capture NX-D before converting from RAW to jpg. Minimal cropping to eliminate minor vignetting in corners.",
+    "basis": "description",
+    "modality": "brightfield"
+   },
+   "organism": "Tilia (basswood / linden)"
+  },
+  {
+   "id": "019",
+   "course": "botany",
+   "file": "019-botany-pollen-grains.jpg",
+   "w": 858,
+   "h": 1000,
+   "titleEn": "Pollen grain",
+   "titleAr": "حبة لقاح",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Microscopical image of nasal cytology.jpg",
+    "author": "Pecoraro Pietro",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Microscopical_image_of_nasal_cytology.jpg"
+   },
+   "spots": [
     {
-      "id": "onion",
-      "course": "botany",
-      "file": "onion.jpg",
-      "w": 1600,
-      "h": 1200,
-      "titleEn": "Onion epidermis",
-      "titleAr": "بشرة البصل",
-      "stainEn": "Iodine / methylene blue whole mount, 40×",
-      "stainAr": "صبغة يود/أزرق الميثيلين، مقطع كامل ٤٠×",
-      "credit": {
-        "title": "Onion Epidermis Cells W.M. 40x - 183",
-        "author": "loganrickert",
-        "licence": "CC BY 2.0",
-        "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Onion_Epidermis_Cells_W.M._40x_-_183.jpg"
-      },
-      "spots": [
-        {
-          "x": 0.575,
-          "y": 0.1,
-          "en": "Cell wall",
-          "ar": "الجدار الخلوي",
-          "noteEn": "The thick line between two cells: cellulose, and it keeps the plant cell its shape.",
-          "noteAr": "الخط السميك بين خليتين: سليلوز، وهو اللي بيحفظ شكل الخلية النباتية."
-        },
-        {
-          "x": 0.238,
-          "y": 0.582,
-          "en": "Nucleus",
-          "ar": "النواة",
-          "noteEn": "The dark round body inside the cell, holding the DNA.",
-          "noteAr": "الجسم الدائري الغامق جوه الخلية، وفيه المادة الوراثية."
-        },
-        {
-          "x": 0.46,
-          "y": 0.42,
-          "en": "Cytoplasm",
-          "ar": "السيتوبلازم",
-          "noteEn": "The living jelly between the nucleus and the wall, where the reactions happen.",
-          "noteAr": "الهلام الحيّ بين النواة والجدار، وفيه بتحدث التفاعلات."
-        }
-      ]
-    },
-    {
-      "id": "blood",
-      "course": "haematology",
-      "file": "blood.jpg",
-      "w": 1600,
-      "h": 1255,
-      "titleEn": "Human blood smear",
-      "titleAr": "مسحة دم بشري",
-      "stainEn": "Stained thin film",
-      "stainAr": "فيلم رقيق مصبوغ",
-      "credit": {
-        "title": "A blood smear with neutropenia in United States",
-        "author": "US Government / CDC",
-        "licence": "CC BY 4.0",
-        "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
-        "page": "https://commons.wikimedia.org/wiki/File:A_blood_smear_with_neutropenia_in_United_States.jpg"
-      },
-      "spots": [
-        {
-          "x": 0.3,
-          "y": 0.35,
-          "en": "Red blood cell",
-          "ar": "خلية دم حمراء",
-          "noteEn": "A biconcave disc full of haemoglobin; it carries oxygen and has no nucleus.",
-          "noteAr": "قرص مقعّر الوجهين مليان هيموجلوبين، بينقل الأكسجين ومالوش نواة."
-        },
-        {
-          "x": 0.558,
-          "y": 0.44,
-          "en": "White blood cell",
-          "ar": "خلية دم بيضاء",
-          "noteEn": "Stained purple because of its nucleus; this is one of the body defenders.",
-          "noteAr": "اتصبغت بالبنفسجي بسبب نواتها، ودي واحدة من دفاعات الجسم."
-        },
-        {
-          "x": 0.08,
-          "y": 0.08,
-          "en": "Plasma",
-          "ar": "البلازما",
-          "noteEn": "The pale background: the liquid part of blood the cells float in.",
-          "noteAr": "الخلفية الفاتحة: الجزء السائل من الدم والعناصر عايمة فيه."
-        }
-      ]
-    },
-    {
-      "id": "bacteria",
-      "course": "microbiology",
-      "file": "bacteria.jpg",
-      "w": 1600,
-      "h": 1200,
-      "titleEn": "Bacteria, Gram stain",
-      "titleAr": "بكتيريا، صبغة جرام",
-      "stainEn": "Gram-negative rods in a smear",
-      "stainAr": "عصويات سالبة الجرام في مسحة",
-      "credit": {
-        "title": "Numerous Gram-Negative Bacteria in BAL Smear",
-        "author": "Ajay Kumar Chaurasiya",
-        "licence": "CC0",
-        "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
-        "page": "https://commons.wikimedia.org/wiki/File:Numerous_Gram-Negative_Bacteria_in_BAL_Smear.jpg"
-      },
-      "spots": [
-        {
-          "x": 0.665,
-          "y": 0.545,
-          "en": "Gram-negative rods",
-          "ar": "عصويات سالبة الجرام",
-          "noteEn": "Small pink rods: Gram-negative bacilli. They lose the first stain and take the counterstain, so they end up red instead of purple.",
-          "noteAr": "عصيّات وردية صغيرة: بكتيريا سالبة الجرام. بتفقد الصبغة الأولى وبتاخد صبغة التمييز، فبتطلع حمرا مش بنفسجي."
-        },
-        {
-          "x": 0.245,
-          "y": 0.655,
-          "en": "More rods",
-          "ar": "عصويات أخرى",
-          "noteEn": "Another group of the same bacteria, spread out where the smear is thinner.",
-          "noteAr": "مجموعة تانية من نفس البكتيريا، متفرقة في الجزء الرقيق من المسحة."
-        },
-        {
-          "x": 0.4,
-          "y": 0.45,
-          "en": "Epithelial cell",
-          "ar": "خلية طلائية",
-          "noteEn": "The large pale shape under the bacteria: a cell shed from the airway lining, which is what the smear was taken from.",
-          "noteAr": "الشكل الكبير الفاتح تحت البكتيريا: خلية متساقطة من بطانة الشعب الهوائية، وهي مصدر المسحة."
-        }
-      ]
-    },
-    {
-      "id": "epithelium",
-      "course": "histology",
-      "file": "epithelium.jpg",
-      "w": 1600,
-      "h": 1200,
-      "titleEn": "Simple cuboidal epithelium",
-      "titleAr": "نسيج طلائي مكعبي بسيط",
-      "stainEn": "H&E stained section",
-      "stainAr": "مقطع مصبوغ بالهيماتوكسيلين والإيوسين",
-      "credit": {
-        "title": "Epith simple cuboidal4",
-        "author": "Echinaceapallida",
-        "licence": "CC BY-SA 4.0",
-        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-        "page": "https://commons.wikimedia.org/wiki/File:Epith_simple_cuboidal4.jpg"
-      },
-      "spots": [
-        {
-          "x": 0.44,
-          "y": 0.5,
-          "en": "Cuboidal cell",
-          "ar": "خلية مكعبية",
-          "noteEn": "A cell as tall as it is wide, the shape that lines ducts, kidney tubules and glands.",
-          "noteAr": "خلية طولها قد عرضها تقريبًا، وهي شكل الخلايا اللي بتبطّن القنوات وأنابيب الكلى والغدد."
-        },
-        {
-          "x": 0.545,
-          "y": 0.52,
-          "en": "Nucleus",
-          "ar": "النواة",
-          "noteEn": "The round purple body: the nucleus, stained dark by haematoxylin. In these cells it sits in the middle.",
-          "noteAr": "الجسم البنفسجي الدائري: النواة، اتلونت غامق بالهيماتوكسيلين. في الخلايا دي بتقع في النص."
-        },
-        {
-          "x": 0.3,
-          "y": 0.38,
-          "en": "Lumen",
-          "ar": "التجويف",
-          "noteEn": "The pale space the cells surround: the channel the duct carries fluid through.",
-          "noteAr": "الفراغ الفاتح اللي الخلايا حواليه: القناة اللي السائل بيمر فيها."
-        }
-      ]
+     "x": 48,
+     "y": 33,
+     "en": "Pollen grain",
+     "ar": "حبة لقاح",
+     "noteEn": "A single pollen grain with two air sacs, lying in mucus.",
+     "noteAr": "حبة لقاح واحدة لها كيسان هوائيان داخل المخاط."
     }
-  ]
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Nasal cytology . Cypress: granule of pollen by optical microscope, image 100X. May-Grumwald-Giemsa coloration.",
+    "basis": "description",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "021",
+   "course": "botany",
+   "file": "021-botany-stem-cross-section.jpg",
+   "w": 1000,
+   "h": 563,
+   "titleEn": "Stem, cross section",
+   "titleAr": "الساق - مقطع عرضي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Woody Dicot Stem- Lenticel Development in Sambucus - 36421590740 02.jpg",
+    "author": "bccoer",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Woody_Dicot_Stem-_Lenticel_Development_in_Sambucus_-_36421590740_02.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "cross section: Sambucus stem\nmagnification: 100x\nBerkshire Community College Bioscience Image Library\nLenticels are interruptions in the impermeable corky phellem that allow for transpiration and gas exchange. They form below and around sub stomatal cavities very early in periderm development. \nParenchyma cells around substomatal cavities loose their chloroplasts, and rapidly divide to produce large round masses of thin walled complementary cells. Rapid growth of complementary cells exerts upward pressure on the epidermis, causing it to rupture. \nExposed cells in the rupture site die off and are continually replaced by activities of the phellogen.  In older stems, loose complementary cells b",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "022",
+   "course": "botany",
+   "file": "022-botany-stem-cross-section.jpg",
+   "w": 1000,
+   "h": 563,
+   "titleEn": "Stem, cross section",
+   "titleAr": "الساق - مقطع عرضي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Woody Dicot Stem- Lenticel Development in Sambucus - 36421590740 02.jpg",
+    "author": "bccoer",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Woody_Dicot_Stem-_Lenticel_Development_in_Sambucus_-_36421590740_02.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "cross section: Sambucus stem\nmagnification: 100x\nBerkshire Community College Bioscience Image Library\nLenticels are interruptions in the impermeable corky phellem that allow for transpiration and gas exchange. They form below and around sub stomatal cavities very early in periderm development. \nParenchyma cells around substomatal cavities loose their chloroplasts, and rapidly divide to produce large round masses of thin walled complementary cells. Rapid growth of complementary cells exerts upward pressure on the epidermis, causing it to rupture. \nExposed cells in the rupture site die off and are continually replaced by activities of the phellogen.  In older stems, loose complementary cells b",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "023",
+   "course": "botany",
+   "file": "023-botany-stem-cross-section.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Stem, cross section",
+   "titleAr": "الساق - مقطع عرضي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Woody Dicot Stem- Lenticel Development in Sambucus - 36421590740 03.jpg",
+    "author": "bccoer",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Woody_Dicot_Stem-_Lenticel_Development_in_Sambucus_-_36421590740_03.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "cross section: Sambucus stem\nmagnification: 100x\nBerkshire Community College Bioscience Image Library\nLenticels are interruptions in the impermeable corky phellem that allow for transpiration and gas exchange. They form below and around sub stomatal cavities very early in periderm development. \nParenchyma cells around substomatal cavities loose their chloroplasts, and rapidly divide to produce large round masses of thin walled complementary cells. Rapid growth of complementary cells exerts upward pressure on the epidermis, causing it to rupture. \nExposed cells in the rupture site die off and are continually replaced by activities of the phellogen.  In older stems, loose complementary cells b",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "024",
+   "course": "botany",
+   "file": "024-botany-stem-cross-section.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Stem, cross section",
+   "titleAr": "الساق - مقطع عرضي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Woody Dicot Stem- Lenticel Development in Sambucus - 36421590740 05.jpg",
+    "author": "bccoer",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Woody_Dicot_Stem-_Lenticel_Development_in_Sambucus_-_36421590740_05.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "cross section: Sambucus stem\nmagnification: 100x\nBerkshire Community College Bioscience Image Library\nLenticels are interruptions in the impermeable corky phellem that allow for transpiration and gas exchange. They form below and around sub stomatal cavities very early in periderm development. \nParenchyma cells around substomatal cavities loose their chloroplasts, and rapidly divide to produce large round masses of thin walled complementary cells. Rapid growth of complementary cells exerts upward pressure on the epidermis, causing it to rupture. \nExposed cells in the rupture site die off and are continually replaced by activities of the phellogen.  In older stems, loose complementary cells b",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "040",
+   "course": "cell-biology",
+   "file": "040-cell-biology-mitosis.jpg",
+   "w": 1000,
+   "h": 741,
+   "titleEn": "Mitosis",
+   "titleAr": "الانقسام المتساوي",
+   "stainEn": "H&E (haematoxylin and eosin)",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Anaplastic oligoastrocytoma, mitosis.jpg",
+    "author": "Jensflorian",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Anaplastic_oligoastrocytoma,_mitosis.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Mixed glioma (anaplastic oligoastrocytoma) with abundant mitotic figures and nuclear pleomorphism (HE stain, x100 magnification)",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "044",
+   "course": "cell-biology",
+   "file": "044-cell-biology-nucleus.jpg",
+   "w": 640,
+   "h": 480,
+   "titleEn": "Nucleus (Human)",
+   "titleAr": "النواة",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Nucleus in human cheek cell 1.jpg",
+    "author": "Krishna satya 333",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nucleus_in_human_cheek_cell_1.jpg"
+   },
+   "spots": [
+    {
+     "x": 20,
+     "y": 30,
+     "en": "Nucleus",
+     "ar": "النواة",
+     "noteEn": "Nucleus of a squamous epithelial cell.",
+     "noteAr": "نواة خلية طلائية حرشفية."
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "The human cheek cell, with a prominent nucleus, surrounded by cytoplasm and folded cell membranes..",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "045",
+   "course": "cell-biology",
+   "file": "045-cell-biology-nucleus.jpg",
+   "w": 640,
+   "h": 480,
+   "titleEn": "Nucleus (Human)",
+   "titleAr": "النواة",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Nucleus in human cheek cell 2.jpg",
+    "author": "Krishna satya 333",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nucleus_in_human_cheek_cell_2.jpg"
+   },
+   "spots": [
+    {
+     "x": 48,
+     "y": 32,
+     "en": "Nucleus",
+     "ar": "النواة",
+     "noteEn": "Nucleus of a squamous epithelial cell.",
+     "noteAr": "نواة خلية طلائية حرشفية."
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "The human cheek cell, with a prominent nucleus, surrounded by cytoplasm and folded cell membranes.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "046",
+   "course": "cell-biology",
+   "file": "046-cell-biology-nucleus.jpg",
+   "w": 640,
+   "h": 480,
+   "titleEn": "Nucleus (Human)",
+   "titleAr": "النواة",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Nucleus in human cheek cell.jpg",
+    "author": "Krishna satya 333",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nucleus_in_human_cheek_cell.jpg"
+   },
+   "spots": [
+    {
+     "x": 50,
+     "y": 62,
+     "en": "Nucleus",
+     "ar": "النواة",
+     "noteEn": "Nucleus of a squamous epithelial cell.",
+     "noteAr": "نواة خلية طلائية حرشفية."
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "The human cheek cell, with a prominent nucleus, surrounded by cytoplasm and folded cell membranes.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "047",
+   "course": "cell-biology",
+   "file": "047-cell-biology-nucleus.jpg",
+   "w": 640,
+   "h": 480,
+   "titleEn": "Nucleus (Human)",
+   "titleAr": "النواة",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Nucleus in human cheek cell.jpg",
+    "author": "Krishna satya 333",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Nucleus_in_human_cheek_cell.jpg"
+   },
+   "spots": [
+    {
+     "x": 50,
+     "y": 62,
+     "en": "Nucleus",
+     "ar": "النواة",
+     "noteEn": "Nucleus of a squamous epithelial cell.",
+     "noteAr": "نواة خلية طلائية حرشفية."
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "The human cheek cell, with a prominent nucleus, surrounded by cytoplasm and folded cell membranes.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "050",
+   "course": "haematology",
+   "file": "050-haematology-basophil.jpg",
+   "w": 1000,
+   "h": 834,
+   "titleEn": "Basophil",
+   "titleAr": "القاعدية",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Basophil in blood.jpg",
+    "author": "Animalculist",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Basophil_in_blood.jpg"
+   },
+   "spots": [
+    {
+     "x": 49,
+     "y": 48,
+     "en": "Basophil",
+     "ar": "خلية قاعدية",
+     "noteEn": "Basophil with dark purple granules over the nucleus.",
+     "noteAr": "خلية قاعدية بحبيبات بنفسجية داكنة تغطي النواة."
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Basophil in blood. Giemsa stain.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "055",
+   "course": "haematology",
+   "file": "055-haematology-lymphocyte.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Lymphocyte",
+   "titleAr": "اللمفاوية",
+   "stainEn": "Wright stain",
+   "stainAr": "صبغة رايت",
+   "credit": {
+    "title": "Blood-lymphocyte1.jpg",
+    "author": "Echinaceapallida",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Blood-lymphocyte1.jpg"
+   },
+   "spots": [
+    {
+     "x": 55,
+     "y": 53,
+     "en": "Lymphocyte",
+     "ar": "خلية لمفاوية",
+     "noteEn": "Small lymphocyte with a round dark nucleus and a thin rim of cytoplasm.",
+     "noteAr": "خلية لمفاوية صغيرة بنواة مستديرة داكنة وحافة رقيقة من السيتوبلازم."
+    },
+    {
+     "x": 22,
+     "y": 30,
+     "en": "Red blood cells",
+     "ar": "كرات الدم الحمراء",
+     "noteEn": "Erythrocytes surrounding the white cell.",
+     "noteAr": "كرات دم حمراء حول الخلية البيضاء."
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Erythrocytes with a lymphocyte (Wright's Stain blood smear)",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "056",
+   "course": "haematology",
+   "file": "056-haematology-lymphocyte.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Lymphocyte",
+   "titleAr": "اللمفاوية",
+   "stainEn": "Wright stain",
+   "stainAr": "صبغة رايت",
+   "credit": {
+    "title": "Blood-lymphocytes3.jpg",
+    "author": "Echinaceapallida",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Blood-lymphocytes3.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Erythrocytes with lymphocytes (Blood smear with Wright's stain)",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "057",
+   "course": "haematology",
+   "file": "057-haematology-lymphocyte.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Lymphocyte",
+   "titleAr": "اللمفاوية",
+   "stainEn": "Wright stain",
+   "stainAr": "صبغة رايت",
+   "credit": {
+    "title": "Blood-lymphocytes3.jpg",
+    "author": "Echinaceapallida",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Blood-lymphocytes3.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Erythrocytes with lymphocytes (Blood smear with Wright's stain)",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "058",
+   "course": "haematology",
+   "file": "058-haematology-lymphocyte.jpg",
+   "w": 1000,
+   "h": 671,
+   "titleEn": "Lymphocyte",
+   "titleAr": "اللمفاوية",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Lymphocytes.jpg",
+    "author": "Dr Graham Beards",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lymphocytes.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Giemsa stained lymphocytes in peripheral blood",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "060",
+   "course": "haematology",
+   "file": "060-haematology-neutrophil.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Neutrophil",
+   "titleAr": "العدلة",
+   "stainEn": "Wright stain",
+   "stainAr": "صبغة رايت",
+   "credit": {
+    "title": "Band form neutrophil in Wright stained PBS microscopy.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Band_form_neutrophil_in_Wright_stained_PBS_microscopy.jpg"
+   },
+   "spots": [
+    {
+     "x": 52,
+     "y": 45,
+     "en": "Neutrophil",
+     "ar": "عدلة",
+     "noteEn": "Band neutrophil with a U-shaped nucleus among red cells.",
+     "noteAr": "عدلة بنواة على شكل حرف U بين كرات الدم الحمراء."
+    },
+    {
+     "x": 20,
+     "y": 25,
+     "en": "Red blood cells",
+     "ar": "كرات الدم الحمراء",
+     "noteEn": "Pale pink erythrocytes filling the field.",
+     "noteAr": "كرات دم حمراء وردية تملأ المجال."
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "In a Wright-stained peripheral blood smear (PBS) microscopy, neutrophils are one of the types of white blood cells (leukocytes) that can be identified. Neutrophils are the most abundant type of white blood cells and play a crucial role in the body's immune response to infections.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "061",
+   "course": "haematology",
+   "file": "061-haematology-neutrophil.jpg",
+   "w": 747,
+   "h": 747,
+   "titleEn": "Neutrophil",
+   "titleAr": "العدلة",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Neutrophil + monocyte (16076054013).jpg",
+    "author": "Hanna Sörensson from Karlstad, Sweden",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Neutrophil_%2B_monocyte_(16076054013).jpg"
+   },
+   "spots": [
+    {
+     "x": 73,
+     "y": 23,
+     "en": "Neutrophil",
+     "ar": "عدلة",
+     "noteEn": "Neutrophil with a multi-lobed nucleus.",
+     "noteAr": "عدلة بنواة متعددة الفصوص."
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Stain: May-Grünwald-Giemsa.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "062",
+   "course": "haematology",
+   "file": "062-haematology-neutrophil.jpg",
+   "w": 747,
+   "h": 747,
+   "titleEn": "Neutrophil",
+   "titleAr": "العدلة",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Neutrophil + monocyte (16076054013).jpg",
+    "author": "Hanna Sörensson from Karlstad, Sweden",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Neutrophil_%2B_monocyte_(16076054013).jpg"
+   },
+   "spots": [
+    {
+     "x": 73,
+     "y": 23,
+     "en": "Neutrophil",
+     "ar": "عدلة",
+     "noteEn": "Neutrophil with a multi-lobed nucleus.",
+     "noteAr": "عدلة بنواة متعددة الفصوص."
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Stain: May-Grünwald-Giemsa.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "063",
+   "course": "haematology",
+   "file": "063-haematology-neutrophil.jpg",
+   "w": 1000,
+   "h": 993,
+   "titleEn": "Neutrophil",
+   "titleAr": "العدلة",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Neutrophil Gimsa stain.jpg",
+    "author": "Hosseiniran",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Neutrophil_Gimsa_stain.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "a Neutrophil stained by Gimsa method in laboratory of Islamic Azad University of Arak.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "066",
+   "course": "haematology",
+   "file": "066-haematology-platelets.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Platelets",
+   "titleAr": "الصفائح الدموية",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Platelets2.JPG",
+    "author": "Dr Graham Beards",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Platelets2.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Platelets in a Giemsa-stained blood film.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "067",
+   "course": "haematology",
+   "file": "067-haematology-platelets.jpg",
+   "w": 1000,
+   "h": 563,
+   "titleEn": "Blood smear",
+   "titleAr": "مسحة دم",
+   "stainEn": "Wright stain",
+   "stainAr": "صبغة رايت",
+   "credit": {
+    "title": "RBCs, Platelets,WBC in PBS.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:RBCs,_Platelets,WBC_in_PBS.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "RBCs, Platelets,WBC in PBS footage at magnification of 1000X in Wright stained smear",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "074",
+   "course": "histology",
+   "file": "074-histology-artery.jpg",
+   "w": 640,
+   "h": 480,
+   "titleEn": "Artery",
+   "titleAr": "الشريان",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "ArteryVeinCS.jpg",
+    "author": "FishtailBob",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:ArteryVeinCS.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "A cross section of an artery and vein.\nNote the thick wall of the artery. this is for the high pressure of blood in the artery. This is mostly made from smooth muscle. \n\nthe vein has a thin wall. this made of a small layer of smooth muscle and connective tissue. This is thin as it veins are a low pressure system.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "075",
+   "course": "histology",
+   "file": "075-histology-artery.jpg",
+   "w": 640,
+   "h": 480,
+   "titleEn": "Artery",
+   "titleAr": "الشريان",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "ArteryVeinCS.jpg",
+    "author": "FishtailBob",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:ArteryVeinCS.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "A cross section of an artery and vein.\nNote the thick wall of the artery. this is for the high pressure of blood in the artery. This is mostly made from smooth muscle. \n\nthe vein has a thin wall. this made of a small layer of smooth muscle and connective tissue. This is thin as it veins are a low pressure system.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "078",
+   "course": "histology",
+   "file": "078-histology-blood.jpg",
+   "w": 770,
+   "h": 944,
+   "titleEn": "Blood (Human)",
+   "titleAr": "الدم",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Sangre humana 2.jpg",
+    "author": "Viascos",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sangre_humana_2.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Human blood. You can see red and white blood cells, with and without nuclei, respectively. Giemsa stain",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "079",
+   "course": "histology",
+   "file": "079-histology-blood.jpg",
+   "w": 609,
+   "h": 717,
+   "titleEn": "Blood (Human)",
+   "titleAr": "الدم",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمزا",
+   "credit": {
+    "title": "Sangre humana.jpg",
+    "author": "Viascos",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Sangre_humana.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Human blood. You can see red and white blood cells, with and without nuclei, respectively. Giemsa stain",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "087",
+   "course": "histology",
+   "file": "087-histology-cardiac-muscle.jpg",
+   "w": 621,
+   "h": 618,
+   "titleEn": "Cardiac muscle",
+   "titleAr": "العضلة القلبية",
+   "stainEn": "H&E (haematoxylin and eosin)",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Eosinophilic myocarditis HE stain.jpg",
+    "author": "Kurt Deb, Behrus Djavidani, Stefan Buchner, Florian Poschenrieder, Norbert Heinicke, Stefan Feuerbach, Günter Riegger and Andreas Luchner",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Eosinophilic_myocarditis_HE_stain.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Endomyocardial biopsy specimen. Extensive eosinophilic infiltrate involving the endocardium and myocardium (hematoxylin and eosin).",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "088",
+   "course": "histology",
+   "file": "088-histology-cardiac-muscle.jpg",
+   "w": 504,
+   "h": 403,
+   "titleEn": "Cardiac muscle",
+   "titleAr": "العضلة القلبية",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Infarctus myocardii recens.jpg",
+    "author": "dr n. med. Krystyna Bielnik, lek. med. Dariusz Młoczkowski, dr n. med. Tadeusz Modrzewski, lek. med. Dorota Snopkowska, prof. dr hab. med. Krzysztof W. Zieliński",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Infarctus_myocardii_recens.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Infarctus myocardii recens",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "091",
+   "course": "histology",
+   "file": "091-histology-cerebellum.jpg",
+   "w": 842,
+   "h": 550,
+   "titleEn": "Cerebellum (Human)",
+   "titleAr": "المخيخ",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Neurofilament staining of human cerebellum.jpg",
+    "author": "GerryShaw",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Neurofilament_staining_of_human_cerebellum.jpg"
+   },
+   "spots": [
+    {
+     "x": 58,
+     "y": 58,
+     "en": "Purkinje cell",
+     "ar": "خلية بركنجي",
+     "noteEn": "Purkinje cell body with its dendritic tree in the cerebellar cortex.",
+     "noteAr": "جسم خلية بركنجي مع تفرعاتها الشجيرية في قشرة المخيخ."
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "Antibody staining of human cerebellum with an antibody to the phosphorylated form of the heavy or high molecular weight neurofilament subunit NF-H. This protein is found in axons of basket cells which seen surrounding the large Purkinje cells. Antibody and image generated by EnCor Biotechnology Inc.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "092",
+   "course": "histology",
+   "file": "092-histology-cerebellum.jpg",
+   "w": 700,
+   "h": 453,
+   "titleEn": "Cerebellum",
+   "titleAr": "المخيخ",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Rabies negri bodies brain.jpg",
+    "author": "CDC/Dr. Makonnen Fekadu",
+    "licence": "Public domain",
+    "licenceUrl": "https://commons.wikimedia.org/wiki/File:Rabies_negri_bodies_brain.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Rabies_negri_bodies_brain.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Histopathology of rabies, brain. Characteristic Negri bodies are present within a Purkinje cell of the cerebellum in this patient who died of rabies.",
+    "basis": "description",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "096",
+   "course": "histology",
+   "file": "096-histology-cerebrum.jpg",
+   "w": 1000,
+   "h": 741,
+   "titleEn": "Cerebrum",
+   "titleAr": "المخ",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Cerebral-amyloid-angioathy.jpg",
+    "author": "Jensflorian",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Cerebral-amyloid-angioathy.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Immunhistochemical staining of CNS tissue for beta-Amyloid displaying perivascular deposits (brown) as seen in cerebral amyloid angiopathy (CAA)",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "099",
+   "course": "histology",
+   "file": "099-histology-colon.jpg",
+   "w": 1000,
+   "h": 748,
+   "titleEn": "Colon",
+   "titleAr": "القولون",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Dark, light, mantle and marginal zones of a secondary follicle, original.jpg",
+    "author": "Mikael Häggström, M.D. Author info - Reusing images- Conflicts of interest:  None\nMikael Häggström, M.D.Consent note: Consent from the patient or patient's relatives is regarded as redundant, because of absence of identifiable features (List of HIPAA identifiers) in the media and case information (See also HIPAA case reports guidance).",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Dark,_light,_mantle_and_marginal_zones_of_a_secondary_follicle,_original.jpg"
+   },
+   "spots": [
+    {
+     "x": 53,
+     "y": 46,
+     "en": "Lymphoid follicle",
+     "ar": "جريب لمفي",
+     "noteEn": "Lymphoid follicle with a germinal centre in the colonic mucosa.",
+     "noteAr": "جريب لمفي بمركز منتش في غشاء القولون المخاطي."
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Dark, light, mantle and marginal zones of a secondary follicle in mucosa-associated lymphoid tissue of the colon. H&amp;E stain.",
+    "basis": "description",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "101",
+   "course": "histology",
+   "file": "101-histology-colon.jpg",
+   "w": 1000,
+   "h": 746,
+   "titleEn": "Colon",
+   "titleAr": "القولون",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Dark, light, mantle and marginal zones of a secondary follicle.png",
+    "author": "Mikael Häggström, M.D. Author info - Reusing images- Conflicts of interest:  None\nMikael Häggström, M.D.Consent note: Consent from the patient or patient's relatives is regarded as redundant, because of absence of identifiable features (List of HIPAA identifiers) in the media and case information (See also HIPAA case reports guidance).",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Dark,_light,_mantle_and_marginal_zones_of_a_secondary_follicle.png"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Dark, light, mantle and marginal zones of a secondary follicle in mucosa-associated lymphoid tissue of the colon. H&amp;E stain.",
+    "basis": "description",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "102",
+   "course": "histology",
+   "file": "102-histology-columnar-epithelium.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Columnar epithelium (Human)",
+   "titleAr": "النسيج الطلائي العمودي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Epithelial Tissues Pseudostratified Columnar Epithelium (26915090687).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Pseudostratified_Columnar_Epithelium_(26915090687).jpg"
+   },
+   "spots": [
+    {
+     "x": 50,
+     "y": 13,
+     "en": "Ciliated columnar epithelium",
+     "ar": "نسيج طلائي عمودي مهدب",
+     "noteEn": "The tall columnar cell band along the free surface, with cilia on its apical edge.",
+     "noteAr": "شريط الخلايا العمودية على السطح الحر، مع الأهداب على حافته العلوية."
+    },
+    {
+     "x": 50,
+     "y": 58,
+     "en": "Connective tissue",
+     "ar": "نسيج ضام",
+     "noteEn": "Loose connective tissue under the epithelium.",
+     "noteAr": "نسيج ضام رخو أسفل النسيج الطلائي."
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: mammalian trachea\n\nmagnification: 100x",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "104",
+   "course": "histology",
+   "file": "104-histology-columnar-epithelium.jpg",
+   "w": 1000,
+   "h": 925,
+   "titleEn": "Columnar epithelium (Human)",
+   "titleAr": "النسيج الطلائي العمودي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Human pseudostratified ciliated columnar epithelium 13.png",
+    "author": "Assassin3577",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Human_pseudostratified_ciliated_columnar_epithelium_13.png"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Pseudostratified ciliated columnar epithelium sample on a histology slide magnified at 400x. Origin: human",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "105",
+   "course": "histology",
+   "file": "105-histology-compact-bone-osteon.jpg",
+   "w": 649,
+   "h": 537,
+   "titleEn": "Compact bone (osteon) (Human)",
+   "titleAr": "العظم الكثيف (جهاز هافرس)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Compact bone - ground cross section.jpg",
+    "author": "not stated",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Compact_bone_-_ground_cross_section.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "107",
+   "course": "histology",
+   "file": "107-histology-compact-bone-osteon.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Compact bone (osteon) (Human)",
+   "titleAr": "العظم الكثيف (جهاز هافرس)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Compact bone.jpg",
+    "author": "Echinaceapallida",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Compact_bone.jpg"
+   },
+   "spots": [
+    {
+     "x": 56,
+     "y": 46,
+     "en": "Central canal",
+     "ar": "القناة المركزية",
+     "noteEn": "Haversian canal at the centre of the osteon",
+     "noteAr": "قناة هافرس في مركز الجهاز"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "Compact bone with osteon, central canal, lacunae, and canaliculi",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "108",
+   "course": "histology",
+   "file": "108-histology-compact-bone-osteon.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Compact bone (osteon) (Human)",
+   "titleAr": "العظم الكثيف (جهاز هافرس)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Compact bone2.jpg",
+    "author": "Echinaceapallida",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Compact_bone2.jpg"
+   },
+   "spots": [
+    {
+     "x": 42,
+     "y": 58,
+     "en": "Central canal",
+     "ar": "القناة المركزية",
+     "noteEn": "Haversian canal at the centre of the osteon",
+     "noteAr": "قناة هافرس في مركز الجهاز"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "Compact bone with osteon, central canals, lacunae, and canaliculi",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "110",
+   "course": "histology",
+   "file": "110-histology-cuboidal-epithelium.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Cuboidal epithelium (Human)",
+   "titleAr": "النسيج الطلائي المكعبي",
+   "stainEn": "Haematoxylin",
+   "stainAr": "الهيماتوكسيلين",
+   "credit": {
+    "title": "Cuboidal Epithelium Lining Intralobular Duct by Phase Contrast (33859250438).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Cuboidal_Epithelium_Lining_Intralobular_Duct_by_Phase_Contrast_(33859250438).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: human pancreas\nmagnification: 400x by phase contrast\n\nhematoxylin eosin stain",
+    "basis": "title",
+    "modality": "phase contrast"
+   }
+  },
+  {
+   "id": "111",
+   "course": "histology",
+   "file": "111-histology-cuboidal-epithelium.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Cuboidal epithelium (Human)",
+   "titleAr": "النسيج الطلائي المكعبي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Epithelial Tissues Simple Cuboidal Epithelium (39914417240).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Simple_Cuboidal_Epithelium_(39914417240).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: kidney tubule\n\nmagnification: 100x",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "112",
+   "course": "histology",
+   "file": "112-histology-cuboidal-epithelium.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Cuboidal epithelium (Human)",
+   "titleAr": "النسيج الطلائي المكعبي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Epithelial Tissues Simple Cuboidal Epithelium (39914418360).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Simple_Cuboidal_Epithelium_(39914418360).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: kidney tubule\n\nmagnification: 200x",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "116",
+   "course": "histology",
+   "file": "116-histology-digestive-system-microscopic-section.jpg",
+   "w": 1000,
+   "h": 1000,
+   "titleEn": "Intestinal glands (PAS) (Human)",
+   "titleAr": "الغدد المعوية",
+   "stainEn": "PAS (periodic acid-Schiff)",
+   "stainAr": "صبغة PAS (حمض شيف الدوري)",
+   "credit": {
+    "title": "The flowers of our inner world.jpg",
+    "author": "Microlifeart",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:The_flowers_of_our_inner_world.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "\"The flowers of our inner world\": Histological section of intestinal glands , PAS staining.",
+    "basis": "category",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "120",
+   "course": "histology",
+   "file": "120-histology-epidermis.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Epidermis (Human)",
+   "titleAr": "البشرة",
+   "stainEn": "H&E (haematoxylin and eosin)",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Normal Epidermis and Dermis with Intradermal Nevus 10x.JPG",
+    "author": "Kilbad",
+    "licence": "Public domain",
+    "licenceUrl": "https://commons.wikimedia.org/wiki/File:Normal_Epidermis_and_Dermis_with_Intradermal_Nevus_10x.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Normal_Epidermis_and_Dermis_with_Intradermal_Nevus_10x.JPG"
+   },
+   "spots": [
+    {
+     "x": 50,
+     "y": 27,
+     "en": "Epidermis",
+     "ar": "البشرة",
+     "noteEn": "Stratified squamous keratinised epithelium",
+     "noteAr": "نسيج طلائي حرشفي مطبق متقرن"
+    },
+    {
+     "x": 72,
+     "y": 57,
+     "en": "Dermis",
+     "ar": "الأدمة",
+     "noteEn": "Collagen bundles of the dermis",
+     "noteAr": "حزم الكولاجين في الأدمة"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "This is a hematoxylin and eosin stained slide at 10x of normal epidermis and dermis with a benign intradermal nevus.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "121",
+   "course": "histology",
+   "file": "121-histology-fallopian-tube.jpg",
+   "w": 781,
+   "h": 540,
+   "titleEn": "Fallopian tube (Human)",
+   "titleAr": "قناة فالوب",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Oviduct-histo.jpg",
+    "author": "not stated",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Oviduct-histo.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "135",
+   "course": "histology",
+   "file": "135-histology-heart.jpg",
+   "w": 1000,
+   "h": 763,
+   "titleEn": "Kidney cortex (Human)",
+   "titleAr": "قشرة الكلية",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Lovely heart.jpg",
+    "author": "Microlifeart",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lovely_heart.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "\"Lovely heart\": Histological section of human renal corpuscle , H&amp;E staining.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "136",
+   "course": "histology",
+   "file": "136-histology-ileum.jpg",
+   "w": 980,
+   "h": 1000,
+   "titleEn": "Ileum (Human)",
+   "titleAr": "اللفائفي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Ileum.JPG",
+    "author": "M. Gebauer",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Ileum.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Intestinal villus of Ileum (100x magnification)",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "137",
+   "course": "histology",
+   "file": "137-histology-intercalated-disc-cardiac-muscle.jpg",
+   "w": 450,
+   "h": 295,
+   "titleEn": "Intercalated disc (cardiac muscle) (Human)",
+   "titleAr": "القرص البيني (العضلة القلبية)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Intercalated disc.png",
+    "author": "Dr. S. Girod, Anton Becker",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Intercalated_disc.png"
+   },
+   "spots": [
+    {
+     "x": 46,
+     "y": 48,
+     "en": "Intercalated disc",
+     "ar": "القرص البيني",
+     "noteEn": "Dark transverse band between cardiac muscle cells",
+     "noteAr": "شريط داكن مستعرض بين خلايا العضلة القلبية"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "Тканина серцевого м'яза (оптична мікроскопія). Позначений вставний диск",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "139",
+   "course": "histology",
+   "file": "139-histology-intestine.jpg",
+   "w": 1000,
+   "h": 837,
+   "titleEn": "Intestine (Human)",
+   "titleAr": "الأمعاء",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Intestino aaas.JPG",
+    "author": "Etinterra",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Intestino_aaas.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Notabili nel rettangolo verde i villi caratteristici dell’intestino, ovvero estroflessioni digitiformi che permettono di aumentare sensibilmente la sua superficie. Foto dell’intestino ad ingrandimento 10X10",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "143",
+   "course": "histology",
+   "file": "143-histology-kidney.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Kidney (Human)",
+   "titleAr": "الكلية",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Kidney-Cortex.JPG",
+    "author": "Jpogi at English Wikipedia",
+    "licence": "Public domain",
+    "licenceUrl": "https://commons.wikimedia.org/wiki/File:Kidney-Cortex.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Kidney-Cortex.JPG"
+   },
+   "spots": [
+    {
+     "x": 69,
+     "y": 44,
+     "en": "Renal glomerulus",
+     "ar": "الكبة الكلوية",
+     "noteEn": "A round glomerular tuft in the renal cortex.",
+     "noteAr": "كبة كلوية مستديرة في قشرة الكلية."
+    },
+    {
+     "x": 30,
+     "y": 62,
+     "en": "Renal tubules",
+     "ar": "أنابيب كلوية",
+     "noteEn": "Cross-sections of tubules between the glomeruli.",
+     "noteAr": "مقاطع عرضية لأنابيب بين الكبات."
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "Author' own picture. Human Kidney (Cortex). Digital camera shot through a microscope.",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "152",
+   "course": "histology",
+   "file": "152-histology-lymph-node.jpg",
+   "w": 816,
+   "h": 664,
+   "titleEn": "Lymph node",
+   "titleAr": "العقدة الليمفاوية",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Melanin laden macrophages in dermatopathic lymphadenopathy 20X.jpg",
+    "author": "Department of Pathology, Calicut Medical College",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Melanin_laden_macrophages_in_dermatopathic_lymphadenopathy_20X.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Lymph node showing paracortical hyperplasia with compressed follicles. Paracortical region shows plenty of pale staining interdigitating cells and clusters of histiocytes with phagocytosed brownish-black melanin pigment H&amp;E stain 20X",
+    "basis": "description",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "153",
+   "course": "histology",
+   "file": "153-histology-lymph-node.jpg",
+   "w": 411,
+   "h": 311,
+   "titleEn": "Lymph node",
+   "titleAr": "العقدة الليمفاوية",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Melanin laden macrophages in dermatopathic lymphadenopathy 40X.jpg",
+    "author": "Department of Pathology, Calicut Medical College",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Melanin_laden_macrophages_in_dermatopathic_lymphadenopathy_40X.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Lymph node showing paracortical hyperplasia with compressed follicles. Paracortical region shows plenty of pale staining interdigitating cells and clusters of histiocytes with phagocytosed brownish-black melanin pigment H&amp;E stain 40X",
+    "basis": "description",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "155",
+   "course": "histology",
+   "file": "155-histology-lymph-node.jpg",
+   "w": 710,
+   "h": 663,
+   "titleEn": "Lymph node",
+   "titleAr": "العقدة الليمفاوية",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Melanin-laden macrophages in dermatopathic lymphadenopathy.jpg",
+    "author": "Department of Pathology, Calicut Medical College",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Melanin-laden_macrophages_in_dermatopathic_lymphadenopathy.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "MELANIN-LADEN MACROPHAGES IN DERMATOPATHIC LYMPHADENOPATHY:\nLymph node showing paracortical hyperplasia with compressed follicles. Paracortical region shows plenty of pale staining interdigitating cells and clusters of histiocytes with phagocytosed brownish-black melanin pigment [H&amp;E stain, 4x]",
+    "basis": "description",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "159",
+   "course": "histology",
+   "file": "159-histology-nerve-tissue.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Nerve tissue",
+   "titleAr": "النسيج العصبي",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Cryoglobulinaemic neuropathy vascultis nerve biopsy.jpg",
+    "author": "Marvin 101",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Cryoglobulinaemic_neuropathy_vascultis_nerve_biopsy.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Sural nerve biopsy in a case of cryoglobulinaemic neuropathy showing vasculitis. Histopathological examination demonstrates lymphocytic infiltrates and occluded vessels. H&amp;E stain. Original magnification 200x",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "161",
+   "course": "histology",
+   "file": "161-histology-nerve-tissue.jpg",
+   "w": 1000,
+   "h": 741,
+   "titleEn": "Nerve biopsy with onion bulbs (Human)",
+   "titleAr": "خزعة عصب مع أبصال بصلية",
+   "stainEn": "stain (unspecified)",
+   "stainAr": "صبغة غير محددة",
+   "credit": {
+    "title": "Onion bulbs semi thin nerve biopsy.jpg",
+    "author": "Jensflorian",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Onion_bulbs_semi_thin_nerve_biopsy.jpg"
+   },
+   "spots": [
+    {
+     "x": 24,
+     "y": 50,
+     "en": "Onion bulb",
+     "ar": "بصلة بصلية",
+     "noteEn": "Concentric layers of Schwann cells around a nerve fibre",
+     "noteAr": "طبقات متراكزة من خلايا شوان حول ليف عصبي"
+    }
+   ],
+   "_src": {
+    "organism": "Onion (Allium cepa)",
+    "desc": "Nerve biopsy (cross section) with onion bulb formation indicating segmental demyelinisation. Richardson’s Stain for epoxy semithin sections",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "162",
+   "course": "histology",
+   "file": "162-histology-nervous-system-microscopic-section.jpg",
+   "w": 1000,
+   "h": 741,
+   "titleEn": "Nervous system (microscopic section) (Human)",
+   "titleAr": "الجهاز العصبي",
+   "stainEn": "Luxol fast blue",
+   "stainAr": "أزرق لوكسول السريع",
+   "credit": {
+    "title": "LFB CNS cortex grey-white matter junction.jpg",
+    "author": "Jensflorian",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:LFB_CNS_cortex_grey-white_matter_junction.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Higher magnification of normal human brain. Histopathology specimen in luxol fast blue (LFB) stain highlighting myelinated fibers in blue (left).The larger cells (right) are neurons.",
+    "basis": "category",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "163",
+   "course": "histology",
+   "file": "163-histology-nervous-system-microscopic-section.jpg",
+   "w": 1000,
+   "h": 741,
+   "titleEn": "Nervous system (microscopic section) (Human)",
+   "titleAr": "الجهاز العصبي",
+   "stainEn": "Luxol fast blue",
+   "stainAr": "أزرق لوكسول السريع",
+   "credit": {
+    "title": "LFB CNS cortex supratentorial.jpg",
+    "author": "Jensflorian",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:LFB_CNS_cortex_supratentorial.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Low power view of normal human brain. Histopathology specimen in luxol fast blue (LFB) stain highlighting myelinated fibers in blue (left).",
+    "basis": "category",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "166",
+   "course": "histology",
+   "file": "166-histology-nervous-tissue.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Nervous tissue (Human)",
+   "titleAr": "النسيج العصبي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Tessuto nervoso 4.JPG",
+    "author": "Vettorettivaleria",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Tessuto_nervoso_4.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "tessuto del cervello",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "168",
+   "course": "histology",
+   "file": "168-histology-nervous-tissue.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Nervous tissue (Human)",
+   "titleAr": "النسيج العصبي",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Tessuto nervoso 6.JPG",
+    "author": "Vettorettivaleria",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Tessuto_nervoso_6.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "tessuto del cervelletto",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "170",
+   "course": "histology",
+   "file": "170-histology-oesophagus.jpg",
+   "w": 1000,
+   "h": 1000,
+   "titleEn": "Oesophagus (Human)",
+   "titleAr": "المريء",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Trasversal histologic section of human esophagus.jpg",
+    "author": "Lorenzo Apolloni",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Trasversal_histologic_section_of_human_esophagus.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Trasversal section of human esophagus",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "176",
+   "course": "histology",
+   "file": "176-histology-parathyroid-gland.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Parathyroid gland (Human)",
+   "titleAr": "الغدة الجار درقية",
+   "stainEn": "Haematoxylin",
+   "stainAr": "الهيماتوكسيلين",
+   "credit": {
+    "title": "Adipocyte Proliferation in Adult Parathyroid Gland (32580624797).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Adipocyte_Proliferation_in_Adult_Parathyroid_Gland_(32580624797).jpg"
+   },
+   "spots": [
+    {
+     "x": 45,
+     "y": 22,
+     "en": "Chief cells",
+     "ar": "الخلايا الرئيسية",
+     "noteEn": "Nests of chief cells separated by fat cells",
+     "noteAr": "أعشاش من الخلايا الرئيسية تفصلها خلايا دهنية"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: human parathythyroid gland\nmagnification: 100x\n\nhematoxylin eosin stain",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "177",
+   "course": "histology",
+   "file": "177-histology-parathyroid-gland.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Parathyroid gland (Human)",
+   "titleAr": "الغدة الجار درقية",
+   "stainEn": "Haematoxylin",
+   "stainAr": "الهيماتوكسيلين",
+   "credit": {
+    "title": "Adipocytes in Adult Parathyroid Gland (46621204125).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Adipocytes_in_Adult_Parathyroid_Gland_(46621204125).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: human parathythyroid gland\nmagnification: 400x\n\nhematoxylin eosin stain",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "178",
+   "course": "histology",
+   "file": "178-histology-parathyroid-gland.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Parathyroid gland (Human)",
+   "titleAr": "الغدة الجار درقية",
+   "stainEn": "Haematoxylin",
+   "stainAr": "الهيماتوكسيلين",
+   "credit": {
+    "title": "Adult Parathyroid Gland (46607202035).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Adult_Parathyroid_Gland_(46607202035).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: human parathythyroid gland\nmagnification: 40x \n\nhematoxylin eosin stain",
+    "basis": "title",
+    "modality": "brightfield"
+   }
+  },
+  {
+   "id": "185",
+   "course": "histology",
+   "file": "185-histology-simple-squamous-epithelium.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Simple squamous epithelium (Human)",
+   "titleAr": "ظهارة حرشفية بسيطة (إنسان)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Epithelial Tissues Simple Squamous Epithelium (41722161021).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Simple_Squamous_Epithelium_(41722161021).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "whole mount: human epithelium\n\nmagnification: 200x",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Human"
+  },
+  {
+   "id": "186",
+   "course": "histology",
+   "file": "186-histology-simple-squamous-epithelium.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Simple squamous epithelium (Human)",
+   "titleAr": "ظهارة حرشفية بسيطة (إنسان)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Epithelial Tissues Simple Squamous Epithelium (41722161301).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Simple_Squamous_Epithelium_(41722161301).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "whole mount: human epithelium\n\nmagnification: 400x",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Human"
+  },
+  {
+   "id": "190",
+   "course": "histology",
+   "file": "190-histology-small-intestine.jpg",
+   "w": 1000,
+   "h": 640,
+   "titleEn": "Small intestine",
+   "titleAr": "الأمعاء الدقيقة",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "Small intestine (265 23) Human.jpg",
+    "author": "Doc. RNDr. Josef Reischig, CSc.",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Small_intestine_(265_23)_Human.jpg"
+   },
+   "spots": [
+    {
+     "x": 23,
+     "y": 55,
+     "en": "Intestinal villus",
+     "ar": "خملة معوية",
+     "noteEn": "A finger-like villus projecting into the lumen.",
+     "noteAr": "خملة إصبعية تمتد داخل التجويف."
+    },
+    {
+     "x": 60,
+     "y": 50,
+     "en": "Columnar epithelium of the villus",
+     "ar": "النسيج الطلائي العمودي للخملة",
+     "noteEn": "The dark cell border lining the villus.",
+     "noteAr": "حد الخلايا الداكن المبطن للخملة."
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "This image comes from the archive of Josef Reischig and is part of the 384 pictures kindly donated by the authorship heirs under CC BY SA 3.0 license as a part of Wikimedia Czech Republic's GLAM initiative.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "197",
+   "course": "histology",
+   "file": "197-histology-spongy-bone.jpg",
+   "w": 727,
+   "h": 545,
+   "titleEn": "Spongy bone",
+   "titleAr": "العظم الإسفنجي",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "Spongy bone - trabecules.jpg",
+    "author": "not stated",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Spongy_bone_-_trabecules.jpg"
+   },
+   "spots": [
+    {
+     "x": 47,
+     "y": 45,
+     "en": "Trabecula (bone)",
+     "ar": "تربيقة عظمية",
+     "noteEn": "Pink-stained bone trabecula",
+     "noteAr": "تربيقة عظمية مصبوغة بالوردي"
+    },
+    {
+     "x": 20,
+     "y": 68,
+     "en": "Bone marrow",
+     "ar": "نقي العظم",
+     "noteEn": "Marrow space with fat cells and marrow cells",
+     "noteAr": "حيز النقي مع خلايا دهنية وخلايا نقي"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "199",
+   "course": "histology",
+   "file": "199-histology-stomach.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Stomach (pylorus)",
+   "titleAr": "المعدة (البواب)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Stomach pylorous.jpg",
+    "author": "Netha Hussain",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Stomach_pylorous.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "Histology of the pylorous of the stomach",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "210",
+   "course": "histology",
+   "file": "210-histology-thyroid-gland.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Thyroid gland (Human)",
+   "titleAr": "الغدة الدرقية (إنسان)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "Deeply Septated Lobes of the Human Thyroid Gland by Phase Contrast (40523036103).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Deeply_Septated_Lobes_of_the_Human_Thyroid_Gland_by_Phase_Contrast_(40523036103).jpg"
+   },
+   "spots": [
+    {
+     "x": 87,
+     "y": 40,
+     "en": "Follicle with colloid",
+     "ar": "جريب يحتوي الغرويّ",
+     "noteEn": "Large follicle filled with colloid",
+     "noteAr": "جريب كبير مملوء بالغرويّ"
+    },
+    {
+     "x": 30,
+     "y": 88,
+     "en": "Interfollicular connective tissue",
+     "ar": "نسيج ضام بين الجريبات",
+     "noteEn": "Stroma between follicles",
+     "noteAr": "نسيج بين الجريبات"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: human thyroid gland\nmagnification: 100x phase contrast\n\nhematoxylin eosin stain",
+    "basis": "title",
+    "modality": "phase contrast"
+   },
+   "organism": "Human"
+  },
+  {
+   "id": "211",
+   "course": "histology",
+   "file": "211-histology-thyroid-gland.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Thyroid gland (Human)",
+   "titleAr": "الغدة الدرقية (إنسان)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "Follicular Arrangement of the Human Thyroid Gland by Phase Contrast (40523036223).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Follicular_Arrangement_of_the_Human_Thyroid_Gland_by_Phase_Contrast_(40523036223).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "cross section: human thyroid gland\nmagnification: 100x phase contrast\n\nhematoxylin eosin stain",
+    "basis": "title",
+    "modality": "phase contrast"
+   },
+   "organism": "Human"
+  },
+  {
+   "id": "212",
+   "course": "histology",
+   "file": "212-histology-thyroid-gland.jpg",
+   "w": 1000,
+   "h": 1000,
+   "titleEn": "Thyroid gland",
+   "titleAr": "الغدة الدرقية",
+   "stainEn": "Trichrome stain",
+   "stainAr": "صبغة ثلاثية الألوان",
+   "credit": {
+    "title": "Thyroid gland microscope2.jpg",
+    "author": "Lazar.zenit",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Thyroid_gland_microscope2.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Thyroid gland tissue. Stained deep blue are collagen fibers of extra cellular matrix. Colloid inside of follicles is stained lilac.\nRed blood cells are visible between the cells.\n\nPhotographed through eyepiece of Nikon YS100 mincroscope with Nikon D7100 with 18-55mm kit lens.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "214",
+   "course": "histology",
+   "file": "214-histology-tongue.jpg",
+   "w": 1000,
+   "h": 640,
+   "titleEn": "Tongue",
+   "titleAr": "اللسان",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Human tongue (251 09) Section.jpg",
+    "author": "Doc. RNDr. Josef Reischig, CSc.",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Human_tongue_(251_09)_Section.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "This image comes from the archive of Josef Reischig and is part of the 384 pictures kindly donated by the authorship heirs under CC BY SA 3.0 license as a part of Wikimedia Czech Republic's GLAM initiative.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "215",
+   "course": "histology",
+   "file": "215-histology-tongue.jpg",
+   "w": 1000,
+   "h": 640,
+   "titleEn": "Tongue",
+   "titleAr": "اللسان",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Human tongue (254 12) Section.jpg",
+    "author": "Doc. RNDr. Josef Reischig, CSc.",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Human_tongue_(254_12)_Section.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "This image comes from the archive of Josef Reischig and is part of the 384 pictures kindly donated by the authorship heirs under CC BY SA 3.0 license as a part of Wikimedia Czech Republic's GLAM initiative.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "216",
+   "course": "histology",
+   "file": "216-histology-tonsil.jpg",
+   "w": 1000,
+   "h": 640,
+   "titleEn": "Tonsil",
+   "titleAr": "اللوزة",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Human tonsils (26 2 05) Cross-section; embedded in Epon.jpg",
+    "author": "Doc. RNDr. Josef Reischig, CSc.",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Human_tonsils_(26_2_05)_Cross-section;_embedded_in_Epon.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Human",
+    "desc": "This image comes from the archive of Josef Reischig and is part of the 384 pictures kindly donated by the authorship heirs under CC BY SA 3.0 license as a part of Wikimedia Czech Republic's GLAM initiative.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "217",
+   "course": "histology",
+   "file": "217-histology-tonsil.jpg",
+   "w": 837,
+   "h": 845,
+   "titleEn": "Tonsil",
+   "titleAr": "اللوزة",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "Миндалины человека.jpg",
+    "author": "Нужина Дарья",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:%D0%9C%D0%B8%D0%BD%D0%B4%D0%B0%D0%BB%D0%B8%D0%BD%D1%8B_%D1%87%D0%B5%D0%BB%D0%BE%D0%B2%D0%B5%D0%BA%D0%B0.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "tonsils",
+    "basis": "description",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "218",
+   "course": "microbiology",
+   "file": "218-histology-tooth.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Dental plaque (Gram stain)",
+   "titleAr": "اللويحة السنية (صبغة غرام)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "20100926 180124 DentalPlaque.jpg",
+    "author": "Bob Blaylock",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:20100926_180124_DentalPlaque.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Microscopic view of dental plaque, showing Gram-positive and Gram-negative bacteria.\n  100× objective, 15× eyepiece.  Numbered ticks are 11 µM apart.\n  Gram-stained.\n\nEach pixel on the full-sized version of this image represents a 0.009475-µM square.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Bacteria (dental plaque)"
+  },
+  {
+   "id": "223",
+   "course": "histology",
+   "file": "223-histology-ureter.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Ureter",
+   "titleAr": "الحالب",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "الهيماتوكسيلين والإيوزين",
+   "credit": {
+    "title": "Ureter.JPG",
+    "author": "Jpogi at English Wikipedia",
+    "licence": "Public domain",
+    "licenceUrl": "https://commons.wikimedia.org/wiki/File:Ureter.JPG",
+    "page": "https://commons.wikimedia.org/wiki/File:Ureter.JPG"
+   },
+   "spots": [
+    {
+     "x": 42,
+     "y": 48,
+     "en": "Lumen",
+     "ar": "التجويف",
+     "noteEn": "Star-shaped lumen",
+     "noteAr": "التجويف النجمي الشكل"
+    },
+    {
+     "x": 46,
+     "y": 13,
+     "en": "Transitional epithelium",
+     "ar": "الظهارة الانتقالية",
+     "noteEn": "Purple-stained lining of the lumen",
+     "noteAr": "البطانة المصبوغة بالبنفسجي"
+    },
+    {
+     "x": 18,
+     "y": 80,
+     "en": "Muscularis",
+     "ar": "الطبقة العضلية",
+     "noteEn": "Pink smooth-muscle bundles outside the wall",
+     "noteAr": "حزم عضلية وردية خارج الجدار"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "Author' own picture. Human Ureter. Digital camera shot through a microscope.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Human"
+  },
+  {
+   "id": "230",
+   "course": "microbiology",
+   "file": "230-microbiology-bacillus.jpg",
+   "w": 600,
+   "h": 450,
+   "titleEn": "Bacillus cereus (Gram-positive rods)",
+   "titleAr": "العصوية الشمعية (عصيات موجبة لغرام)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Bacillus cereus Gram.jpg",
+    "author": "Y tambe",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Bacillus_cereus_Gram.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "microscopic image of Bacillus cereus (environmental isolate). Gram staining, magnification:1,000",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Bacillus cereus"
+  },
+  {
+   "id": "231",
+   "course": "microbiology",
+   "file": "231-microbiology-bacillus.jpg",
+   "w": 1000,
+   "h": 739,
+   "titleEn": "Bacillus (Gram-positive rods in chains)",
+   "titleAr": "العصوية (عصيات موجبة لغرام في سلاسل)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Bacillus subtilis Gram stain.jpg",
+    "author": "Riraq25",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bacillus_subtilis_Gram_stain.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Gram stain",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Bacillus"
+  },
+  {
+   "id": "232",
+   "course": "microbiology",
+   "file": "232-microbiology-bacillus.jpg",
+   "w": 500,
+   "h": 375,
+   "titleEn": "Bacillus subtilis with spores",
+   "titleAr": "العصوية الرقيقة مع الأبواغ",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Bacillus subtilis Gram.jpg",
+    "author": "Y tambe (original uploader)",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Bacillus_subtilis_Gram.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "microscopic image of Bacillus subtilis (ATCC 6633). Gram staining, magnification:1,000. The oval unstained structures are spores.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Bacillus subtilis"
+  },
+  {
+   "id": "234",
+   "course": "microbiology",
+   "file": "234-microbiology-clostridium.jpg",
+   "w": 1000,
+   "h": 999,
+   "titleEn": "Clostridium (Gram stain)",
+   "titleAr": "المطثية (صبغة غرام)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Clostridi bacteria gram coloration.jpg",
+    "author": "Bava21",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Clostridi_bacteria_gram_coloration.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "questa foto è stata scattata una settimana fa durante un'attività di laboratorio in classe riguarda una colonia di clostridi dopo colorazione di gram",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Clostridium"
+  },
+  {
+   "id": "236",
+   "course": "microbiology",
+   "file": "236-microbiology-escherichia-coli.jpg",
+   "w": 1000,
+   "h": 667,
+   "titleEn": "Mixed Gram stain: Escherichia coli and Staphylococcus aureus",
+   "titleAr": "مزيج صبغة غرام: الإشريكية القولونية والعنقودية الذهبية",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Escherichia coli and Staph. aureus (6500465759).jpg",
+    "author": "Michael R Francisco from Bongabon, Nueva Ecija Philippines",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Escherichia_coli_and_Staph._aureus_(6500465759).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Mixed culture of Escherichia coli (red-orange) and Staphylococcus aureus (blue-purple) stained using gram staining method,1000X magnification. Isolated from Tracheal lining and nasal secretion of animal origin.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Escherichia coli + Staphylococcus aureus"
+  },
+  {
+   "id": "238",
+   "course": "microbiology",
+   "file": "238-microbiology-gram-negative-bacteria.jpg",
+   "w": 1000,
+   "h": 563,
+   "titleEn": "Aeromonas hydrophila (Gram-negative rods)",
+   "titleAr": "الأيروموناس هيدروفيلا (عصيات سالبة لغرام)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Gram Negative Rods of Aeromonas hydrophila.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Gram_Negative_Rods_of_Aeromonas_hydrophila.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "As a Gram-negative bacterium, Aeromonas hydrophila does not retain the primary stain (crystal violet) used in Gram staining. Instead, it takes up the counterstain, typically safranin or fuchsine, and appears pink or red under the microscope.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Aeromonas hydrophila"
+  },
+  {
+   "id": "241",
+   "course": "microbiology",
+   "file": "241-microbiology-gram-positive-bacteria.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Sputum Gram stain: Gram-positive and Gram-negative bacilli",
+   "titleAr": "صبغة غرام للبلغم: عصيات موجبة وسالبة لغرام",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Gram positive and negative bacteria and pus cells in Gram staining of sputum.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Gram_positive_and_negative_bacteria_and_pus_cells_in_Gram_staining_of_sputum.jpg"
+   },
+   "spots": [
+    {
+     "x": 65,
+     "y": 14,
+     "en": "Gram-positive bacteria (purple)",
+     "ar": "بكتيريا موجبة الجرام (بنفسجية)",
+     "noteEn": "Deep purple clusters retaining crystal violet.",
+     "noteAr": "تجمعات بنفسجية داكنة حتفظت بالبنفسجي البلوري."
+    },
+    {
+     "x": 48,
+     "y": 79,
+     "en": "Gram-positive bacteria (purple)",
+     "ar": "بكتيريا موجبة الجرام (بنفسجية)",
+     "noteEn": "Another purple cluster near the lower edge.",
+     "noteAr": "تجمع بنفسجي آخر قرب الحافة السفلى."
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Gram-positive bacilli (GPB) and Gram-negative bacilli (GNB) in Gram staining of sputum",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Gram-positive and Gram-negative bacilli"
+  },
+  {
+   "id": "243",
+   "course": "microbiology",
+   "file": "243-microbiology-gram-positive-bacteria.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Fungal hyphae (branching, Gram stain)",
+   "titleAr": "خيوط فطرية متفرعة (صبغة غرام)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Gram-Positive Fungal Hyphae Observed in Gram-Stained Sputum.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Gram-Positive_Fungal_Hyphae_Observed_in_Gram-Stained_Sputum.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Microscopic examination of sputum shows long, branching, gram-positive fungal hyphae, indicating invasive fungal infection.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Fungal hyphae"
+  },
+  {
+   "id": "245",
+   "course": "microbiology",
+   "file": "245-microbiology-lactobacillus.jpg",
+   "w": 993,
+   "h": 1000,
+   "titleEn": "Lactobacillus (Ligilactobacillus animalis)",
+   "titleAr": "الملبنة (Ligilactobacillus animalis)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "1000x Magnification of Gram Stain of Ligilactobacillus animalis Under Brightfield Microscopy.jpg",
+    "author": "Varun Punnam",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:1000x_Magnification_of_Gram_Stain_of_Ligilactobacillus_animalis_Under_Brightfield_Microscopy.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Mouse",
+    "desc": "View through the eyepiece of a compound brightfield microscope at 1000x magnification of a Gram-stained sample of Ligilactobacillus animalis from a Peromyscus californicus deer mouse's intestines",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Ligilactobacillus animalis"
+  },
+  {
+   "id": "246",
+   "course": "microbiology",
+   "file": "246-microbiology-lactobacillus.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Lactobacillus acidophilus",
+   "titleAr": "الملبنة الحمضية",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "20101212 205549 LactobacillusAcidophilus.jpg",
+    "author": "Bob Blaylock",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:20101212_205549_LactobacillusAcidophilus.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Lactobacillus acidophilus from a commercially-sold nutritional supplement tablet.\n  100× objective, 15× eyepiece; numbered ticks are 11 µM apart.  Gram stained.\n\n  The scale of the full-sized version of this image is such that each pixel is a 0.01477-µM square.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Lactobacillus acidophilus"
+  },
+  {
+   "id": "247",
+   "course": "microbiology",
+   "file": "247-microbiology-lactobacillus.jpg",
+   "w": 1000,
+   "h": 665,
+   "titleEn": "Lactobacilli and squamous epithelial cells (vaginal swab)",
+   "titleAr": "الملبنة وخلايا حرشفية (مسحة مهبلية)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Lactobacilli (Gram stain).jpg",
+    "author": "Dr Graham Beards",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Lactobacilli_(Gram_stain).jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Gram stain of lactobacilli and squamous epithelial cells in vaginal swab. Original magnification = 1,000",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Lactobacillus + squamous epithelial cells"
+  },
+  {
+   "id": "249",
+   "course": "microbiology",
+   "file": "249-microbiology-pseudomonas.jpg",
+   "w": 500,
+   "h": 375,
+   "titleEn": "Pseudomonas aeruginosa (Gram-negative rods)",
+   "titleAr": "الزوافة الزنجارية (عصيات سالبة لغرام)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Pseudomonas aeruginosa Gram.jpg",
+    "author": "Y_tambe",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Pseudomonas_aeruginosa_Gram.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "microscopic image of Pseudomonas aeruginosa (ATCC 27853). Gram staining, magnification:1,000",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Pseudomonas aeruginosa"
+  },
+  {
+   "id": "252",
+   "course": "microbiology",
+   "file": "252-microbiology-pseudomonas.jpg",
+   "w": 1000,
+   "h": 739,
+   "titleEn": "Gram-negative rods",
+   "titleAr": "عصيات سالبة لصبغة غرام",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Pseudomonas fluorescens.jpg",
+    "author": "Riraq25",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Pseudomonas_fluorescens.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Gram stain",
+    "basis": "title",
+    "modality": "fluorescence"
+   },
+   "organism": ""
+  },
+  {
+   "id": "253",
+   "course": "microbiology",
+   "file": "253-microbiology-staphylococcus.jpg",
+   "w": 985,
+   "h": 1000,
+   "titleEn": "Staphylococcus xylosus (Gram-positive cocci)",
+   "titleAr": "العنقودية الخشبية (مكورات موجبة لغرام)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "1000x Magnification of Gram Stain of Staphylococcus xylosus Under Brightfield Microscopy.jpg",
+    "author": "Varun Punnam",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:1000x_Magnification_of_Gram_Stain_of_Staphylococcus_xylosus_Under_Brightfield_Microscopy.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Mouse",
+    "desc": "View through the eyepiece of a compound brightfield microscope at 1000x magnification of a Gram-stained sample of Staphylococcus xylosus from a Peromyscus californicus deer mouse's intestines",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Staphylococcus xylosus"
+  },
+  {
+   "id": "254",
+   "course": "microbiology",
+   "file": "254-microbiology-staphylococcus.jpg",
+   "w": 1000,
+   "h": 563,
+   "titleEn": "Gram-positive cocci",
+   "titleAr": "مكورات موجبة لصبغة غرام",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Staphylococcus haemolyticus in Gram staining.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Staphylococcus_haemolyticus_in_Gram_staining.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "The cells appear as cocci, which are spherical in shape. At 4000X magnification, the individual spherical shape of each coccus is distinctly visible, offering a clear view of their size and uniformity.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  },
+  {
+   "id": "255",
+   "course": "microbiology",
+   "file": "255-microbiology-staphylococcus.jpg",
+   "w": 1000,
+   "h": 563,
+   "titleEn": "Staphylococcus hominis (Gram-positive cocci in clusters)",
+   "titleAr": "العنقودية البشرية (مكورات موجبة لغرام في عناقيد)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Staphylococcus hominis Gram staining.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Staphylococcus_hominis_Gram_staining.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Staphylococcus hominis in Gram staining of culture microscopy at a magnification of 4000X showing Gram positive cocci in singles, pairs , and clusters",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Staphylococcus hominis"
+  },
+  {
+   "id": "259",
+   "course": "microbiology",
+   "file": "259-microbiology-streptococcus.jpg",
+   "w": 1000,
+   "h": 563,
+   "titleEn": "Streptococcus agalactiae (Gram-positive cocci in chains)",
+   "titleAr": "العقدية اللبنية (مكورات موجبة لغرام في سلاسل)",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة غرام",
+   "credit": {
+    "title": "Streptococcus agalactiae Gram staining of culture.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Streptococcus_agalactiae_Gram_staining_of_culture.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Gram positive cocci in singles, pairs, and chains of Streptococcus agalactiae in Gram staining of culture microscopy at a magnification of 4000X",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Streptococcus agalactiae"
+  },
+  {
+   "id": "263",
+   "course": "parasitology",
+   "file": "263-parasitology-enterobius.jpg",
+   "w": 1000,
+   "h": 563,
+   "titleEn": "Enterobius vermicularis (egg)",
+   "titleAr": "الدبوسية (بويضة)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Egg of Pinworm found during Urine Microscopy.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Egg_of_Pinworm_found_during_Urine_Microscopy.jpg"
+   },
+   "spots": [
+    {
+     "x": 46,
+     "y": 47,
+     "en": "Egg",
+     "ar": "البويضة",
+     "noteEn": "Oval egg with a thick double wall",
+     "noteAr": "بويضة بيضاوية بجدار مزدوج سميك"
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "Egg of Pinworm found during Urine Microscopy",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Enterobius vermicularis"
+  },
+  {
+   "id": "264",
+   "course": "parasitology",
+   "file": "264-parasitology-giardia.jpg",
+   "w": 1000,
+   "h": 674,
+   "titleEn": "Giardia lamblia (cyst)",
+   "titleAr": "الجيارديا اللمبلية (كيسة)",
+   "stainEn": "Lugol's iodine",
+   "stainAr": "يود لوغول",
+   "credit": {
+    "title": "Giardia cyst.JPG",
+    "author": "Joel Mills",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Giardia_cyst.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Dog",
+    "desc": "Giardia lamblia cyst in a fecal smear from a dog.  Stained with Lugol's iodine and taken at 40x.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Giardia lamblia"
+  },
+  {
+   "id": "266",
+   "course": "parasitology",
+   "file": "266-parasitology-hookworm.jpg",
+   "w": 1000,
+   "h": 741,
+   "titleEn": "Ancylostoma caninum (egg)",
+   "titleAr": "الأنكلستوما الكلبية (بويضة)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Canine hookworm egg 1.JPG",
+    "author": "Joel Mills",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Canine_hookworm_egg_1.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Dog",
+    "desc": "A hookworm (Ancylostoma caninum) egg found in the fecal sample of a dog.  Photo taken through a microscope at 1000x.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Ancylostoma caninum"
+  },
+  {
+   "id": "267",
+   "course": "parasitology",
+   "file": "267-parasitology-hookworm.jpg",
+   "w": 1000,
+   "h": 731,
+   "titleEn": "Ancylostoma caninum (egg, 40x)",
+   "titleAr": "الأنكلستوما (بويضة، 40x)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Hookworm egg 1.JPG",
+    "author": "Joel Mills",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Hookworm_egg_1.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "A hookworm (Ancylostoma caninum) egg.  Photo taken through a microscope at 40x.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Ancylostoma caninum"
+  },
+  {
+   "id": "269",
+   "course": "parasitology",
+   "file": "269-parasitology-taenia.jpg",
+   "w": 1000,
+   "h": 675,
+   "titleEn": "Taenia pisiformis (egg)",
+   "titleAr": "الشريطية (بويضة)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Taenia egg.JPG",
+    "author": "Joel Mills",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+    "page": "https://commons.wikimedia.org/wiki/File:Taenia_egg.JPG"
+   },
+   "spots": [
+    {
+     "x": 50,
+     "y": 48,
+     "en": "Egg",
+     "ar": "البويضة",
+     "noteEn": "Round egg with a thick radially striated shell",
+     "noteAr": "بويضة مستديرة بجدار سميك مخطط شعاعياً"
+    }
+   ],
+   "_src": {
+    "organism": "",
+    "desc": "An egg of Taenia pisiformis.  Photo taken through a microscope at 40x.",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "Taenia pisiformis"
+  },
+  {
+   "id": "271",
+   "course": "zoology",
+   "file": "271-zoology-nervous-system-microscopic-section.jpg",
+   "w": 668,
+   "h": 1000,
+   "titleEn": "Vertebral column (shark, dark field)",
+   "titleAr": "العمود الفقري (سمكة قرش، مجال مظلم)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Vertebral column section of sharks 50x , darkfield.jpg",
+    "author": "Massimo brizzi",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Vertebral_column_section_of_sharks_50x_,_darkfield.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "vertebral column section of shark , 50 magnification , microscope optic dark field",
+    "basis": "category",
+    "modality": "dark field"
+   },
+   "organism": "Shark"
+  },
+  {
+   "id": "272",
+   "course": "zoology",
+   "file": "272-zoology-reproductive-system-microscopic-sectio.jpg",
+   "w": 1000,
+   "h": 561,
+   "titleEn": "Vaginal smear (dog, estrus)",
+   "titleAr": "مسحة مهبلية (كلبة، طور الشبق)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Bitch-cyto-estrus.jpg",
+    "author": "Uwe Gille",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Bitch-cyto-estrus.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "vaginalcytology of a bitch during estrus",
+    "basis": "category",
+    "modality": "brightfield"
+   },
+   "organism": "Dog"
+  },
+  {
+   "id": "273",
+   "course": "zoology",
+   "file": "273-zoology-reproductive-system-microscopic-sectio.jpg",
+   "w": 1000,
+   "h": 584,
+   "titleEn": "Vaginal smear (cat, metestrus)",
+   "titleAr": "مسحة مهبلية (قطة، طور ما بعد الشبق)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Katze-Vaginalzyto-Metöstrus.jpg",
+    "author": "Uwe Gille",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Katze-Vaginalzyto-Met%C3%B6strus.jpg"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "Cat",
+    "desc": "vaginal smear from a cat in metestrus",
+    "basis": "category",
+    "modality": "brightfield"
+   },
+   "organism": "Cat"
+  },
+  {
+   "id": "274",
+   "course": "zoology",
+   "file": "274-zoology-reproductive-system-microscopic-sectio.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Vaginal smear (dog, proestrus)",
+   "titleAr": "مسحة مهبلية (كلبة، طور ما قبل الشبق)",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Vaginalzyto-bitch-proestrus.JPG",
+    "author": "Uwe Gille",
+    "licence": "CC BY-SA 3.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Vaginalzyto-bitch-proestrus.JPG"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "vaginalcytology in a bitch: proestrus",
+    "basis": "category",
+    "modality": "brightfield"
+   },
+   "organism": "Dog"
+  },
+  {
+   "id": "007",
+   "course": "botany",
+   "file": "007-botany-leaf-cross-section.jpg",
+   "w": 1000,
+   "h": 750,
+   "titleEn": "Leaf cross-section",
+   "titleAr": "مقطع عرضي في ورقة",
+   "stainEn": "not stated",
+   "stainAr": "غير مذكور",
+   "credit": {
+    "title": "Myriophyllum leaf cross section 100x.tif",
+    "author": "Tgru001",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File:Myriophyllum_leaf_cross_section_100x.tif"
+   },
+   "spots": [],
+   "_src": {
+    "organism": "",
+    "desc": "Myriophyllum leaf cross section 100x actual diameter about 0.5mm . Fine leaf variety eg.Myriophyllum verticillatum",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": "plant leaf"
+  },
+  {
+   "id": "184",
+   "course": "histology",
+   "file": "184-histology-simple-squamous-epithelium.jpg",
+   "w": 1000,
+   "h": 564,
+   "titleEn": "Simple squamous epithelium (whole mount)",
+   "titleAr": "ظهارة حرشفية بسيطة (عينة كاملة)",
+   "stainEn": "Silver stain",
+   "stainAr": "صبغة الفضة",
+   "credit": {
+    "title": "Epithelial Tissues Simple Squamous Epithelium (40823230315).jpg",
+    "author": "Berkshire Community College  Bioscience Image Library",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File:Epithelial_Tissues_Simple_Squamous_Epithelium_(40823230315).jpg"
+   },
+   "spots": [
+    {
+     "x": 50,
+     "y": 50,
+     "en": "Epithelial cell",
+     "ar": "خلية ظهارية",
+     "noteEn": "Flat cell with a visible nucleus, outlined by silver",
+     "noteAr": "خلية مفلطحة بنواة واضحة يحددها الفضة"
+    }
+   ],
+   "_src": {
+    "organism": "Human",
+    "desc": "whole mount: human epithelium\n\nmagnification: 100x",
+    "basis": "title",
+    "modality": "brightfield"
+   },
+   "organism": ""
+  }
+ ]
 }
