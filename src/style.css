@@ -5126,6 +5126,14 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 }
 .azu-dk-add:hover:not(:disabled) { border-color: var(--azu-accent); color: var(--azu-accent); }
 /* صف الإضافة: العدّاد والزرار جنب بعض، والزرار بيفضل ظاهر في آخر عمود الشرائح على الموبايل. */
+.azu-dk-undo { position: fixed; inset-inline: 0; bottom: 18px; margin: 0 auto; width: fit-content; z-index: 60;
+    display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px;
+    background: #0C3A34; color: #fff; box-shadow: 0 14px 34px rgba(0,0,0,.28); font-size: 13px; }
+.azu-dk-undo-btn { background: #fff; color: #0C3A34; border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+.azu-dk-undo-x { background: transparent; border: 0; color: #fff; opacity: .8; cursor: pointer; display: inline-flex; }
+/* زرار حذف الشريحة بعيد عن زراير الشريحة التانية عشان الضغط الغلط */
+.azu-dk-iconbtn.azu-dk-del { margin-inline-start: 10px; }
+.azu-dk-local { margin-bottom: 10px; }
 .azu-dk-topbar { display: flex; justify-content: flex-end; margin: -6px 0 14px; }
 .azu-dk-topbar .azu-dk-new { font-weight: 600; }
 .azu-dk-elhead { display: flex; justify-content: flex-end; margin-bottom: 8px; }
