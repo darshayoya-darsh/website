@@ -70,7 +70,6 @@ function MolViewer({ mol }: { mol: Mol }) {
     const view = React.useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
     const [state, setState] = React.useState<'load' | 'ok' | 'err'>('load');
     const [kind, setKind] = React.useState<Kind>('cartoon');
-    const [spin, setSpin] = React.useState(false);
 
     /* One viewer (one WebGL context) for the life of the page; models are swapped inside it. */
     React.useEffect(() => () => {
@@ -112,7 +111,8 @@ function MolViewer({ mol }: { mol: Mol }) {
         io?.observe(el); document.addEventListener('visibilitychange', vis);
         return () => { io?.disconnect(); document.removeEventListener('visibilitychange', vis); };
     }, []);
-    React.useEffect(() => { const v = view.current; if (!v || state !== 'ok') return; if (spin && onScreen) v.spin('y', 0.6); else v.spin(false); }, [spin, onScreen, state, mol.id]);
+    /* مفيش أي دوران تلقائي: المجسم بيتحرك بس لما المستخدم يحركه بإيده. */
+    React.useEffect(() => { const v = view.current; if (!v || state !== 'ok') return; v.spin(false); }, [onScreen, state, mol.id]);
 
     return <div>
         <div className="azu-3d-stage" role="img" aria-label={mol.en}>
@@ -122,13 +122,11 @@ function MolViewer({ mol }: { mol: Mol }) {
         </div>
         <div className="azu-pl-ctl">
             {KIND.map((k) => <button key={k} type="button" className={'azu-pl-btn' + (kind === k ? '' : ' is-ghost')} onClick={() => setKind(k)}>{kindLabel(k)}</button>)}
-            <button type="button" className="azu-pl-btn is-ghost" onClick={() => setSpin((s) => !s)}>{spin ? t('m3.stop_rotate') : t('m3.rotate')}</button>
         </div>
     </div>;
 }
 
 function CraftViewer({ c }: { c: Craft }) {
-    const [rotate, setRotate] = React.useState(false);
     const [ready, setReady] = React.useState(false);
     const [err, setErr] = React.useState(false);
     const ref = React.useRef<HTMLElement | null>(null);
@@ -138,14 +136,12 @@ function CraftViewer({ c }: { c: Craft }) {
         const bad = () => setErr(true); el.addEventListener('error', bad); return () => el.removeEventListener('error', bad);
     }, [ready, c.f]);
     return <div className="azu-3d-stage">
-        {ready && React.createElement('model-viewer', { key: c.f, ref, src: SPACE_SRC(c.f), alt: c.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
+        {ready && React.createElement('model-viewer', { key: c.f, ref, src: SPACE_SRC(c.f), alt: c.en, 'camera-controls': '', exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
         {(!ready || err) && <span className="azu-3d-msg">{err ? t('m3.err') : t('m3.loading')}</span>}
-        <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? t('m3.stop_rotate') : t('m3.rotate')}</button>
     </div>;
 }
 
 function OrganViewer({ o }: { o: Organ }) {
-    const [rotate, setRotate] = React.useState(false);
     const [ready, setReady] = React.useState(false);
     const [err, setErr] = React.useState(false);
     const ref = React.useRef<HTMLElement | null>(null);
@@ -155,9 +151,8 @@ function OrganViewer({ o }: { o: Organ }) {
         const bad = () => setErr(true); el.addEventListener('error', bad); return () => el.removeEventListener('error', bad);
     }, [ready, o.slug]);
     return <div className="azu-3d-stage">
-        {ready && React.createElement('model-viewer', { key: o.slug, ref, src: ORGAN_SRC(o.slug), alt: o.en, 'camera-controls': '', ...(rotate ? { 'auto-rotate': '' } : {}), exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
+        {ready && React.createElement('model-viewer', { key: o.slug, ref, src: ORGAN_SRC(o.slug), alt: o.en, 'camera-controls': '', exposure: '1', style: { width: '100%', height: '100%', background: '#f4f6f3' } })}
         {(!ready || err) && <span className="azu-3d-msg">{err ? t('m3.err') : t('m3.loading')}</span>}
-        <button type="button" className="azu-pl-btn is-ghost azu-3d-rot" onClick={() => setRotate((r) => !r)}>{rotate ? t('m3.stop_rotate') : t('m3.rotate')}</button>
     </div>;
 }
 

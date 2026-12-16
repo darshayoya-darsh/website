@@ -11,8 +11,6 @@ registerStrings({
     'm3.tab_organ': { en: 'Body organs', ar: 'أعضاء الجسم' },
     'm3.loading': { en: 'Loading...', ar: 'جاري التحميل...' },
     'm3.err': { en: 'Could not load the model right now. Try again in a moment.', ar: 'مقدرناش نحمّل المجسم دلوقتي. جرب تاني بعد لحظة.' },
-    'm3.rotate': { en: 'Rotate', ar: 'لفّ' },
-    'm3.stop_rotate': { en: 'Stop the rotation', ar: 'وقّف اللف' },
     'm3.pdb': { en: 'Protein Data Bank entry:', ar: 'مدخل بنك بيانات البروتين:' },
     'm3.res': { en: 'resolution:', ar: 'الدقة:' },
     'm3.rcsb': { en: 'Source at RCSB', ar: 'المصدر على RCSB' },
