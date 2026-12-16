@@ -27,13 +27,25 @@
   .azu-mic-bar .azu-btn { font-size: 12px; padding: 6px 9px; }
 }
 
-/* Short tab labels keep all four slides on one row on a phone, with none off the edge. */
-.azu-mic-tab-short { display: none; }
+/* Picker: search, course chips, and a scrollable list. The photo loads only for the chosen slide. */
+.azu-mic-picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 6px; }
+.azu-mic-search { display: flex; align-items: center; gap: 6px; flex: 1 1 240px; padding: 6px 10px; border: 1px solid var(--azu-line, #dcd6c8); border-radius: 10px; background: var(--azu-card, #fff); }
+.azu-mic-search input { flex: 1 1 auto; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: inherit; min-width: 60px; }
+.azu-mic-courses { display: flex; gap: 6px; flex-wrap: wrap; }
+.azu-mic-course { font-size: 12px; padding: 6px 10px; }
+.azu-mic-course.on { background: #1d6f5f; color: #fff; border-color: #1d6f5f; }
+.azu-mic-list-wrap { margin: 4px 0 10px; }
+.azu-mic-count { font-size: 12px; opacity: .6; margin-bottom: 6px; }
+.azu-mic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; max-height: 196px; overflow-y: auto; padding: 2px; }
+.azu-mic-item { text-align: start; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--azu-line, #dcd6c8); border-radius: 10px; background: var(--azu-card, #fff); font: inherit; color: inherit; cursor: pointer; }
+.azu-mic-item b { font-size: 13px; font-weight: 600; }
+.azu-mic-item span { font-size: 11px; opacity: .6; }
+.azu-mic-item.on { border-color: #1d6f5f; box-shadow: inset 0 0 0 1px #1d6f5f; }
+.azu-mic-empty { font-size: 13px; opacity: .7; margin: 6px 0; }
 .azu-mic-build { margin-top: 6px; font-size: 11px; letter-spacing: .04em; opacity: .45; }
 @media (max-width: 520px) {
-  .azu-mic-bar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .azu-mic-bar::-webkit-scrollbar { display: none; }
-  .azu-mic-bar .azu-btn { flex: 0 0 auto; white-space: nowrap; }
-  .azu-mic-tab-full { display: none; }
-  .azu-mic-tab-short { display: inline; }
+  .azu-mic-list { grid-template-columns: 1fr; max-height: 168px; }
+  .azu-mic-courses { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .azu-mic-courses::-webkit-scrollbar { display: none; }
+  .azu-mic-course { flex: 0 0 auto; }
 }

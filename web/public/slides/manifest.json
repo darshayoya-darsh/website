@@ -1,0 +1,213 @@
+{
+  "version": 1,
+  "courses": [
+    {
+      "id": "microbiology",
+      "en": "Microbiology",
+      "ar": "الميكروبيولوجي"
+    },
+    {
+      "id": "histology",
+      "en": "Histology",
+      "ar": "الهستولوجي"
+    },
+    {
+      "id": "botany",
+      "en": "Botany",
+      "ar": "علم النبات"
+    },
+    {
+      "id": "zoology",
+      "en": "Zoology",
+      "ar": "علم الحيوان"
+    },
+    {
+      "id": "parasitology",
+      "en": "Parasitology",
+      "ar": "الطفيليات"
+    },
+    {
+      "id": "haematology",
+      "en": "Haematology",
+      "ar": "علم الدم"
+    }
+  ],
+  "slides": [
+    {
+      "id": "onion",
+      "course": "botany",
+      "file": "onion.jpg",
+      "w": 1600,
+      "h": 1200,
+      "titleEn": "Onion epidermis",
+      "titleAr": "بشرة البصل",
+      "stainEn": "Iodine / methylene blue whole mount, 40×",
+      "stainAr": "صبغة يود/أزرق الميثيلين، مقطع كامل ٤٠×",
+      "credit": {
+        "title": "Onion Epidermis Cells W.M. 40x - 183",
+        "author": "loganrickert",
+        "licence": "CC BY 2.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Onion_Epidermis_Cells_W.M._40x_-_183.jpg"
+      },
+      "spots": [
+        {
+          "x": 0.575,
+          "y": 0.1,
+          "en": "Cell wall",
+          "ar": "الجدار الخلوي",
+          "noteEn": "The thick line between two cells: cellulose, and it keeps the plant cell its shape.",
+          "noteAr": "الخط السميك بين خليتين: سليلوز، وهو اللي بيحفظ شكل الخلية النباتية."
+        },
+        {
+          "x": 0.238,
+          "y": 0.582,
+          "en": "Nucleus",
+          "ar": "النواة",
+          "noteEn": "The dark round body inside the cell, holding the DNA.",
+          "noteAr": "الجسم الدائري الغامق جوه الخلية، وفيه المادة الوراثية."
+        },
+        {
+          "x": 0.46,
+          "y": 0.42,
+          "en": "Cytoplasm",
+          "ar": "السيتوبلازم",
+          "noteEn": "The living jelly between the nucleus and the wall, where the reactions happen.",
+          "noteAr": "الهلام الحيّ بين النواة والجدار، وفيه بتحدث التفاعلات."
+        }
+      ]
+    },
+    {
+      "id": "blood",
+      "course": "haematology",
+      "file": "blood.jpg",
+      "w": 1600,
+      "h": 1255,
+      "titleEn": "Human blood smear",
+      "titleAr": "مسحة دم بشري",
+      "stainEn": "Stained thin film",
+      "stainAr": "فيلم رقيق مصبوغ",
+      "credit": {
+        "title": "A blood smear with neutropenia in United States",
+        "author": "US Government / CDC",
+        "licence": "CC BY 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+        "page": "https://commons.wikimedia.org/wiki/File:A_blood_smear_with_neutropenia_in_United_States.jpg"
+      },
+      "spots": [
+        {
+          "x": 0.3,
+          "y": 0.35,
+          "en": "Red blood cell",
+          "ar": "خلية دم حمراء",
+          "noteEn": "A biconcave disc full of haemoglobin; it carries oxygen and has no nucleus.",
+          "noteAr": "قرص مقعّر الوجهين مليان هيموجلوبين، بينقل الأكسجين ومالوش نواة."
+        },
+        {
+          "x": 0.558,
+          "y": 0.44,
+          "en": "White blood cell",
+          "ar": "خلية دم بيضاء",
+          "noteEn": "Stained purple because of its nucleus; this is one of the body defenders.",
+          "noteAr": "اتصبغت بالبنفسجي بسبب نواتها، ودي واحدة من دفاعات الجسم."
+        },
+        {
+          "x": 0.08,
+          "y": 0.08,
+          "en": "Plasma",
+          "ar": "البلازما",
+          "noteEn": "The pale background: the liquid part of blood the cells float in.",
+          "noteAr": "الخلفية الفاتحة: الجزء السائل من الدم والعناصر عايمة فيه."
+        }
+      ]
+    },
+    {
+      "id": "bacteria",
+      "course": "microbiology",
+      "file": "bacteria.jpg",
+      "w": 1600,
+      "h": 1200,
+      "titleEn": "Bacteria, Gram stain",
+      "titleAr": "بكتيريا، صبغة جرام",
+      "stainEn": "Gram-negative rods in a smear",
+      "stainAr": "عصويات سالبة الجرام في مسحة",
+      "credit": {
+        "title": "Numerous Gram-Negative Bacteria in BAL Smear",
+        "author": "Ajay Kumar Chaurasiya",
+        "licence": "CC0",
+        "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/",
+        "page": "https://commons.wikimedia.org/wiki/File:Numerous_Gram-Negative_Bacteria_in_BAL_Smear.jpg"
+      },
+      "spots": [
+        {
+          "x": 0.665,
+          "y": 0.545,
+          "en": "Gram-negative rods",
+          "ar": "عصويات سالبة الجرام",
+          "noteEn": "Small pink rods: Gram-negative bacilli. They lose the first stain and take the counterstain, so they end up red instead of purple.",
+          "noteAr": "عصيّات وردية صغيرة: بكتيريا سالبة الجرام. بتفقد الصبغة الأولى وبتاخد صبغة التمييز، فبتطلع حمرا مش بنفسجي."
+        },
+        {
+          "x": 0.245,
+          "y": 0.655,
+          "en": "More rods",
+          "ar": "عصويات أخرى",
+          "noteEn": "Another group of the same bacteria, spread out where the smear is thinner.",
+          "noteAr": "مجموعة تانية من نفس البكتيريا، متفرقة في الجزء الرقيق من المسحة."
+        },
+        {
+          "x": 0.4,
+          "y": 0.45,
+          "en": "Epithelial cell",
+          "ar": "خلية طلائية",
+          "noteEn": "The large pale shape under the bacteria: a cell shed from the airway lining, which is what the smear was taken from.",
+          "noteAr": "الشكل الكبير الفاتح تحت البكتيريا: خلية متساقطة من بطانة الشعب الهوائية، وهي مصدر المسحة."
+        }
+      ]
+    },
+    {
+      "id": "epithelium",
+      "course": "histology",
+      "file": "epithelium.jpg",
+      "w": 1600,
+      "h": 1200,
+      "titleEn": "Simple cuboidal epithelium",
+      "titleAr": "نسيج طلائي مكعبي بسيط",
+      "stainEn": "H&E stained section",
+      "stainAr": "مقطع مصبوغ بالهيماتوكسيلين والإيوسين",
+      "credit": {
+        "title": "Epith simple cuboidal4",
+        "author": "Echinaceapallida",
+        "licence": "CC BY-SA 4.0",
+        "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+        "page": "https://commons.wikimedia.org/wiki/File:Epith_simple_cuboidal4.jpg"
+      },
+      "spots": [
+        {
+          "x": 0.44,
+          "y": 0.5,
+          "en": "Cuboidal cell",
+          "ar": "خلية مكعبية",
+          "noteEn": "A cell as tall as it is wide, the shape that lines ducts, kidney tubules and glands.",
+          "noteAr": "خلية طولها قد عرضها تقريبًا، وهي شكل الخلايا اللي بتبطّن القنوات وأنابيب الكلى والغدد."
+        },
+        {
+          "x": 0.545,
+          "y": 0.52,
+          "en": "Nucleus",
+          "ar": "النواة",
+          "noteEn": "The round purple body: the nucleus, stained dark by haematoxylin. In these cells it sits in the middle.",
+          "noteAr": "الجسم البنفسجي الدائري: النواة، اتلونت غامق بالهيماتوكسيلين. في الخلايا دي بتقع في النص."
+        },
+        {
+          "x": 0.3,
+          "y": 0.38,
+          "en": "Lumen",
+          "ar": "التجويف",
+          "noteEn": "The pale space the cells surround: the channel the duct carries fluid through.",
+          "noteAr": "الفراغ الفاتح اللي الخلايا حواليه: القناة اللي السائل بيمر فيها."
+        }
+      ]
+    }
+  ]
+}
