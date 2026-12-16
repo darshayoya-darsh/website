@@ -19,6 +19,7 @@ registerStrings({
     'rm.your_year': { en: 'Your year', ar: 'سنتك' },
     'rm.courses': { en: '{n} courses', ar: '{n} مقرر' },
     'rm.your_track': { en: 'your track', ar: 'شعبتك' },
+    'rm.need_track': { en: 'Your department has more than one track. Set your track from your account page and your roadmap will show only your own courses.', ar: 'قسمك فيه أكتر من شعبة. حدّد شعبته من صفحة حسابك، وخريطة الدراسة هتعرض مقررات شعبته بس.' },
     'rm.done_n': { en: '{n} done', ar: 'خلصت {n}' },
     'rm.of': { en: '{n} of {t} · {p}%', ar: '{n} من {t} · {p}%' },
     'rm.progress_aria': { en: 'Progress {p}%', ar: 'التقدم {p}%' },

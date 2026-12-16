@@ -94,7 +94,9 @@ function TrackBlock({ tr, mine, year, done, onToggle }: { tr: BylawTrack; mine: 
                     const list: BylawCourse[] = term === 1 ? tr.t1 : tr.t2;
                     const tDone = list.filter((c) => done.has(courseKey(year, term, c))).length;
                     return <div className="azu-rm-term" key={term}>
+                        {/* التقدم لكل ترم لوحده: نسبة مستقلة للترم الأول ونسبة للترم الثاني. */}
                         <h3>{TERM_NAMES[term]} <span>{tDone} / {list.length}</span></h3>
+                        <div className="azu-rm-progress"><Bar n={tDone} total={list.length} /></div>
                         <ul>
                             {list.map((c, i) => {
                                 const k = courseKey(year, term, c);
@@ -127,9 +129,11 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
     React.useEffect(() => { setYear(myYear); }, [myYear]);
 
     const tracks = React.useMemo(() => myTracks(u?.faculty, u?.department, year), [u?.faculty, u?.department, year]);
-    const sorted = React.useMemo(() => {
-        const mine = u?.track;
-        return [...tracks].sort((a, b) => (a.track === mine ? -1 : b.track === mine ? 1 : 0));
+    /* شعبة الطالب بس: القسم ممكن يكون فيه أكتر من شعبة (فيزياء ورياضة / فلك)، والطالب
+       مطلوب يشوف مقررات شعبته هي. لو القسم فيه شعبة واحدة بنعرضها من غير ما نسأل. */
+    const mineTracks = React.useMemo(() => {
+        if (!u?.track) return tracks.length === 1 ? tracks : [];
+        return tracks.filter((x) => x.track === u.track);
     }, [tracks, u?.track]);
 
     if (!u?.faculty || !u?.department) {
@@ -140,8 +144,12 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
             {t('rm.no_bylaw')}
         </p>;
     }
+    /* قسم فيه أكتر من شعبة والطالب مش محدد شعبته: بنقوله يحددها بدل ما نعرضله كل الشعب. */
+    if (!mineTracks.length) {
+        return <p className="azu-admin-note" dir="auto">{t('rm.need_track')}</p>;
+    }
 
-    const myTrack = sorted.find((x) => x.track === u.track) || sorted[0];
+    const myTrack = mineTracks[0];
     const mineAll = trackCourses(myTrack);
     const mineDone = mineAll.filter((x) => p.done.has(courseKey(year, x.term, x.c))).length;
 
@@ -165,7 +173,7 @@ export function RoadmapBlock({ withOtherYears = true, progress }: { withOtherYea
                 {YEAR_NAMES[y]}{y === myYear && <span className="azu-rm-mine">{t('rm.your_year')}</span>}
             </button>)}
         </div>}
-        {sorted.map((tr) => <TrackBlock key={tr.track} tr={tr} mine={tr.track === u.track} year={year} done={p.done} onToggle={p.toggle} />)}
+        {mineTracks.map((tr) => <TrackBlock key={tr.track} tr={tr} mine={!!u.track} year={year} done={p.done} onToggle={p.toggle} />)}
     </>;
 }
 
