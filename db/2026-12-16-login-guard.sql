@@ -98,6 +98,8 @@ grant execute on function public.login_guard_wait(text) to anon, authenticated;
 
 -- ---------------------------------------------------------------------------
 -- نقاط الـWorker (سر مشترك، نفس ترويسة rate_hit)
+-- ملاحظة: pgcrypto في schema اسمه extensions، فالنداء لازم يكون extensions.digest
+-- (اتصلحت بعد أول تطبيق على الحي: digest غير المؤهَّل بيرمي 42883)
 -- ---------------------------------------------------------------------------
 create or replace function public.login_guard_hit(
     p_key text, p_cap integer, p_window_s integer, p_lock_s integer
@@ -109,7 +111,7 @@ as $$
 declare
     v_hdr text := coalesce(current_setting('request.headers', true), '{}')::json ->> 'x-azu-rl';
 begin
-    if v_hdr is null or encode(digest(v_hdr, 'sha256'), 'hex') <> (select token_hash from public.rate_secret where id = 1) then
+    if v_hdr is null or encode(extensions.digest(v_hdr, 'sha256'), 'hex') <> (select token_hash from public.rate_secret where id = 1) then
         raise exception 'forbidden' using errcode = '42501';
     end if;
     if p_cap < 1 or p_cap > 1000
@@ -131,7 +133,7 @@ as $$
 declare
     v_hdr text := coalesce(current_setting('request.headers', true), '{}')::json ->> 'x-azu-rl';
 begin
-    if v_hdr is null or encode(digest(v_hdr, 'sha256'), 'hex') <> (select token_hash from public.rate_secret where id = 1) then
+    if v_hdr is null or encode(extensions.digest(v_hdr, 'sha256'), 'hex') <> (select token_hash from public.rate_secret where id = 1) then
         raise exception 'forbidden' using errcode = '42501';
     end if;
     delete from public.login_guard where key = p_key;
