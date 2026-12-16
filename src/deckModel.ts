@@ -314,8 +314,24 @@ export function logoSize(v: unknown): LogoSz {
    عشان مستحيل يختلفوا: العربي يمين تحت، الإنجليزي شمال تحت، والغلاف فوق ناحية الحرف. */
 export function logoRect(rtl: boolean, sz: unknown, kind: 'cover' | 'body' = 'body'): { x: number; y: number; w: number; h: number } {
     const s = LOGO_PX[logoSize(sz)];
-    if (kind === 'cover') return { x: rtl ? 1000 - 62 - s : 62, y: 45, w: s, h: s };
+    /* الغلاف: النص في ناحية واللوجو في الناحية التانية — عربي النص يمين واللوجو شمال،
+       وإنجليزي العكس. (قبل كده كان اللوجو في نفس ناحية النص فبيتغطى). */
+    if (kind === 'cover') return { x: rtl ? 62 : 1000 - 62 - s, y: 45, w: s, h: s };
     return { x: rtl ? 1000 - 45 - s : 45, y: 562 - 35 - s, w: s, h: s };
+}
+
+/* شريط نص الغلاف: بيبدأ بعد اللوجو بمسافة أمان وبيخلص عند الهامش التاني، عشان أي عنوان
+   أو اسم طويل ما يوصلش للوجو. نفس الأرقام في المعاينة والملف. */
+export function coverTextBand(rtl: boolean, sz: unknown): { x: number; w: number } {
+    const l = logoRect(rtl, sz, 'cover');
+    const gap = 24;
+    const margin = 90;
+    if (rtl) {
+        const x = l.x + l.w + gap;
+        return { x, w: Math.max(320, 1000 - margin - x) };
+    }
+    const x = margin;
+    return { x, w: Math.max(320, l.x - gap - x) };
 }
 
 /* آخر نقطة يقدر المحتوى يوصلها من غير ما يركب على الشعار. الشعار في ركن، وأي محتوى

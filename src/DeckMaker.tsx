@@ -17,7 +17,7 @@ import {
     cleanChart, chartTypeOf, cellFill, cellInk, fmtCellText, autoInkFor, contentBottom, type DeckCellStyle, type DeckNumFmt, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
     cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
-    MAX_SLIDE_IMAGES, IMAGE_NAME_MAX, IMG_CAP_H, imageGrid, nameFromFile, imgName, cleanCrop, cropImage, slideImages, cleanIcons, clampIcon, imagePlan, imgSideOf, imgScaleOf, type DeckCrop, type DeckIcon, type ImgSide,
+    MAX_SLIDE_IMAGES, IMAGE_NAME_MAX, IMG_CAP_H, imageGrid, nameFromFile, imgName, cleanCrop, cropImage, slideImages, cleanIcons, clampIcon, coverTextBand, imagePlan, imgSideOf, imgScaleOf, type DeckCrop, type DeckIcon, type ImgSide,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 import { importFile, IMPORT_MAX_LINES, type ImportTables } from './deckImport';
@@ -157,17 +157,19 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
     if (p.kind === 'cover') {
         const head = [s.university.trim(), s.faculty.trim(), s.department.trim()].filter(Boolean);
         const sup = s.supervisor.trim();
+        /* شريط النص بعيد عن اللوجو بالمسافة اللي في coverTextBand — نفسها في الملف. */
+        const band = coverTextBand(rtl, s.logoSz);
         return <div style={{ position: 'absolute', inset: 0, background: `#${tpl.bg}`, overflow: 'hidden' }}>
             <div style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 20, background: `#${tpl.accent}` }} />
             {lmode !== 'none' ? <img src={logo} alt="" style={logoBox(logoCover)} /> : null}
-            {head.length ? <div style={{ ...box, top: 50, left: 90, width: 820, height: 55, fontSize: pt(11.5), color: `#${tpl.dim}`, lineHeight: 1.35 }}>{head.join('  ·  ')}</div> : null}
-            <div style={{ ...box, top: 155, left: 90, width: 820, height: 145, display: 'flex', alignItems: 'flex-end', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
+            {head.length ? <div style={{ ...box, top: 50, left: band.x, width: band.w, height: 55, fontSize: pt(11.5), color: `#${tpl.dim}`, lineHeight: 1.35 }}>{head.join('  ·  ')}</div> : null}
+            <div style={{ ...box, top: 155, left: band.x, width: band.w, height: 145, display: 'flex', alignItems: 'flex-end', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
                 <span style={{ fontSize: pt(fitTitle(p.title)), fontWeight: 700, lineHeight: 1.05, color: `#${tpl.ink}` }}>{p.title}</span>
             </div>
-            <div style={{ position: 'absolute', top: 312, [side]: 90, width: 170, height: 5.5, background: `#${tpl.accent}` }} />
-            {p.subtitle ? <div style={{ ...box, top: 328, left: 90, width: 820, fontSize: pt(17), color: `#${tpl.dim}` }}>{p.subtitle}</div> : null}
-            {sup ? <div style={{ ...box, top: 562 - 120, left: 90, width: 820, fontSize: pt(12.5), color: `#${tpl.ink}` }}>{`${rtl ? 'إشراف' : 'Supervisor'}: ${sup}`}</div> : null}
-            {[s.author.trim(), s.date].filter(Boolean).length ? <div style={{ ...box, top: 562 - 85, left: 90, width: 820, fontSize: pt(12.5), color: `#${tpl.dim}` }}>
+            <div style={{ position: 'absolute', top: 312, [side]: 1000 - band.x - band.w, width: 170, height: 5.5, background: `#${tpl.accent}` }} />
+            {p.subtitle ? <div style={{ ...box, top: 328, left: band.x, width: band.w, fontSize: pt(17), color: `#${tpl.dim}` }}>{p.subtitle}</div> : null}
+            {sup ? <div style={{ ...box, top: 562 - 120, left: band.x, width: band.w, fontSize: pt(12.5), color: `#${tpl.ink}` }}>{`${rtl ? 'إشراف' : 'Supervisor'}: ${sup}`}</div> : null}
+            {[s.author.trim(), s.date].filter(Boolean).length ? <div style={{ ...box, top: 562 - 85, left: band.x, width: band.w, fontSize: pt(12.5), color: `#${tpl.dim}` }}>
                 {[s.author.trim(), s.date].filter(Boolean).join('  ·  ')}
             </div> : null}
         </div>;
