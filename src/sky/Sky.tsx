@@ -605,7 +605,9 @@ export function SkyTool() {
             /* In measuring mode a tap picks the two ends of the angle instead of just selecting. */
             if (!best) return;
             setSel(best);
-            if (!mA || mB) { setMA(best); setMB(null); } else { setMB(best); }
+            /* Tapping the same object twice would read the sky's own drift between
+               the two taps, so the second end must be a different object. */
+            if (!mA || mB) { setMA(best); setMB(null); } else if (best.key !== mA.key) { setMB(best); }
             return;
         }
         setSel(best);
