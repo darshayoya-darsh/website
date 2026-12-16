@@ -13,7 +13,7 @@ import {
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
     cleanTable, TABLE_MAX_ROWS, TABLE_MAX_COLS, TABLE_MIN_ROWS, TABLE_MIN_COLS,
-    cleanChart, chartTypeOf, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
+    cleanChart, chartTypeOf, cellFill, cellInk, fmtCellText, autoInkFor, type DeckCellStyle, type DeckNumFmt, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
     cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
 } from './deckModel';
@@ -219,13 +219,18 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             }}>
                 <tbody>
                     {tb.rows.map((row, ri) => <tr key={ri}>
-                        {row.map((cell, ci) => <td key={ci} style={{
-                            border: `1px solid #${tpl.line}`, padding: '6px 8px',
-                            textAlign: rtl ? 'right' : 'left', verticalAlign: 'middle',
-                            background: ri === 0 && tb.header ? `#${cAcc}` : 'transparent',
-                            color: ri === 0 && tb.header ? `#${tpl.bandInk}` : `#${cInk}`,
-                            fontWeight: ri === 0 && tb.header ? 700 : 400, overflow: 'hidden',
-                        }}>{cell}</td>)}
+                        {row.map((cell, ci) => {
+                            const head = ri === 0 && tb.header;
+                            const st = tb.cells?.[`${ri},${ci}`];
+                            const fill = cellFill(st?.fill, cAcc, cInk, tpl.line);
+                            return <td key={ci} style={{
+                                border: `1px solid #${tpl.line}`, padding: '6px 8px',
+                                textAlign: rtl ? 'right' : 'left', verticalAlign: 'middle',
+                                background: fill ? `#${fill}` : head ? `#${cAcc}` : 'transparent',
+                                color: `#${cellInk(st?.ink || autoInkFor(st?.fill), head, cAcc, cInk, tpl.bandInk)}`,
+                                fontWeight: head ? 700 : 400, overflow: 'hidden',
+                            }}>{fmtCellText(cell, tb.numFmt)}</td>;
+                        })}
                     </tr>)}
                 </tbody>
             </table>;
@@ -726,6 +731,24 @@ function DeckMakerInner() {
         if (tb.rows.length >= TABLE_MAX_ROWS) return;
         setTable(id, { ...tb, rows: [...tb.rows, tb.rows[0].map(() => '')] });
     };
+    const setNumFmt = (id: string, tb: DeckTable, f: Partial<DeckNumFmt>) => {
+        const cur = tb.numFmt || { dec: 2, sep: false };
+        setTable(id, { ...tb, numFmt: { ...cur, ...f } });
+    };
+    /* لون خلية واحدة: نفس اللون تاني بيشيله (توجل)، عشان ما يحتاجش زر مسح لكل حاجة. */
+    const toggleCellStyle = (id: string, tb: DeckTable, r: number, c: number, k: 'fill' | 'ink', v: string) => {
+        const key = `${r},${c}`;
+        const cells = { ...(tb.cells || {}) };
+        const cur = { ...(cells[key] || {}) } as Record<string, string>;
+        if (cur[k] === v) delete cur[k]; else cur[k] = v;
+        if (cur.fill || cur.ink) cells[key] = cur as DeckCellStyle; else delete cells[key];
+        setTable(id, { ...tb, cells: Object.keys(cells).length ? cells : undefined });
+    };
+    const clearCellStyle = (id: string, tb: DeckTable, r: number, c: number) => {
+        const cells = { ...(tb.cells || {}) };
+        delete cells[`${r},${c}`];
+        setTable(id, { ...tb, cells: Object.keys(cells).length ? cells : undefined });
+    };
     const addCol = (id: string, tb: DeckTable) => {
         if (tb.rows[0].length >= TABLE_MAX_COLS) return;
         setTable(id, { ...tb, rows: tb.rows.map((r) => [...r, '']) });
@@ -821,6 +844,8 @@ function DeckMakerInner() {
     /* فحص التباين: بيشتغل قبل التصدير، وبيوقف مرة واحدة بس لو فيه مشكلة — الطالب
        يقدر يصلّح أو يكمّل وهو عارف. */
     const [contrast, setContrast] = React.useState<ContrastIssue[] | null>(null);
+    /* الخلية المختارة للّون: آخر خانة اتضغط عليها في الجدول. */
+    const [cellSel, setCellSel] = React.useState<{ id: string; r: number; c: number } | null>(null);
     const auditContrast = (): ContrastIssue[] => {
         const tpl = tplOf(settings.template);
         const out: ContrastIssue[] = [];
@@ -1312,10 +1337,15 @@ function DeckMakerInner() {
                                     <div className="azu-dk-tgrid" dir="ltr">
                                         {sl.table.rows.map((row, ri) => <div key={ri} className="azu-dk-tline">
                                             <span className="azu-dk-tnum">{ri + 1}</span>
-                                            {row.map((cell, ci) => <input key={ci} className="azu-dk-cell" type="text" dir="auto" maxLength={40}
-                                                value={cell} aria-label={t('deck.cell_aria', { r: ri + 1, c: ci + 1 })}
-                                                placeholder={ri === 0 && sl.table!.header ? t('deck.th_ph') : ''}
-                                                onChange={(e) => setCell(sl.id, sl.table!, ri, ci, e.target.value)} />)}
+                                            {row.map((cell, ci) => {
+                                                const st = sl.table!.cells?.[`${ri},${ci}`];
+                                                const sel = cellSel && cellSel.id === sl.id && cellSel.r === ri && cellSel.c === ci;
+                                                return <input key={ci} className={`azu-dk-cell${st ? ' is-styled' : ''}${sel ? ' is-sel' : ''}`} type="text" dir="auto" maxLength={40}
+                                                    value={cell} aria-label={t('deck.cell_aria', { r: ri + 1, c: ci + 1 })}
+                                                    placeholder={ri === 0 && sl.table!.header ? t('deck.th_ph') : ''}
+                                                    onFocus={() => setCellSel({ id: sl.id, r: ri, c: ci })}
+                                                    onChange={(e) => setCell(sl.id, sl.table!, ri, ci, e.target.value)} />;
+                                            })}
                                             <button type="button" className="azu-dk-iconbtn azu-dk-del" onClick={() => delRow(sl.id, sl.table!, ri)}
                                                 disabled={sl.table!.rows.length <= TABLE_MIN_ROWS} aria-label={t('deck.del_row')} title={t('deck.del_row')}>
                                                 <Icon name="close" size={13} />
@@ -1332,6 +1362,38 @@ function DeckMakerInner() {
                                         </label>
                                         <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { table: undefined })}>{t('deck.remove_table')}</button>
                                     </div>
+                                    <div className="azu-dk-logorow" dir="ltr">
+                                        <span><b>{t('deck.numfmt')}</b></span>
+                                        <div className="azu-dk-logobtns">
+                                            {[0, 1, 2, 3].map((d) => <button key={d} type="button"
+                                                className={(sl.table!.numFmt?.dec ?? -1) === d ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                                onClick={() => setNumFmt(sl.id, sl.table!, { dec: d })}>{d}</button>)}
+                                        </div>
+                                        <label className="azu-dk-check">
+                                            <input type="checkbox" checked={!!sl.table!.numFmt?.sep}
+                                                onChange={(e) => setNumFmt(sl.id, sl.table!, { sep: e.target.checked })} />
+                                            {t('deck.numsep')}
+                                        </label>
+                                    </div>
+                                    {cellSel && cellSel.id === sl.id ? <div className="azu-dk-cellpal" dir="ltr">
+                                        <div className="azu-dk-logorow">
+                                            <span><b>{t('deck.cell_fill')}</b> {cellSel.r + 1}·{cellSel.c + 1}</span>
+                                            <div className="azu-dk-logobtns">
+                                                {(['accent', 'soft', 'ink'] as const).map((k) => <button key={k} type="button"
+                                                    className={sl.table!.cells?.[`${cellSel.r},${cellSel.c}`]?.fill === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                                    onClick={() => toggleCellStyle(sl.id, sl.table!, cellSel.r, cellSel.c, 'fill', k)}>{t(`deck.fill_${k}`)}</button>)}
+                                                <button type="button" className="azu-dk-btn" onClick={() => clearCellStyle(sl.id, sl.table!, cellSel.r, cellSel.c)}>{t('deck.cell_clear')}</button>
+                                            </div>
+                                        </div>
+                                        <div className="azu-dk-logorow">
+                                            <span><b>{t('deck.cell_ink')}</b></span>
+                                            <div className="azu-dk-logobtns">
+                                                {(['auto', 'bandInk', 'ink', 'accent'] as const).map((k) => <button key={k} type="button"
+                                                    className={sl.table!.cells?.[`${cellSel.r},${cellSel.c}`]?.ink === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                                    onClick={() => toggleCellStyle(sl.id, sl.table!, cellSel.r, cellSel.c, 'ink', k)}>{t(`deck.ink_${k}`)}</button>)}
+                                            </div>
+                                        </div>
+                                    </div> : null}
                                     <p className="azu-dk-tnote">{t('deck.table_note')}</p>
                                 </>}
                             </div> : null}

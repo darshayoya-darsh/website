@@ -12,15 +12,27 @@ export type FontId = 'cairo' | 'almarai' | 'office' | 'tahoma' | 'tajawal' | 'am
 export type DeckLang = 'ar' | 'en';
 
 /* جدول الشريحة: صفوف من خلايا نصية، وأول صف ممكن يكون عنوان. */
-export type DeckTable = { rows: string[][]; header: boolean };
-export const TABLE_MAX_ROWS = 10;
+/* ستايل خلية: لون خلفية ولون نص من ألوان القالب، مش أكواد hex حرة — كده الجدول
+   بيفضل متناسق مع أي قالب وأي ألوان شريحة اختارها الطالب. */
+export type DeckCellStyle = { fill?: 'accent' | 'soft' | 'ink'; ink?: 'auto' | 'bandInk' | 'ink' | 'accent' };
+export type DeckNumFmt = { dec: number; sep: boolean };
+export type DeckTable = {
+    rows: string[][];
+    header: boolean;
+    /* مفاتيح الخلايا "صف,عمود" (من الصفر). */
+    cells?: Record<string, DeckCellStyle>;
+    /* تنسيق الأرقام: عدد الخانات العشرية والفاصلة الألفية. */
+    numFmt?: DeckNumFmt;
+};
+/* سقف الجدول اتوسّع: الجدول الطويل بيتقسم على شرائح (تابع) بدل ما صفوفه تتقص. */
+export const TABLE_MAX_ROWS = 60;
 export const TABLE_MAX_COLS = 6;
 export const TABLE_MIN_ROWS = 2;
 export const TABLE_MIN_COLS = 2;
 
 /* بترجّع نسخة سليمة من الجدول أو undefined: بتقصّ الزيادة وبتوحّد عدد الأعمدة. */
 export function cleanTable(v: unknown): DeckTable | undefined {
-    const tb = v as { rows?: unknown; header?: unknown } | null | undefined;
+    const tb = v as { rows?: unknown; header?: unknown; cells?: unknown; numFmt?: unknown } | null | undefined;
     if (!tb || !Array.isArray(tb.rows)) return undefined;
     const rows = (tb.rows as unknown[])
         .filter((r) => Array.isArray(r))
@@ -28,7 +40,45 @@ export function cleanTable(v: unknown): DeckTable | undefined {
         .map((r) => (r as unknown[]).slice(0, TABLE_MAX_COLS).map((c) => (typeof c === 'string' ? c : '')));
     if (rows.length < TABLE_MIN_ROWS) return undefined;
     const cols = Math.max(TABLE_MIN_COLS, ...rows.map((r) => r.length));
-    return { header: !!tb.header, rows: rows.map((r) => Array.from({ length: cols }, (_, j) => r[j] ?? '')) };
+    const out: DeckTable = { header: !!tb.header, rows: rows.map((r) => Array.from({ length: cols }, (_, j) => r[j] ?? '')) };
+    /* الخلايا الملوّنة: بس اللي جوه الجدول الحالي، ومفاتيحها صحيحة. */
+    if (tb.cells && typeof tb.cells === 'object') {
+        const cells: Record<string, DeckCellStyle> = {};
+        for (const [k, v2] of Object.entries(tb.cells as Record<string, unknown>)) {
+            const m = /^(\d{1,2}),(\d{1,2})$/.exec(k);
+            if (!m) continue;
+            const ri = Number(m[1]), ci = Number(m[2]);
+            if (ri >= rows.length || ci >= cols) continue;
+            const st = (v2 || {}) as { fill?: unknown; ink?: unknown };
+            const fill = st.fill === 'accent' || st.fill === 'soft' || st.fill === 'ink' ? st.fill : undefined;
+            const ink = st.ink === 'auto' || st.ink === 'bandInk' || st.ink === 'ink' || st.ink === 'accent' ? st.ink : undefined;
+            if (fill || ink) cells[`${ri},${ci}`] = { ...(fill ? { fill } : {}), ...(ink ? { ink } : {}) };
+        }
+        if (Object.keys(cells).length) out.cells = cells;
+    }
+    const nf = tb.numFmt as { dec?: unknown; sep?: unknown } | undefined;
+    if (nf && typeof nf === 'object') {
+        const dec = Number(nf.dec);
+        out.numFmt = { dec: Number.isFinite(dec) ? Math.min(3, Math.max(0, Math.round(dec))) : 2, sep: nf.sep !== false };
+    }
+    return out;
+}
+
+/* تنسيق رقم الخلية: بيتطبق على الأرقام الصريحة بس (مفيش نص ولا رموز)، عشان
+   ما نفسدش خلية فيها وحدة أو علامة. */
+export function fmtCellText(text: string, f?: DeckNumFmt): string {
+    if (!f) return text;
+    const t = text.trim();
+    if (!/^[+-]?\d+(\.\d+)?$/.test(t)) return text;
+    const n = Number(t);
+    if (!Number.isFinite(n)) return text;
+    const fixed = n.toFixed(f.dec);
+    if (!f.sep) return fixed;
+    const [ip, fp] = fixed.split('.');
+    const sign = ip.startsWith('-') ? '-' : '';
+    const digits = sign ? ip.slice(1) : ip;
+    const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return sign + grouped + (fp ? `.${fp}` : '');
 }
 
 /* رسم بياني في الشريحة: أعمدة أو خط أو دائري، ببيانات بيدخلها المستخدم. */
@@ -327,6 +377,51 @@ export type PlanSlide = {
     colors?: SlideColors;
 };
 
+/* جدول طويل بيتقسم على أكتر من شريحة: الرأس بيتكرر في كل جزء، والعنوان بياخد «(تابع)».
+   من غير كده الصفوف كانت بتتقص عند سقف الشريحة والطالب مش بيعرف إن فيه صفوف ضاعت. */
+export const TABLE_ROWS_PER_SLIDE = 8;
+export function splitTable(tb: DeckTable, hasBullets: boolean): DeckTable[] {
+    const per = hasBullets ? 6 : TABLE_ROWS_PER_SLIDE;
+    if (tb.rows.length <= per) return [tb];
+    const head = tb.header ? tb.rows[0] : null;
+    const body = tb.header ? tb.rows.slice(1) : tb.rows;
+    const take = Math.max(1, per - (head ? 1 : 0));
+    const out: DeckTable[] = [];
+    for (let i = 0; i < body.length; i += take) {
+        const slice = body.slice(i, i + take);
+        const cells: Record<string, DeckCellStyle> = {};
+        for (const [k, v] of Object.entries(tb.cells || {})) {
+            const [ri, ci] = k.split(',').map(Number);
+            if (head && ri === 0) { cells[k] = v; continue; }
+            const idx = ri - (head ? 1 : 0) - i;
+            if (idx >= 0 && idx < slice.length) cells[`${idx + (head ? 1 : 0)},${ci}`] = v;
+        }
+        const part: DeckTable = { header: tb.header, rows: head ? [head, ...slice] : slice };
+        if (Object.keys(cells).length) part.cells = cells;
+        if (tb.numFmt) part.numFmt = tb.numFmt;
+        out.push(part);
+    }
+    return out;
+}
+
+export function cellFill(tok: DeckCellStyle['fill'], accent: string, ink: string, line: string): string | undefined {
+    if (tok === 'accent') return accent;
+    if (tok === 'ink') return ink;
+    if (tok === 'soft') return line;
+    return undefined;
+}
+/* لو الخلية اتلوّنت بلون داكن ومفيش لون نص مختار، النص بيبقى بلون الشريط عشان يبان —
+   ده اللي كان بيطلّع رقم داكن على أخضر داكن. */
+export function autoInkFor(fill?: DeckCellStyle['fill']): DeckCellStyle['ink'] | undefined {
+    return fill === 'accent' || fill === 'ink' ? 'bandInk' : undefined;
+}
+export function cellInk(tok: DeckCellStyle['ink'], head: boolean, accent: string, ink: string, bandInk: string): string {
+    if (tok === 'bandInk') return bandInk;
+    if (tok === 'ink') return ink;
+    if (tok === 'accent') return accent;
+    return head ? bandInk : ink;
+}
+
 export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
     const out: PlanSlide[] = [];
     const deckTitle = s.title.trim();
@@ -340,7 +435,13 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
         if (!bs.length) {
             /* شريحة من غير نقط بس فيها صورة أو جدول أو رسم: بتدخل بكل اللي فيها —
                الصورة كانت بتتشال هنا لو الشريحة ملهاش نقط. */
-            if (title || sl.table || sl.chart || sl.image) out.push({ kind: 'body', title, bullets: [], page: page++, srcId: sl.id, notes: sl.notes, table: sl.table, chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
+            if (title || sl.table || sl.chart || sl.image) {
+                const tchunks = sl.table ? splitTable(sl.table, false) : [];
+                out.push({ kind: 'body', title, bullets: [], page: page++, srcId: sl.id, notes: sl.notes, table: tchunks[0], chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
+                for (let t = 1; t < tchunks.length; t++) {
+                    out.push({ kind: 'body', title: `${title}${cont}`.trim(), bullets: [], page: page++, srcId: sl.id, table: tchunks[t], colors: sl.colors });
+                }
+            }
             continue;
         }
         /* Points that cannot fit on one slide at the smallest readable size move to a
@@ -353,11 +454,12 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
             chunks.push(rest.slice(0, take));
             rest = rest.slice(take);
         }
+        const tchunks2 = sl.table ? splitTable(sl.table, true) : [];
         for (let c = 0; c < chunks.length; c++) {
             const head = c === 0 ? title : `${title}${cont}`.trim();
             const chunk = chunks[c];
             if (!s.progressive) {
-                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, srcId: sl.id, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? sl.table : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
+                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, srcId: sl.id, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? tchunks2[0] : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
                 continue;
             }
             for (let k = 0; k < chunk.length; k++) {
@@ -372,11 +474,14 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
                     imgShape: c === 0 && k === 0 ? sl.imgShape : undefined,
                     imgShadow: c === 0 && k === 0 ? sl.imgShadow : undefined,
                     imgPos: c === 0 && k === 0 ? sl.imgPos : undefined,
-                    table: c === 0 && k === 0 ? sl.table : undefined,
+                    table: c === 0 && k === 0 ? tchunks2[0] : undefined,
                     chart: c === 0 && k === 0 ? sl.chart : undefined,
                     colors: c === 0 && k === 0 ? sl.colors : undefined,
                 });
             }
+        }
+        for (let t = 1; t < tchunks2.length; t++) {
+            out.push({ kind: 'body', title: `${title}${cont}`.trim(), bullets: [], page: page++, srcId: sl.id, table: tchunks2[t], colors: sl.colors });
         }
     }
     /* صفحة المراجع: مرقّمة، وبتتقسم لو أكتر من شريحة واحدة. */
@@ -743,20 +848,25 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
         if (hasTable) {
             const tb = p.table!;
             const top = topH + 0.48 + (p.bullets.length ? 1.75 : 0);
-            const cellRows = tb.rows.map((row, ri) => row.map((cell) => ({
-                text: cell,
-                options: {
-                    fontFace: font.body,
-                    fontSize: 11,
-                    color: ri === 0 && tb.header ? tpl.bandInk : cInk,
-                    bold: ri === 0 && tb.header,
-                    fill: ri === 0 && tb.header ? { color: cAcc } : { color: cBg },
-                    align,
-                    rtlMode: rtl,
-                    lang: langTag,
-                    valign: 'middle' as const,
-                },
-            })));
+            const cellRows = tb.rows.map((row, ri) => row.map((cell, ci) => {
+                const head = ri === 0 && tb.header;
+                const st = tb.cells?.[`${ri},${ci}`];
+                const fill = cellFill(st?.fill, cAcc, cInk, tpl.line) || (head ? cAcc : cBg);
+                return {
+                    text: fmtCellText(cell, tb.numFmt),
+                    options: {
+                        fontFace: font.body,
+                        fontSize: 11,
+                        color: cellInk(st?.ink || autoInkFor(st?.fill), head, cAcc, cInk, tpl.bandInk),
+                        bold: head,
+                        fill: { color: fill },
+                        align,
+                        rtlMode: rtl,
+                        lang: langTag,
+                        valign: 'middle' as const,
+                    },
+                };
+            }));
             sl.addTable(cellRows, {
                 /* مساحة الشعار في الركن: من غيرها آخر صف بيركب عليه في الملف. */
                 x: 0.9, y: top, w: W - 1.8, h: Math.max(0.8, H - top - 0.85),

@@ -5059,6 +5059,9 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-axisrow { display: flex; gap: 8px; flex-wrap: wrap; }
 .azu-dk-axisrow .azu-dk-cell { flex: 1 1 160px; }
 .azu-dk-chartval { margin-top: 2px; }
+.azu-dk-cell.is-styled { border-color: rgba(0,0,0,.35); }
+.azu-dk-cell.is-sel { outline: 2px solid currentColor; outline-offset: 1px; }
+.azu-dk-cellpal { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(0,0,0,.14); }
 .azu-dk-series { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.14); }
 .azu-dk-series .azu-dk-logorow { gap: 8px; }
 .azu-dk-slabel { flex: 0 0 auto; min-width: 54px; font-size: 12px; opacity: .65; }
