@@ -128,7 +128,10 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
     React.useEffect(() => { window.setTimeout(() => inputRef.current?.focus(), 60); }, []);
     const acadVer = useAcad();
     const me = useAuth();
-    const results = searchAll(q, acadVer, me?.user.faculty);
+    const site = useSite();
+    /* نتيجة البحث بتختفي مع القسم المقفول، زي رابطه في الهيدر والفوتر. */
+    const results = searchAll(q, acadVer, me?.user.faculty)
+        .filter((r) => { const k = SWITCH_OF[r.to]; return !k || switchOn(site, k); });
     const byGroup: Record<string, typeof results> = {};
     for (const r of results) (byGroup[r.g] ??= []).push(r);
     return <dialog ref={ref} className="azu-searchdlg" aria-label={t('header.search')} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
