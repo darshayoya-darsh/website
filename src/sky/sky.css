@@ -76,3 +76,22 @@
 .azu-sky-sun { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--sky-line, #dcd6c8); border-inline-start: 3px solid #1d6f5f; border-radius: 10px; background: rgba(29, 111, 95, .06); font-size: 13px; }
 .azu-sky-sun ul { margin: 6px 0 0; padding-inline-start: 18px; }
 .azu-sky-sun li { margin-bottom: 4px; }
+
+/* Search: the box, the drop-down of hits, and the "nothing found" line. */
+.azu-sky-find { position: relative; margin: 10px 0 0; }
+.azu-sky-q { width: 100%; }
+.azu-sky-hits { list-style: none; margin: 6px 0 0; padding: 6px; position: absolute; z-index: 5; inset-inline: 0; background: var(--azu-card, #fff); border: 1px solid var(--sky-line, #dcd6c8); border-radius: 10px; box-shadow: 0 10px 24px rgba(0,0,0,.12); max-height: 320px; overflow-y: auto; }
+.azu-sky-hit { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 10px; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.azu-sky-hit:hover, .azu-sky-hit:focus-visible { background: rgba(29, 111, 95, .1); }
+.azu-sky-hit b { font-size: 14px; font-weight: 600; }
+.azu-sky-hit span { font-size: 12px; opacity: .7; }
+.azu-sky-nohit { margin: 6px 0 0; font-size: 13px; opacity: .7; }
+
+/* Night vision: the dark-red screen observers actually use at the eyepiece. */
+.azu-sky-night { background: #170404; color: #ff8a80; }
+.azu-sky-night .azu-title, .azu-sky-night .azu-lead, .azu-sky-night .azu-kicker, .azu-sky-night .azu-sky-note, .azu-sky-night .azu-sky-build { color: #ff8a80; }
+.azu-sky-night .azu-sky-canvas { filter: sepia(1) hue-rotate(-45deg) saturate(2.6) brightness(.72); }
+.azu-sky-night .azu-btn { background: #240808; color: #ff9a90; border-color: #5a1a1a; }
+.azu-sky-night .azu-btn-primary { background: #8a1f1a; color: #fff; border-color: #8a1f1a; }
+.azu-sky-night .azu-sky-info, .azu-sky-night .azu-sky-mag, .azu-sky-night .azu-sky-ecl, .azu-sky-night .azu-sky-sun, .azu-sky-night .azu-sky-tour-card, .azu-sky-night .azu-sky-measure { background: #200606; border-color: #5a1a1a; color: #ffb0a8; }
+.azu-sky-night .azu-sky-wrap { border-color: #5a1a1a; }

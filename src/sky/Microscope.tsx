@@ -37,11 +37,15 @@ const INDEX_URL = `${BASE}slides/index.json`;
 /* The six objectives a real light microscope has. `z` is how far the photo is blown up relative
    to the fitted view; a slide can only carry the objectives its own pixel count supports. */
 const OBJECTIVES = [
+    { n: 1.25, z: 0.85, oil: false },
     { n: 2, z: 1, oil: false },
     { n: 4, z: 1.35, oil: false },
     { n: 10, z: 2, oil: false },
     { n: 20, z: 3, oil: false },
     { n: 40, z: 4.5, oil: false },
+    { n: 50, z: 5.2, oil: true },
+    { n: 60, z: 5.6, oil: false },
+    { n: 90, z: 5.9, oil: true },
     { n: 100, z: 6, oil: true },
 ];
 
@@ -187,7 +191,7 @@ export function MicroscopeTool() {
         return Math.round(Math.min(ceiling, Math.max(want, floor)));
     }, [narrow, slide, box.w, vp.h]);
 
-    const wanted = (OBJECTIVES.find(o => o.n === obj) || OBJECTIVES[2]).z;
+    const wanted = (OBJECTIVES.find(o => o.n === obj) || OBJECTIVES[3]).z;
     /* Native pixels are the ceiling: a 700 px wide photo on a 310 px stage stops at 2.2×.
        The ceiling depends on how wide the photo is drawn, so it is measured here rather than
        baked into the data: on a phone the same photo is drawn smaller and carries more lenses. */

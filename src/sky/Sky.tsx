@@ -312,6 +312,9 @@ export function SkyTool() {
     const [city, setCity] = React.useState(0);
     const [geo, setGeo] = React.useState<{ lat: number; lon: number; label: string } | null>(null);
     const [labels, setLabels] = React.useState(true);
+    const [night, setNight] = React.useState(false);
+    const [play, setPlay] = React.useState(false);
+    const [q, setQ] = React.useState('');
     const [clock, setClock] = React.useState(() => Date.now());
     const [sunPath, setSunPath] = React.useState<{ maxAlt: number; at: number; dec: number; lat: number } | null>(null);
     const [ecl, setEcl] = React.useState<{ solar?: { t: number; kind: string }; lunar?: { t: number; kind: string } } | null>(null);
@@ -343,6 +346,20 @@ export function SkyTool() {
     }, [now]);
 
     const when = React.useMemo(() => new Date(now ? clock : clock + offsetH * 3600e3), [now, clock, offsetH]);
+
+    /* Time-lapse: let the sky turn in front of the visitor. One step is half an
+       hour, five steps a second, so an evening passes in a few seconds. */
+    React.useEffect(() => {
+        if (!play) return;
+        const t = window.setInterval(() => {
+            setNow(false);
+            setOffsetH(v => {
+                const next = v + 0.5;
+                return next > 48 ? -24 : next;
+            });
+        }, 200);
+        return () => window.clearInterval(t);
+    }, [play]);
 
     /* planets, Sun and Moon from astronomy-engine */
     React.useEffect(() => {
@@ -740,6 +757,42 @@ export function SkyTool() {
         setZoom(z => Math.max(0.6, Math.min(14, z * (ev.deltaY < 0 ? 1.12 : 0.89))));
     }
 
+    /* Search by name in either language: stars from the named list, the Sun,
+       Moon and planets, and the constellations by their own names. */
+    const searchHits = React.useMemo(() => {
+        const term = q.trim().toLowerCase();
+        if (term.length < 2) return [] as { key: string; en: string; ar: string; az: number; alt: number; kind: string }[];
+        const lst = siderealHours(when, loc.lon);
+        const out: { key: string; en: string; ar: string; az: number; alt: number; kind: string }[] = [];
+        for (const [en, ar, ra, dec] of NAMED) {
+            if (!en.toLowerCase().includes(term) && !ar.includes(term)) continue;
+            const aa = toAltAz(ra, dec, loc.lat, lst);
+            out.push({ key: 'star:' + en, en, ar, az: aa.az, alt: aa.alt, kind: 'star' });
+        }
+        for (const b of bodies) {
+            if (!b.nameEn.toLowerCase().includes(term) && !b.nameAr.includes(term)) continue;
+            out.push({ key: b.key, en: b.nameEn, ar: b.nameAr, az: b.az, alt: b.alt, kind: 'body' });
+        }
+        for (const c of CONSTELLATIONS) {
+            const nm = c[1], nmAr = c[2] || c[1];
+            if (!nm.toLowerCase().includes(term) && !nmAr.includes(term)) continue;
+            out.push({ key: 'con:' + nm, en: nm, ar: nmAr, az: NaN, alt: NaN, kind: 'constellation' });
+        }
+        return out.slice(0, 8);
+    }, [q, when, loc.lat, loc.lon, bodies]);
+
+    function jumpTo(hit: { en: string; az: number; alt: number; kind: string }) {
+        setQ('');
+        if (hit.kind === 'constellation' || Number.isNaN(hit.az)) return;
+        view.current = { az: hit.az, alt: Math.max(-10, Math.min(85, hit.alt)) };
+        setZoom(2.6);
+        setTick(v => v + 1);
+        window.setTimeout(() => {
+            const o = objs.current.find(x => x.nameEn === hit.en);
+            if (o) setSel(o);
+        }, 140);
+    }
+
     /* Move the view to a tour step's object, if that object is up right now. */
     function goStep(tour: Tour, i: number) {
         const step = tour.steps[i];
@@ -785,7 +838,7 @@ export function SkyTool() {
 
     const fmt = (n: number, d = 1) => n.toLocaleString(ar ? 'ar-EG' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 
-    return <section className="azu-section azu-flow azu-sky">
+    return <section className={`azu-section azu-flow azu-sky${night ? ' azu-sky-night' : ''}`}>
         <Crumb items={[{ label: L('Home', 'الرئيسية'), to: '/' }, { label: L('Tools', 'الأدوات'), to: '/tools' }, { label: L('Sky', 'التلسكوب') }]} />
         <div className="azu-kicker">{L('Tools', 'الأدوات')}</div>
         <h1 className="azu-title">{L('Sky Telescope', 'التلسكوب')}</h1>
@@ -799,6 +852,26 @@ export function SkyTool() {
                 'اسحب، وقرّب، ودوس على أي جسم تقرا عنه.',
             )}</span>
         </p>
+
+        <div className="azu-sky-find">
+            <input
+                className="azu-input azu-sky-q"
+                type="search"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder={L('Search a star, a planet or a constellation', 'دوّر على نجم أو كوكب أو كوكبة')}
+                aria-label={L('Search the sky', 'البحث في السماء')}
+            />
+            {searchHits.length > 0 && <ul className="azu-sky-hits" role="listbox" aria-label={L('Results', 'النتايج')}>
+                {searchHits.map(h => <li key={h.key}>
+                    <button type="button" className="azu-sky-hit" onClick={() => jumpTo(h)}>
+                        <b>{ar ? h.ar : h.en}</b>
+                        <span>{h.kind === 'constellation' ? L('constellation', 'كوكبة') : h.alt < 0 ? L('below the horizon now', 'تحت الأفق دلوقتي') : `${fmt(h.alt)}°`}</span>
+                    </button>
+                </li>)}
+            </ul>}
+            {q.trim().length >= 2 && searchHits.length === 0 && <p className="azu-sky-nohit">{L('Nothing by that name.', 'مفيش حاجة بالاسم ده.')}</p>}
+        </div>
 
         <div className="azu-sky-bar">
             <button type="button" className={`azu-btn${now ? ' azu-btn-primary' : ''}`} onClick={() => { setNow(true); setOffsetH(0); }}>
@@ -816,6 +889,12 @@ export function SkyTool() {
             <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.min(14, z * 1.35))} aria-label={L('Zoom in', 'تكبير')}><Icon name="search" size={15} /></button>
             <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.max(0.6, z / 1.35))} aria-label={L('Zoom out', 'تصغير')}><Icon name="zoomout" size={15} /></button>
             <button type="button" className="azu-btn" onClick={() => setLabels(v => !v)}>{labels ? L('Labels on', 'الأسماء ظاهرة') : L('Labels off', 'الأسماء مخفية')}</button>
+            <button type="button" className={`azu-btn${play ? ' azu-btn-primary' : ''}`} onClick={() => setPlay(v => !v)} aria-pressed={play}>
+                <Icon name={play ? 'close' : 'clock'} size={15} /> {play ? L('Stop', 'وقّف') : L('Time-lapse', 'تسريع الوقت')}
+            </button>
+            <button type="button" className={`azu-btn${night ? ' azu-btn-primary' : ''}`} onClick={() => setNight(v => !v)} aria-pressed={night}>
+                <Icon name="target" size={15} /> {night ? L('Night vision on', 'رؤية ليلية') : L('Night vision', 'الرؤية الليلية')}
+            </button>
             <button type="button" className="azu-btn" onClick={locate}><Icon name="globe" size={15} /> {L('My location', 'موقعي')}</button>
             <select className="azu-input azu-sky-city" value={city} onChange={e => { setCity(Number(e.target.value)); setGeo(null); }} aria-label={L('City', 'المدينة')}>
                 {CITIES.map((c, i) => <option key={c.en} value={i}>{pickLang(c.en, c.ar)}</option>)}
