@@ -1,5 +1,6 @@
 import React from 'react';
 import { readLang, useLang } from './i18n';
+import { LANE } from './auth';
 
 /* hCaptcha — جاهز بس مطفّي.
    التشغيل خطوة واحدة لصاحب المنصة: حساب hCaptcha مجاني، المفتاحين في
@@ -10,7 +11,11 @@ import { readLang, useLang } from './i18n';
    المفتاح السري (secret) مكانه Supabase ← Authentication ← Attack Protection، ومش في الكود. */
 export const CAPTCHA_SITE_KEY = '608a0dfc-5744-43fc-bf04-5e607f0c746c';
 
+/* The test lane lets the review lab sign in without solving hCaptcha (the widget kept
+   failing there and blocked every sign-in). Live keeps the box exactly as it is: the
+   build's lane is fixed at build time, so nothing here can reach the live bundle. */
 export function captchaOn(): boolean {
+    if (LANE === 'test') return false;
     return CAPTCHA_SITE_KEY.trim().length > 0;
 }
 
