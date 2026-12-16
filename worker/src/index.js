@@ -1038,6 +1038,185 @@ async function handleResend(request, env) {
     return proxyAuth(env, `${env.SUPA_URL}/auth/v1/resend`, 'POST', withCaptcha(b, b?.captcha_token), null);
 }
 
+/* ---- Proving the address without blocking the account ---------------------
+   Sign-up no longer waits for an email (the project has Confirm email off), so
+   the address is proven afterwards: the page asks the Worker for the code,
+   Supabase mails it through whatever sender the project has configured that
+   day (Gmail SMTP today, the Send Email Hook once a provider is in place), and
+   the code is checked against Supabase. Nothing here can fail a sign-up. */
+async function userFromToken(env, token) {
+    try {
+        const r = await fetch(`${env.SUPA_URL}/auth/v1/user`, {
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}` },
+            signal: AbortSignal.timeout(4000),
+        });
+        if (!r.ok) return null;
+        const u = await r.json();
+        return u?.id ? u : null;
+    } catch { return null; }
+}
+
+async function handleVerifySend(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const auth = request.headers.get('Authorization') || '';
+    if (!auth.startsWith('Bearer ')) return json({ ok: false, code: 'unauthorized' }, 401);
+    const b = await request.json().catch(() => ({}));
+    const u = await userFromToken(env, auth.slice(7));
+    if (!u) return json({ ok: false, code: 'unauthorized' }, 401);
+    const email = String(u.email || '').trim().toLowerCase();
+    if (!email) return json({ ok: false, code: 'no_email' }, 400);
+
+    /* Three codes an hour per account: enough for a lost email, few enough that
+       one student cannot spend the project's daily sending quota. */
+    const wait = await guardHit(env, `v:${u.id}`, 3, 3600, 900);
+    if (wait > 0) return json({ ok: false, code: 'locked', wait }, 429);
+
+    const r = await fetch(`${env.SUPA_URL}/auth/v1/otp`, {
+        method: 'POST',
+        headers: { apikey: env.SUPA_KEY, 'Content-Type': 'application/json' },
+        body: JSON.stringify(withCaptcha({ email, create_user: false }, b?.captcha_token)),
+    });
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        return json({ ok: false, code: d?.error_code || 'send_failed' }, 200);
+    }
+    return json({ ok: true }, 200);
+}
+
+async function handleVerifyMark(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const auth = request.headers.get('Authorization') || '';
+    if (!auth.startsWith('Bearer ')) return json({ ok: false, code: 'unauthorized' }, 401);
+    try {
+        const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/email_verify_mark`, {
+            method: 'POST',
+            headers: { apikey: env.SUPA_KEY, Authorization: auth, 'Content-Type': 'application/json' },
+            body: '{}',
+            signal: AbortSignal.timeout(4000),
+        });
+        return json({ ok: r.ok }, r.ok ? 200 : 400);
+    } catch { return json({ ok: false }, 502); }
+}
+
+/* ---- Send Email Hook: Supabase -> Worker -> provider ---------------------
+   A project has one SMTP sender, so a second provider only helps if the mail
+   leaves from here. Supabase hands over the action and its token, this code
+   writes the message and walks the configured providers in order: one that
+   fails or is out of quota falls through to the next. The hook answers 200 even
+   when every provider failed, because a failed send must never become a failed
+   sign-in or password reset on the page. */
+function b64bytes(b64) {
+    const bin = atob(b64.replace(/-/g, '+').replace(/_/g, '/'));
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+
+async function hookSignatureOk(env, request, raw) {
+    const secret = String(env.EMAIL_HOOK_SECRET || '').trim();
+    if (!secret) return false;
+    const id = request.headers.get('webhook-id') || '';
+    const ts = request.headers.get('webhook-timestamp') || '';
+    const sigHeader = request.headers.get('webhook-signature') || '';
+    if (!id || !ts || !sigHeader) return false;
+    /* Five minutes of slack: a replayed request older than that is refused. */
+    if (Math.abs(Math.floor(Date.now() / 1000) - Number(ts)) > 300) return false;
+    try {
+        const key = b64bytes(secret.replace(/^v1,/, '').replace(/^whsec_/, ''));
+        const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+        const mac = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${id}.${ts}.${raw}`));
+        const mine = btoa(String.fromCharCode(...new Uint8Array(mac)));
+        return sigHeader.split(' ').some((part) => part.replace(/^v1,/, '') === mine);
+    } catch { return false; }
+}
+
+/* The four actions that matter to a student. Anything else still goes out, with
+   the plain wording, so a new Supabase action never silently stops mailing. */
+function hookMail(action, d) {
+    const code = String(d?.token || '');
+    const ar = {
+        signup: ['أكد بريدك على AZU Science', `كود تأكيد بريدك: ${code}\n\nلو مش انت اللي سجّلت، اتجاهل الرسالة دي.`],
+        recovery: ['استعادة كلمة السر — AZU Science', `كود استعادة كلمة السر: ${code}\n\nلو مش انت اللي طلبته، اتجاهل الرسالة دي.`],
+        magiclink: ['كود الدخول — AZU Science', `كود الدخول بتاعك: ${code}`],
+        email_change: ['تأكيد الإيميل الجديد — AZU Science', `كود تأكيد الإيميل الجديد: ${code}`],
+        invite: ['دعوة لـ AZU Science', `كود الدعوة: ${code}`],
+        reauthentication: ['كود التأكيد — AZU Science', `كود التأكيد: ${code}`],
+    };
+    const en = {
+        signup: ['Confirm your email on AZU Science', `Your confirmation code: ${code}\n\nIf you did not sign up, ignore this message.`],
+        recovery: ['Reset your password — AZU Science', `Your reset code: ${code}\n\nIf you did not ask for it, ignore this message.`],
+        magiclink: ['Your sign-in code — AZU Science', `Your code: ${code}`],
+        email_change: ['Confirm your new email — AZU Science', `Your code: ${code}`],
+        invite: ['Invitation to AZU Science', `Your code: ${code}`],
+        reauthentication: ['Your confirmation code — AZU Science', `Your code: ${code}`],
+    };
+    const pick = (ar[action] || ar.signup);
+    const alt = (en[action] || en.signup);
+    return { subject: pick[0], text: `${pick[1]}\n\n— — —\n\n${alt[1]}` };
+}
+
+async function sendOne(kind, key, from, fromName, to, subject, text) {
+    const k = String(key || '').trim();
+    if (!k) return false;
+    try {
+        if (kind === 'brevo') {
+            const r = await fetch('https://api.brevo.com/v3/smtp/email', {
+                method: 'POST',
+                headers: { 'api-key': k, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ sender: { email: from, name: fromName }, to: [{ email: to }], subject, textContent: text }),
+                signal: AbortSignal.timeout(8000),
+            });
+            return r.ok;
+        }
+        if (kind === 'smtp2go') {
+            const r = await fetch('https://api.smtp2go.com/v3/email/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ api_key: k, sender: `${fromName} <${from}>`, to: [to], subject, text_body: text }),
+                signal: AbortSignal.timeout(8000),
+            });
+            if (!r.ok) return false;
+            const d = await r.json().catch(() => ({}));
+            return d?.data?.succeeded > 0;
+        }
+        if (kind === 'resend') {
+            const r = await fetch('https://api.resend.com/emails', {
+                method: 'POST',
+                headers: { Authorization: `Bearer ${k}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ from: `${fromName} <${from}>`, to: [to], subject, text }),
+                signal: AbortSignal.timeout(8000),
+            });
+            return r.ok;
+        }
+        return false;
+    } catch { return false; }
+}
+
+async function handleEmailHook(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const raw = await request.text();
+    if (!(await hookSignatureOk(env, request, raw))) return json({ error: 'unauthorized' }, 401);
+    let p;
+    try { p = JSON.parse(raw); } catch { return json({ error: 'bad body' }, 400); }
+    const to = String(p?.user?.email || '').trim();
+    const action = String(p?.email_data?.email_action_type || 'signup');
+    if (!to) return json({ ok: true }, 200);
+    const mail = hookMail(action, p?.email_data || {});
+    const from = String(env.EMAIL_FROM || '').trim();
+    const fromName = String(env.EMAIL_FROM_NAME || 'AZU Science').trim();
+
+    /* Primary then fallback. Order lives in the environment so a provider can be
+       swapped or removed without touching this code. */
+    const chain = [
+        [String(env.EMAIL_PROVIDER_1 || '').trim(), env.EMAIL_KEY_1],
+        [String(env.EMAIL_PROVIDER_2 || '').trim(), env.EMAIL_KEY_2],
+    ].filter(([kind, key]) => kind && key && from);
+    for (const [kind, key] of chain) {
+        if (await sendOne(kind, key, from, fromName, to, mail.subject, mail.text)) return json({ ok: true }, 200);
+    }
+    return json({ ok: true, sent: false }, 200);
+}
+
 /* ---- Session age, enforced here ------------------------------------------
    Supabase's session time-box and inactivity timeout are paid-plan settings,
    so a refresh token otherwise stays valid for ever. The Worker is the only
@@ -1608,6 +1787,9 @@ export default {
             if (url.pathname === '/auth/password') return await handleSetPassword(request, env);
             if (url.pathname === '/auth/recover') return await handleRecover(request, env);
             if (url.pathname === '/auth/resend') return await handleResend(request, env);
+            if (url.pathname === '/auth/verify/send') return await handleVerifySend(request, env);
+            if (url.pathname === '/auth/verify/mark') return await handleVerifyMark(request, env);
+            if (url.pathname === '/hooks/send-email') return await handleEmailHook(request, env);
             if (url.pathname === '/auth/refresh') return await handleRefresh(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env, ctx);
         } catch (e) {
