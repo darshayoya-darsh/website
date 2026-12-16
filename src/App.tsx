@@ -67,7 +67,7 @@ const swDisc = (id: string, ar: string) => pickLang(t(SW_DISC_EN[id] || ''), ar)
 const GRADE_KEY: Record<string, string> = { Excellent: 'calc.g_excellent', 'Very good': 'calc.g_verygood', Good: 'calc.g_good', Pass: 'calc.g_pass', Fail: 'calc.g_fail' };
 import { PROGRAM_AR } from './programAr';
 import { msgSend } from './msg';
-import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
+import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE, sendVerifyCode, verifyEmailCode } from './auth';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 const ExperiencesPage = React.lazy(() => import('./Experiences').then(m => ({ default: m.ExperiencesPage })));
 const SuggestionsPage = React.lazy(() => import('./Suggestions').then(m => ({ default: m.SuggestionsPage })));
@@ -1554,6 +1554,52 @@ function PwChangedBanner() {
     </div>;
 }
 
+
+/* Sign-up no longer waits for an email, so the address may still be unproven. This notice
+   stays until the code from the confirmation email is accepted, because an unproven address
+   is the one thing that can cost a student their password reset later. */
+function EmailVerifyNotice() {
+    const session = useAuth();
+    const [open, setOpen] = React.useState(false);
+    const [code, setCode] = React.useState('');
+    const [msg, setMsg] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    if (!session || session.user.emailVerified !== false) return null;
+
+    const send = async () => {
+        setBusy(true); setMsg('');
+        try {
+            await sendVerifyCode();
+            setOpen(true);
+            setMsg(pickLang('We sent a confirmation code to your email. If it does not arrive, try again in a few minutes.', 'بعتنا كود تأكيد على بريدك. لو مجاش، جرّب تبعته تاني بعد شوية.'));
+        } catch {
+            setOpen(true);
+            setMsg(pickLang('We could not send the code right now. Try again in a few minutes.', 'مش قادرين نبعت الكود دلوقتي. جرّب تاني بعد شوية.'));
+        } finally { setBusy(false); }
+    };
+    const confirm = async () => {
+        setBusy(true); setMsg('');
+        try {
+            await verifyEmailCode(code.trim());
+            setMsg(pickLang('Your email is confirmed.', 'تم تأكيد بريدك.'));
+        } catch {
+            setMsg(pickLang('That code did not work. Check it, or send a new one.', 'الكود ده مش شغال. راجعه، أو ابعت كود جديد.'));
+        } finally { setBusy(false); }
+    };
+
+    return <div className="azu-confirmed" dir="auto" role="status">
+        <Icon name="mail" size={16} />
+        <span>
+            {pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}
+            {open && <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" style={{ marginInlineStart: 8, width: 110 }} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" />}
+            {msg && <span className="azu-note" style={{ display: 'block', marginTop: 4 }}>{msg}</span>}
+        </span>
+        {open
+            ? <button type="button" className="azu-btn azu-btn-primary" disabled={busy || code.trim().length < 4} onClick={confirm}>{pickLang('Confirm', 'تأكيد')}</button>
+            : <button type="button" className="azu-btn" disabled={busy} onClick={send}>{pickLang('Send code', 'ابعت الكود')}</button>}
+    </div>;
+}
+
 /* Each page gets its own tab title, taken from the page's h1 (R6). */
 const SITE_TITLE = 'AZU Science';
 function useRouteTitle() {
@@ -1626,6 +1672,7 @@ function MemberApp() {
             <TopBar />
             <ConfirmedBanner />
             <PwChangedBanner />
+            <EmailVerifyNotice />
             <TrackNotice />
             <MfaGate />
             <div className="azu-route">
