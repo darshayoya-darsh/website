@@ -2141,6 +2141,7 @@ function DeckMakerInner() {
                             <div className="azu-modal">
                                 <h3 className="azu-dk-h">{t('deck.new')}</h3>
                                 <p className="azu-dk-note">{t('deck.new_ask')}</p>
+                                {deckMsg && <p className={deckMsg.kind === 'err' ? 'azu-admin-err' : 'azu-dk-note'} role="status" dir="auto">{deckMsg.text}</p>}
                                 <div className="azu-modal-actions">
                                     <button type="button" className="azu-btn azu-btn-primary" disabled={saving} onClick={() => { void (async () => { const ok = await onSaveDeck(); if (ok) { setNewAsk(false); onNewDeck(); } })(); }}>{t('deck.new_save')}</button>
                                     <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setNewAsk(false); onNewDeck(); }}>{t('deck.new_discard')}</button>
