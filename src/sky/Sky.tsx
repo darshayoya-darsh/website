@@ -217,6 +217,32 @@ const CITIES: { en: string; ar: string; lat: number; lon: number }[] = [
     { en: 'Makkah', ar: 'مكة', lat: 21.3891, lon: 39.8579 },
 ];
 
+/* The phone's own compass and tilt, turned into the view the canvas draws.
+   iOS hands us a clockwise compass heading; the spec's alpha runs anticlockwise,
+   so Android absolute events are flipped. beta 0 is the phone flat facing the
+   zenith and beta 90 is upright at the horizon. Landscape swaps tilt to gamma. */
+type Tilt = { az: number; alt: number };
+
+function sensorToView(e: DeviceOrientationEvent): Tilt | null {
+    const alpha = typeof e.alpha === 'number' ? e.alpha : null;
+    const beta = typeof e.beta === 'number' ? e.beta : null;
+    const gamma = typeof e.gamma === 'number' ? e.gamma : null;
+    const compass = (e as DeviceOrientationEvent & { webkitCompassHeading?: number }).webkitCompassHeading;
+    let az: number | null = null;
+    if (typeof compass === 'number' && isFinite(compass)) az = compass;
+    else if (alpha !== null) az = (360 - alpha) % 360;
+    if (az === null) return null;
+    const angle = (screen as Screen & { orientation?: { angle?: number } }).orientation?.angle ?? 0;
+    let alt: number;
+    if (angle === 90 || angle === 270) {
+        az = (az + (angle === 90 ? 90 : 270)) % 360;
+        alt = 90 - Math.abs(gamma ?? 0);
+    } else {
+        alt = 90 - (beta ?? 90);
+    }
+    return { az: (az + 360) % 360, alt: Math.max(-30, Math.min(90, alt)) };
+}
+
 export function SkyTool() {
     const ar = readLang() === 'ar';
     const L = (en: string, arabic: string) => pickLang(en, arabic);
@@ -235,6 +261,12 @@ export function SkyTool() {
     const [geo, setGeo] = React.useState<{ lat: number; lon: number; label: string } | null>(null);
     const [labels, setLabels] = React.useState(true);
     const [clock, setClock] = React.useState(() => Date.now());
+    const [arOn, setArOn] = React.useState(false);
+    const [arMsg, setArMsg] = React.useState('');
+    const [tick, setTick] = React.useState(0);
+    const arOff = React.useRef({ az: 0, alt: 0 });
+    const arSeen = React.useRef(0);
+    const arPaint = React.useRef(0);
     const view = React.useRef({ az: 180, alt: 40 });
     const drag = React.useRef<{ x: number; y: number } | null>(null);
     const objs = React.useRef<Obj[]>([]);
@@ -295,6 +327,34 @@ export function SkyTool() {
         })();
         return () => { dead = true; };
     }, [when, loc.lat, loc.lon]);
+
+    /* AR: while it is on, the device's own compass and tilt drive the view.
+       If no reading arrives the tool says so and falls back to the normal view. */
+    React.useEffect(() => {
+        if (!arOn) return;
+        const names = ['deviceorientationabsolute', 'deviceorientation'];
+        const onTilt = (ev: Event) => {
+            const t = sensorToView(ev as DeviceOrientationEvent);
+            if (!t) return;
+            arSeen.current = Date.now();
+            view.current = {
+                az: (t.az + arOff.current.az + 360) % 360,
+                alt: Math.max(-20, Math.min(90, t.alt + arOff.current.alt)),
+            };
+            const ms = Date.now();
+            if (ms - arPaint.current > 40) { arPaint.current = ms; setTick(v => v + 1); }
+        };
+        for (const n of names) window.addEventListener(n, onTilt, true);
+        const guard = window.setTimeout(() => {
+            if (arSeen.current) return;
+            setArOn(false);
+            setArMsg(L('This device did not send a compass or tilt reading, so the sky stays in the normal view.', 'الجهاز ده مبعتش قراءة بوصلة أو ميل، فالسماء هتفضل في الوضع العادي.'));
+        }, 3000);
+        return () => {
+            window.clearTimeout(guard);
+            for (const n of names) window.removeEventListener(n, onTilt, true);
+        };
+    }, [arOn]);
 
     /* draw */
     React.useEffect(() => {
@@ -464,7 +524,7 @@ export function SkyTool() {
         }
 
         objs.current = visible;
-    }, [stars, lines, bodies, when, zoom, loc.lat, loc.lon, labels, sel, ar]);
+    }, [stars, lines, bodies, when, zoom, loc.lat, loc.lon, labels, sel, ar, tick]);
 
     /* keep the canvas correct on resize */
     React.useEffect(() => {
@@ -502,6 +562,15 @@ export function SkyTool() {
         const fov = 100 / zoom;
         const box = wrap.current; if (!box) return;
         const k = fov / Math.max(200, Math.min(box.clientWidth, box.clientHeight));
+        if (arOn) {
+            /* The sensor owns the view while AR is on, so a drag becomes an alignment offset. */
+            arOff.current = {
+                az: arOff.current.az + dx * k,
+                alt: Math.max(-40, Math.min(40, arOff.current.alt + dy * k)),
+            };
+            setTick(v => v + 1);
+            return;
+        }
         view.current = {
             az: (view.current.az + dx * k + 360) % 360,
             alt: Math.max(-20, Math.min(90, view.current.alt + dy * k)),
@@ -512,6 +581,29 @@ export function SkyTool() {
     function wheel(ev: React.WheelEvent<HTMLCanvasElement>) {
         ev.preventDefault();
         setZoom(z => Math.max(0.6, Math.min(14, z * (ev.deltaY < 0 ? 1.12 : 0.89))));
+    }
+
+    async function toggleAr() {
+        if (arOn) { setArOn(false); setArMsg(''); arOff.current = { az: 0, alt: 0 }; return; }
+        if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
+            setArMsg(L('This browser does not report the phone tilt, so the sky stays in the normal view.', 'المتصفح ده مش بيبلّغ عن ميل الموبايل، فالسماء هتفضل في الوضع العادي.'));
+            return;
+        }
+        const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
+        if (typeof DOE.requestPermission === 'function') {
+            let answer = '';
+            try { answer = await DOE.requestPermission(); } catch { answer = 'error'; }
+            if (answer !== 'granted') {
+                setArMsg(answer === 'error'
+                    ? L('The motion permission could not be requested, so the sky stays in the normal view.', 'مش قادر أطلب إذن الحركة، فالسماء هتفضل في الوضع العادي.')
+                    : L('Motion permission was refused, so the sky stays in the normal view. Allow it in the browser settings, then press AR mode again.', 'إذن الحركة مرفوض، فالسماء هتفضل في الوضع العادي. اسمح بيه من إعدادات المتصفح وادوس الواقع المعزز تاني.'));
+                return;
+            }
+        }
+        arOff.current = { az: 0, alt: 0 };
+        arSeen.current = 0;
+        setArMsg(L('Point the phone at the sky and turn around. The direction comes from the device compass and is approximate; drag to correct it.', 'وجّه الموبايل ناحية السما ولف حواليك. الاتجاه جاي من بوصلة الجهاز وهو تقريبي — اسحب لو محتاج تظبطه.'));
+        setArOn(true);
     }
 
     function locate() {
@@ -544,6 +636,9 @@ export function SkyTool() {
             <button type="button" className={`azu-btn${now ? ' azu-btn-primary' : ''}`} onClick={() => { setNow(true); setOffsetH(0); }}>
                 <Icon name="clock" size={15} /> {L('Sky now', 'السماء دلوقتي')}
             </button>
+            <button type="button" className={`azu-btn${arOn ? ' azu-btn-primary' : ''}`} onClick={toggleAr} aria-pressed={arOn}>
+                <Icon name="camera" size={15} /> {arOn ? L('AR on', 'الواقع المعزز شغال') : L('AR mode', 'الواقع المعزز')}
+            </button>
             <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.min(14, z * 1.35))} aria-label={L('Zoom in', 'تكبير')}><Icon name="search" size={15} /></button>
             <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.max(0.6, z / 1.35))} aria-label={L('Zoom out', 'تصغير')}><Icon name="zoomout" size={15} /></button>
             <button type="button" className="azu-btn" onClick={() => setLabels(v => !v)}>{labels ? L('Labels on', 'الأسماء ظاهرة') : L('Labels off', 'الأسماء مخفية')}</button>
@@ -552,6 +647,8 @@ export function SkyTool() {
                 {CITIES.map((c, i) => <option key={c.en} value={i}>{pickLang(c.en, c.ar)}</option>)}
             </select>
         </div>
+
+        {arMsg && <p className="azu-sky-ar-note" role="status">{arMsg}</p>}
 
         <div className="azu-sky-time">
             <span>{L('Time', 'الوقت')}: <b dir="ltr">{when.toLocaleString(ar ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}</b></span>
@@ -571,6 +668,7 @@ export function SkyTool() {
                 role="img"
                 aria-label={L('Sky map', 'خريطة السماء')}
             />
+            {arOn && <div className="azu-sky-ar-badge">{L('AR', 'واقع معزز')}</div>}
             {!ready && !err && <div className="azu-sky-loading">{L('Loading the sky…', 'بتحميل السماء…')}</div>}
             {err && <div className="azu-admin-err azu-sky-err">{err}</div>}
         </div>
