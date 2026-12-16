@@ -862,8 +862,8 @@ export function SkyTool() {
                 <span className="azu-sky-mag-mark" style={{ left: `${((Math.max(-27, Math.min(7, sel.mag)) + 27) / 34) * 100}%` }} />
             </div>
             <div className="azu-sky-mag-ends">
-                <span>{L('brighter −27 (the Sun)', 'أسطع −٢٧ (الشمس)')}</span>
                 <span>{L('fainter +6 (the eye limit)', 'أخفت +٦ (حد العين)')}</span>
+                <span>{L('brighter −27 (the Sun)', 'أسطع −٢٧ (الشمس)')}</span>
             </div>
         </div>}
 
