@@ -628,7 +628,18 @@ export async function uploadAvatar(blob: Blob): Promise<string> {
         headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'image/webp', 'x-upsert': 'true' },
         body: blob,
     });
-    if (!r.ok) throw new Error(t('auth.err.generic'));
+    if (!r.ok) {
+        /* Say why, in words a student can act on, instead of one vague sentence.
+           The UI turns these codes into bilingual text. */
+        const body = await r.json().catch(() => null) as { code?: string; message?: string } | null;
+        const code = body?.code || '';
+        const msg = body?.message || '';
+        if (code === 'NoSuchBucket' || /bucket not found/i.test(msg)) throw new Error('AVATAR_STORAGE_DOWN');
+        if (r.status === 413 || /exceeded the maximum allowed size/i.test(msg)) throw new Error('AVATAR_TOO_BIG');
+        if (r.status === 415 || /mime/i.test(msg)) throw new Error('AVATAR_TYPE');
+        if (r.status === 401 || r.status === 403 || code === 'AccessDenied') throw new Error('AVATAR_AUTH');
+        throw new Error('AVATAR_FAILED');
+    }
     if (session.user.avatarPath && session.user.avatarPath !== path) dropAvatarUrl(session.user.avatarPath);
     dropAvatarUrl(path);
     await saveAvatarPath(path);

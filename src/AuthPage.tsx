@@ -56,6 +56,17 @@ function PasswordMeter({ pw }: { pw: string }) {
     </div>;
 }
 
+/* Every avatar failure says what happened and what to do next, in both languages. */
+function avatarErrText(ex: unknown): string {
+    const code = (ex as Error)?.message || '';
+    if (code === 'AVATAR_STORAGE_DOWN') return pickLang('The photo service is not answering right now. Your account is fine. Try again in a few minutes, and if it keeps failing tell us from the Contact us page.', 'خدمة حفظ الصور مش متاحة دلوقتي. حسابك سليم. جرّب تاني بعد شوية، ولو المشكلة كملت كلّمنا من صفحة اتصل بنا.');
+    if (code === 'AVATAR_TOO_BIG') return pickLang('The photo is too large for storage. Choose a smaller picture.', 'الصورة كبيرة على التخزين. اختار صورة أصغر.');
+    if (code === 'AVATAR_TYPE') return pickLang('That picture type is not accepted. Use JPG, PNG or WebP. An iPhone HEIC photo is converted for you automatically.', 'نوع الصورة ده مش مقبول. استخدم JPG أو PNG أو WebP. وصور الـHEIC من الآيفون بتتحول لوحدها.');
+    if (code === 'AVATAR_AUTH') return pickLang('Your session ended before the photo was saved. Sign out and in again, then try once more.', 'جلستك خلصت قبل ما الصورة تتحفظ. اخرج وادخل تاني وجرّب مرة كمان.');
+    if (code === 'AVATAR_SESSION') return pickLang('Your session ended. Sign in again to change your photo.', 'جلستك خلصت. ادخل تاني تغيّر صورتك.');
+    return pickLang('The photo was not saved. Check your connection and try again, and if it keeps failing tell us from the Contact us page.', 'الصورة ماتحفظتش. اتأكد من النت وجرّب تاني، ولو المشكلة كملت كلّمنا من صفحة اتصل بنا.');
+}
+
 function AvatarEditor() {
     useLang();
     const session = useAuth();
@@ -84,7 +95,7 @@ function AvatarEditor() {
             const blob = await downscaleAvatar(f);
             await uploadAvatar(blob);
         } catch (ex) {
-            setErr(humanErr(ex, pickLang('Could not upload the image. Try again.', ACC_AR.errUpload)));
+            setErr(avatarErrText(ex));
         } finally { setBusy(false); }
     };
     const [askRemove, setAskRemove] = React.useState(false);
