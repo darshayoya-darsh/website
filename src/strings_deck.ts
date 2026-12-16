@@ -2,6 +2,12 @@
 import { registerStrings } from './strings';
 
 registerStrings({
+    'deck.contrast_title': { en: 'Colours that are hard to read', ar: 'ألوان مش مقروءة' },
+    'deck.contrast_line': { en: 'Slide {n}: text against the background is {r} of {need} needed.', ar: 'شريحة {n}: تباين النص مع الخلفية {r} والمطلوب {need}.' },
+    'deck.contrast_more': { en: 'And {n} more slides.', ar: 'و{n} شريحة كمان.' },
+    'deck.contrast_fix': { en: 'Fix the colours', ar: 'صلّح الألوان' },
+    'deck.contrast_go': { en: 'Export anyway', ar: 'كمّل التصدير' },
+    'deck.contrast_done': { en: 'Text colours fixed. Check them in the preview.', ar: 'ظبطنا ألوان النص في الشرائح دي. راجعها في المعاينة.' },
     'deck.kicker': { en: 'STUDENT TOOLS', ar: 'أدوات الطالب' },
     'deck.title': { en: 'Presentation builder', ar: 'منشئ العرض التقديمي' },
     'deck.lead': { en: 'Write your headings and points, pick a template, and download a ready PowerPoint file. Everything is built in your browser: no upload, no account, no server.', ar: 'اكتب عناوينك ونقطك، اختار القالب، ونزّل ملف PowerPoint جاهز. كله بيتولد في متصفحك: مفيش رفع، ومفيش سيرفر.' },
@@ -88,8 +94,8 @@ registerStrings({
     'deck.font.cairo': { en: 'Cairo', ar: 'Cairo' },
     'deck.font.almarai': { en: 'Almarai', ar: 'Almarai' },
     'deck.font.office': { en: 'Arial (on every device)', ar: 'Arial (متوفر على كل الأجهزة)' },
-    'deck.font_sys': { en: 'Fonts on every device', ar: 'خطوط على أي جهاز' },
-    'deck.font_note_sys': { en: 'These come with any Windows and Office, so the deck looks the same on the committee laptop.', ar: 'دول موجودين على أي ويندوز وأوفيس، فالعرض بيطلع عند أي حد بنفس الشكل.' },
+    'deck.font_sys': { en: 'Fonts that come with Windows and Office', ar: 'خطوط موجودة على ويندوز وأوفيس' },
+    'deck.font_note_sys': { en: 'These are installed on any Windows machine with Office, so the deck looks the same on the committee laptop. On a phone or a Linux machine the system replaces them.', ar: 'دول متسطبين على أي ويندوز عليه أوفيس، فالعرض بيطلع عند اللجنة بنفس الشكل. على الموبايل أو لينكس النظام بيستبدلهم بخط تاني.' },
     'deck.font_other': { en: 'More Arabic fonts', ar: 'خطوط عربية إضافية' },
     'deck.font_note_other': { en: 'These are not on every device: if the machine you present from does not have the font, PowerPoint replaces it and the look changes. To present from another machine use Arial or Tahoma, or hand in a PDF.', ar: 'الخطوط دي مش موجودة على كل الأجهزة: لو عرضت من جهاز مش متسطب عليه الخط، بوربوينت بيستبدله والشكل بيتغيّر. للعرض من جهاز تاني استخدم Arial أو Tahoma، أو سلّم PDF.' },
     'deck.font_note': { en: 'If the font is not installed on the device you present from, PowerPoint replaces it with another one. The file opens either way, and the fonts are free from Google Fonts.', ar: 'لو الخط مش متسطب على الجهاز اللي هتعرض منه، بوربوينت بيستبدله بخط تاني. الملف بيفتح عادي في كل الحالات، والخطوط مجانية من Google Fonts.' },

@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
+import { contrastRatio, fixInk, type ContrastIssue } from './deckContrast';
 import { Link } from '@app/router';
 import { useAuth } from './auth';
 import { saveDeck, listDecks, openDeck, deleteDeck, imageUsage, IMG_CAP, DeckStoreError, type SavedDeck } from './deckStore';
@@ -465,6 +466,16 @@ function DeckMakerInner() {
        أي واحدة ناقصة معناها إن المعاينة والملف بيفضلوا على نسخة قديمة بعد التعديل. */
     const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table, f.chart, f.colors]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
+    /* الشريحة النشطة في المعاينة = الشريحة اللي الكارت بتاعها. */
+    const activeSrc = cur?.srcId;
+    /* الضغط على الكارت بينقّل المعاينة على أول صفحة بتاعته (الشريحة ممكن تتقسم
+       على أكتر من صفحة). الضغط على حقل أو زرار جوه الكارت مش بينقّل. */
+    const jumpToSlide = (e: React.MouseEvent<HTMLDivElement>, id: string) => {
+        const el = e.target as HTMLElement;
+        if (el.closest('input, textarea, button, select, label, summary, details, a')) return;
+        const i = plan.findIndex((p) => p.srcId === id);
+        if (i >= 0) setAt(i);
+    };
 
     React.useEffect(() => { if (fromUrl.autoPrint) setPrinting(true); }, []);
 
@@ -473,7 +484,9 @@ function DeckMakerInner() {
         if (!printing) return;
         /* في وضع الرابط بنسيب حاوية الطباعة موجودة: الطباعة الهيدلس (PDF) بتحتاج الـDOM
            وقت الطباعة نفسه، والزرار العادي بيقفلها بعد الحوار. */
-        const id = setTimeout(() => {
+        const id = setTimeout(async () => {
+            /* نستنى الخطوط تتحمل قبل الطباعة: من غير كده الـPDF بيطلع بخط بديل. */
+            try { await (document as Document & { fonts?: FontFaceSet }).fonts?.ready; } catch { /* بيكمل بالمتاح */ }
             try { window.print(); } catch { /* blocked */ }
             if (!fromUrl.autoPrint) setPrinting(false);
         }, 120);
@@ -732,7 +745,39 @@ function DeckMakerInner() {
     }, []);
     React.useEffect(() => () => { if (oldUrl.current) URL.revokeObjectURL(oldUrl.current); }, []);
 
-    const onBuild = async () => {
+    /* فحص التباين: بيشتغل قبل التصدير، وبيوقف مرة واحدة بس لو فيه مشكلة — الطالب
+       يقدر يصلّح أو يكمّل وهو عارف. */
+    const [contrast, setContrast] = React.useState<ContrastIssue[] | null>(null);
+    const auditContrast = (): ContrastIssue[] => {
+        const tpl = tplOf(settings.template);
+        const out: ContrastIssue[] = [];
+        for (const p of plan) {
+            if (p.kind !== 'body') continue;
+            const bg = p.colors?.bg || tpl.bg;
+            const ink = p.colors?.ink || tpl.ink;
+            const ratio = contrastRatio(ink, bg);
+            if (ratio < 4.5) out.push({ page: p.page, slideId: p.srcId || '', ratio, need: 4.5, ink, bg, suggested: fixInk(ink, bg, 4.5) });
+        }
+        return out;
+    };
+    const fixContrast = () => {
+        if (!contrast) return;
+        const map = new Map(contrast.filter((c) => c.slideId).map((c) => [c.slideId, c.suggested]));
+        setSlides((prev) => prev.map((sl) => {
+            const ink = map.get(sl.id);
+            return ink ? { ...sl, colors: { ...(sl.colors || {}), ink } } : sl;
+        }));
+        bump((n) => n + 1);
+        setContrast(null);
+        setMsg({ kind: 'ok', key: 'deck.contrast_done' });
+    };
+
+    const onBuild = async () => {        if (!contrast) {
+            const issues = auditContrast();
+            if (issues.length) { setContrast(issues); return; }
+        }
+        setContrast(null);
+
         if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return; }
         if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return; }
         if (plan.length > MAX_PLAN_SLIDES) { setMsg({ kind: 'err', key: 'deck.err_big', params: { n: MAX_PLAN_SLIDES } }); return; }
@@ -901,6 +946,17 @@ function DeckMakerInner() {
     }, []);
 
     const actionsInner = <>
+            {contrast && <div className="azu-dk-contrast" role="alert" dir="auto">
+                <b>{t('deck.contrast_title')}</b>
+                <ul>
+                    {contrast.slice(0, 6).map((c) => <li key={(c.slideId || 'x') + c.page}>{t('deck.contrast_line', { n: c.page, r: c.ratio.toFixed(1), need: c.need.toFixed(1) })}</li>)}
+                    {contrast.length > 6 && <li>{t('deck.contrast_more', { n: contrast.length - 6 })}</li>}
+                </ul>
+                <div className="azu-dk-contrastbtns">
+                    <button type="button" className="azu-dk-btn azu-dk-fixcolors" onClick={fixContrast}>{t('deck.contrast_fix')}</button>
+                    <button type="button" className="azu-dk-btn azu-dk-anyway" onClick={() => void onBuild()}>{t('deck.contrast_go')}</button>
+                </div>
+            </div>}
             <button type="button" className="azu-dk-build" onClick={onBuild} disabled={busy}>
                 <Icon name="download" size={17} />{busy ? t('deck.building') : t('deck.build')}
             </button>
@@ -1060,7 +1116,9 @@ function DeckMakerInner() {
                         </span>
                     </h2>
                     <div className="azu-dk-list">
-                        {slides.map((sl, i) => <div key={sl.id} data-sidx={i} className="azu-dk-slidecard"
+                        {slides.map((sl, i) => <div key={sl.id} data-sidx={i}
+                            className={activeSrc === sl.id ? 'azu-dk-slidecard is-active' : 'azu-dk-slidecard'}
+                            onClick={(e) => jumpToSlide(e, sl.id)}
                             style={{ opacity: dragIdx === i ? 0.5 : 1, outline: dragIdx !== null && overIdx === i && overIdx !== dragIdx ? '2px dashed #2a5c55' : undefined, outlineOffset: 2 }}>
                             <div className="azu-dk-slidebar">
                                 <span className="azu-dk-grip" onPointerDown={(e) => startSlideDrag(e, i)} role="button" tabIndex={-1}
