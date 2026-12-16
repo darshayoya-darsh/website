@@ -5056,6 +5056,9 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-suggest .azu-dk-btn { margin-top: 0; padding: 6px 12px; font-size: 12.5px; }
 .azu-dk-note { font-size: 12px; color: var(--azu-muted); margin: 4px 0 0; line-height: 1.6; }
 .azu-dk-note-save { text-align: center; }
+/* ملاحظات المتحدث: مطويّة افتراضيًا عشان ما تاخدش مساحة من محرر الشرائح. */
+.azu-dk-notes summary { cursor: pointer; font-size: 12.5px; color: var(--azu-muted); padding: 4px 0; }
+.azu-dk-notes textarea { width: 100%; margin-top: 6px; padding: 8px 10px; border: 1px solid var(--azu-line); border-radius: 10px; background: var(--azu-card); color: var(--azu-ink); font-family: inherit; font-size: 13px; line-height: 1.6; resize: vertical; }
 /* «أضف للعرض» — زرار في الأداة ولوحة اختيار العرض اللي الشريحة تروحله. */
 .azu-add { display: inline-flex; flex-direction: column; gap: 8px; }
 .azu-add-panel { display: grid; gap: 10px; padding: 12px; border: 1px solid var(--azu-line); border-radius: 12px; background: var(--azu-soft); min-width: 240px; }
