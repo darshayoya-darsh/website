@@ -168,7 +168,10 @@ export function MicroscopeTool() {
         if (!narrow || !slide || !box.w) return undefined;
         const ceiling = Math.round(Math.min(560, Math.max(300, vp.h * 0.6)));
         const want = (box.w * slide.h) / slide.w;
-        return Math.max(120, Math.min(ceiling, Math.round(want)));
+        /* A panorama thinner than the controls would look broken, so give it a little room,
+           but never more than 120 px and never more than the photo needs by 24 px. */
+        const floor = Math.min(120, want + 24);
+        return Math.round(Math.min(ceiling, Math.max(want, floor)));
     }, [narrow, slide, box.w, vp.h]);
 
     const wanted = obj === 4 ? 1 : obj === 10 ? 2.2 : 6;
@@ -176,7 +179,8 @@ export function MicroscopeTool() {
     const zoomCap = fit.w ? Math.max(1, Math.min(6, slide ? slide.w / fit.w : 6)) : 6;
     const zoom = Math.min(wanted, zoomCap);
     const zoomCapped = wanted > zoomCap + 0.01;
-    const lowRes = !!slide && Math.min(slide.w, slide.h) < 600;
+    /* A wide photo can be sharp and still have a short side, so judge the long side. */
+    const lowRes = !!slide && Math.max(slide.w, slide.h) < 900;
     const blur = Math.abs(focus - 50) / 12; /* 0 when sharp */
     const sharp = blur < 0.35;
 
