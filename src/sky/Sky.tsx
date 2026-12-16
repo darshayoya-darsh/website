@@ -1,0 +1,583 @@
+import React from 'react';
+import { readLang } from '../i18n';
+import { pickLang } from '../labels';
+import { Icon } from '../Icon';
+import { Crumb } from '../ui';
+import { STAR_B64, STAR_COUNT, LINE_B64, LINE_META, CONSTELLATIONS } from './skyData';
+import './sky.css';
+
+/* ================= data ================= */
+
+type Star = { ra: number; dec: number; mag: number; bv: number };
+
+function b64bytes(s: string): Uint8Array {
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+}
+
+function loadStars(): Star[] {
+    const b = b64bytes(STAR_B64);
+    const dv = new DataView(b.buffer);
+    const out: Star[] = [];
+    for (let i = 0; i < STAR_COUNT; i++) {
+        const o = i * 6;
+        out.push({ ra: dv.getUint16(o, true) / 100, dec: dv.getInt16(o + 2, true) / 100, mag: (dv.getUint8(o + 4) - 20) / 10, bv: dv.getInt8(o + 5) / 20 });
+    }
+    return out;
+}
+
+/* Constellation line segments, each tagged with its constellation index. */
+function loadLines(): { ci: number; pts: [number, number][][] }[] {
+    const b = b64bytes(LINE_B64);
+    const dv = new DataView(b.buffer);
+    let o = 0;
+    return LINE_META.map(m => {
+        const pts: [number, number][][] = [];
+        for (let p = 0; p < m.n; p++) {
+            const len = m.s[p];
+            const poly: [number, number][] = [];
+            for (let k = 0; k < len; k++) {
+                poly.push([dv.getUint16(o, true) / 100, dv.getInt16(o + 2, true) / 100]);
+                o += 4;
+            }
+            pts.push(poly);
+        }
+        return { ci: m.i, pts };
+    });
+}
+
+/* Bright named stars: [EN, AR, RA deg, Dec deg, distance ly, spectral colour hint] */
+const NAMED: [string, string, number, number, number][] = [
+    ['Sirius', 'الشعرى اليمانية', 101.29, -16.72, 8.6],
+    ['Canopus', 'سهيل', 95.99, -52.7, 310],
+    ['Arcturus', 'السماك الرامح', 213.92, 19.18, 37],
+    ['Vega', 'النسر الواقع', 279.23, 38.78, 25],
+    ['Capella', 'العيوق', 79.17, 46.0, 43],
+    ['Rigel', 'رجل الجبار', 78.63, -8.2, 860],
+    ['Procyon', 'الشعرى الشامية', 114.83, 5.22, 11.5],
+    ['Betelgeuse', 'يد الجوزاء', 88.79, 7.41, 640],
+    ['Achernar', 'آخر النهر', 24.43, -57.24, 139],
+    ['Hadar', 'رجل القنطور', 210.96, -60.37, 390],
+    ['Altair', 'النسر الطائر', 297.7, 8.87, 16.7],
+    ['Acrux', 'نير الصليب', 186.65, -63.1, 320],
+    ['Aldebaran', 'الدبران', 68.98, 16.51, 65],
+    ['Antares', 'قلب العقرب', 247.35, -26.43, 550],
+    ['Spica', 'السماك الأعزل', 201.3, -11.16, 250],
+    ['Pollux', 'رأس التوأم المؤخر', 116.33, 28.03, 34],
+    ['Fomalhaut', 'فم الحوت', 344.41, -29.62, 25],
+    ['Deneb', 'ذنب الدجاجة', 310.36, 45.28, 2600],
+    ['Mimosa', 'الميموزا', 191.93, -59.69, 280],
+    ['Regulus', 'قلب الأسد', 152.09, 11.97, 79],
+    ['Adhara', 'العذارى', 104.66, -28.97, 430],
+    ['Castor', 'رأس التوأم المقدم', 113.65, 31.89, 51],
+    ['Gacrux', 'غاما الصليب', 187.79, -57.11, 89],
+    ['Shaula', 'الشولة', 263.4, -37.1, 570],
+    ['Bellatrix', 'المرزم', 81.28, 6.35, 250],
+    ['Elnath', 'النطح', 81.57, 28.61, 134],
+    ['Miaplacidus', 'ميا بلاسيدوس', 138.3, -69.72, 111],
+    ['Alnilam', 'النظام', 84.05, -1.2, 2000],
+    ['Alnair', 'النائر', 332.06, -46.96, 101],
+    ['Alnitak', 'النطاق', 85.19, -1.94, 1260],
+    ['Alioth', 'المئزر', 193.51, 55.96, 83],
+    ['Dubhe', 'الدب', 165.93, 61.75, 123],
+    ['Mirfak', 'المرقب', 51.08, 49.86, 510],
+    ['Wezen', 'الوزن', 107.1, -26.39, 1600],
+    ['Sargas', 'سرجس', 264.33, -43.0, 270],
+    ['Kaus Australis', 'القوس الجنوبي', 276.04, -34.38, 143],
+    ['Avior', 'أفيور', 125.63, -59.51, 630],
+    ['Alkaid', 'القائد', 206.89, 49.31, 104],
+    ['Menkalinan', 'منكب ذي العنان', 89.88, 44.95, 81],
+    ['Atria', 'أتريا', 252.17, -69.03, 391],
+    ['Alhena', 'الهقعة', 99.43, 16.4, 109],
+    ['Peacock', 'الطاووس', 306.41, -56.74, 179],
+    ['Mirzam', 'المرزم', 95.67, -17.96, 500],
+    ['Alphard', 'قلب الشجاع', 141.9, -8.66, 177],
+    ['Polaris', 'النجم القطبي', 37.95, 89.26, 433],
+    ['Hamal', 'الحمل', 31.79, 23.46, 66],
+    ['Diphda', 'الضفدع الثاني', 10.9, -17.99, 96],
+    ['Nunki', 'النعيم', 283.82, -26.3, 228],
+    ['Mizar', 'العناق', 200.98, 54.93, 83],
+    ['Menkent', 'منكب القنطور', 211.67, -36.37, 59],
+    ['Alpheratz', 'المرأة المسلسلة', 2.1, 29.09, 97],
+    ['Rasalhague', 'رأس الحوّاء', 263.73, 12.56, 47],
+    ['Kochab', 'الكوكب', 222.68, 74.16, 131],
+    ['Saiph', 'سيف الجبار', 86.94, -9.67, 650],
+    ['Denebola', 'ذنب الأسد', 177.26, 14.57, 36],
+    ['Algol', 'الغول', 47.04, 40.96, 90],
+    ['Algieba', 'الزبانى', 154.99, 19.84, 130],
+    ['Sadr', 'الصدر', 305.56, 40.26, 1800],
+    ['Mintaka', 'المنطقة', 83.0, -0.3, 1200],
+    ['Schedar', 'صدر ذات الكرسي', 10.13, 56.54, 228],
+    ['Eltanin', 'رأس التنين', 269.15, 51.49, 154],
+    ['Alphecca', 'النعش', 233.67, 26.71, 75],
+    ['Rigil Kentaurus', 'رجل القنطور', 219.9, -60.83, 4.4],
+];
+
+function namedAt(ra: number, dec: number): [string, string, number] | null {
+    for (const n of NAMED) {
+        let dra = Math.abs(((n[2] - ra + 540) % 360) - 180);
+        const ddec = Math.abs(n[3] - dec);
+        if (dra < 0.25 && ddec < 0.25) return [n[0], n[1], n[4]];
+    }
+    return null;
+}
+
+/* ================= sky maths ================= */
+
+const D2R = Math.PI / 180;
+const R2D = 180 / Math.PI;
+
+type AltAz = { az: number; alt: number };
+
+/* RA/Dec (deg) -> horizontal coordinates for an observer at latitude lat, local sidereal time lst (hours). */
+function toAltAz(ra: number, dec: number, lat: number, lst: number): AltAz {
+    const h = (lst * 15 - ra) * D2R;
+    const d = dec * D2R;
+    const p = lat * D2R;
+    const alt = Math.asin(Math.sin(d) * Math.sin(p) + Math.cos(d) * Math.cos(p) * Math.cos(h));
+    const az = Math.atan2(-Math.cos(d) * Math.sin(h), Math.sin(d) * Math.cos(p) - Math.cos(d) * Math.sin(p) * Math.cos(h));
+    return { az: (az * R2D + 360) % 360, alt: alt * R2D };
+}
+
+/* Stereographic projection of the sphere seen from inside, centred on (az0, alt0). */
+function project(az: number, alt: number, az0: number, alt0: number, focal: number, w: number, h: number): [number, number] | null {
+    const a = az * D2R, e = alt * D2R;
+    const a0 = az0 * D2R, e0 = alt0 * D2R;
+    const cosD = Math.sin(e0) * Math.sin(e) + Math.cos(e0) * Math.cos(e) * Math.cos(a - a0);
+    if (cosD <= 0.08) return null; /* behind the observer or far outside the view */
+    const k = 2 / (1 + cosD);
+    const x = k * Math.cos(e) * Math.sin(a - a0);
+    const y = k * (Math.cos(e0) * Math.sin(e) - Math.sin(e0) * Math.cos(e) * Math.cos(a - a0));
+    return [w / 2 + focal * x, h / 2 - focal * y];
+}
+
+function starColor(bv: number): string {
+    const t = Math.max(-0.35, Math.min(1.9, bv));
+    const r = t < 0.4 ? 170 + Math.round((0.4 - t) * 180) : 255;
+    const g = Math.round(205 + (t < 0.4 ? (0.4 - t) * 70 : -(t - 0.4) * 60));
+    const b = t < 0.4 ? 255 : Math.round(255 - (t - 0.4) * 95);
+    return `rgb(${Math.min(255, r)},${Math.max(150, Math.min(255, g))},${Math.max(110, Math.min(255, b))})`;
+}
+
+/* ================= solar system ================= */
+
+type BodyName = 'Sun' | 'Moon' | 'Mercury' | 'Venus' | 'Mars' | 'Jupiter' | 'Saturn' | 'Uranus' | 'Neptune';
+
+const BODY_AR: Record<BodyName, string> = {
+    Sun: 'الشمس', Moon: 'القمر', Mercury: 'عطارد', Venus: 'الزهرة', Mars: 'المريخ',
+    Jupiter: 'المشتري', Saturn: 'زحل', Uranus: 'أورانوس', Neptune: 'نبتون',
+};
+const BODY_DIAM_KM: Record<BodyName, number> = {
+    Sun: 1391400, Moon: 3474.8, Mercury: 4879, Venus: 12104, Mars: 6779,
+    Jupiter: 139820, Saturn: 116460, Uranus: 50724, Neptune: 49244,
+};
+const BODY_COLOR: Record<BodyName, string> = {
+    Sun: '#ffd25a', Moon: '#e8e6dd', Mercury: '#b9b2a6', Venus: '#f2e2b8', Mars: '#d9714a',
+    Jupiter: '#e3c48f', Saturn: '#e8d9a8', Uranus: '#9fd8dd', Neptune: '#7fa8e8',
+};
+
+/* astronomy-engine is loaded on demand so the tool's own chunk stays small. */
+type Engine = typeof import('astronomy-engine');
+let enginePromise: Promise<Engine> | null = null;
+function loadEngine(): Promise<Engine> {
+    if (!enginePromise) enginePromise = import('astronomy-engine');
+    return enginePromise;
+}
+
+/* ================= component ================= */
+
+type Obj = {
+    kind: 'star' | 'body' | 'constellation';
+    key: string;
+    nameEn: string;
+    nameAr: string;
+    az: number;
+    alt: number;
+    mag: number | null;
+    distLy?: number;
+    distKm?: number;
+    diamKm?: number;
+    color: string;
+    size: number;
+    phase?: number;
+    constellation?: string;
+};
+
+const CITIES: { en: string; ar: string; lat: number; lon: number }[] = [
+    { en: 'Cairo', ar: 'القاهرة', lat: 30.0444, lon: 31.2357 },
+    { en: 'Tanta', ar: 'طنطا', lat: 30.7865, lon: 31.0 },
+    { en: 'Alexandria', ar: 'الإسكندرية', lat: 31.2001, lon: 29.9187 },
+    { en: 'Asyut', ar: 'أسيوط', lat: 27.1809, lon: 31.1837 },
+    { en: 'Makkah', ar: 'مكة', lat: 21.3891, lon: 39.8579 },
+];
+
+export function SkyTool() {
+    const ar = readLang() === 'ar';
+    const L = (en: string, arabic: string) => pickLang(en, arabic);
+    const wrap = React.useRef<HTMLDivElement>(null);
+    const cv = React.useRef<HTMLCanvasElement>(null);
+    const [stars, setStars] = React.useState<Star[] | null>(null);
+    const [lines, setLines] = React.useState<{ ci: number; pts: [number, number][][] }[] | null>(null);
+    const [bodies, setBodies] = React.useState<Obj[]>([]);
+    const [ready, setReady] = React.useState(false);
+    const [err, setErr] = React.useState('');
+    const [sel, setSel] = React.useState<Obj | null>(null);
+    const [now, setNow] = React.useState(true);
+    const [offsetH, setOffsetH] = React.useState(0);
+    const [zoom, setZoom] = React.useState(1);
+    const [city, setCity] = React.useState(0);
+    const [geo, setGeo] = React.useState<{ lat: number; lon: number; label: string } | null>(null);
+    const [labels, setLabels] = React.useState(true);
+    const [clock, setClock] = React.useState(() => Date.now());
+    const view = React.useRef({ az: 180, alt: 40 });
+    const drag = React.useRef<{ x: number; y: number } | null>(null);
+    const objs = React.useRef<Obj[]>([]);
+
+    const loc = geo || { lat: CITIES[city].lat, lon: CITIES[city].lon, label: pickLang(CITIES[city].en, CITIES[city].ar) };
+
+    React.useEffect(() => { setStars(loadStars()); setLines(loadLines()); }, []);
+
+    /* the sky moves: refresh the clock every second while "now" is on */
+    React.useEffect(() => {
+        if (!now) return;
+        const t = window.setInterval(() => setClock(Date.now()), 1000);
+        return () => window.clearInterval(t);
+    }, [now]);
+
+    const when = React.useMemo(() => new Date(now ? clock : clock + offsetH * 3600e3), [now, clock, offsetH]);
+
+    /* planets, Sun and Moon from astronomy-engine */
+    React.useEffect(() => {
+        let dead = false;
+        (async () => {
+            try {
+                const A = await loadEngine();
+                if (dead) return;
+                const obs = new A.Observer(loc.lat, loc.lon, 20);
+                const list: BodyName[] = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
+                const out: Obj[] = list.map(name => {
+                    const body = (A.Body as unknown as Record<string, number>)[name] as unknown as Parameters<typeof A.Equator>[0];
+                    const eq = A.Equator(body, when, obs, true, true);
+                    const hor = A.Horizon(when, obs, eq.ra, eq.dec, 'normal');
+                    const vec = A.GeoVector(body, when, true);
+                    const auKm = 149597870.7;
+                    const ill = name === 'Sun' ? null : A.Illumination(body, when);
+                    const phase = name === 'Moon'
+                        ? (1 - Math.cos(A.MoonPhase(when) * D2R)) / 2
+                        : ill ? (1 + Math.cos(ill.phase_angle * D2R)) / 2 : undefined;
+                    return {
+                        kind: 'body' as const,
+                        key: 'body:' + name,
+                        nameEn: name,
+                        nameAr: BODY_AR[name],
+                        az: hor.azimuth,
+                        alt: hor.altitude,
+                        mag: ill ? ill.mag : -26.7,
+                        distKm: vec.Length() * auKm,
+                        diamKm: BODY_DIAM_KM[name],
+                        color: BODY_COLOR[name],
+                        size: name === 'Sun' ? 13 : name === 'Moon' ? 12 : name === 'Venus' || name === 'Jupiter' ? 7 : 5.5,
+                        phase,
+                    };
+                });
+                if (!dead) { setBodies(out); setReady(true); }
+            } catch (e) {
+                if (!dead) setErr(String((e as Error).message || e));
+            }
+        })();
+        return () => { dead = true; };
+    }, [when, loc.lat, loc.lon]);
+
+    /* draw */
+    React.useEffect(() => {
+        const canvas = cv.current, box = wrap.current;
+        if (!canvas || !box || !stars || !lines) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = box.clientWidth, h = box.clientHeight;
+        if (!w || !h) return;
+        canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+        canvas.style.width = `${w}px`; canvas.style.height = `${h}px`;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#06101f'); g.addColorStop(1, '#0d2033');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+
+        const fov = 100 / zoom; /* degrees across the view */
+        const focal = (Math.min(w, h) / 2) / Math.tan((fov / 2) * D2R);
+        const { az: az0, alt: alt0 } = view.current;
+        const lat = loc.lat;
+        const lst = siderealHours(when, loc.lon);
+
+        /* horizon ring + cardinal points */
+        ctx.strokeStyle = 'rgba(150,190,220,0.30)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        let started = false;
+        for (let a = 0; a <= 360; a += 3) {
+            const p = project(a, 0, az0, alt0, focal, w, h);
+            if (!p) { started = false; continue; }
+            if (!started) { ctx.moveTo(p[0], p[1]); started = true; } else ctx.lineTo(p[0], p[1]);
+        }
+        ctx.stroke();
+
+        const cards: [number, string, string][] = [[0, 'N', 'ش'], [90, 'E', 'ق'], [180, 'S', 'ج'], [270, 'W', 'غ']];
+        ctx.font = '600 12px system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const [a, en, arn] of cards) {
+            const p = project(a, 0, az0, alt0, focal, w, h);
+            if (!p) continue;
+            ctx.fillStyle = 'rgba(160,200,230,0.85)';
+            ctx.fillText(ar ? arn : en, p[0], p[1]);
+        }
+
+        /* constellation lines */
+        ctx.strokeStyle = 'rgba(120,170,220,0.22)';
+        ctx.lineWidth = 1;
+        for (const ln of lines) {
+            for (const poly of ln.pts) {
+                ctx.beginPath();
+                let on = false;
+                for (const [ra, dec] of poly) {
+                    const aa = toAltAz(ra, dec, lat, lst);
+                    if (aa.alt < -2) { on = false; continue; }
+                    const p = project(aa.az, aa.alt, az0, alt0, focal, w, h);
+                    if (!p) { on = false; continue; }
+                    if (!on) { ctx.moveTo(p[0], p[1]); on = true; } else ctx.lineTo(p[0], p[1]);
+                }
+                ctx.stroke();
+            }
+        }
+
+        /* stars */
+        const visible: Obj[] = [];
+        for (const s of stars) {
+            const aa = toAltAz(s.ra, s.dec, lat, lst);
+            if (aa.alt < -1) continue;
+            const p = project(aa.az, aa.alt, az0, alt0, focal, w, h);
+            if (!p) continue;
+            const r = Math.max(0.6, (2.9 - s.mag * 0.32) * Math.min(1.5, Math.sqrt(zoom)));
+            ctx.globalAlpha = Math.max(0.25, Math.min(1, 1.25 - s.mag * 0.13));
+            ctx.fillStyle = starColor(s.bv);
+            ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+            const nm = s.mag < 2.2 ? namedAt(s.ra, s.dec) : null;
+            if (nm) {
+                visible.push({ kind: 'star', key: `star:${s.ra.toFixed(2)},${s.dec.toFixed(2)}`, nameEn: nm[0], nameAr: nm[1], az: aa.az, alt: aa.alt, mag: s.mag, distLy: nm[2], color: starColor(s.bv), size: r });
+                if (labels) {
+                    ctx.fillStyle = 'rgba(190,215,235,0.78)';
+                    ctx.font = '500 10px system-ui, sans-serif';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(ar ? nm[1] : nm[0], p[0] + r + 3, p[1] - 2);
+                }
+            }
+        }
+
+        /* Sun, Moon, planets */
+        for (const b of bodies) {
+            if (b.alt < -3) continue;
+            const p = project(b.az, b.alt, az0, alt0, focal, w, h);
+            if (!p) continue;
+            visible.push(b);
+            if (b.nameEn === 'Moon' && b.phase !== undefined) drawMoon(ctx, p[0], p[1], b.size, b.phase, b.az, az0);
+            else if (b.nameEn === 'Sun') {
+                const glow = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], b.size * 3);
+                glow.addColorStop(0, 'rgba(255,220,120,0.55)'); glow.addColorStop(1, 'rgba(255,220,120,0)');
+                ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(p[0], p[1], b.size * 3, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(p[0], p[1], b.size, 0, Math.PI * 2); ctx.fill();
+            } else {
+                ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(p[0], p[1], b.size, 0, Math.PI * 2); ctx.fill();
+            }
+            if (labels) {
+                ctx.fillStyle = 'rgba(235,240,245,0.92)';
+                ctx.font = '600 11px system-ui, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.fillText(ar ? b.nameAr : b.nameEn, p[0] + b.size + 4, p[1] - 1);
+            }
+        }
+
+        /* constellation names */
+        if (labels && zoom >= 1) {
+            ctx.fillStyle = 'rgba(140,185,225,0.55)';
+            ctx.font = '500 11px system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            for (const ln of lines) {
+                const c = CONSTELLATIONS[ln.ci];
+                if (!c) continue;
+                let sx = 0, sy = 0, n = 0;
+                for (const poly of ln.pts) for (const [ra, dec] of poly) {
+                    const aa = toAltAz(ra, dec, lat, lst);
+                    const p = aa.alt < 0 ? null : project(aa.az, aa.alt, az0, alt0, focal, w, h);
+                    if (p) { sx += p[0]; sy += p[1]; n++; }
+                }
+                if (n < 4) continue;
+                ctx.fillText(ar ? (c[2] || c[1]) : c[1], sx / n, sy / n);
+            }
+        }
+
+        /* selection ring */
+        if (sel) {
+            const p = project(sel.az, sel.alt, az0, alt0, focal, w, h);
+            if (p) {
+                ctx.strokeStyle = 'rgba(255,214,102,0.95)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(9, sel.size + 6), 0, Math.PI * 2); ctx.stroke();
+            }
+        }
+
+        objs.current = visible;
+    }, [stars, lines, bodies, when, zoom, loc.lat, loc.lon, labels, sel, ar]);
+
+    /* keep the canvas correct on resize */
+    React.useEffect(() => {
+        const box = wrap.current;
+        if (!box) return;
+        const ro = new ResizeObserver(() => setZoom(z => z)); /* triggers a redraw through state */
+        ro.observe(box);
+        return () => ro.disconnect();
+    }, []);
+
+    function pick(ev: React.PointerEvent<HTMLCanvasElement>) {
+        const rect = (ev.target as HTMLCanvasElement).getBoundingClientRect();
+        const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+        const box = wrap.current;
+        if (!box) return;
+        const w = box.clientWidth, h = box.clientHeight;
+        const fov = 100 / zoom;
+        const focal = (Math.min(w, h) / 2) / Math.tan((fov / 2) * D2R);
+        const { az: az0, alt: alt0 } = view.current;
+        let best: Obj | null = null; let bestD = 26;
+        for (const o of objs.current) {
+            const p = project(o.az, o.alt, az0, alt0, focal, w, h);
+            if (!p) continue;
+            const d = Math.hypot(p[0] - x, p[1] - y);
+            const pri = o.kind === 'body' ? -6 : 0;
+            if (d + pri < bestD) { bestD = d + pri; best = o; }
+        }
+        setSel(best);
+    }
+
+    function move(ev: React.PointerEvent<HTMLCanvasElement>) {
+        if (!drag.current) return;
+        const dx = ev.clientX - drag.current.x, dy = ev.clientY - drag.current.y;
+        drag.current = { x: ev.clientX, y: ev.clientY };
+        const fov = 100 / zoom;
+        const box = wrap.current; if (!box) return;
+        const k = fov / Math.max(200, Math.min(box.clientWidth, box.clientHeight));
+        view.current = {
+            az: (view.current.az + dx * k + 360) % 360,
+            alt: Math.max(-20, Math.min(90, view.current.alt + dy * k)),
+        };
+        setZoom(z => z);
+    }
+
+    function wheel(ev: React.WheelEvent<HTMLCanvasElement>) {
+        ev.preventDefault();
+        setZoom(z => Math.max(0.6, Math.min(14, z * (ev.deltaY < 0 ? 1.12 : 0.89))));
+    }
+
+    function locate() {
+        if (!navigator.geolocation) { setErr(L('This browser does not give a location.', 'المتصفح ده مش بيدّي الموقع.')); return; }
+        navigator.geolocation.getCurrentPosition(
+            p => { setGeo({ lat: p.coords.latitude, lon: p.coords.longitude, label: L('My location', 'موقعي') }); setErr(''); },
+            () => setErr(L('Could not read your location. Pick a city instead.', 'مش قادر أقرأ موقعك. اختار مدينة من القائمة.')),
+            { timeout: 8000 },
+        );
+    }
+
+    const fmt = (n: number, d = 1) => n.toLocaleString(ar ? 'ar-EG' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+
+    return <section className="azu-section azu-flow azu-sky">
+        <Crumb items={[{ label: L('Home', 'الرئيسية'), to: '/' }, { label: L('Tools', 'الأدوات'), to: '/tools' }, { label: L('Sky', 'التلسكوب') }]} />
+        <div className="azu-kicker">{L('Tools', 'الأدوات')}</div>
+        <h1 className="azu-title">{L('Sky Telescope', 'التلسكوب')}</h1>
+        <p className="azu-lead">{L(
+            'The real sky above you: stars from the Hipparcos catalogue, the Sun, the Moon with its phase, and the planets at their true places. Drag to look around, zoom in, and tap anything to read about it.',
+            'السماء الحقيقية فوقك: نجوم من كتالوج هيبارخوس، والشمس، والقمر بطوره، والكواكب في مواضعها الحقيقية. اسحب لتنقل، وقرّب، ودوس على أي جسم تقرا عنه.',
+        )}</p>
+
+        <div className="azu-sky-bar">
+            <button type="button" className={`azu-btn${now ? ' azu-btn-primary' : ''}`} onClick={() => { setNow(true); setOffsetH(0); }}>
+                <Icon name="clock" size={15} /> {L('Sky now', 'السماء دلوقتي')}
+            </button>
+            <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.min(14, z * 1.35))} aria-label={L('Zoom in', 'تكبير')}><Icon name="search" size={15} /></button>
+            <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.max(0.6, z / 1.35))} aria-label={L('Zoom out', 'تصغير')}>-</button>
+            <button type="button" className="azu-btn" onClick={() => setLabels(v => !v)}>{labels ? L('Labels on', 'الأسماء ظاهرة') : L('Labels off', 'الأسماء مخفية')}</button>
+            <button type="button" className="azu-btn" onClick={locate}><Icon name="globe" size={15} /> {L('My location', 'موقعي')}</button>
+            <select className="azu-input azu-sky-city" value={city} onChange={e => { setCity(Number(e.target.value)); setGeo(null); }} aria-label={L('City', 'المدينة')}>
+                {CITIES.map((c, i) => <option key={c.en} value={i}>{pickLang(c.en, c.ar)}</option>)}
+            </select>
+        </div>
+
+        <div className="azu-sky-time">
+            <span>{L('Time', 'الوقت')}: <b dir="ltr">{when.toLocaleString(ar ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' })}</b></span>
+            <input type="range" min={-12} max={12} step={0.5} value={offsetH} onChange={e => { setOffsetH(Number(e.target.value)); setNow(false); }} aria-label={L('Shift the time', 'غيّر الوقت')} />
+            <span>{offsetH === 0 ? L('now', 'الآن') : `${offsetH > 0 ? '+' : ''}${fmt(offsetH)} ${L('h', 'س')}`}</span>
+        </div>
+
+        <div className="azu-sky-wrap" ref={wrap}>
+            <canvas
+                ref={cv}
+                className="azu-sky-canvas"
+                onPointerDown={e => { drag.current = { x: e.clientX, y: e.clientY }; (e.target as HTMLCanvasElement).setPointerCapture(e.pointerId); }}
+                onPointerMove={move}
+                onPointerUp={e => { const moved = drag.current; drag.current = null; if (moved && Math.hypot(e.clientX - moved.x, e.clientY - moved.y) < 6) pick(e); }}
+                onPointerCancel={() => { drag.current = null; }}
+                onWheel={wheel}
+                role="img"
+                aria-label={L('Sky map', 'خريطة السماء')}
+            />
+            {!ready && !err && <div className="azu-sky-loading">{L('Loading the sky…', 'بتحميل السماء…')}</div>}
+            {err && <div className="azu-admin-err azu-sky-err">{err}</div>}
+        </div>
+
+        <div className="azu-sky-info" role="status">
+            {sel ? <>
+                <div className="azu-sky-info-head">
+                    <span className="azu-sky-dot" style={{ background: sel.color }} />
+                    <b>{ar ? sel.nameAr : sel.nameEn}</b>
+                    <span className="azu-tag">{sel.kind === 'star' ? L('Star', 'نجم') : L('Solar system', 'مجموعة شمسية')}</span>
+                </div>
+                <dl>
+                    {sel.mag !== null && <><dt>{L('Apparent magnitude', 'القدر الظاهري')}</dt><dd dir="ltr">{fmt(sel.mag, 2)}</dd></>}
+                    {sel.distLy && <><dt>{L('Distance', 'المسافة')}</dt><dd dir="ltr">{fmt(sel.distLy)} {L('light years', 'سنة ضوئية')}</dd></>}
+                    {sel.distKm && <><dt>{L('Distance from Earth', 'المسافة من الأرض')}</dt><dd dir="ltr">{fmt(sel.distKm / 1e6, 2)} {L('million km', 'مليون كم')}</dd></>}
+                    {sel.diamKm && <><dt>{L('Diameter', 'القطر')}</dt><dd dir="ltr">{fmt(sel.diamKm)} {L('km', 'كم')}</dd></>}
+                    {sel.phase !== undefined && <><dt>{L('Illuminated', 'نسبة الإضاءة')}</dt><dd dir="ltr">{fmt(sel.phase * 100, 0)}%</dd></>}
+                    <dt>{L('Altitude', 'الارتفاع')}</dt><dd dir="ltr">{fmt(sel.alt)}°</dd>
+                    <dt>{L('Azimuth', 'السمت')}</dt><dd dir="ltr">{fmt(sel.az)}°</dd>
+                </dl>
+            </> : <p className="azu-sky-hint">{L('Tap a star or a planet to read its data.', 'دوس على نجم أو كوكب تشوف بياناته.')}</p>}
+        </div>
+
+        <p className="azu-sky-note">{L(
+            `Observer: ${loc.label} (${fmt(loc.lat, 2)}°, ${fmt(loc.lon, 2)}°) · stars from the Hipparcos catalogue (d3-celestial, BSD-3) · positions computed in your browser with the astronomy-engine library (MIT, VSOP87), checked against JPL Horizons.`,
+            `موقع الرصد: ${loc.label} (${fmt(loc.lat, 2)}°، ${fmt(loc.lon, 2)}°) · النجوم من كتالوج هيبارخوس (d3-celestial، BSD-3) · المواضع بتتحسب في متصفحك بمكتبة astronomy-engine (MIT، VSOP87) ومقارنة بـJPL Horizons.`,
+        )}</p>
+    </section>;
+}
+
+/* Greenwich-ish sidereal time in hours for a date and longitude. */
+function siderealHours(d: Date, lon: number): number {
+    const jd = d.getTime() / 86400000 + 2440587.5;
+    const t = (jd - 2451545) / 36525;
+    const gmst = 280.46061837 + 360.98564736629 * (jd - 2451545) + 0.000387933 * t * t - (t * t * t) / 38710000;
+    return (((gmst + lon) / 15) % 24 + 24) % 24;
+}
+
+/* Moon disc with the true phase: the lit limb faces the Sun. */
+function drawMoon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, phase: number, az: number, az0: number) {
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = '#20242c'; ctx.fill();
+    const lit = Math.max(0, Math.min(1, phase));
+    const waxing = Math.cos((az - az0) * D2R) >= 0;
+    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2, !waxing);
+    ctx.ellipse(x, y, Math.abs(r * (2 * lit - 1)), r, 0, Math.PI / 2, -Math.PI / 2, lit > 0.5 ? !waxing : waxing);
+    ctx.fillStyle = '#e8e6dd'; ctx.fill();
+    ctx.restore();
+}

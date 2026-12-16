@@ -79,6 +79,7 @@ const ResearchHub = React.lazy(() => import('./Research').then(m => ({ default: 
 const ResearchAcademy = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchAcademy })));
 const ResearchLibrary = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchLibrary })));
 const ResearchTools = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchTools })));
+const SkyTool = React.lazy(() => import('./sky/Sky').then(m => ({ default: m.SkyTool })));
 const ResearchJournals = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchJournals })));
 const ResearchDisciplineById = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchDisciplineById })));
 const ScholarshipsHub = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipsHub })));
@@ -1059,6 +1060,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
 function ToolsHub() {
     useLang();
     const ready = [
+        { to: '/tools/sky', icon: 'telescope', title: 'Sky Telescope', en: '', titleAr: 'التلسكوب', textAr: 'السماء الحقيقية فوقك: نجوم كتالوج هيبارخوس، والشمس والقمر بطوره، والكواكب في مواضعها الحقيقية، والكوكبات بأسمائها. اسحب وقرّب ودوس على أي جسم.', text: 'The real sky above you: Hipparcos stars, the Sun, the Moon with its phase and the planets at their true places, with the constellations named. Drag, zoom and tap any object.' },
         { to: '/tools/grapher', icon: 'sigma', title: 'Function Plotter', en: '', titleAr: 'راسم الدوال', textAr: 'اكتب الدالة وتشوف رسمها فورًا، وغيّر المعاملات والمجال والتقريب والرسم بيتحدّث معاك. اسحب وكبّر بإيدك.', text: 'Type a function and see its graph at once, then change the parameters, window or rounding and the curve follows. Drag and zoom by hand.' },
         { to: '/tools/lab-report', icon: 'flask', title: 'Lab Report Builder', en: '', titleAr: 'مولّد تقارير التجارب', textAr: 'هيكل تقرير تجربة جاهز، وجداول بتحسب المعادلات والمتوسط والانحراف المعياري وميل الخط ونسبة الخطأ، وتصدير PDF عربي وإنجليزي.', text: 'A ready lab report structure with tables that work out formulas, mean, standard deviation, the line of best fit and the percentage error, and export to PDF in Arabic or English.' },
         ...(STUDY_ENABLED ? [{ to: '/tools/study', icon: 'spark', title: 'Study Helper', en: '', titleAr: 'مساعد المذاكرة', textAr: 'ارفع محاضرة PDF وتاخد ملخص وأسئلة على شكل امتحان وكروت مراجعة مبنية من نصها هي.', text: 'Upload a lecture PDF and get a summary, exam-style questions and flashcards built from its own text.' }] : []),
@@ -1744,6 +1746,7 @@ function MemberApp() {
                 <Route path="/tools/lab-report" element={<LabReportPage />} />
                 <Route path="/tools/schedule" element={<ScheduleTool />} />
                 <Route path="/tools/lab" element={<SectionGate k="lab"><LabPage /></SectionGate>} />
+                <Route path="/tools/sky" element={<SkyTool />} />
                 <Route path="/tools/dictionary" element={<DictionaryPage />} />
                 <Route path="/tools/periodic" element={<PeriodicTablePage />} />
                 <Route path="/tools/models" element={<Models3DPage />} />

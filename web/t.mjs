@@ -1,0 +1,14 @@
+import mod from 'pdfjs-dist/legacy/build/pdf.js';
+const pdfjs = mod.getDocument ? mod : (mod.default||mod);
+import fs from 'fs';
+const logs=[];
+console.warn=(...a)=>{logs.push('W '+a.join(' ').slice(0,300));};
+console.error=(...a)=>{logs.push('E '+a.join(' ').slice(0,300));};
+const data=new Uint8Array(fs.readFileSync('/tmp/qa-stored.pdf'));
+const doc=await pdfjs.getDocument({data, standardFontDataUrl:'/tmp/livework/web/node_modules/pdfjs-dist/standard_fonts/', useSystemFonts:false, verbosity:1}).promise;
+const page=await doc.getPage(1);
+const tc=await page.getTextContent();
+const ol=await page.getOperatorList();
+const fonts=[...new Set(ol.fnArray.map((f,i)=>f===pdfjs.OPS.setFont?ol.argsArray[i][0]:null).filter(Boolean))];
+const gm = page.objs && page.objs._objs ? [...page.objs._objs.values()].filter(o=>o && o.data && o.data.glyphMap) : [];
+console.log(JSON.stringify({logs, text: tc.items.map(i=>i.str).join('|'), fonts, glyphMapLen: gm.map(g=>g.data.glyphMap.length)},null,1).slice(0,3000));

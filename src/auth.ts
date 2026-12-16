@@ -94,9 +94,44 @@ const WORKER_ORIGIN = 'https://azu-science-agent' + (LANE === 'test' ? '-test' :
 /* الجلسة اتشالت من السيرفر (session_not_found): التوكن لسه مش منتهي لكن الجلسة نفسها
    اتمسحت، فكل طلب بيرجع 401 للأبد. بننضّف الجلسة الميتة وبنرجّع المستخدم لشاشة الدخول
    برسالة، والمسار اللي كان فيه بيفضل زي ما هو عشان يرجع له بعد الدخول. */
+/* أي 401 على طلب مشحون بتوكن المستخدم معناه إن السيرفر رفض الجلسة نفسها (اتشالت
+   أو التوكن بتاعها مرفوض)، مش إن الطلب غلط. قبل كده كنا بنبص على رد الـWorker بس،
+   وردود Supabase (PGRST301 / session_not_found / JWT expired) كانت بتعدي من غير ما
+   حد ينضّف الجلسة، فالمشرف يفضل على شاشة مليانة أخطاء من غير ما يعرف يعمل إيه. */
+const DEAD_SESSION_RE = /session_not_found|session_id claim|session from session_id|jwt expired|none of the keys was able to decode|invalid jwt|pgrst301|session_expired|token has expired|انتهت الجلسة/i;
+
+async function checkDeadSession(res: Response, url: string): Promise<void> {
+    /* مسارات الدخول والتوكن مش داخلة هنا: 401 هناك معناه بيانات دخول غلط، مش جلسة ميتة. */
+    if (/\/(auth|token|otp|recover|verify)\b/.test(url)) return;
+    let body = '';
+    try { body = (await res.clone().text()).slice(0, 800); } catch { /* الجسم اتقرأ خلاص */ }
+    const restRefused = url.startsWith(`${SUPA_URL}/rest/v1/`);
+    if (DEAD_SESSION_RE.test(body) || restRefused) {
+        console.warn('[auth] session ended by the server:', res.status, url, body.slice(0, 200));
+        endDeadSession();
+    }
+}
+
+const RETURN_KEY = LANE === 'test' ? 'azu_test_return_to' : 'azu_return_to';
+
 export function endDeadSession(): void {
-    try { sessionStorage.setItem(SESSION_ENDED_KEY, '1'); } catch { /* private mode */ }
+    try {
+        sessionStorage.setItem(SESSION_ENDED_KEY, '1');
+        /* المشرف اللي كان بيرفع ملف مايبدأش من الأول: بنحفظ المسار ونرجّعه له بعد الدخول. */
+        const h = window.location.hash;
+        if (h && h !== '#' && h !== '#/') sessionStorage.setItem(RETURN_KEY, h);
+    } catch { /* private mode */ }
     setSession(null);
+}
+
+/* بعد دخول ناجح: رجّع المستخدم للمكان اللي الجلسة ماتت وهو فيه. */
+function resumeAfterSignIn(): void {
+    try {
+        const h = sessionStorage.getItem(RETURN_KEY);
+        if (!h) return;
+        sessionStorage.removeItem(RETURN_KEY);
+        if (window.location.hash !== h) window.location.hash = h;
+    } catch { /* private mode */ }
 }
 
 if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boolean }).__azuFetch) {
@@ -111,14 +146,7 @@ if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boole
                 try { at = await ensureFreshToken(); } catch { /* use the stored token */ }
                 h.set('Authorization', `Bearer ${at}`);
                 const res = await orig(input, { ...init, headers: h });
-                if (res.status === 401 && url.startsWith(`${WORKER_ORIGIN}/`)) {
-                    try {
-                        const d = await res.clone().json();
-                        const code = String((d as { code?: string }).code || '');
-                        const text = String((d as { error?: string; msg?: string }).error || (d as { msg?: string }).msg || '');
-                        if (code === 'session_not_found' || /session_not_found|انتهت الجلسة/.test(text)) endDeadSession();
-                    } catch { /* not JSON: leave it to the caller */ }
-                }
+                if (res.status === 401) await checkDeadSession(res, url);
                 return res;
             }
         }
@@ -349,6 +377,7 @@ export async function signIn(email: string, password: string, captchaToken = '')
     };
     const u = await loadProfile(data.access_token, data.user);
     setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    resumeAfterSignIn();
     /* The sign-in log is written by the database itself (trigger on auth.sessions),
        so the frontend no longer reports sign-ins. */
     return u;

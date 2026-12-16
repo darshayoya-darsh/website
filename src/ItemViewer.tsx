@@ -51,11 +51,20 @@ function PdfPage({ doc, n, width, zoom, ratio, onVisible }: { doc: PdfDoc; n: nu
                 const base = page.getViewport({ scale: 1 });
                 const dpr = Math.min(window.devicePixelRatio || 1, 2);
                 const vp = page.getViewport({ scale: (w / base.width) * dpr });
-                const c = canvas.current; if (!c || dead) return;
-                c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-                c.style.width = `${w}px`; c.style.height = `${Math.floor(vp.height / dpr)}px`;
-                task = page.render({ canvasContext: c.getContext('2d'), viewport: vp });
+                /* نرسم الصفحة على canvas منفصل وننقل النتيجة مرة واحدة بس. قبل كده
+                   كان الرسم مباشر على الـcanvas الظاهر، فأي إلغاء أو رسم متزامن
+                   كان بيسيب الصفحة ناقصة حروف (i و l و e) على الشاشة. */
+                const off = document.createElement('canvas');
+                off.width = Math.floor(vp.width); off.height = Math.floor(vp.height);
+                const octx = off.getContext('2d');
+                if (!octx) return;
+                task = page.render({ canvasContext: octx, viewport: vp });
                 await task.promise;
+                const c = canvas.current; if (!c || dead) return;
+                c.width = off.width; c.height = off.height;
+                c.style.width = `${w}px`; c.style.height = `${Math.floor(off.height / dpr)}px`;
+                const ctx = c.getContext('2d');
+                if (ctx) ctx.drawImage(off, 0, 0);
             } catch { /* cancelled or page failed */ }
         })();
         return () => { dead = true; if (task) { try { task.cancel(); } catch { /* ignore */ } } };
@@ -103,7 +112,7 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                 const url = `${WORKER}/file-view?id=${item.id}`;
                 if (isPdf) {
                     const pdfjs = await loadPdfLib();
-                    const task = pdfjs.getDocument({ url, httpHeaders: { Authorization: `Bearer ${at}` }, rangeChunkSize: 131072, disableAutoFetch: true, disableStream: false, isEvalSupported: false, standardFontDataUrl: pdfjs.__azuStandardFonts });
+                    const task = pdfjs.getDocument({ url, httpHeaders: { Authorization: `Bearer ${at}` }, rangeChunkSize: 131072, disableAutoFetch: true, disableStream: false, isEvalSupported: false, useSystemFonts: false, standardFontDataUrl: pdfjs.__azuStandardFonts });
                     pdf = await task.promise as PdfDoc;
                     if (dead) { pdf.destroy(); return; }
                     const p1 = await pdf.getPage(1); const v = p1.getViewport({ scale: 1 });
