@@ -5128,10 +5128,7 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-slidecount { font-size: 12.5px; color: var(--azu-dim); font-variant-numeric: tabular-nums; }
 .azu-dk-limit { margin-top: 8px; }
 @media (max-width: 767px) {
-    .azu-dk-addrow {
-        position: sticky; bottom: 0; z-index: 3; padding: 8px 0;
-        background: var(--azu-bg, #fdfaf3); border-top: 1px solid var(--azu-line);
-    }
+    .azu-dk-addrow { gap: 8px; }
     .azu-dk-addrow .azu-dk-add { flex: 1 1 auto; justify-content: center; }
 }
 
