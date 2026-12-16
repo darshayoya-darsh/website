@@ -1,5 +1,17 @@
 [
   {
+    "id": "blood",
+    "file": "blood.jpg",
+    "title": "Blood film 01.jpg",
+    "author": "CDC",
+    "licence": "Public domain",
+    "licenceUrl": "",
+    "page": "https://commons.wikimedia.org/wiki/File%3ABlood_film_01.jpg",
+    "width": 2000,
+    "height": 1316,
+    "bytes": 1101977
+  },
+  {
     "id": "onion",
     "file": "onion.jpg",
     "title": "Onion Epidermis Cells W.M. 40x - 183.jpg",
@@ -22,5 +34,17 @@
     "width": 2000,
     "height": 1500,
     "bytes": 731208
+  },
+  {
+    "id": "epithelium",
+    "file": "epithelium.jpg",
+    "title": "Under the microscope Esophagus.jpg",
+    "author": "Photograper09",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+    "page": "https://commons.wikimedia.org/wiki/File%3AUnder_the_microscope_Esophagus.jpg",
+    "width": 2000,
+    "height": 2113,
+    "bytes": 1447050
   }
 ]

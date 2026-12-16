@@ -15,15 +15,14 @@ import path from 'node:path';
 
 const OUT = path.resolve('web/public/slides');
 const API = 'https://commons.wikimedia.org/w/api.php';
-const UA = 'AZU-Science/1.0 (educational; contact: site owner)';
+const UA = 'AZU-Science-Microscope/1.0 (https://darshayoya-darsh.github.io/website/; educational project)';
 
 /* One entry per slide the tool shows. `file` is the exact Commons title. */
 const SLIDES = [
     { id: 'onion', file: 'File:Onion Epidermis Cells W.M. 40x - 183.jpg', width: 2000 },
     { id: 'bacteria', file: 'File:Numerous Gram-Negative Bacteria in BAL Smear.jpg', width: 2000 },
-    /* TODO: blood smear and epithelium — the Commons titles still have to be confirmed
-       (the first search hit the API rate limit). Add them here once the exact file titles
-       and their licences are checked; the tool must not ship a picture without its credit. */
+    { id: 'blood', file: 'File:Blood film 01.jpg', width: 2000 },
+    { id: 'epithelium', file: 'File:Under the microscope Esophagus.jpg', width: 2000 },
 ];
 
 const OK = /^(public domain|pd|cc0|cc by(?!-nc)|cc by-sa(?!-nc))/i;
@@ -33,8 +32,9 @@ function stripHtml(s) {
 }
 
 async function api(params) {
-    const url = `${API}?${new URLSearchParams({ action: 'query', format: 'json', ...params })}`;
+    const url = `${API}?${new URLSearchParams({ action: 'query', format: 'json', maxlag: '5', ...params })}`;
     for (let attempt = 1; attempt <= 4; attempt++) {
+        await new Promise(res => setTimeout(res, 1200)); /* one request per second keeps us well inside the API limits */
         const r = await fetch(url, { headers: { 'User-Agent': UA } });
         if (r.status === 429) {
             await new Promise(res => setTimeout(res, attempt * 8000));
