@@ -7,7 +7,7 @@ import { useAuth } from './auth';
 import { saveDeck, listDecks, openDeck, deleteDeck, imageUsage, IMG_CAP, DeckStoreError, type SavedDeck } from './deckStore';
 import { t, useLang, readLang } from './i18n';
 import {
-    TEMPLATES, FONTS, FONT_ORDER, SYSTEM_FONTS, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
+    TEMPLATES, FONTS, FONT_ORDER, SYSTEM_FONTS, logoModeOf, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
     buildPlan, bulletLines, extraBullets, longestPoint, splitExtra, pointLines,
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
@@ -106,6 +106,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
         borderRadius: logoSrc ? 0 : '50%', objectFit: logoSrc ? 'fill' : 'cover',
         background: 'transparent', display: 'block',
     });
+    const lmode = logoModeOf(s);
     const logoBody = logoRect(rtl, s.logoSz);
     const logoCover = logoRect(rtl, s.logoSz, 'cover');
 
@@ -114,7 +115,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
         const sup = s.supervisor.trim();
         return <div style={{ position: 'absolute', inset: 0, background: `#${tpl.bg}`, overflow: 'hidden' }}>
             <div style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 20, background: `#${tpl.accent}` }} />
-            <img src={logo} alt="" style={logoBox(logoCover)} />
+            {lmode !== 'none' ? <img src={logo} alt="" style={logoBox(logoCover)} /> : null}
             {head.length ? <div style={{ ...box, top: 50, left: 90, width: 820, height: 55, fontSize: pt(11.5), color: `#${tpl.dim}`, lineHeight: 1.35 }}>{head.join('  ·  ')}</div> : null}
             <div style={{ ...box, top: 155, left: 90, width: 820, height: 145, display: 'flex', alignItems: 'flex-end', justifyContent: rtl ? 'flex-end' : 'flex-start' }}>
                 <span style={{ fontSize: pt(fitTitle(p.title)), fontWeight: 700, lineHeight: 1.05, color: `#${tpl.ink}` }}>{p.title}</span>
@@ -133,7 +134,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             <div style={{ position: 'absolute', top: 0, bottom: 0, [side]: 0, width: 20, background: `#${tpl.accent}` }} />
             <div style={{ position: 'absolute', top: 235, [side]: 90, width: 170, height: 5.5, background: `#${tpl.accent}` }} />
             <div style={{ ...box, top: 245, left: 90, width: 820, fontSize: pt(40), fontWeight: 700, color: `#${tpl.ink}` }}>{rtl ? 'شكرًا' : 'Thank you'}</div>
-            <img src={logo} alt="" style={logoBox(logoBody)} />
+            {lmode !== 'none' ? <img src={logo} alt="" style={logoBox(logoBody)} /> : null}
             {[p.title, s.author.trim()].filter(Boolean).length ? <div style={{ ...box, top: 355, left: 90, width: 820, fontSize: pt(14), color: `#${tpl.dim}` }}>
                 {[p.title, s.author.trim()].filter(Boolean).join('  ·  ')}
             </div> : null}
@@ -239,7 +240,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             </div>;
         })() : null}
         {s.numbers ? <div style={{ ...box, top: 562 - 45, [rtl ? 'left' : 'right']: 55, width: 50, fontSize: pt(10), color: `#${tpl.dim}`, textAlign: rtl ? 'left' : 'right' }}>{p.page}</div> : null}
-        <img src={logo} alt="" style={logoBox(logoBody)} />
+        {lmode === 'all' ? <img src={logo} alt="" style={logoBox(logoBody)} /> : null}
     </div>;
 }
 
@@ -416,7 +417,7 @@ function DeckMakerInner() {
         title: '', subtitle: '', author: '', date: today(readLang()),
         university: '', faculty: '', department: '', supervisor: '', refs: '',
         lang: readLang(), template: 'cream', font: 'office',
-        progressive: true, numbers: true, closing: true, logo: true, logoSz: 'md',
+        progressive: true, numbers: true, closing: true, logo: true, logoMode: 'all', logoSz: 'md',
     });
     const [slides, setSlides] = React.useState<DeckSlide[]>(() => (draft?.slides?.length ? draft.slides : starter()));
     const [paste, setPaste] = React.useState(draft?.paste ?? '');
@@ -1278,10 +1279,20 @@ function DeckMakerInner() {
                     <label className="azu-dk-check"><input type="checkbox" checked={settings.closing} onChange={(e) => set('closing', e.target.checked)} />
                         <span><b>{t('deck.opt_closing')}</b></span></label>
                     <div className="azu-dk-logorow">
+                        <span><b>{t('deck.logo_mode')}</b></span>
+                        <div className="azu-dk-logobtns">
+                            {(['all', 'cover', 'none'] as const).map((k) => (
+                                <button key={k} type="button" className={logoModeOf(settings) === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                    onClick={() => set('logoMode', k)}>{t(`deck.logo_m_${k}`)}</button>
+                            ))}
+                        </div>
+                    </div>
+                    <div className="azu-dk-logorow">
                         <span><b>{t('deck.opt_logo')}</b></span>
                         <div className="azu-dk-logobtns">
                             {(['sm', 'md', 'lg'] as const).map((k) => (
-                                <button key={k} type="button" className={logoSize(settings.logoSz) === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                <button key={k} type="button" disabled={logoModeOf(settings) === 'none'}
+                                    className={logoSize(settings.logoSz) === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
                                     onClick={() => set('logoSz', k)}>{t(`deck.logo_${k}`)}</button>
                             ))}
                         </div>
