@@ -1618,6 +1618,12 @@ function DeckMakerInner() {
                                     patch(sl.id, { colors: fmtClip.colors, imgShape: fmtClip.imgShape, imgShadow: fmtClip.imgShadow });
                                     setMsg({ kind: 'ok', key: 'deck.fmt_pasted' });
                                 }} aria-label={t('deck.paste_fmt')} title={t('deck.paste_fmt')}><Icon name="check" size={15} /></button> : null}
+                                {fmtClip ? <button type="button" className="azu-dk-iconbtn azu-dk-fmtall" onClick={() => {
+                                    /* نفس التنسيق على كل الشرائح مرة واحدة: ألوان وشكل الصورة وظلها بس،
+                                       والنص والصور والجداول والرسوم كل شريحة بتفضل زي ما هي. */
+                                    setSlides((all) => all.map((x) => ({ ...x, colors: fmtClip.colors, imgShape: fmtClip.imgShape, imgShadow: fmtClip.imgShadow })));
+                                    setMsg({ kind: 'ok', key: 'deck.fmt_pasted_all' });
+                                }} aria-label={t('deck.paste_fmt_all')} title={t('deck.paste_fmt_all')}><Icon name="copy" size={15} /></button> : null}
                                 <button type="button" className="azu-dk-iconbtn azu-dk-del" onClick={() => remove(sl.id)} disabled={slides.length === 1}
                                     aria-label={t('deck.del')} title={t('deck.del')}><Icon name="close" size={15} /></button>
                             </div>

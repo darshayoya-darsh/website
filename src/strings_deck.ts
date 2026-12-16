@@ -104,6 +104,8 @@ registerStrings({
     'deck.copy_fmt': { en: 'Copy this slide\u2019s formatting', ar: 'انسخ تنسيق الشريحة' },
     'deck.paste_fmt': { en: 'Paste the formatting here', ar: 'الصق التنسيق هنا' },
     'deck.fmt_copied': { en: 'Formatting copied. Pick the slide you want it on.', ar: 'اتنسخ التنسيق. اختار الشريحة اللي عايزه عليها.' },
+    'deck.paste_fmt_all': { en: 'Paste the formatting on every slide', ar: 'الصق التنسيق على كل الشرائح' },
+    'deck.fmt_pasted_all': { en: 'The formatting was applied to every slide. Text, images and tables were left as they were.', ar: 'التنسيق اتحط على كل الشرائح. النص والصور والجداول زي ما هي.' },
     'deck.fmt_pasted': { en: 'Formatting pasted on this slide.', ar: 'التنسيق اتلزق على الشريحة دي.' },
     'deck.numfmt': { en: 'Numbers', ar: 'الأرقام' },
     'deck.numsep': { en: 'Thousands separator', ar: 'فاصلة الألف' },
