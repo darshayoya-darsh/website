@@ -1141,7 +1141,7 @@ dialog.azu-searchdlg::backdrop { background: rgba(var(--azu-hero-rgb),.55); }
 .azu-contact-line a:hover { text-decoration: underline; }
 
 /* One-shot email-confirmation banner */
-.azu-confirmed { display: flex; align-items: center; gap: 10px; direction: rtl; margin: 12px auto 0; max-width: 720px; padding: 10px 14px; border-radius: 12px; background: var(--azu-ink); color: var(--azu-bg); font-size: 14px; font-weight: 600; }
+.azu-confirmed { display: flex; align-items: center; gap: 10px; direction: inherit; margin: 12px auto 0; max-width: 720px; padding: 10px 14px; border-radius: 12px; background: var(--azu-ink); color: var(--azu-bg); font-size: 14px; font-weight: 600; }
 .azu-confirmed svg { color: var(--azu-faint); flex: none; }
 .azu-confirmed span { flex: 1; }
 .azu-confirmed .azu-iconbtn { width: 30px; height: 30px; border: 0; background: transparent; color: var(--azu-bg); }
@@ -3225,7 +3225,7 @@ a.azu-termbtn,a.azu-termbtn:visited,a.azu-termbtn:hover {
     display:flex;
     align-items:center;
     gap:10px;
-    direction:rtl;
+    direction:inherit;
     margin:12px auto 0;
     max-width:720px;
     padding:10px 14px;

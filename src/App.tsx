@@ -1527,7 +1527,7 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
 function ConfirmedBanner() {
     const session = useAuth();
     if (!session?.justConfirmed) return null;
-    return <div className="azu-confirmed" dir="auto" role="status">
+    return <div className="azu-confirmed" dir={readLang() === 'ar' ? 'rtl' : 'ltr'} role="status">
         <Icon name="check" size={16} />
         <span>{pickLang('Your email was confirmed. Welcome to the platform.', ACC_AR.confirmedBanner)}</span>
         <button type="button" className="azu-iconbtn" aria-label={pickLang('Close', ACC_AR.close)} onClick={() => clearJustConfirmed()}><Icon name="close" size={15} /></button>
@@ -1550,7 +1550,7 @@ function PwChangedBanner() {
         return () => window.removeEventListener('azu-pw-changed', on);
     }, [v]);
     if (!v) return null;
-    return <div className="azu-confirmed" dir="auto" role="status">
+    return <div className="azu-confirmed" dir={readLang() === 'ar' ? 'rtl' : 'ltr'} role="status">
         <Icon name="check" size={16} />
         <span>{v === 'ok'
             ? pickLang('Your password has been changed. Every other device signed in to this account has been signed out.', 'تم تغيير كلمة السر. وقفلنا الجلسات على أي جهاز تاني كان فاتح حسابك.')
