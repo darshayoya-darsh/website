@@ -100,7 +100,7 @@ export function AdminDocs() {
                     <Icon name="upload" size={16} /> {fileName || L('Choose a file (PDF, DOCX, TXT)', 'اختار ملف (PDF أو DOCX أو TXT)')}
                     <input ref={fileRef} type="file" accept={DOC_ACCEPT} hidden onChange={(e) => void onFile(e.target.files?.[0])} disabled={busy || reading} />
                 </label>
-                <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy || reading || !text}>
+                <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy || reading || !text || !title.trim()}>
                     {busy ? L('Saving…', 'بيتحفظ…') : L('Save document', 'حفظ المستند')}
                 </button>
             </div>

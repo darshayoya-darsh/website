@@ -545,7 +545,9 @@ async function handleUpload(request, env) {
     const department = cleanText(form.get('department'), 100);
     const year = Number(form.get('year'));
     const course = cleanText(form.get('course_code'), 150);
-    const title = cleanText(form.get('title'), 200) || cleanText(file.name, 200);
+    /* الاسم إجباري: مفيش رفع من غير عنوان، ومش بناخده من اسم الملف. */
+    const title = cleanText(form.get('title'), 200);
+    if (!title) return json({ error: 'سمّي الملف الأول — الاسم إجباري.' }, 400);
     const kind = cleanText(form.get('kind'), 40);
     const kinds = await kindMap(env);
     /* `kind in kinds` also matches inherited names such as toString, so check own keys only. */

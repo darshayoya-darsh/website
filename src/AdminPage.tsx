@@ -177,11 +177,13 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const [compress, setCompress] = React.useState(true);
     const [prog, setProg] = React.useState('');
     const pickList = category === 'basic' && courseOpts.length > 0;
-    const ready = faculty && department && year && course.trim() && kind && file && !busy;
+    const ready = faculty && department && year && course.trim() && kind && file && title.trim() && !busy;
 
     const upload = async () => {
         if (!ready || !file) return;
         setErr(''); setOk('');
+        /* الاسم إجباري: مفيش رفع من غير اسم، ومش بناخده من اسم الملف. */
+        if (!title.trim()) { setErr(tr('adm.t.need_file_title')); return; }
         const bad = validateUpload(file);
         if (bad) { setErr(bad); return; }
         setBusy(true);
@@ -197,7 +199,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             }
             const row = await uploadCourseFile({
                 faculty, category, department, year: Number(year),
-                course_code: course.trim(), title: title.trim() || file.name, kind,
+                course_code: course.trim(), title: title.trim(), kind,
                 sort_order: /^\d{1,4}$/.test(order.trim()) ? Number(order.trim()) : undefined,
             }, toSend);
             setOk(`«${row.title}» ${tr('adm.t.uploaded_ok')}${note}`);
