@@ -880,6 +880,8 @@ function DeckMakerInner() {
     const [contrast, setContrast] = React.useState<ContrastIssue[] | null>(null);
     /* فحص الجودة: بيطلع قبل التصدير، وبيمنع مرة واحدة بس — الطالب يصلّح أو يكمّل وهو عارف. */
     const [quality, setQuality] = React.useState<QualityIssue[] | null>(null);
+    /* نسخ تنسيق شريحة: بنشيل الألوان وخيارات الصورة من شريحة ونحطهم على غيرها. */
+    const [fmtClip, setFmtClip] = React.useState<{ colors?: SlideColors; imgShape?: ImgShape; imgShadow?: number } | null>(null);
     /* الخلية المختارة للّون: آخر خانة اتضغط عليها في الجدول. */
     const [cellSel, setCellSel] = React.useState<{ id: string; r: number; c: number } | null>(null);
     const auditContrast = (): ContrastIssue[] => {
@@ -1325,6 +1327,12 @@ function DeckMakerInner() {
                                     aria-label={t('deck.down')} title={t('deck.down')}><Icon name="down" size={15} /></button>
                                 <button type="button" className="azu-dk-iconbtn" onClick={() => duplicate(sl.id)} disabled={slides.length >= MAX_INPUT_SLIDES}
                                     aria-label={t('deck.dup')} title={t('deck.dup')}><Icon name="copy" size={15} /></button>
+                                <button type="button" className="azu-dk-iconbtn azu-dk-fmtcopy" onClick={() => { setFmtClip({ colors: sl.colors, imgShape: sl.imgShape, imgShadow: sl.imgShadow }); setMsg({ kind: 'ok', key: 'deck.fmt_copied' }); }}
+                                    aria-label={t('deck.copy_fmt')} title={t('deck.copy_fmt')}><Icon name="spark" size={15} /></button>
+                                {fmtClip ? <button type="button" className="azu-dk-iconbtn azu-dk-fmtpaste" onClick={() => {
+                                    patch(sl.id, { colors: fmtClip.colors, imgShape: fmtClip.imgShape, imgShadow: fmtClip.imgShadow });
+                                    setMsg({ kind: 'ok', key: 'deck.fmt_pasted' });
+                                }} aria-label={t('deck.paste_fmt')} title={t('deck.paste_fmt')}><Icon name="check" size={15} /></button> : null}
                                 <button type="button" className="azu-dk-iconbtn azu-dk-del" onClick={() => remove(sl.id)} disabled={slides.length === 1}
                                     aria-label={t('deck.del')} title={t('deck.del')}><Icon name="close" size={15} /></button>
                             </div>
