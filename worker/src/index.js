@@ -1231,6 +1231,12 @@ async function kvLimit(env, key, cap, windowSec) {
 }
 
 /* عدّاد من غير استهلاك: بيتقرا عشان نقول للطالب فاضل كام رسالة قبل ما يستخدم. */
+async function kvBump(env, key, windowSec) {
+    if (!env.AZU_CACHE) return;
+    const k = `rl:${key}:${Math.floor(Date.now() / (windowSec * 1000))}`;
+    try { const n = Number(await env.AZU_CACHE.get(k)) || 0; await env.AZU_CACHE.put(k, String(n + 1), { expirationTtl: windowSec }); } catch { /* soft cap only */ }
+}
+
 async function kvUsed(env, key, windowSec) {
     if (!env.AZU_CACHE) return 0;
     const k = `rl:${key}:${Math.floor(Date.now() / (windowSec * 1000))}`;
@@ -1265,14 +1271,26 @@ async function handleDeckAi(request, env, url) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     if (!env.GROQ_API_KEY) return json({ error: 'The assistant is not available right now.' }, 503);
 
+    /* الرصيد بيتخصم بعد نجاح الرد بس: طلب فشل أو الشبكة قطعت ما بياخدش رسالة من الطالب. */
     const left = await deckAiLeft(env, user.id);
-    if (left <= 0 || await kvLimit(env, `${user.id}:deckai:hour`, DECK_AI_HOUR, 3600)) {
-        return json({ error: 'You have reached the limit. Try again later.', left: 0, cap: DECK_AI_DAY }, 429);
+    const hourUsed = await kvUsed(env, `${user.id}:deckai:hour`, 3600);
+    if (left <= 0 || hourUsed >= DECK_AI_HOUR) {
+        return json({ error: 'You have reached the limit. Try again later.', left, cap: DECK_AI_DAY }, 429);
     }
-    await kvLimit(env, `${user.id}:deckai:day`, DECK_AI_DAY, 86400);
 
     let body;
     try { body = await request.json(); } catch { return json({ error: 'That request could not be read.' }, 400); }
+    /* مفتاح تكرار: لو نفس الطلب اتبعت تاني (الشبكة قطعت بعد ما الرد اتعمل) بنرجّع
+       نفس الرد من الكاش من غير ما نخصم رصيد تاني ومن غير ما ننده الموديل تاني. */
+    const reqId = String(body?.reqId || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 48);
+    const cacheKey = reqId ? `deckai:res:${user.id}:${reqId}` : '';
+    if (cacheKey) {
+        try {
+            const hit = await env.AZU_CACHE.get(cacheKey);
+            if (hit) return json({ ...JSON.parse(hit), cached: true });
+        } catch { /* الكاش مش متاح: بنكمّل عادي */ }
+    }
+
     const ask = String(body?.ask || '').replace(/\s+/g, ' ').trim().slice(0, 500);
     const outline = String(body?.outline || '').replace(/\u0000/g, ' ').trim().slice(0, 4000);
     if (ask.length < 4) return json({ error: 'Write what you need first.' }, 400);
@@ -1284,7 +1302,13 @@ async function handleDeckAi(request, env, url) {
         await logError(env, request, new Error(`deck ai failed (${r.status})`), 503, '/deck-ai');
         return json({ error: 'The assistant did not answer. Try again.' }, 503);
     }
-    return json({ answer: r.text.slice(0, 3000), left: Math.max(0, left - 1), cap: DECK_AI_DAY });
+    await kvBump(env, `${user.id}:deckai:day`, 86400);
+    await kvBump(env, `${user.id}:deckai:hour`, 3600);
+    const payload = { answer: r.text.slice(0, 3000), left: Math.max(0, left - 1), cap: DECK_AI_DAY };
+    if (cacheKey) {
+        try { await env.AZU_CACHE.put(cacheKey, JSON.stringify(payload), { expirationTtl: 900 }); } catch { /* الكاش مش متاح */ }
+    }
+    return json(payload);
 }
 
 async function handleStudy(request, env) {
