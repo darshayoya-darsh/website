@@ -198,7 +198,9 @@ function CountUp({ value }: { value: string }) {
             };
             requestAnimationFrame(tick);
         };
-        el.textContent = fmt(0);
+        /* الأرقام بتظهر بقيمتها الحقيقية من أول لحظة: العدّ من الصفر كان بيخلي
+           شريط الإحصائيات يبان كله أصفار لأول ثانية. */
+        el.textContent = fmt(target);
         const off = onVp(() => { if (inView(el, 0.85)) start(); });
         const fallback = window.setTimeout(() => { if (!started) { started = true; el.textContent = fmt(target); } }, 8000);
         return () => { off(); window.clearTimeout(fallback); };
