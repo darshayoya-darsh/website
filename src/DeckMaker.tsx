@@ -2,10 +2,11 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
-import { contrastRatio, fixInk, type ContrastIssue } from './deckContrast';
 import { Link } from '@app/router';
 import { useAuth } from './auth';
 import { saveDeck, listDecks, openDeck, deleteDeck, imageUsage, IMG_CAP, DeckStoreError, type SavedDeck } from './deckStore';
+import { contrastRatio, fixInk, type ContrastIssue } from './deckContrast';
+import { checkPlan, checkEmptyCards, checkAcademic, checkImages, type QualityIssue } from './deckQuality';
 import { t, useLang, readLang } from './i18n';
 import {
     TEMPLATES, FONTS, FONT_ORDER, SYSTEM_FONTS, logoModeOf, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
@@ -877,6 +878,8 @@ function DeckMakerInner() {
     /* فحص التباين: بيشتغل قبل التصدير، وبيوقف مرة واحدة بس لو فيه مشكلة — الطالب
        يقدر يصلّح أو يكمّل وهو عارف. */
     const [contrast, setContrast] = React.useState<ContrastIssue[] | null>(null);
+    /* فحص الجودة: بيطلع قبل التصدير، وبيمنع مرة واحدة بس — الطالب يصلّح أو يكمّل وهو عارف. */
+    const [quality, setQuality] = React.useState<QualityIssue[] | null>(null);
     /* الخلية المختارة للّون: آخر خانة اتضغط عليها في الجدول. */
     const [cellSel, setCellSel] = React.useState<{ id: string; r: number; c: number } | null>(null);
     const auditContrast = (): ContrastIssue[] => {
@@ -943,6 +946,12 @@ function DeckMakerInner() {
         if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return; }
         if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return; }
         if (plan.length > MAX_PLAN_SLIDES) { setMsg({ kind: 'err', key: 'deck.err_big', params: { n: MAX_PLAN_SLIDES } }); return; }
+        if (!quality) {
+            const q = [...checkEmptyCards(slides, plan), ...checkPlan(plan), ...checkAcademic(plan, slides, !!settings.refs.trim())];
+            const imgs = (await checkImages(slides)).map((x) => ({ ...x, page: (plan.find((p) => p.srcId === x.slideId)?.page ?? 0) + 1 }));
+            const all = [...q, ...imgs];
+            if (all.length) { setQuality(all); return; }
+        }
         setBusy(true); setMsg(null); setNotice(false);
         try {
             const { blob, fileName } = await exportPptx(plan, settings);
@@ -1108,6 +1117,22 @@ function DeckMakerInner() {
     }, []);
 
     const actionsInner = <>
+            {quality && <div className="azu-dk-contrast azu-dk-quality" role="alert" dir="auto">
+                <b>{t('deck.quality_title')}</b>
+                <ul>
+                    {quality.slice(0, 8).map((q, i) => <li key={`${q.kind}${i}`}>
+                        <button type="button" className="azu-dk-qjump" onClick={() => { const idx = plan.findIndex((p) => p.srcId === q.slideId); if (idx >= 0) setAt(idx); }}>
+                            {q.page ? t('deck.quality_jump', { n: q.page }) : t('deck.quality_jump_any')}
+                        </button>
+                        {': '}{t(`deck.quality_${q.kind}`, { d: q.detail || '' })}
+                    </li>)}
+                </ul>
+                {quality.length > 8 && <p>{t('deck.quality_more', { n: quality.length - 8 })}</p>}
+                <div className="azu-dk-contrastbtns">
+                    <button type="button" className="azu-dk-btn azu-dk-anyway" onClick={() => { setQuality(null); setContrast(null); void onBuild(); }}>{t('deck.quality_go')}</button>
+                    <button type="button" className="azu-dk-btn" onClick={() => setQuality(null)}>{t('deck.quality_close')}</button>
+                </div>
+            </div>}
             {contrast && <div className="azu-dk-contrast" role="alert" dir="auto">
                 <b>{t('deck.contrast_title')}</b>
                 <ul>
