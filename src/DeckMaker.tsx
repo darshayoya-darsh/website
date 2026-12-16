@@ -33,6 +33,16 @@ import './strings_deck';
    PowerPoint for Android before, so this tool does not write any. */
 
 const DRAFT = 'azu.deck.v1';
+/* مسودات على الجهاز: بتتحفظ لما المستخدم يدوس «احفظ كمسودة» وهو مش مسجل دخول،
+   عشان «عرض جديد» ما يضيّعش شغله. وبتظهر في «عروضي المحفوظة» بعلامة «على الجهاز». */
+const LOCAL_DRAFTS = 'azu.deck.local.v1';
+type LocalDraft = { id: string; title: string; at: number; settings: DeckSettings; slides: DeckSlide[] };
+const readLocalDrafts = (): LocalDraft[] => {
+    try { const v = JSON.parse(localStorage.getItem(LOCAL_DRAFTS) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; }
+};
+const writeLocalDrafts = (list: LocalDraft[]) => {
+    try { localStorage.setItem(LOCAL_DRAFTS, JSON.stringify(list.slice(0, 10))); } catch { /* مساحة الجهاز مليانة */ }
+};
 
 /* جدول الشريحة بيتفتح على التجريبي بس لحد ما يتأكد تصديره. */
 declare const __AZU_LANE__: string;
@@ -691,7 +701,12 @@ function DeckMakerInner() {
         [next[i], next[j]] = [next[j], next[i]];
         return next;
     });
-    const remove = (id: string) => setSlides((all) => (all.length > 1 ? all.filter((s) => s.id !== id) : all));
+    const remove = (id: string) => setSlides((all) => {
+        if (all.length <= 1) return all;
+        /* الحذف فوري زي ما هو، بس بنطلّع شريط «تراجع» واضح بدل ما نحبس المستخدم. */
+        setUndoBar(true);
+        return all.filter((s) => s.id !== id);
+    });
     /* سحب الشريحة نفسها بترتيبها: مؤشر واحد بيشتغل بالماوس واللمس، والأزرار فاضلة موجودة. */
     const [dragIdx, setDragIdx] = React.useState<number | null>(null);
     const [overIdx, setOverIdx] = React.useState<number | null>(null);
@@ -1225,6 +1240,8 @@ function DeckMakerInner() {
         try { if (id) localStorage.setItem(SAVED_KEY, id); else localStorage.removeItem(SAVED_KEY); } catch { /* التخزين المحلي مقفول */ }
     }, []);
     const [decks, setDecks] = React.useState<SavedDeck[]>([]);
+    const [localDrafts, setLocalDrafts] = React.useState<LocalDraft[]>(() => readLocalDrafts());
+    const [undoBar, setUndoBar] = React.useState(false);
     const [decksBusy, setDecksBusy] = React.useState(false);
     const [deckMsg, setDeckMsg] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
     const [usage, setUsage] = React.useState<number | null>(null);
@@ -1267,6 +1284,15 @@ function DeckMakerInner() {
         } catch (e) { setDeckMsg({ kind: 'err', text: storeErr(e) }); }
         setSaving(false);
         return false;
+    };
+
+    /* مسودة على الجهاز: نسخة كاملة من الشغل الحالي، تفضل بعد ما نبدأ عرض جديد. */
+    const saveLocalDraft = () => {
+        const list = readLocalDrafts();
+        const d: LocalDraft = { id: `${Date.now()}`, title: settings.title.trim() || t('deck.untitled'), at: Date.now(), settings, slides };
+        const next = [d, ...list].slice(0, 10);
+        writeLocalDrafts(next);
+        setLocalDrafts(next);
     };
 
     /* عرض جديد: بنرجع للحالة الفاضية اللي بدأ بيها المحرر، من غير ما نلمس أي عرض محفوظ. */
@@ -2143,14 +2169,37 @@ function DeckMakerInner() {
                                 <p className="azu-dk-note">{t('deck.new_ask')}</p>
                                 {deckMsg && <p className={deckMsg.kind === 'err' ? 'azu-admin-err' : 'azu-dk-note'} role="status" dir="auto">{deckMsg.text}</p>}
                                 <div className="azu-modal-actions">
-                                    <button type="button" className="azu-btn azu-btn-primary" disabled={saving} onClick={() => { void (async () => { const ok = await onSaveDeck(); if (ok) { setNewAsk(false); onNewDeck(); } })(); }}>{t('deck.new_save')}</button>
+                                    <button type="button" className="azu-btn azu-btn-primary" disabled={saving} onClick={() => {
+                                        void (async () => {
+                                            /* مسجل دخول: حفظ حقيقي في الحساب. مش مسجل: مسودة على الجهاز،
+                                               وبعدها نقفل المربع ونبدأ عرض جديد — الشغل مش بيضيع. */
+                                            if (signedIn) {
+                                                const ok = await onSaveDeck();
+                                                if (!ok) return;
+                                            } else {
+                                                saveLocalDraft();
+                                                setMsg({ kind: 'ok', key: 'deck.local_saved' });
+                                            }
+                                            setNewAsk(false);
+                                            onNewDeck();
+                                        })();
+                                    }}>{t('deck.new_save')}</button>
                                     <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setNewAsk(false); onNewDeck(); }}>{t('deck.new_discard')}</button>
                                     <button type="button" className="azu-btn azu-btn-outline" onClick={() => setNewAsk(false)}>{t('deck.new_back')}</button>
                                 </div>
                             </div>
                         </div>, document.body)}
                         <details className="azu-dk-paste" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) void loadDeckList(); }}>
-                            <summary>{t('deck.my_decks')}</summary>
+                            <summary>{t('deck.my_decks')}{localDrafts.length ? ` · ${localDrafts.length}` : ''}</summary>
+                            {localDrafts.length ? <div className="azu-dk-local">
+                                <p className="azu-dk-note">{t('deck.local_note')}</p>
+                                {localDrafts.map((d) => <div className="azu-dk-deckrow" key={d.id}>
+                                    <span className="azu-dk-deckname" dir="auto">{d.title}</span>
+                                    <span className="azu-dk-deckdate">{t('deck.local_tag')}</span>
+                                    <button type="button" className="azu-dk-btn azu-dk-open" onClick={() => { setSettings(d.settings); setSlides(d.slides); setSavedId(null); setMsg(null); }}>{t('deck.open')}</button>
+                                    <button type="button" className="azu-dk-deldeck" onClick={() => { const next = readLocalDrafts().filter((x) => x.id !== d.id); writeLocalDrafts(next); setLocalDrafts(next); }}>{t('deck.del_deck')}</button>
+                                </div>)}
+                            </div> : null}
                             {decksBusy ? <p className="azu-dk-note">{t('deck.loading')}</p>
                                 : decks.length ? decks.map((d) => <div className="azu-dk-deckrow" key={d.id}>
                                     <span className="azu-dk-deckname" dir="auto">{d.title || t('deck.untitled')}</span>
@@ -2234,6 +2283,11 @@ function DeckMakerInner() {
                 {actionsNode}
             </aside>
         </div>
+        {undoBar && <div className="azu-dk-undo" role="status">
+            <span>{t('deck.slide_deleted')}</span>
+            <button type="button" className="azu-dk-undo-btn" onClick={() => { undo(); setUndoBar(false); }}>{t('deck.undo')}</button>
+            <button type="button" className="azu-dk-undo-x" aria-label={t('search.close')} onClick={() => setUndoBar(false)}><Icon name="close" size={14} /></button>
+        </div>}
     </section>;
 }
 
