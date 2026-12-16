@@ -23,7 +23,7 @@
 .azu-mic-credit { margin-top: 10px; font-size: 12px; line-height: 1.7; opacity: .7; }
 .azu-mic-credit a { color: inherit; text-decoration: underline; }
 @media (max-width: 520px) {
-  .azu-mic-stage { height: clamp(280px, 52vh, 420px); }
+  .azu-mic-stage { height: clamp(280px, 52vh, 420px); transition: height .18s ease; }
   .azu-mic-bar .azu-btn { font-size: 12px; padding: 6px 9px; }
 }
 

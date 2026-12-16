@@ -66,6 +66,7 @@ export function MicroscopeTool() {
     const [spot, setSpot] = React.useState<Hotspot | null>(null);
     const [loaded, setLoaded] = React.useState(false);
     const [box, setBox] = React.useState({ w: 0, h: 0 });
+    const [vp, setVp] = React.useState({ w: typeof window === 'undefined' ? 1200 : window.innerWidth, h: typeof window === 'undefined' ? 800 : window.innerHeight });
     const [listBox, setListBox] = React.useState({ w: 0, h: 196, top: 0 });
     const drag = React.useRef<{ x: number; y: number } | null>(null);
     const stage = React.useRef<HTMLDivElement>(null);
@@ -125,6 +126,13 @@ export function MicroscopeTool() {
     React.useEffect(() => { setPan({ x: 0, y: 0 }); setSpot(null); setLoaded(false); setFocus(45); }, [slide?.id]);
 
     React.useEffect(() => {
+        const read = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+        window.addEventListener('resize', read);
+        window.addEventListener('orientationchange', read);
+        return () => { window.removeEventListener('resize', read); window.removeEventListener('orientationchange', read); };
+    }, []);
+
+    React.useEffect(() => {
         const el = stage.current;
         if (!el) return;
         const read = () => setBox({ w: el.clientWidth, h: el.clientHeight });
@@ -151,6 +159,17 @@ export function MicroscopeTool() {
         const r = Math.min(box.w / slide.w, box.h / slide.h, 1);
         return { w: Math.round(slide.w * r), h: Math.round(slide.h * r) };
     }, [slide, box]);
+
+    /* On a phone the stage takes the photo's own proportions instead of a tall fixed box, so a
+       wide slide fills the width with next to no black above and below it. Tall photos get a
+       ceiling so the controls and the caption stay reachable. */
+    const narrow = vp.w <= 480;
+    const stageH = React.useMemo(() => {
+        if (!narrow || !slide || !box.w) return undefined;
+        const ceiling = Math.round(Math.min(560, Math.max(300, vp.h * 0.6)));
+        const want = (box.w * slide.h) / slide.w;
+        return Math.max(120, Math.min(ceiling, Math.round(want)));
+    }, [narrow, slide, box.w, vp.h]);
 
     const wanted = obj === 4 ? 1 : obj === 10 ? 2.2 : 6;
     /* Native pixels are the ceiling: a 700 px wide photo on a 310 px stage stops at 2.2×. */
@@ -269,7 +288,7 @@ export function MicroscopeTool() {
                 </div>
             </div>
 
-            <div className="azu-mic-stage" ref={stage}
+            <div className="azu-mic-stage" ref={stage} style={stageH ? { height: stageH } : undefined}
                 onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
                 {slide && <div
                     className="azu-mic-frame"
