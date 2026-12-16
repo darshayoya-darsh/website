@@ -158,7 +158,12 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(faculty));
     const tracks = category === 'special' ? programsFor(faculty) : depts;
     const allowed = (f: string, d: string, y: number) => canManage(grants, isSuper, f, d, y);
-    const years = [1, 2, 3, 4].filter((y) => !faculty || !department || allowed(faculty, department, y));
+    /* السنة كلها ظاهرة دايمًا، والممنوع بيبان معطّل بدل ما القائمة تتفضّي —
+       والقائمة بتتفلتر بالصلاحية في العرض بس، والحدود نفسها على السيرفر. */
+    const years = [1, 2, 3, 4];
+    const deptListFor = (fac: string, cat: 'basic' | 'special') => (cat === 'special'
+        ? programsFor(fac)
+        : DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(fac)));
 
     /* Courses come from the bylaw for the chosen department and year, so the
        admin picks a course instead of typing it. Programs have no bylaw list. */
@@ -214,11 +219,20 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.upload_a_course_file')}</h3>
         <div className="azu-admin-grid">
-            <Select value={faculty} label={tr('adm.t.faculty')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            <Select value={faculty} label={tr('adm.t.faculty')} onChange={(v) => {
+                setFaculty(v);
+                /* بنمسح القسم بس لو مش موجود في كليات القسم الجديدة. */
+                if (department && !deptListFor(v, category).some((d) => d.id === department)) { setDepartment(''); setCourse(''); }
+            }}>
                 <option value="">{tr('adm.t.choose_the_faculty')}</option>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} — {cityLabel(f.city)}</option>)}
             </Select>
-            <Select value={category} label={tr('adm.t.type')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            <Select value={category} label={tr('adm.t.type')} onChange={(v) => {
+                const cat = v as 'basic' | 'special';
+                setCategory(cat);
+                /* القسم بيفضل لو لسه موجود في النوع الجديد. */
+                if (department && !deptListFor(faculty, cat).some((d) => d.id === department)) { setDepartment(''); setCourse(''); }
+            }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>
@@ -226,9 +240,12 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
                 <option value="">{category === 'special' ? tr('adm.t.choose_the_programme') : tr('adm.t.choose_the_department')}</option>
                 {tracks.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
             </Select>
-            <Select value={year} label={tr('adm.t.year')} onChange={(v) => { setYear(v); setCourse(''); }}>
+            <Select value={year} label={tr('adm.t.year')} onChange={(v) => {
+                setYear(v);
+                if (course && !courseOpts.some((o) => o.label === course)) setCourse('');
+            }}>
                 <option value="">{tr('adm.t.choose_the_year')}</option>
-                {years.map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}
+                {years.map((y) => <option key={y} value={y} disabled={!!(faculty && department && !allowed(faculty, department, y))}>{yearLabel(y)}</option>)}
             </Select>
         </div>
         {faculty && department && year && !allowed(faculty, department, Number(year)) &&
