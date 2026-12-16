@@ -10,7 +10,7 @@
 .azu-mic-sharp { font-size: 12px; opacity: .6; min-width: 74px; }
 .azu-mic-sharp.on { color: #1d6f5f; opacity: 1; font-weight: 600; }
 .azu-mic-stage { display: flex; align-items: center; justify-content: center; position: relative; width: 100%; height: clamp(300px, 58vh, 560px); border-radius: 14px; overflow: hidden; background: #101418; border: 1px solid rgba(0,0,0,.18); touch-action: none; }
-.azu-mic-frame { position: relative; height: 100%; width: auto; max-width: 100%; margin: auto; transform-origin: center center; transition: filter .12s linear; }
+.azu-mic-frame { position: relative; margin: auto; transform-origin: center center; transition: filter .12s linear; }
 .azu-mic-img { width: 100%; height: 100%; object-fit: fill; display: block; user-select: none; }
 .azu-mic-loading { position: absolute; inset: 0; display: grid; place-items: center; color: #cfe3f2; font-size: 14px; }
 .azu-mic-spot { position: absolute; width: 34px; height: 34px; margin: -17px 0 0 -17px; border: 0; background: transparent; cursor: pointer; padding: 0; }
@@ -36,15 +36,16 @@
 .azu-mic-course.on { background: #1d6f5f; color: #fff; border-color: #1d6f5f; }
 .azu-mic-list-wrap { margin: 4px 0 10px; }
 .azu-mic-count { font-size: 12px; opacity: .6; margin-bottom: 6px; }
-.azu-mic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; max-height: 196px; overflow-y: auto; padding: 2px; }
-.azu-mic-item { text-align: start; display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--azu-line, #dcd6c8); border-radius: 10px; background: var(--azu-card, #fff); font: inherit; color: inherit; cursor: pointer; }
+.azu-mic-list { position: relative; max-height: 196px; overflow-y: auto; padding: 2px; }
+.azu-mic-spacer { position: relative; width: 100%; }
+.azu-mic-item { position: absolute; box-sizing: border-box; text-align: start; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 6px 10px; border: 1px solid var(--azu-line, #dcd6c8); border-radius: 10px; background: var(--azu-card, #fff); font: inherit; color: inherit; cursor: pointer; overflow: hidden; }
 .azu-mic-item b { font-size: 13px; font-weight: 600; }
 .azu-mic-item span { font-size: 11px; opacity: .6; }
 .azu-mic-item.on { border-color: #1d6f5f; box-shadow: inset 0 0 0 1px #1d6f5f; }
 .azu-mic-empty { font-size: 13px; opacity: .7; margin: 6px 0; }
 .azu-mic-build { margin-top: 6px; font-size: 11px; letter-spacing: .04em; opacity: .45; }
 @media (max-width: 520px) {
-  .azu-mic-list { grid-template-columns: 1fr; max-height: 168px; }
+  .azu-mic-list { max-height: 168px; }
   /* Course chips wrap, so no course is ever off the edge of the screen. */
   .azu-mic-course { flex: 0 0 auto; font-size: 12px; padding: 6px 9px; }
 }

@@ -25,79 +25,138 @@ type Slide = {
     credit: Credit;
     spots?: Hotspot[];
 };
-type Course = { id: string; en: string; ar: string };
+type Meta = { id: string; course: string; titleEn: string; titleAr: string; stainEn: string; stainAr: string; hasSpots: boolean };
+type CourseRow = { id: string; en: string; ar: string; count: number; file: string };
+type Index = { version: number; total: number; courses: CourseRow[]; slides: Meta[] };
 
-/* The slides live in a data file, not in this component: public/slides/manifest.json.
-   That file carries the course of every slide and its full credit, and the credit under
-   the stage is drawn from it, so a picture can never appear without its licence. */
+/* The library is split by course: public/slides/index.json holds only what the list, the search
+   and the counter need, and each course's full records (credit, markers, size) load on demand.
+   That keeps the page light whether the library has a hundred slides or a few thousand. */
 const BASE = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.BASE_URL || '/website/';
-const MANIFEST_URL = `${BASE}slides/manifest.json`;
+const INDEX_URL = `${BASE}slides/index.json`;
 const OBJECTIVES = [4, 10, 40];
+
+/* Marker positions arrive as percentages (0-100); older data used fractions (0-1). */
+function normalise(sl: Slide): Slide {
+    return {
+        ...sl,
+        spots: (sl.spots || []).map(sp => ({
+            ...sp,
+            x: sp.x > 1.5 ? sp.x / 100 : sp.x,
+            y: sp.y > 1.5 ? sp.y / 100 : sp.y,
+        })),
+    };
+}
 
 export function MicroscopeTool() {
     const ar = readLang() === 'ar';
     const L = (en: string, arabic: string) => pickLang(en, arabic);
 
-    const [slides, setSlides] = React.useState<Slide[]>([]);
-    const [courses, setCourses] = React.useState<Course[]>([]);
+    const [index, setIndex] = React.useState<Index | null>(null);
     const [listErr, setListErr] = React.useState('');
     const [course, setCourse] = React.useState('all');
     const [query, setQuery] = React.useState('');
-    const [slideId, setSlideId] = React.useState<string | null>(null);
+    const [pickedId, setPickedId] = React.useState<string | null>(null);
+    const [slide, setSlide] = React.useState<Slide | null>(null);
+    const [slideErr, setSlideErr] = React.useState('');
 
     const [obj, setObj] = React.useState(10);
     const [focus, setFocus] = React.useState(45); /* 50 = sharp */
     const [pan, setPan] = React.useState({ x: 0, y: 0 });
     const [spot, setSpot] = React.useState<Hotspot | null>(null);
     const [loaded, setLoaded] = React.useState(false);
+    const [box, setBox] = React.useState({ w: 0, h: 0 });
+    const [listBox, setListBox] = React.useState({ w: 0, h: 196, top: 0 });
     const drag = React.useRef<{ x: number; y: number } | null>(null);
     const stage = React.useRef<HTMLDivElement>(null);
+    const listEl = React.useRef<HTMLDivElement>(null);
+    const courseCache = React.useRef<Map<string, Slide[]>>(new Map());
 
-    /* One request for the whole list; a slide photo is fetched only when that slide is chosen. */
     React.useEffect(() => {
         let alive = true;
-        fetch(MANIFEST_URL, { cache: 'no-cache' })
+        fetch(INDEX_URL, { cache: 'no-cache' })
             .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-            .then((data: unknown) => {
+            .then((data: Index) => {
                 if (!alive) return;
-                const d = data as { slides?: Slide[]; courses?: Course[] } | Slide[];
-                const raw = Array.isArray(d) ? d : (d.slides || []);
-                /* Marker positions arrive as percentages (0-100); older data used fractions (0-1).
-                   Normalise both to fractions so a marker always lands on the photograph. */
-                const list = raw.map(sl => ({
-                    ...sl,
-                    spots: (sl.spots || []).map(sp => ({
-                        ...sp,
-                        x: sp.x > 1.5 ? sp.x / 100 : sp.x,
-                        y: sp.y > 1.5 ? sp.y / 100 : sp.y,
-                    })),
-                }));
-                const cats = Array.isArray(d) ? [] : (d.courses || []);
-                setSlides(list);
-                setCourses(cats);
-                setSlideId(list[0]?.id ?? null);
-                if (!list.length) setListErr(L('There are no slides in the list yet.', 'مفيش شرائح في القائمة لسه.'));
+                const slides = (data.slides || []).map(m => ({ ...m, hasSpots: !!m.hasSpots }));
+                setIndex({ version: data.version || 2, total: data.total || slides.length, courses: data.courses || [], slides });
+                setPickedId(slides[0]?.id ?? null);
+                if (!slides.length) setListErr(L('There are no slides in the list yet.', 'مفيش شرائح في القائمة لسه.'));
             })
             .catch(() => { if (alive) setListErr(L('The slide list could not be loaded. Check your connection and reload the page.', 'مش قادر أحمّل قائمة الشرائح. اتأكد من النت وحدّث الصفحة.')); });
         return () => { alive = false; };
         /* eslint-disable-next-line react-hooks/exhaustive-deps */
     }, []);
 
+    const all = index?.slides || [];
     const q = query.trim().toLowerCase();
-    const shown = slides.filter(sl => {
-        if (course !== 'all' && sl.course !== course) return false;
+    const shown = all.filter(m => {
+        if (course !== 'all' && m.course !== course) return false;
         if (!q) return true;
-        return `${sl.titleEn} ${sl.titleAr} ${sl.stainEn || ''} ${sl.stainAr || ''}`.toLowerCase().includes(q);
+        return `${m.titleEn} ${m.titleAr} ${m.stainEn} ${m.stainAr}`.toLowerCase().includes(q);
     });
-    /* The stage follows the filtered list: a search or a course that hides the open slide opens the first match instead. */
-    const s = shown.find(x => x.id === slideId) || shown[0] || null;
-    const usedCourses = courses.filter(c => slides.some(sl => sl.course === c.id));
+    const picked = shown.find(m => m.id === pickedId) || shown[0] || null;
+    const usedCourses = (index?.courses || []).filter(c => all.some(m => m.course === c.id));
+
+    /* The chosen slide's course file is fetched once, then kept in memory. */
+    React.useEffect(() => {
+        if (!picked) { setSlide(null); return; }
+        let alive = true;
+        const want = picked.id;
+        const cached = courseCache.current.get(picked.course);
+        if (cached) { setSlide(cached.find(x => x.id === want) || null); setSlideErr(''); return; }
+        setSlide(null);
+        setSlideErr('');
+        fetch(`${BASE}slides/course-${picked.course}.json`, { cache: 'force-cache' })
+            .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+            .then((data: { slides?: Slide[] }) => {
+                const list = (data.slides || []).map(normalise);
+                courseCache.current.set(picked.course, list);
+                if (!alive) return;
+                setSlide(list.find(x => x.id === want) || null);
+            })
+            .catch(() => { if (alive) setSlideErr(L('This slide could not be loaded. Check your connection and try again.', 'مش قادر أحمّل الشريحة دي. اتأكد من النت وجرّب تاني.')); });
+        return () => { alive = false; };
+        /* eslint-disable-next-line react-hooks/exhaustive-deps */
+    }, [picked?.id, picked?.course]);
+
+    React.useEffect(() => { setPan({ x: 0, y: 0 }); setSpot(null); setLoaded(false); setFocus(45); }, [slide?.id]);
+
+    React.useEffect(() => {
+        const el = stage.current;
+        if (!el) return;
+        const read = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+        read();
+        const ro = new ResizeObserver(read);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [slide?.id]);
+
+    React.useEffect(() => {
+        const el = listEl.current;
+        if (!el) return;
+        const read = () => setListBox(b => ({ ...b, w: el.clientWidth, h: el.clientHeight }));
+        read();
+        const ro = new ResizeObserver(read);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, [shown.length > 0]);
+
+    /* The photo is fitted inside the stage (never cropped), so every marker is on screen. */
+    const fit = React.useMemo(() => {
+        if (!slide || !box.w || !box.h) return { w: 0, h: 0 };
+        const r = Math.min(box.w / slide.w, box.h / slide.h);
+        return { w: Math.round(slide.w * r), h: Math.round(slide.h * r) };
+    }, [slide, box]);
 
     const zoom = obj === 4 ? 1 : obj === 10 ? 2.2 : 6;
     const blur = Math.abs(focus - 50) / 12; /* 0 when sharp */
     const sharp = blur < 0.35;
 
-    React.useEffect(() => { setPan({ x: 0, y: 0 }); setSpot(null); setLoaded(false); setFocus(45); }, [s?.id]);
+    const maxPan = {
+        x: Math.max(0, (fit.w * zoom - box.w) / 2),
+        y: Math.max(0, (fit.h * zoom - box.h) / 2),
+    };
 
     function onDown(e: React.PointerEvent) {
         if (zoom <= 1) return;
@@ -106,14 +165,20 @@ export function MicroscopeTool() {
     }
     function onMove(e: React.PointerEvent) {
         if (!drag.current) return;
-        const box = stage.current;
-        const maxX = box ? (box.clientWidth * (zoom - 1)) / 2 : 0;
-        const maxY = box ? (box.clientHeight * (zoom - 1)) / 2 : 0;
         setPan({
-            x: Math.max(-maxX, Math.min(maxX, e.clientX - drag.current.x)),
-            y: Math.max(-maxY, Math.min(maxY, e.clientY - drag.current.y)),
+            x: Math.max(-maxPan.x, Math.min(maxPan.x, e.clientX - drag.current.x)),
+            y: Math.max(-maxPan.y, Math.min(maxPan.y, e.clientY - drag.current.y)),
         });
     }
+
+    /* Virtualised list: only the rows on screen are in the DOM, so a few thousand slides cost the same. */
+    const ROW_H = 52;
+    const MIN_COL = 210;
+    const cols = Math.max(1, Math.floor((listBox.w || 320) / MIN_COL));
+    const rowCount = Math.ceil(shown.length / cols);
+    const firstRow = Math.max(0, Math.floor(listBox.top / ROW_H) - 1);
+    const lastRow = Math.min(rowCount, firstRow + Math.ceil((listBox.h || 196) / ROW_H) + 2);
+    const visible = shown.slice(firstRow * cols, lastRow * cols);
 
     return <section className="azu-section azu-flow azu-mic">
         <Crumb items={[{ label: L('Home', 'الرئيسية'), to: '/' }, { label: L('Tools', 'الأدوات'), to: '/tools' }, { label: L('Microscope', 'الميكروسكوب') }]} />
@@ -137,37 +202,52 @@ export function MicroscopeTool() {
             </div>
             <div className="azu-mic-courses">
                 <button type="button" className={`azu-btn azu-mic-course${course === 'all' ? ' on' : ''}`} onClick={() => setCourse('all')}>
-                    {L('All', 'الكل')}
+                    {L(`All (${all.length})`, `الكل (${all.length})`)}
                 </button>
                 {usedCourses.map(c => <button
                     key={c.id}
                     type="button"
                     className={`azu-btn azu-mic-course${course === c.id ? ' on' : ''}`}
                     onClick={() => setCourse(c.id)}
-                >{L(c.en, c.ar)}</button>)}
+                >{L(`${c.en} (${c.count})`, `${c.ar} (${c.count})`)}</button>)}
             </div>
         </div>
 
         {listErr && <p className="azu-admin-err" role="alert">{listErr}</p>}
 
-        {slides.length > 0 && <div className="azu-mic-list-wrap">
-            <div className="azu-mic-count">{L(`${shown.length} of ${slides.length} slides`, `${shown.length} من ${slides.length} شريحة`)}</div>
-            <div className="azu-mic-list" role="list">
-                {shown.map(sl => <button
-                    key={sl.id}
-                    type="button"
-                    role="listitem"
-                    className={`azu-mic-item${sl.id === s?.id ? ' on' : ''}`}
-                    onClick={() => setSlideId(sl.id)}
-                >
-                    <b>{L(sl.titleEn, sl.titleAr)}</b>
-                    <span>{L(sl.stainEn || '', sl.stainAr || '')}</span>
-                </button>)}
-                {!shown.length && <p className="azu-mic-empty">{L('Nothing matches that search.', 'مفيش شريحة مطابقة للبحث ده.')}</p>}
+        {all.length > 0 && <div className="azu-mic-list-wrap">
+            <div className="azu-mic-count">{L(`${shown.length} of ${all.length} slides`, `${shown.length} من ${all.length} شريحة`)}</div>
+            <div
+                className="azu-mic-list"
+                role="list"
+                ref={listEl}
+                onScroll={e => setListBox(b => ({ ...b, top: (e.target as HTMLDivElement).scrollTop }))}
+            >
+                <div className="azu-mic-spacer" style={{ height: rowCount * ROW_H }}>
+                    {visible.map((m, i) => {
+                        const pos = firstRow * cols + i;
+                        const row = Math.floor(pos / cols);
+                        const col = pos % cols;
+                        return <button
+                            key={m.id}
+                            type="button"
+                            role="listitem"
+                            className={`azu-mic-item${m.id === picked?.id ? ' on' : ''}`}
+                            style={{ top: row * ROW_H, insetInlineStart: `${(col * 100) / cols}%`, width: `calc(${100 / cols}% - 6px)`, height: ROW_H - 8 }}
+                            onClick={() => setPickedId(m.id)}
+                        >
+                            <b>{L(m.titleEn, m.titleAr)}</b>
+                            <span>{L(m.stainEn || '', m.stainAr || '')}{m.hasSpots ? ' · ' + L('markers', 'علامات') : ''}</span>
+                        </button>;
+                    })}
+                </div>
             </div>
+            {!shown.length && <p className="azu-mic-empty">{L('Nothing matches that search.', 'مفيش شريحة مطابقة للبحث ده.')}</p>}
         </div>}
 
-        {s && <>
+        {slideErr && <p className="azu-admin-err" role="alert">{slideErr}</p>}
+
+        {picked && <>
             <div className="azu-mic-controls">
                 <div className="azu-mic-group">
                     <span className="azu-mic-label">{L('Objective', 'العدسة')}</span>
@@ -182,19 +262,19 @@ export function MicroscopeTool() {
 
             <div className="azu-mic-stage" ref={stage}
                 onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-                <div
+                {slide && <div
                     className="azu-mic-frame"
-                    style={{ aspectRatio: `${s.w} / ${s.h}`, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, filter: `blur(${blur.toFixed(2)}px)`, cursor: zoom > 1 ? 'grab' : 'default' }}
+                    style={{ width: fit.w, height: fit.h, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, filter: `blur(${blur.toFixed(2)}px)`, cursor: zoom > 1 ? 'grab' : 'default' }}
                 >
                     <img
-                        key={s.file}
-                        src={`${BASE}slides/${s.file}`}
-                        alt={L(s.titleEn, s.titleAr)}
+                        key={slide.file}
+                        src={`${BASE}slides/${slide.file}`}
+                        alt={L(slide.titleEn, slide.titleAr)}
                         className="azu-mic-img"
                         draggable={false}
                         onLoad={() => setLoaded(true)}
                     />
-                    {sharp && (s.spots || []).map(sp => <button
+                    {sharp && (slide.spots || []).map(sp => <button
                         key={sp.en}
                         type="button"
                         className="azu-mic-spot"
@@ -202,8 +282,8 @@ export function MicroscopeTool() {
                         onClick={e => { e.stopPropagation(); setSpot(sp); }}
                         aria-label={L(sp.en, sp.ar)}
                     ><span /></button>)}
-                </div>
-                {!loaded && <div className="azu-mic-loading">{L('Loading the slide…', 'بتحميل الشريحة…')}</div>}
+                </div>}
+                {(!slide || !loaded) && <div className="azu-mic-loading">{L('Loading the slide…', 'بتحميل الشريحة…')}</div>}
             </div>
 
             <div className="azu-mic-info" role="status">
@@ -215,12 +295,12 @@ export function MicroscopeTool() {
                     : L('Bring the image into focus first, then the markers appear.', 'اضبط البؤرة الأول، وبعدها العلامات بتظهر.')}</p>}
             </div>
 
-            <p className="azu-mic-credit">
-                {L('Slide', 'الشريحة')}: <b>{s.credit.title}</b> · {L('by', 'بقلم')} {s.credit.author} ·{' '}
-                <a href={s.credit.licenceUrl} target="_blank" rel="noreferrer noopener">{s.credit.licence}</a> ·{' '}
-                <a href={s.credit.page} target="_blank" rel="noreferrer noopener">{L('source on Wikimedia Commons', 'المصدر على ويكيميديا كومنز')}</a>
-                {s.stainEn && <><br />{L(s.stainEn, s.stainAr || '')}</>}
-            </p>
+            {slide && <p className="azu-mic-credit">
+                {L('Slide', 'الشريحة')}: <b>{slide.credit.title}</b> · {L('by', 'بقلم')} {slide.credit.author} ·{' '}
+                <a href={slide.credit.licenceUrl} target="_blank" rel="noreferrer noopener">{slide.credit.licence}</a> ·{' '}
+                <a href={slide.credit.page} target="_blank" rel="noreferrer noopener">{L('source on Wikimedia Commons', 'المصدر على ويكيميديا كومنز')}</a>
+                {slide.stainEn && <><br />{L(slide.stainEn, slide.stainAr || '')}</>}
+            </p>}
         </>}
 
         <p className="azu-mic-build">{L('Build', 'الإصدار')} <b dir="ltr">{BUILD}</b></p>
