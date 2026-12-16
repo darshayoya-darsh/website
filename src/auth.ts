@@ -33,7 +33,10 @@ export interface SignupAcad { faculty: string; dept: string; year: string; track
 export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
     /* What the student picked at sign-up, carried on the account itself so it is still there
        when the email is confirmed on another device. */
-    signupAcad?: SignupAcad | null; }
+    signupAcad?: SignupAcad | null;
+    /* false when the address was never proven with the code from the confirmation email.
+       undefined means the answer is unknown (older profile row), so nothing is shown. */
+    emailVerified?: boolean; }
 export interface AuthSession { access_token: string; refresh_token: string; user: AuthUser; justConfirmed?: boolean; }
 
 let session: AuthSession | null = null;
@@ -214,10 +217,12 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
     let avatarPath: string | null = null;
     let faculty: string | null = null, department: string | null = null, year: number | null = null, track: string | null = null;
     let status = 'active';
+    let emailVerified: boolean | undefined;
     try {
         const base = 'full_name,role,avatar_path,faculty,department,year,track';
         /* `status` exists after the no-guests migration; before it the first query fails and the plain one is used. */
-        const rows = await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status`, undefined, access_token)
+        const rows = await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status,email_verified_at`, undefined, access_token)
+            .catch(() => api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status`, undefined, access_token))
             .catch(() => api(`/rest/v1/profiles?id=eq.${user.id}&select=${base}`, undefined, access_token));
         if (Array.isArray(rows) && rows[0]) {
             role = rows[0].role || 'student';
@@ -225,6 +230,7 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
             avatarPath = rows[0].avatar_path || null;
             status = rows[0].status === 'suspended' ? 'suspended' : 'active';
             faculty = rows[0].faculty || null; department = rows[0].department || null; year = rows[0].year || null; track = rows[0].track || null;
+            if ('email_verified_at' in rows[0]) emailVerified = !!rows[0].email_verified_at;
         }
     } catch { /* profile row may lag the signup trigger by a beat */ }
     /* A supervisor is a student account with a row in admin_grants. The data gate must let
@@ -237,7 +243,7 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
             supervisor = Array.isArray(g) && g.length > 0;
         } catch { /* no grant, or the row is not readable: treated as a student */ }
     }
-    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, supervisor, signupAcad };
+    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, supervisor, signupAcad, emailVerified };
 }
 
 /* Sign-in goes through the Worker, which locks an account for fifteen minutes
@@ -662,6 +668,44 @@ export async function verifyCode(email: string, code: string): Promise<AuthUser>
     const u = await loadProfile(data.access_token, data.user);
     setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u, justConfirmed: true });
     return u;
+}
+
+/* ---------- Proving the address after sign-up ----------
+   Sign-up does not wait for an email any more, so the address is proven later.
+   Both calls go through the Worker: the first asks Supabase for the code (it
+   travels on whatever sender the project has configured), the second records in
+   our own row that the code was accepted, so the notice goes away on every
+   device. Neither call can block an account. */
+export async function sendVerifyCode(captchaToken = ''): Promise<void> {
+    if (!session) throw new Error('no session');
+    const at = await ensureFreshToken();
+    const r = await fetch(`${WORKER_BASE}/auth/verify/send`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${at}` },
+        body: JSON.stringify({ captcha_token: captchaToken }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw apiError(d || {}, r.status);
+    if (d && d.ok === false) throw apiError({ error_code: String(d.code || 'send_failed') }, 429);
+}
+
+export async function verifyEmailCode(code: string): Promise<void> {
+    const s = session;
+    if (!s) throw new Error('no session');
+    const d = await api('/auth/v1/verify', { type: 'email', email: s.user.email, token: code.replace(/\s+/g, '') });
+    const token = String(d?.access_token || '');
+    if (token) {
+        const u = await loadProfile(token, d.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
+        setSession({ access_token: token, refresh_token: String(d?.refresh_token || ''), user: { ...u, emailVerified: true } });
+    }
+    try {
+        await fetch(`${WORKER_BASE}/auth/verify/mark`, {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${token || (await ensureFreshToken())}` },
+        });
+    } catch { /* the code was already accepted; the flag is only the notice */ }
+    const cur = session;
+    if (cur && cur.user.emailVerified !== true) setSession({ ...cur, user: { ...cur.user, emailVerified: true } });
 }
 
 /* ---------- Profile writes ----------
