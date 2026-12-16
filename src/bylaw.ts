@@ -251,8 +251,21 @@ export const COURSE_FILES: Record<string, Partial<Record<ResourceKind, CourseFil
 let ACAD: Map<string, BylawTrack[]> | null = null;
 export function setAcad(m: Map<string, BylawTrack[]> | null) { ACAD = m; }
 export function bylawTracksFor(facultyId: string, deptId: string, year: number): BylawTrack[] {
-  if (ACAD) return ACAD.get(`${facultyId}|${deptId}|${year}`) ?? [];
-  return bylawTracksFromCode(facultyId, deptId, year);
+  const rows = ACAD ? ACAD.get(`${facultyId}|${deptId}|${year}`) : undefined;
+  if (!rows) return bylawTracksFromCode(facultyId, deptId, year);
+  /* الجدول كان متسجّل فيه شعب البنين لكل الكليات، فالطالبة كانت بتشوف شعب مش بتاعتها.
+     فلتر الكلية بيتطبق على صفوف الجدول زي ما بيتطبق على اللائحة المكتوبة في الكود. */
+  return facultyFilter(rows, facultyId, deptId, year);
+}
+function facultyFilter(rows: BylawTrack[], facultyId: string, deptId: string, year: number): BylawTrack[] {
+  if (deptId === 'geology' && facultyId !== 'boys-cairo' && facultyId !== 'boys-assiut') return [];
+  /* الشعب القاهرة-بس (فلك/أرصاد/بحار) مش بتظهر لغير كليات بنين القاهرة، زي اللائحة المكتوبة. */
+  const cairoOnly = new Set((BYLAW[deptId]?.[year] ?? []).filter(t => t.cairoOnly).map(t => t.track));
+  const base = facultyId === 'boys-cairo' ? rows : rows.filter(r => !cairoOnly.has(r.track));
+  if (facultyId === 'boys-assiut') return baFilter(base, deptId, year);
+  if (facultyId === 'girls-cairo') return gcFilterNew(base, deptId, year);
+  if (facultyId === 'girls-assiut') return gaFilter(base, deptId, year);
+  return base;
 }
 export function bylawTracksFromCode(facultyId: string, deptId: string, year: number): BylawTrack[] {
   // Geology exists only at the boys' faculties (approved by Mustafa 2026-11-30).
