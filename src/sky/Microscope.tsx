@@ -107,13 +107,15 @@ export function MicroscopeTool() {
         if (cached) { setSlide(cached.find(x => x.id === want) || null); setSlideErr(''); return; }
         setSlide(null);
         setSlideErr('');
-        fetch(`${BASE}slides/course-${picked.course}.json`, { cache: 'force-cache' })
+        fetch(`${BASE}slides/course-${picked.course}.json`, { cache: 'no-cache' })
             .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
             .then((data: { slides?: Slide[] }) => {
                 const list = (data.slides || []).map(normalise);
                 courseCache.current.set(picked.course, list);
                 if (!alive) return;
-                setSlide(list.find(x => x.id === want) || null);
+                const found = list.find(x => x.id === want) || null;
+                setSlide(found);
+                if (!found) setSlideErr(L('This slide is not in the copy on your device. Reload the page to get the latest list.', 'الشريحة دي مش في النسخة اللي على جهازك. حدّث الصفحة عشان تجيب أحدث قائمة.'));
             })
             .catch(() => { if (alive) setSlideErr(L('This slide could not be loaded. Check your connection and try again.', 'مش قادر أحمّل الشريحة دي. اتأكد من النت وجرّب تاني.')); });
         return () => { alive = false; };
