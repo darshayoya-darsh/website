@@ -243,6 +243,14 @@ function sensorToView(e: DeviceOrientationEvent): Tilt | null {
     return { az: (az + 360) % 360, alt: Math.max(-30, Math.min(90, alt)) };
 }
 
+/* Great-circle separation between two objects on the sky, in degrees. */
+function separation(a: { az: number; alt: number }, b: { az: number; alt: number }): number {
+    const r = Math.PI / 180;
+    const a1 = a.alt * r, a2 = b.alt * r, daz = (b.az - a.az) * r;
+    const cosd = Math.sin(a1) * Math.sin(a2) + Math.cos(a1) * Math.cos(a2) * Math.cos(daz);
+    return Math.acos(Math.max(-1, Math.min(1, cosd))) / r;
+}
+
 export function SkyTool() {
     const ar = readLang() === 'ar';
     const L = (en: string, arabic: string) => pickLang(en, arabic);
@@ -261,6 +269,9 @@ export function SkyTool() {
     const [geo, setGeo] = React.useState<{ lat: number; lon: number; label: string } | null>(null);
     const [labels, setLabels] = React.useState(true);
     const [clock, setClock] = React.useState(() => Date.now());
+    const [measureOn, setMeasureOn] = React.useState(false);
+    const [mA, setMA] = React.useState<Obj | null>(null);
+    const [mB, setMB] = React.useState<Obj | null>(null);
     const [arOn, setArOn] = React.useState(false);
     const [arMsg, setArMsg] = React.useState('');
     const [tick, setTick] = React.useState(0);
@@ -523,8 +534,31 @@ export function SkyTool() {
             }
         }
 
+        /* the measured angle: a dashed line between the two ends and its value */
+        if (mA && mB) {
+            const p1 = project(mA.az, mA.alt, az0, alt0, focal, w, h);
+            const p2 = project(mB.az, mB.alt, az0, alt0, focal, w, h);
+            if (p1 && p2) {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255,214,102,0.9)';
+                ctx.setLineDash([6, 4]);
+                ctx.lineWidth = 1.4;
+                ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+                ctx.restore();
+                const txt = `${separation(mA, mB).toFixed(2)}°`;
+                const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
+                ctx.font = '600 13px system-ui, sans-serif';
+                const tw = ctx.measureText(txt).width;
+                ctx.fillStyle = 'rgba(6,16,31,0.78)';
+                ctx.fillRect(mx - tw / 2 - 7, my - 11, tw + 14, 21);
+                ctx.fillStyle = '#ffd666';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(txt, mx, my);
+            }
+        }
+
         objs.current = visible;
-    }, [stars, lines, bodies, when, zoom, loc.lat, loc.lon, labels, sel, ar, tick]);
+    }, [stars, lines, bodies, when, zoom, loc.lat, loc.lon, labels, sel, ar, tick, mA, mB]);
 
     /* keep the canvas correct on resize */
     React.useEffect(() => {
@@ -551,6 +585,13 @@ export function SkyTool() {
             const d = Math.hypot(p[0] - x, p[1] - y);
             const pri = o.kind === 'body' ? -6 : 0;
             if (d + pri < bestD) { bestD = d + pri; best = o; }
+        }
+        if (measureOn) {
+            /* In measuring mode a tap picks the two ends of the angle instead of just selecting. */
+            if (!best) return;
+            setSel(best);
+            if (!mA || mB) { setMA(best); setMB(null); } else { setMB(best); }
+            return;
         }
         setSel(best);
     }
@@ -639,6 +680,9 @@ export function SkyTool() {
             <button type="button" className={`azu-btn${arOn ? ' azu-btn-primary' : ''}`} onClick={toggleAr} aria-pressed={arOn}>
                 <Icon name="camera" size={15} /> {arOn ? L('AR on', 'الواقع المعزز شغال') : L('AR mode', 'الواقع المعزز')}
             </button>
+            <button type="button" className={`azu-btn${measureOn ? ' azu-btn-primary' : ''}`} onClick={() => { setMeasureOn(v => !v); setMA(null); setMB(null); }} aria-pressed={measureOn}>
+                <Icon name="target" size={15} /> {measureOn ? L('Measuring', 'بيقيس') : L('Measure', 'قياس الزاوية')}
+            </button>
             <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.min(14, z * 1.35))} aria-label={L('Zoom in', 'تكبير')}><Icon name="search" size={15} /></button>
             <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.max(0.6, z / 1.35))} aria-label={L('Zoom out', 'تصغير')}><Icon name="zoomout" size={15} /></button>
             <button type="button" className="azu-btn" onClick={() => setLabels(v => !v)}>{labels ? L('Labels on', 'الأسماء ظاهرة') : L('Labels off', 'الأسماء مخفية')}</button>
@@ -672,6 +716,18 @@ export function SkyTool() {
             {!ready && !err && <div className="azu-sky-loading">{L('Loading the sky…', 'بتحميل السماء…')}</div>}
             {err && <div className="azu-admin-err azu-sky-err">{err}</div>}
         </div>
+
+        {measureOn && <div className="azu-sky-measure" role="status">
+            {!mA && <p>{L('Tap the first object, then the second, and the angle between them appears.', 'دوس على أول جسم وبعده التاني، والزاوية بينهم هتظهر.')}</p>}
+            {mA && !mB && <p>{L(`First: ${ar ? mA.nameAr : mA.nameEn}. Now tap the second object.`, `الأول: ${ar ? mA.nameAr : mA.nameEn}. دوس على الجسم التاني.`)}</p>}
+            {mA && mB && <p>
+                <b>{ar ? mA.nameAr : mA.nameEn}</b> <span aria-hidden="true">↔</span> <b>{ar ? mB.nameAr : mB.nameEn}</b>
+                {': '}
+                <b dir="ltr">{separation(mA, mB).toFixed(2)}°</b>
+                {separation(mA, mB) < 1 && <span dir="ltr"> ({(separation(mA, mB) * 60).toFixed(1)}′)</span>}
+            </p>}
+            {(mA || mB) && <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setMA(null); setMB(null); }}>{L('Clear', 'مسح')}</button>}
+        </div>}
 
         <div className="azu-sky-info" role="status">
             {sel ? <>

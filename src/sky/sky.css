@@ -44,3 +44,9 @@
 /* AR: the notice that explains the sensor state, and the badge on the live view. */
 .azu-sky-ar-note { margin: 0 0 10px; padding: 8px 10px; font-size: 13px; line-height: 1.7; border: 1px solid var(--sky-line, #dcd6c8); border-inline-start: 3px solid #1d6f5f; border-radius: 8px; background: rgba(29, 111, 95, .07); }
 .azu-sky-ar-badge { position: absolute; inset-block-start: 10px; inset-inline-start: 10px; padding: 3px 9px; border-radius: 999px; background: rgba(29, 111, 95, .9); color: #fff; font-size: 11px; letter-spacing: .06em; }
+
+/* Angular measurement: the prompt, the two ends and the value in degrees. */
+.azu-sky-measure { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--sky-line, #dcd6c8); border-inline-start: 3px solid #1d6f5f; border-radius: 10px; background: rgba(29, 111, 95, .06); font-size: 14px; line-height: 1.7; }
+.azu-sky-measure p { margin: 0 0 6px; }
+.azu-sky-measure b { font-weight: 600; }
+.azu-sky-measure .azu-btn { font-size: 13px; padding: 5px 10px; }
