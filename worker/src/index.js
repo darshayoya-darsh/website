@@ -1112,6 +1112,15 @@ function b64bytes(b64) {
     return out;
 }
 
+/* Compared in constant time: a signature check that leaks how much of it matched
+   is a signature check someone can grind. */
+function sameString(a, b) {
+    if (a.length !== b.length) return false;
+    let diff = 0;
+    for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+    return diff === 0;
+}
+
 async function hookSignatureOk(env, request, raw) {
     const secret = String(env.EMAIL_HOOK_SECRET || '').trim();
     if (!secret) return false;
@@ -1126,7 +1135,7 @@ async function hookSignatureOk(env, request, raw) {
         const k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
         const mac = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(`${id}.${ts}.${raw}`));
         const mine = btoa(String.fromCharCode(...new Uint8Array(mac)));
-        return sigHeader.split(' ').some((part) => part.replace(/^v1,/, '') === mine);
+        return sigHeader.split(' ').some((part) => sameString(part.replace(/^v1,/, ''), mine));
     } catch { return false; }
 }
 
@@ -1219,6 +1228,11 @@ async function deliverHookMail(env, p) {
 async function handleEmailHook(request, env, ctx) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     const raw = await request.text();
+    /* No secret configured means the hook was never switched on in the project.
+       Answering 200 without sending keeps a half-finished setup from breaking
+       sign-in or password reset; the hook is only ever installed with the secret
+       in the same sitting, and the check below refuses anything unsigned. */
+    if (!String(env.EMAIL_HOOK_SECRET || '').trim()) return json({ ok: true, sent: false }, 200);
     if (!(await hookSignatureOk(env, request, raw))) return json({ error: 'unauthorized' }, 401);
     let p = null;
     try { p = JSON.parse(raw); } catch { p = null; }
