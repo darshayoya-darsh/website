@@ -395,7 +395,7 @@ function Home() {
         </section>
 
         <Reveal stagger className="azu-stats">
-            {statsFor(stats).map(s => <Link key={s.label} to={s.to} className="azu-stat" aria-label={s.label}>
+            {statsFor(stats).filter(s => s.to !== '/alumni' || switchOn(site, 'alumni')).map(s => <Link key={s.label} to={s.to} className="azu-stat" aria-label={s.label}>
                 <Icon name={s.icon} size={26} />
                 <div className="azu-stat-value"><CountUp value={s.value} /></div>
                 <div className="azu-stat-label">{s.label}</div>
