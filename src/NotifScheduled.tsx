@@ -1,7 +1,7 @@
 import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { Icon } from './Icon';
-import { notifSend, notifAudience, schedCreate, schedList, schedCancel, type ScheduledNotif } from './notif';
+import { notifSend, notifAudience, schedCreate, schedList, schedCancel, schedReschedule, type ScheduledNotif } from './notif';
 import { ConfirmDialog } from './ConfirmDialog';
 import { pickLang, cityLabel } from './labels';
 import { plural } from './plural';
@@ -39,6 +39,18 @@ export function formatInTz(iso: string, tz: string, lang: 'ar' | 'en'): string {
     } catch { return d.toISOString(); }
 }
 
+/* لحظة مطلقة -> يوم وساعة في منطقة زمنية، لتعبئة حقول التعديل بقيم الصف الحالية. */
+export function partsInTz(iso: string, tz: string): { date: string; time: string } {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return { date: '', time: '' };
+    try {
+        const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+        const p: Record<string, string> = {};
+        for (const part of fmt.formatToParts(d)) p[part.type] = part.value;
+        return { date: `${p.year}-${p.month}-${p.day}`, time: `${String(Number(p.hour) % 24).padStart(2, '0')}:${p.minute}` };
+    } catch { return { date: '', time: '' }; }
+}
+
 function tomorrow(): string {
     const d = new Date(Date.now() + 86400000);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -62,6 +74,12 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
     const [ask, setAsk] = React.useState(false);
     const [rows, setRows] = React.useState<ScheduledNotif[] | null>(null);
     const [listErr, setListErr] = React.useState('');
+    /* تعديل ميعاد صف مجدول: صف واحد بس مفتوح للتعديل في نفس الوقت. */
+    const [editId, setEditId] = React.useState<number | null>(null);
+    const [editDate, setEditDate] = React.useState('');
+    const [editTime, setEditTime] = React.useState('');
+    const [editTz, setEditTz] = React.useState('Africa/Cairo');
+    const [editBusy, setEditBusy] = React.useState(false);
 
     const load = React.useCallback(() => {
         schedList().then((r) => { setRows(r); setListErr(''); }).catch(() => { setRows([]); setListErr(L('Could not load the scheduled list.', 'مش قادرين نحمل قائمة الإشعارات المجدولة.')); });
@@ -142,6 +160,33 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
             load();
         }
         catch (ex) { console.error('[notifications] cancel failed', ex); setErr(L('The scheduled notification was not canceled. Try again.', 'الإلغاء ما تمش. جرّب تاني.')); }
+    };
+
+    const startEdit = (r: ScheduledNotif) => {
+        const p = partsInTz(r.send_at, r.tz);
+        setEditId(r.id); setEditDate(p.date); setEditTime(p.time);
+        setEditTz(TZS.some((z) => z.id === r.tz) ? r.tz : 'Africa/Cairo');
+        setErr(''); setOk('');
+    };
+    const stopEdit = () => { setEditId(null); };
+
+    const saveEdit = async (id: number) => {
+        setErr(''); setOk('');
+        const at = zonedToInstant(editDate, editTime, editTz);
+        if (!at) { setErr(L('Choose a valid date and time.', 'اختار تاريخ ووقت صحيحين.')); return; }
+        if (at.getTime() <= Date.now()) { setErr(L('That moment has already passed. Choose a coming date and time.', 'الوقت ده فات. اختار تاريخ ووقت جايين.')); return; }
+        setEditBusy(true);
+        try {
+            const n = await schedReschedule(id, at.toISOString(), editTz);
+            setOk(n > 0
+                ? L(`The time was changed to ${formatInTz(at.toISOString(), editTz, lang)}.`, `الميعاد اتغيّر لـ ${formatInTz(at.toISOString(), editTz, lang)}.`)
+                : L('This message was already sent or canceled, so nothing changed.', 'الإشعار ده اتبعت أو اتلغى قبل كده، فمفيش حاجة اتغيرت.'));
+            setEditId(null);
+            load();
+        } catch (ex) {
+            console.error('[notifications] reschedule failed', ex);
+            setErr(L('The time was not changed. Try again.', 'الميعاد ما اتغيّرش. جرّب تاني.'));
+        } finally { setEditBusy(false); }
     };
 
     const cardStyle: React.CSSProperties = { border: '1px solid var(--azu-line, #d8dde3)', borderRadius: 12, padding: '10px 12px', background: 'var(--azu-soft, #f7f9fa)' };
@@ -252,7 +297,7 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
         </div>
 
         <div className="azu-admin-card">
-            <div className="azu-admin-h"><Icon name="clock" size={18} /> {L('Scheduled notifications', 'الإشعارات المجدولة')}</div>
+            <div className="azu-admin-h"><Icon name="clock" size={18} /> {L('Scheduled notifications', 'الإشعارات المجدولة')}{rows ? ` (${rows.filter((r) => r.status === 'pending').length})` : ''}</div>
             <p className="azu-admin-note" dir="auto">{L('Each row goes out once, at its own moment, to its own audience. A sent row stays here as a record of what went out and when.', 'كل صف بيتبعت مرة واحدة في ميعاده ولجمهوره. الصف بعد الإرسال بيفضل هنا كسجل للي اتبعت وامتى.')}</p>
             {rows === null && <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>}
             {listErr && <div className="azu-admin-err" dir="auto">{listErr}</div>}
@@ -274,7 +319,29 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
                             r.year ? YEAR_NAMES[r.year] : L('All years', 'كل السنوات'),
                         ].join(' — ')}
                     </div>
-                    {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline" style={{ marginTop: 8 }} onClick={() => void cancel(r.id)}>{L('Cancel it', 'الغِيه')}</button>}
+                    {r.status === 'pending' && editId !== r.id && <div className="azu-admin-row-actions" style={{ marginTop: 8, gap: 8, flexWrap: 'wrap' }}>
+                        <button type="button" className="azu-btn azu-btn-outline" onClick={() => startEdit(r)}>{L('Change the time', 'غيّر الميعاد')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline" onClick={() => void cancel(r.id)}>{L('Cancel it', 'الغِيه')}</button>
+                    </div>}
+                    {r.status === 'pending' && editId === r.id && <div style={{ marginTop: 8 }}>
+                        <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
+                            <label className="azu-field"><span>{L('New day', 'اليوم الجديد')}</span>
+                                <input type="date" value={editDate} onChange={(e) => setEditDate(e.target.value)} dir="ltr" />
+                            </label>
+                            <label className="azu-field"><span>{L('New time', 'الوقت الجديد')}</span>
+                                <input type="time" value={editTime} onChange={(e) => setEditTime(e.target.value)} dir="ltr" />
+                            </label>
+                            <label className="azu-field"><span>{L('Timezone', 'المنطقة الزمنية')}</span>
+                                <select value={editTz} onChange={(e) => setEditTz(e.target.value)}>
+                                    {TZS.map((z) => <option key={z.id} value={z.id}>{L(z.en, z.ar)}</option>)}
+                                </select>
+                            </label>
+                        </div>
+                        <div className="azu-admin-row-actions" style={{ gap: 8, flexWrap: 'wrap' }}>
+                            <button type="button" className="azu-btn azu-btn-primary" disabled={editBusy} onClick={() => void saveEdit(r.id)}>{editBusy ? L('Saving…', 'بيتحفظ…') : L('Save the new time', 'احفظ الميعاد الجديد')}</button>
+                            <button type="button" className="azu-btn azu-btn-outline" onClick={stopEdit} disabled={editBusy}>{L('Back', 'رجوع')}</button>
+                        </div>
+                    </div>}
                 </div>;
             })}
         </div>

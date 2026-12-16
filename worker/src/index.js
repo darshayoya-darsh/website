@@ -851,7 +851,24 @@ async function handleNewsImage(request, url, env) {
 /* A hard ceiling for the whole project, not per visitor: the mailbox behind the
    forms must not be flooded, and the mail provider has its own daily limit.
    The counter lives in KV and resets with the UTC day. */
-const DAILY_MAIL_CAP = 450;
+/* The provider's free plan sends 300 emails a day; 280 leaves room for password resets
+   and notifications, and stops the forms from pushing the provider into a silent failure. */
+const DAILY_MAIL_CAP = 280;
+
+/* سقف لكل إيميل ولكل عنوان على مسارات الحساب (تسجيل، استرجاع، إعادة إرسال).
+   Supabase نفسه بيحدّ ٢٠٠ إيميل/ساعة على مستوى المشروع كله، وده مش كفاية:
+   حد واحد يقدر يستهلكه كله ويقفل التسجيل على الكل، أو يغرق إيميل طالب معيّن. */
+const AUTH_MAIL_EMAIL_MAX = 3, AUTH_MAIL_EMAIL_WINDOW = 3600;
+const AUTH_MAIL_IP_MAX = 10, AUTH_MAIL_IP_WINDOW = 3600;
+
+function normEmail(v) { return String(v || '').trim().toLowerCase().slice(0, 254); }
+function clientIp(request) { return request.headers.get('CF-Connecting-IP') || 'unknown'; }
+/* true = اتخطّى السقف. KV تقريبي ومش ذرّي، بس كفاية لإيقاف الإغراق. */
+async function authMailLimited(env, kind, email, ip) {
+    if (email && await kvLimit(env, `mg:${kind}:e:${email}`, AUTH_MAIL_EMAIL_MAX, AUTH_MAIL_EMAIL_WINDOW)) return true;
+    return await kvLimit(env, `mg:${kind}:i:${ip}`, AUTH_MAIL_IP_MAX, AUTH_MAIL_IP_WINDOW);
+}
+const AUTH_MAIL_BUSY = 'طلبات كتير على نفس الإيميل أو نفس الشبكة دلوقتي. استنى شوية وجرّب تاني.';
 
 async function mailUsedToday(env) {
     const day = new Date().toISOString().slice(0, 10);
@@ -1009,6 +1026,7 @@ async function handleSignup(request, env, url) {
     let b;
     try { b = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
     if (await pwnedCount(String(b?.password || '')) > 0) return json({ code: 'pwned', error_code: 'pwned', msg: PWNED_MSG }, 400);
+    if (await authMailLimited(env, 'signup', normEmail(b?.email), clientIp(request))) return json({ error: AUTH_MAIL_BUSY }, 429);
     const q = url.searchParams.get('redirect_to');
     const target = `${env.SUPA_URL}/auth/v1/signup${q ? `?redirect_to=${encodeURIComponent(q)}` : ''}`;
     return proxyAuth(env, target, 'POST', withCaptcha(b, b?.captcha_token), null);
@@ -1028,6 +1046,7 @@ async function handleRecover(request, env) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     const b = await request.json().catch(() => null);
     if (!b) return json({ error: 'طلب غير صالح.' }, 400);
+    if (await authMailLimited(env, 'recover', normEmail(b?.email), clientIp(request))) return json({ error: AUTH_MAIL_BUSY }, 429);
     return proxyAuth(env, `${env.SUPA_URL}/auth/v1/recover`, 'POST', withCaptcha(b, b?.captcha_token), null);
 }
 
@@ -1035,6 +1054,7 @@ async function handleResend(request, env) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     const b = await request.json().catch(() => null);
     if (!b) return json({ error: 'طلب غير صالح.' }, 400);
+    if (await authMailLimited(env, 'resend', normEmail(b?.email), clientIp(request))) return json({ error: AUTH_MAIL_BUSY }, 429);
     return proxyAuth(env, `${env.SUPA_URL}/auth/v1/resend`, 'POST', withCaptcha(b, b?.captcha_token), null);
 }
 
@@ -1412,11 +1432,23 @@ async function handleAgent(request, env, ctx) {
     /* A per-student ceiling as well: one account cannot drain the free model quota for everyone. */
     {
         const g1 = await userRateGate(env, `${agentUser.id}:ai`, AI_PER_MIN, 60_000, agentToken);
-        const g2 = await userRateGate(env, `${agentUser.id}:ai:d`, AI_PER_DAY, 86_400_000, agentToken);
+        const aiDayCap = Number(env.AI_PER_DAY || AI_PER_DAY) || AI_PER_DAY;
+        const g2 = await userRateGate(env, `${agentUser.id}:ai:d`, aiDayCap, 86_400_000, agentToken);
         if (g1 === 'down' || g2 === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
         /* حاجز تاني مستقل عن القاعدة: لو القاعدة بطيئة الكاش بيوقف الطالب الغريب. */
-        if (g1 === 'limited' || g2 === 'limited' || await kvLimit(env, `${agentUser.id}:ai:m`, AI_PER_MIN, 60)) {
-            return json({ text: 'وصلت لحد الرسائل في الوقت الحالي. جرّب بعد شوية.', sources: [] }, 200);
+        if (g1 === 'limited' || await kvLimit(env, `${agentUser.id}:ai:m`, AI_PER_MIN, 60)) {
+            return json({
+                code: 'ai_minute_cap',
+                text: 'بعتّ رسايل كتير في وقت قصير. استنى دقيقة وجرّب تاني.\nYou are sending messages too quickly. Wait a minute and try again.',
+                sources: [],
+            }, 200);
+        }
+        if (g2 === 'limited') {
+            return json({
+                code: 'ai_daily_cap',
+                text: "خلص سقف المساعد النهارده. بيرجع تاني بعد ٢٤ ساعة من أول رسالة بعتها، وباقي المنصة شغالة عادي.\nYou have reached today's assistant limit. It resets 24 hours after your first message; the rest of the platform keeps working.",
+                sources: [],
+            }, 200);
         }
     }
 
