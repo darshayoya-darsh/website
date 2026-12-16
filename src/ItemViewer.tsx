@@ -102,6 +102,15 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                 const at = await ensureFreshToken();
                 const url = `${WORKER}/file-view?id=${item.id}`;
                 if (isPdf) {
+                    /* عارض المتصفح نفسه بيرسم الـPDF بشكل صحيح دايمًا، وجربنا pdf.js
+                       فطلع حروف ناقصة في ملفات بخط غير مدمج. فبنعرض الملف من الرابط
+                       الموقّع (بيتطلب وقت الفتح) جوه إطار، ولو فشل بنكمّل بالعارض الداخلي. */
+                    try {
+                        const u = await fileUrl(item.id);
+                        if (dead) return;
+                        setEmbed(u); setState('ready');
+                        return;
+                    } catch { /* نكمّل بالعارض الداخلي */ }
                     const pdfjs = await loadPdfLib();
                     const task = pdfjs.getDocument({ url, httpHeaders: { Authorization: `Bearer ${at}` }, rangeChunkSize: 131072, disableAutoFetch: true, disableStream: false, isEvalSupported: false, standardFontDataUrl: pdfjs.__azuStandardFonts });
                     pdf = await task.promise as PdfDoc;
