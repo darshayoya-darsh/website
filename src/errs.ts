@@ -11,6 +11,42 @@ const INTERNAL = /^[\w.:-]+$/;
 const IDENT = /[A-Za-z0-9]+_[A-Za-z0-9_]+/;
 
 const AR = /[\u0600-\u06FF]/;
+
+/* رسائل الـWorker مكتوبة عربي فقط (worker/src/index.js)، وكانت بتظهر عربي في الواجهة
+   الإنجليزية لأن humanErr بيعدّي أي رسالة قصيرة. الجدول ده بيترجم المتكرر منها، وأي
+   رسالة عربي مش موجودة فيه بتقع على الرسالة العامة بنفس لغة الواجهة. */
+const WORKER_EN: Record<string, string> = {
+    'سجّل دخولك أولًا.': 'Please sign in first.',
+    'انتهت الجلسة؛ سجّل دخولك من جديد.': 'Your session has expired. Please sign in again.',
+    'سجّل دخولك لاستخدام المساعد.': 'Sign in to use the assistant.',
+    'الملف غير موجود.': 'This file is no longer available.',
+    'الملف غير متاح.': 'This file is not available to you.',
+    'تعذر تحميل الملف الآن.': 'This file could not be loaded right now.',
+    'الملف فاضي.': 'This file is empty.',
+    'لا يوجد ملف.': 'No file was sent.',
+    'معرّف غير صالح.': 'That item could not be found.',
+    'طلب غير صالح.': 'The request could not be read. Try again.',
+    'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.': 'The service is busy. Try again in a moment.',
+    'عدد الطلبات كبير الآن. جرّب بعد قليل.': 'Too many requests just now. Try again shortly.',
+    'عدد الرفوع كبير الآن. جرّب بعد قليل.': 'Too many uploads just now. Try again shortly.',
+    'محاولات كتير دلوقتي.': 'Too many attempts right now. Try again shortly.',
+    'تعذر الاتصال الآن. جرّب تاني.': 'Could not connect. Try again.',
+    'تعذر رفع الملف إلى التخزين. أعد المحاولة.': 'The file could not be uploaded. Try again.',
+    'تعذر رفع الصورة إلى التخزين. أعد المحاولة.': 'The image could not be uploaded. Try again.',
+    'تعذر حذف السجل. أعد المحاولة.': 'That could not be deleted. Try again.',
+    'نوع الملف غير مدعوم. PDF أو ملفات Office أو صور فقط.': 'That file type is not supported. PDF, Office files or images only.',
+    'نوع الصورة غير مدعوم. JPG أو PNG أو WebP فقط.': 'That image type is not supported. JPG, PNG or WebP only.',
+    'محتوى الملف لا يطابق نوعه. ارفع الصورة الأصلية.': 'The file content does not match its type. Upload the original image.',
+    'محتوى الملف لا يطابق نوعه. ارفع الملف الأصلي (PDF أو Office أو صورة).': 'The file content does not match its type. Upload the original file.',
+    'هذه العملية للسوبر أدمن فقط.': 'Only the super admin can do this.',
+    'ليس لديك صلاحية على هذا النطاق.': 'You do not have permission for this scope.',
+    'ليس لديك صلاحية حذف على هذا النطاق.': 'You do not have permission to delete in this scope.',
+    'رفضت قاعدة البيانات الحفظ؛ تأكد من نطاق صلاحيتك.': 'The database refused the save. Check your permission scope.',
+    'هذا النوع يُنزَّل ولا يُعرض داخل الموقع.': 'This file type downloads instead of opening in the site.',
+    'سمّي الملف الأول — الاسم إجباري.': 'Give the file a name first; the name is required.',
+    'خطأ داخلي.': 'Something went wrong on our side. Try again.',
+    'حصل خطأ، حاول تاني.': 'Something went wrong. Try again.',
+};
 const GENERIC_AR = 'حصلت مشكلة، جرّب تاني.';
 const GENERIC_EN = 'Something went wrong. Try again.';
 
@@ -25,6 +61,13 @@ export function humanErr(e: unknown, fallback?: string): string {
     const m = (e instanceof Error ? e.message : (typeof e === 'string' ? e : '')).trim();
     const fb = fallback === undefined ? (readLang() === 'ar' ? GENERIC_AR : GENERIC_EN) : localize(fallback);
     if (!m) return fb;
+    /* عربي في واجهة إنجليزي: نترجم المتكرر من رسائل الـWorker، وغير المترجم يقع على العامة. */
+    if (readLang() !== 'ar' && AR.test(m)) {
+        const en = WORKER_EN[m.replace(/\s+/g, ' ').trim()];
+        if (en) return en;
+        try { console.warn('[azu] untranslated worker error:', m); } catch { /* no console */ }
+        return GENERIC_EN;
+    }
     if (TECH.test(m) || INTERNAL.test(m) || IDENT.test(m) || m.length > 160) {
         /* التفاصيل للمطورين بس — مش على الشاشة. */
         try { console.warn('[azu] hidden error:', m); } catch { /* no console */ }

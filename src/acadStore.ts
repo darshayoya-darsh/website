@@ -42,17 +42,23 @@ function writeCache(c: AcadCache) {
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch { /* storage full or blocked: skip */ }
 }
 
+/* بصمة الجدول = عدد الصفوف + آخر تعديل + آخر id.
+   كان العدد وآخر id بس، فأي تعديل على اسم مقرر أو كود (من غير صف جديد) مكانش بيغيّر
+   البصمة، والطالب كان بيفضل شايف النسخة القديمة من الكاش. updated_at بيتحدّث بـtrigger
+   acad_touch مع أي تعديل، فبقى بيلتقط التعديل والحذف والإضافة. */
 async function acadStamp(): Promise<{ stamp: string; count: number }> {
-    const r = await fetch(`${SUPA_URL}/rest/v1/academic_courses?select=id&order=id.desc&limit=1`, {
+    const r = await fetch(`${SUPA_URL}/rest/v1/academic_courses?select=id,updated_at&order=updated_at.desc&limit=1`, {
         headers: { apikey: SUPA_KEY, Prefer: 'count=exact' },
     });
     if (!r.ok) throw new Error('acad');
     const j = await r.json();
-    const maxId = Array.isArray(j) && j[0] ? Number(j[0].id) : 0;
+    const row = Array.isArray(j) && j[0] ? j[0] : null;
+    const maxId = row ? Number(row.id) || 0 : 0;
+    const lastTouch = row && row.updated_at ? String(row.updated_at) : '';
     const cr = r.headers.get('content-range') || '';
     const m = /\/(\d+)\s*$/.exec(cr);
     const count = m ? Number(m[1]) : 0;
-    return { stamp: `${count}-${maxId}`, count };
+    return { stamp: `${count}-${maxId}-${lastTouch}`, count };
 }
 
 async function fetchAcadPages(count: number): Promise<AcadRow[]> {
