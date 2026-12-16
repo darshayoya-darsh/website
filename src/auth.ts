@@ -91,6 +91,14 @@ function refreshStoredSession() {
 /* Live and test Workers both need the student's token. */
 const WORKER_ORIGIN = 'https://azu-science-agent' + (LANE === 'test' ? '-test' : '') + '.darshayoya.workers.dev';
 
+/* الجلسة اتشالت من السيرفر (session_not_found): التوكن لسه مش منتهي لكن الجلسة نفسها
+   اتمسحت، فكل طلب بيرجع 401 للأبد. بننضّف الجلسة الميتة وبنرجّع المستخدم لشاشة الدخول
+   برسالة، والمسار اللي كان فيه بيفضل زي ما هو عشان يرجع له بعد الدخول. */
+export function endDeadSession(): void {
+    try { sessionStorage.setItem(SESSION_ENDED_KEY, '1'); } catch { /* private mode */ }
+    setSession(null);
+}
+
 if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boolean }).__azuFetch) {
     (window as unknown as { __azuFetch?: boolean }).__azuFetch = true;
     const orig = window.fetch.bind(window);
@@ -102,7 +110,16 @@ if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boole
                 let at = session.access_token;
                 try { at = await ensureFreshToken(); } catch { /* use the stored token */ }
                 h.set('Authorization', `Bearer ${at}`);
-                return orig(input, { ...init, headers: h });
+                const res = await orig(input, { ...init, headers: h });
+                if (res.status === 401 && url.startsWith(`${WORKER_ORIGIN}/`)) {
+                    try {
+                        const d = await res.clone().json();
+                        const code = String((d as { code?: string }).code || '');
+                        const text = String((d as { error?: string; msg?: string }).error || (d as { msg?: string }).msg || '');
+                        if (code === 'session_not_found' || /session_not_found|انتهت الجلسة/.test(text)) endDeadSession();
+                    } catch { /* not JSON: leave it to the caller */ }
+                }
+                return res;
             }
         }
         return orig(input, init);
