@@ -32,9 +32,23 @@ export function cleanTable(v: unknown): DeckTable | undefined {
 }
 
 /* رسم بياني في الشريحة: أعمدة أو خط أو دائري، ببيانات بيدخلها المستخدم. */
-export type DeckChart = { type: 'bar' | 'line' | 'pie'; title: string; rows: { label: string; value: number }[] };
+export type DeckChartSeries = { name: string; values: number[] };
+export type DeckChart = {
+    type: 'bar' | 'line' | 'pie';
+    title: string;
+    /* عناوين المحاور ووضع القيم على الأعمدة — اختيارية، وبتتكتب في الملف كمان. */
+    xTitle?: string;
+    yTitle?: string;
+    showValues?: boolean;
+    /* الصفوف = الأسماء + قيم السلسلة الأولى. السلسلة الأولى عمرها ما بتتشال،
+       عشان العروض المحفوظة القديمة تفضل شغالة زي ما هي. */
+    rows: { label: string; value: number }[];
+    /* سلاسل زيادة (بحد أقصى ٢) — كل واحدة بقيم بعدد الصفوف. */
+    series?: DeckChartSeries[];
+};
 export const CHART_MIN_ROWS = 2;
 export const CHART_MAX_ROWS = 8;
+export const CHART_MAX_SERIES = 3;
 export function chartTypeOf(v: unknown): DeckChart['type'] { return v === 'line' || v === 'pie' ? v : 'bar'; }
 export function cleanChart(v: unknown): DeckChart | undefined {
     const c = v as { type?: unknown; title?: unknown; rows?: unknown } | null | undefined;
@@ -45,7 +59,27 @@ export function cleanChart(v: unknown): DeckChart | undefined {
         return { label: typeof rr.label === 'string' ? rr.label.slice(0, 24) : '', value: Number.isFinite(n) ? n : 0 };
     });
     if (rows.length < CHART_MIN_ROWS) return undefined;
-    return { type: chartTypeOf(c.type), title: typeof c.title === 'string' ? c.title.slice(0, 60) : '', rows };
+    const cx = c as { xTitle?: unknown; yTitle?: unknown; showValues?: unknown; series?: unknown };
+    const type = chartTypeOf(c.type);
+    /* الرسم الدائري سلسلة واحدة بطبيعته: السلاسل الزيادة بتتشال بدل ما تتخزن وتبان مكسورة. */
+    const rawSeries = type !== 'pie' && Array.isArray(cx.series) ? (cx.series as unknown[]).slice(0, CHART_MAX_SERIES - 1) : [];
+    const series: DeckChartSeries[] = rawSeries.map((x, si) => {
+        const ss = (x || {}) as { name?: unknown; values?: unknown };
+        const vals = Array.isArray(ss.values) ? (ss.values as unknown[]) : [];
+        return {
+            name: typeof ss.name === 'string' && ss.name.trim() ? ss.name.slice(0, 20) : String(si + 2),
+            values: rows.map((_, i) => { const n = Number(vals[i]); return Number.isFinite(n) ? n : 0; }),
+        };
+    });
+    return {
+        type,
+        title: typeof c.title === 'string' ? c.title.slice(0, 60) : '',
+        xTitle: typeof cx.xTitle === 'string' ? cx.xTitle.slice(0, 40) : '',
+        yTitle: typeof cx.yTitle === 'string' ? cx.yTitle.slice(0, 40) : '',
+        showValues: cx.showValues === true,
+        rows,
+        ...(series.length ? { series } : {}),
+    };
 }
 
 /* ألوان اختيارية للشريحة: نص، خلفية، لون التمييز، وإطار الصورة. بتغلب ألوان القالب. */
@@ -739,11 +773,20 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
             const chartW = hasImg ? W - 2.0 - imgW : W - 1.8;
             const chartX = rtl && hasImg ? W - 0.9 - chartW : 0.9;
             const ctype = ch.type === 'line' ? pptx.ChartType.line : ch.type === 'pie' ? pptx.ChartType.pie : pptx.ChartType.bar;
-            sl.addChart(ctype, [{ name: ch.title || 'Data', labels: ch.rows.map((r) => r.label), values: ch.rows.map((r) => r.value) }], {
+            const chLabels = ch.rows.map((r) => r.label);
+            const chData = [
+                { name: ch.title || 'Data', labels: chLabels, values: ch.rows.map((r) => r.value) },
+                ...(ch.series || []).map((sr) => ({ name: sr.name, labels: chLabels, values: sr.values })),
+            ];
+            sl.addChart(ctype, chData, {
                 x: chartX, y: top, w: chartW, h: Math.max(1.2, 4.4 - top),
-                chartColors: [cAcc, cInk, tpl.line, tpl.dim],
-                showLegend: ch.type === 'pie', legendPos: 'b', legendColor: cInk, legendFontFace: font.body, legendFontSize: 10,
+                chartColors: [cAcc, cInk, tpl.dim, tpl.line],
+                showLegend: ch.type === 'pie' || chData.length > 1, legendPos: 'b', legendColor: cInk, legendFontFace: font.body, legendFontSize: 10,
                 showTitle: !!ch.title, title: ch.title, titleFontFace: font.head, titleFontSize: 12, titleColor: cInk,
+                showValue: !!ch.showValues,
+                /* pptxgenjs مش بيكتب عنوان المحور غير لما showCatAxisTitle/showValAxisTitle يبقوا true — من غيرهم العنوان بيتوه في السكوت. */
+                ...(ch.xTitle ? { showCatAxisTitle: true, catAxisTitle: ch.xTitle, catAxisTitleFontFace: font.body, catAxisTitleFontSize: 10, catAxisTitleColor: cInk } : {}),
+                ...(ch.yTitle ? { showValAxisTitle: true, valAxisTitle: ch.yTitle, valAxisTitleFontFace: font.body, valAxisTitleFontSize: 10, valAxisTitleColor: cInk } : {}),
                 catAxisLabelFontFace: font.body, catAxisLabelColor: cInk, catAxisLabelFontSize: 10,
                 valAxisLabelFontFace: font.body, valAxisLabelColor: tpl.dim, valAxisLabelFontSize: 10,
             });
