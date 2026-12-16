@@ -1706,6 +1706,10 @@ function MemberApp() {
                                 <Route key={`${f.id}-${d.id}-${y}-tr${ti}-t${t}-c`} path={`/academic/${f.id}/basic/${d.id}/year/${y}/track/${ti}/term/${t}/course/*`} element={<CoursePage faculty={f} dept={d} year={y} term={t} ti={ti} />} />,
                             ]),
                         ]),
+                        /* لينك مكتوب بالإيد زي /year/2/term/1 كان بيروح 404 لما السنة ليها أكتر من شعبة،
+                           مع إن المسار المنطقي ليه هو اختيار الشعبة الأول. TermPage بيعرض شاشة
+                           اختيار الشعبة لوحده لما مفيش ti، فبنregister المسار بدل ما يضيع. */
+                        ...[1, 2].map(t => <Route key={`${f.id}-${d.id}-${y}-t${t}-pick`} path={`/academic/${f.id}/basic/${d.id}/year/${y}/term/${t}`} element={<TermPage faculty={f} dept={d} year={y} term={t} />} />),
                     ];
                 }
                 return [
