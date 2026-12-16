@@ -16,7 +16,10 @@ async function loadPdfLib(): Promise<any> {
     const lib: any = await import('pdfjs-lib');
     const pdfjs = lib.default && lib.default.getDocument ? lib.default : lib;
     if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-        pdfjs.GlobalWorkerOptions.workerSrc = '/website/pdf.worker.min.js';
+        /* مسار الـworker لازم يتبع مسار البناء: التجريبي تحت /website/test/ فالمسار
+           الثابت /website/ كان بيرجع 404 وهناك كان العارض بيفشل. */
+        const base = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.BASE_URL || '/website/';
+        pdfjs.GlobalWorkerOptions.workerSrc = `${base}pdf.worker.min.js`;
     }
     return pdfjs;
 }
@@ -65,6 +68,8 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
     const [err, setErr] = React.useState('');
     const [doc, setDoc] = React.useState<PdfDoc | null>(null);
     const [img, setImg] = React.useState('');
+    /* رابط موقّع بنعرض بيه الملف نفسه لو العارض الداخلي فشل لأي سبب. */
+    const [embed, setEmbed] = React.useState('');
     const [ratio, setRatio] = React.useState(1.414);
     const [width, setWidth] = React.useState(320);
     const [zoom, setZoom] = React.useState(1);
@@ -108,7 +113,16 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                     setImg(obj); setState('ready');
                 }
             } catch (e) {
-                if (!dead) { setErr(pickLang('Could not open the file inside the site. Try the download button.','مش قادرين نفتح الملف جوّه الموقع. جرّب زر التحميل.')); setState('error'); }
+                if (dead) return;
+                /* أي فشل في العارض الداخلي بينتهي بعرض الملف نفسه من الرابط الموقّع
+                   (بيتطلب وقت الفتح)، مش برسالة إننا مش قادرين. */
+                try {
+                    const u = await fileUrl(item.id);
+                    if (dead) return;
+                    setEmbed(u); setState('ready');
+                } catch {
+                    if (!dead) { setErr(pickLang('The file is ready — use Download above.', 'الملف جاهز، استخدم زر «تحميل» فوق.')); setState('error'); }
+                }
             }
         })();
         return () => { dead = true; if (pdf) { try { pdf.destroy(); } catch { /* ignore */ } } if (obj) URL.revokeObjectURL(obj); };
@@ -126,8 +140,8 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
             <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>{pickLang('Close','إغلاق')}</button>
             <span className="azu-viewer-title">{item.title}</span>
             <div className="azu-viewer-tools">
-                {isPdf && state === 'ready' && total > 0 && <span className="azu-viewer-pg" dir="ltr">{cur} / {total}</span>}
-                {state === 'ready' && <>
+                {isPdf && state === 'ready' && !embed && total > 0 && <span className="azu-viewer-pg" dir="ltr">{cur} / {total}</span>}
+                {state === 'ready' && !embed && <>
                     <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label={pickLang('Zoom out','تصغير')} onClick={() => zoomBy(-0.2)}>-</button>
                     <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label={pickLang('Zoom in','تكبير')} onClick={() => zoomBy(0.2)}>+</button>
                 </>}
@@ -137,10 +151,13 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
         <div className="azu-viewer-body" ref={body}>
             {state === 'loading' && <p className="azu-admin-note" role="status">{pickLang('Opening the file…','بيفتح الملف…')}</p>}
             {state === 'error' && <p className="azu-admin-err" role="alert">{err}</p>}
-            {state === 'ready' && isPdf && doc && <div className="azu-pdf-col">
+            {state === 'ready' && embed && (isPdf
+                ? <iframe src={embed} title={item.title} className="azu-viewer-embed" />
+                : <div className="azu-pdf-col"><img src={embed} alt={item.title} className="azu-viewer-img" style={{ width: Math.round(width * zoom), maxWidth: 'none' }} /></div>)}
+            {state === 'ready' && !embed && isPdf && doc && <div className="azu-pdf-col">
                 {Array.from({ length: total }, (_, i) => <div key={i} data-pg={i + 1}><PdfPage doc={doc} n={i + 1} width={width} zoom={zoom} ratio={ratio} onVisible={onVisible} /></div>)}
             </div>}
-            {state === 'ready' && !isPdf && img && <div className="azu-pdf-col"><img src={img} alt={item.title} className="azu-viewer-img" style={{ width: Math.round(width * zoom), maxWidth: 'none' }} /></div>}
+            {state === 'ready' && !embed && !isPdf && img && <div className="azu-pdf-col"><img src={img} alt={item.title} className="azu-viewer-img" style={{ width: Math.round(width * zoom), maxWidth: 'none' }} /></div>}
             {state === 'ready' && err && <p className="azu-admin-err" role="alert">{err}</p>}
         </div>
     </div>, document.body);

@@ -5735,3 +5735,6 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
     .azu-verify input.azu-input { width: 100% !important; margin-inline-start: 0 !important; }
     .azu-verify .azu-captcha { display: block; overflow: hidden; }
 }
+
+/* عارض الملف داخل الموقع: لو العارض الداخلي فشل بنعرض الملف نفسه في إطار. */
+.azu-viewer-embed { width: 100%; height: min(78vh, 900px); border: 0; border-radius: 12px; background: #fff; display: block; }
