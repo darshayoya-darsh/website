@@ -5088,6 +5088,10 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 
 .azu-dk-list { display: grid; gap: 10px; }
 .azu-dk-slidecard { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--azu-line); border-radius: 12px; background: var(--azu-soft); }
+/* الشريحة اللي المعاينة واقفة عليها — الضغط على الكارت بينقّل المعاينة عليها. */
+.azu-dk-slidecard { cursor: pointer; }
+.azu-dk-slidecard.is-active { border-color: var(--azu-mid); box-shadow: 0 0 0 2px rgba(20,107,93,.22); background: var(--azu-card); }
+.azu-dk-slidecard.is-active .azu-dk-idx { background: var(--azu-mid); color: #fff; }
 .azu-dk-slidebar { display: flex; align-items: center; gap: 6px; }
 .azu-dk-idx { width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; background: var(--azu-line); color: var(--azu-ink); font-size: 11.5px; display: grid; place-items: center; }
 .azu-dk-stitle { flex: 1 1 auto; min-width: 0; border: 1px solid var(--azu-line); background: var(--azu-card); color: var(--azu-ink); border-radius: 9px; padding: 8px 10px; font-family: var(--azu-font-body); font-size: 14px; }
@@ -5595,3 +5599,10 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 /* حفظ الرسم صورة */
 .azu-gr-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--azu-muted); }
 .azu-gr-savehint { font-weight: 400; font-size: 11.5px; }
+
+/* تحذير التباين قبل التصدير */
+.azu-dk-contrast { display: grid; gap: 8px; padding: 12px; border-radius: 12px; border: 1px solid rgba(154,47,39,.4); background: rgba(154,47,39,.06); }
+.azu-dk-contrast ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+.azu-dk-contrastbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.azu-dk-fixcolors { background: var(--azu-mid); color: #fff; }
+.azu-dk-anyway { background: transparent; border: 1px solid var(--azu-line); color: var(--azu-ink); }

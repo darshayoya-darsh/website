@@ -277,6 +277,8 @@ export type PlanSlide = {
     kind: 'cover' | 'body' | 'end';
     title: string;
     subtitle?: string;
+    /* معرّف الشريحة اللي الشريحة دي طالعة منها — للتنقل والتمييز في المحرر. */
+    srcId?: string;
     /* ملاحظات المتحدث: بتتنقل للملف كـ notes، ومش بتظهر على الشريحة. */
     notes?: string;
     bullets: PlanBullet[];
@@ -304,7 +306,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
         if (!bs.length) {
             /* شريحة من غير نقط بس فيها صورة أو جدول أو رسم: بتدخل بكل اللي فيها —
                الصورة كانت بتتشال هنا لو الشريحة ملهاش نقط. */
-            if (title || sl.table || sl.chart || sl.image) out.push({ kind: 'body', title, bullets: [], page: page++, notes: sl.notes, table: sl.table, chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
+            if (title || sl.table || sl.chart || sl.image) out.push({ kind: 'body', title, bullets: [], page: page++, srcId: sl.id, notes: sl.notes, table: sl.table, chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
             continue;
         }
         /* Points that cannot fit on one slide at the smallest readable size move to a
@@ -321,7 +323,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
             const head = c === 0 ? title : `${title}${cont}`.trim();
             const chunk = chunks[c];
             if (!s.progressive) {
-                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? sl.table : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
+                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, srcId: sl.id, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? sl.table : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
                 continue;
             }
             for (let k = 0; k < chunk.length; k++) {
@@ -330,6 +332,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
                     title: head,
                     bullets: chunk.slice(0, k + 1).map((b, i) => ({ text: b, hot: i === k })),
                     page: page++,
+                    srcId: sl.id,
                     notes: c === 0 && k === 0 ? sl.notes : undefined,
                     image: c === 0 && k === 0 ? sl.image : undefined,
                     imgShape: c === 0 && k === 0 ? sl.imgShape : undefined,
