@@ -13,7 +13,7 @@ import {
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
     cleanTable, TABLE_MAX_ROWS, TABLE_MAX_COLS, TABLE_MIN_ROWS, TABLE_MIN_COLS,
-    cleanChart, chartTypeOf, CHART_MIN_ROWS, CHART_MAX_ROWS, type DeckChart,
+    cleanChart, chartTypeOf, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
     cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
 } from './deckModel';
@@ -236,8 +236,9 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             const cw = p.image ? 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) : 820;
             const cx = p.image && rtl ? 90 + (820 - cw) : 90;
             const chh = Math.max(140, 440 - top);
+            const cht = p.chart!;
             return <div style={{ position: 'absolute', top, left: cx, width: cw, height: chh }}>
-                <ChartView ch={p.chart!} accent={cAcc} ink={cInk} line={tpl.line} dim={tpl.dim} fontCss={font.css} width={cw} height={chh} />
+                <ChartView ch={cht} accent={cAcc} ink={cInk} line={tpl.line} dim={tpl.dim} fontCss={font.css} width={cw} height={chh} />
             </div>;
         })() : null}
         {s.numbers ? <div style={{ ...box, top: 562 - 45, [rtl ? 'left' : 'right']: 55, width: 50, fontSize: pt(10), color: `#${tpl.dim}`, textAlign: rtl ? 'left' : 'right' }}>{p.page}</div> : null}
@@ -252,7 +253,6 @@ function ChartView({ ch, accent, ink, line, dim, fontCss, width, height }: { ch:
     const A = `#${accent}`, I = `#${ink}`, L = `#${line}`, D = `#${dim}`;
     const rows = ch.rows.slice(0, CHART_MAX_ROWS);
     const colors = [A, I, L, D, A, I, L, D];
-    const base = H - 34;
     if (ch.type === 'pie') {
         const total = rows.reduce((a, r) => a + Math.max(0, r.value), 0) || 1;
         const cx = 250, cy = H / 2, rad = 125;
@@ -275,33 +275,80 @@ function ChartView({ ch, accent, ink, line, dim, fontCss, width, height }: { ch:
                 <rect x={500} y={26 + i * 32} width={16} height={16} fill={colors[i % colors.length]} />
                 <text x={526} y={40 + i * 32} fontSize={17} fill={I}>{`${r.label}  ${r.value}`}</text>
             </g>)}
+            {ch.xTitle ? <text x={W / 2} y={H - 6} fontSize={15} textAnchor="middle" fill={I}>{ch.xTitle}</text> : null}
         </svg>;
     }
-    const max = Math.max(...rows.map((r) => Math.abs(r.value)), 1);
-    const bw = W / Math.max(rows.length, 1);
+    /* مساحة على الشمال لأرقام المحور الرأسي وعنوانه — الرسم بيتزح للجوه عشان الأرقام
+       تبان زي ما بتطلع في الملف، مش تتقص. */
+    const padL = ch.yTitle ? 56 : 38;
+    const base = H - 48;
+    const plotW = W - padL;
+    const bw = plotW / Math.max(rows.length, 1);
+    const topPad = 54;
+    const ser = [
+        { name: ch.title || '', values: rows.map((r) => r.value) },
+        ...(ch.series || []).map((sr) => ({ name: sr.name, values: sr.values.slice(0, rows.length) })),
+    ];
+    const multi = ser.length > 1;
+    const scol = [A, I, D, L];
+    const max = Math.max(...ser.flatMap((sr) => sr.values.map((v) => Math.abs(v))), 1);
+    const yOf = (v: number) => base - (Math.abs(v) / max) * (base - topPad);
+    const grid = <g>
+        {[0, 0.25, 0.5, 0.75, 1].map((f) => {
+            const yv = base - (base - topPad) * f;
+            return <g key={f}>
+                <line x1={padL} y1={yv} x2={W} y2={yv} stroke={L} strokeWidth={1} strokeDasharray={f === 0 ? '' : '3 5'} opacity={f === 0 ? 0.9 : 0.55} />
+                <text x={padL - 8} y={yv + 4} fontSize={12} textAnchor="end" fill={D}>{Math.round(max * f)}</text>
+            </g>;
+        })}
+    </g>;
+    const axisTitles = <g>
+        {ch.xTitle ? <text x={padL + plotW / 2} y={H - 6} fontSize={15} textAnchor="middle" fill={I}>{ch.xTitle}</text> : null}
+        {ch.yTitle ? <text x={16} y={base - (base - topPad) / 2} fontSize={15} textAnchor="middle" fill={I}
+            transform={`rotate(-90 16 ${base - (base - topPad) / 2})`}>{ch.yTitle}</text> : null}
+    </g>;
+    const legend = multi ? <g>
+        {ser.map((sr, si) => {
+            const lx = padL + ser.slice(0, si).reduce((a, x) => a + 26 + Math.max(64, x.name.length * 9), 0);
+            return <g key={si}>
+                <rect x={lx} y={14} width={16} height={16} rx={3} fill={scol[si % scol.length]} />
+                <text x={lx + 22} y={27} fontSize={15} fill={I}>{sr.name}</text>
+            </g>;
+        })}
+    </g> : null;
     if (ch.type === 'line') {
-        const y = (v: number) => base - (Math.abs(v) / max) * (base - 50);
-        const pts = rows.map((r, i) => `${bw * i + bw / 2},${y(r.value)}`).join(' ');
         return <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ fontFamily: fontCss }}>
-            <line x1={0} y1={base} x2={W} y2={base} stroke={L} strokeWidth={2} />
-            <polyline points={pts} fill="none" stroke={A} strokeWidth={4} />
-            {rows.map((r, i) => <g key={i}>
-                <circle cx={bw * i + bw / 2} cy={y(r.value)} r={6} fill={A} />
-                <text x={bw * i + bw / 2} y={base + 24} fontSize={16} textAnchor="middle" fill={I}>{r.label}</text>
-            </g>)}
+            {grid}
+            {ser.map((sr, si) => <polyline key={si} points={rows.map((r, i) => `${padL + bw * i + bw / 2},${yOf(sr.values[i] ?? 0)}`).join(' ')}
+                fill="none" stroke={scol[si % scol.length]} strokeWidth={4} />)}
+            {rows.map((r, i) => <text key={`t${i}`} x={padL + bw * i + bw / 2} y={base + 24} fontSize={16} textAnchor="middle" fill={I}>{r.label}</text>)}
+            {ser.map((sr, si) => rows.map((r, i) => <circle key={`${si}-${i}`} cx={padL + bw * i + bw / 2} cy={yOf(sr.values[i] ?? 0)} r={5} fill={scol[si % scol.length]} />))}
+            {ch.showValues && !multi ? rows.map((r, i) => <text key={`v${i}`} x={padL + bw * i + bw / 2} y={yOf(r.value) - 12} fontSize={14} textAnchor="middle" fill={D}>{r.value}</text>) : null}
+            {legend}
+            {axisTitles}
         </svg>;
     }
     return <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} style={{ fontFamily: fontCss }}>
-        <line x1={0} y1={base} x2={W} y2={base} stroke={L} strokeWidth={2} />
+        {grid}
         {rows.map((r, i) => {
-            const h = (Math.abs(r.value) / max) * (base - 50);
-            const x = bw * i + bw * 0.2, w = bw * 0.6;
+            const n = ser.length;
+            const gw = bw * 0.72;
+            const each = gw / n;
             return <g key={i}>
-                <rect x={x} y={base - h} width={w} height={h} fill={A} rx={4} />
-                <text x={x + w / 2} y={base + 24} fontSize={16} textAnchor="middle" fill={I}>{r.label}</text>
-                <text x={x + w / 2} y={base - h - 10} fontSize={15} textAnchor="middle" fill={D}>{r.value}</text>
+                {ser.map((sr, si) => {
+                    const v = sr.values[i] ?? 0;
+                    const h = (Math.abs(v) / max) * (base - topPad);
+                    const x = padL + bw * i + bw * 0.14 + each * si;
+                    return <g key={si}>
+                        <rect x={x} y={base - h} width={Math.max(2, each * 0.84)} height={h} fill={scol[si % scol.length]} rx={3} />
+                        {ch.showValues ? <text x={x + (each * 0.84) / 2} y={base - h - 8} fontSize={multi ? 11 : 15} textAnchor="middle" fill={D}>{v}</text> : null}
+                    </g>;
+                })}
+                <text x={padL + bw * i + bw / 2} y={base + 24} fontSize={16} textAnchor="middle" fill={I}>{r.label}</text>
             </g>;
         })}
+        {legend}
+        {axisTitles}
     </svg>;
 }
 
@@ -701,11 +748,37 @@ function DeckMakerInner() {
     };
     const addChartRow = (id: string, c: DeckChart) => {
         if (c.rows.length >= CHART_MAX_ROWS) return;
-        setChart(id, { ...c, rows: [...c.rows, { label: '', value: 0 }] });
+        setChart(id, {
+            ...c,
+            rows: [...c.rows, { label: '', value: 0 }],
+            ...(c.series ? { series: c.series.map((sr) => ({ ...sr, values: [...sr.values, 0] })) } : {}),
+        });
     };
     const delChartRow = (id: string, c: DeckChart, ri: number) => {
         if (c.rows.length <= CHART_MIN_ROWS) return;
-        setChart(id, { ...c, rows: c.rows.filter((_, i) => i !== ri) });
+        setChart(id, {
+            ...c,
+            rows: c.rows.filter((_, i) => i !== ri),
+            ...(c.series ? { series: c.series.map((sr) => ({ ...sr, values: sr.values.filter((_, i) => i !== ri) })) } : {}),
+        });
+    };
+    /* سلسلة بيانات زيادة: نفس صفوف الشريحة بقيم تانية — للمقارنة (قبل/بعد، مجموعتين). */
+    const addSeries = (id: string, c: DeckChart) => {
+        const have = 1 + (c.series?.length || 0);
+        if (have >= CHART_MAX_SERIES || c.type === 'pie') return;
+        setChart(id, { ...c, series: [...(c.series || []), { name: String(have + 1), values: c.rows.map(() => 0) }] });
+    };
+    const delSeries = (id: string, c: DeckChart, si: number) => {
+        setChart(id, { ...c, series: (c.series || []).filter((_, i) => i !== si) });
+    };
+    const setSeriesName = (id: string, c: DeckChart, si: number, name: string) => {
+        setChart(id, { ...c, series: (c.series || []).map((sr, i) => (i === si ? { ...sr, name } : sr)) });
+    };
+    const setSeriesValue = (id: string, c: DeckChart, si: number, ri: number, value: number) => {
+        setChart(id, {
+            ...c,
+            series: (c.series || []).map((sr, i) => (i === si ? { ...sr, values: sr.values.map((v, j) => (j === ri ? value : v)) } : sr)),
+        });
     };
     const delCol = (id: string, tb: DeckTable, ci: number) => {
         if (tb.rows[0].length <= TABLE_MIN_COLS) return;
@@ -1259,6 +1332,19 @@ function DeckMakerInner() {
                                     <input className="azu-dk-cell" type="text" dir="auto" maxLength={60} value={sl.chart.title}
                                         placeholder={t('deck.chart_title_ph')} aria-label={t('deck.chart_title_ph')}
                                         onChange={(e) => setChart(sl.id, { ...sl.chart!, title: e.target.value })} />
+                                    <div className="azu-dk-axisrow">
+                                        <input className="azu-dk-cell" type="text" dir="auto" maxLength={40} value={sl.chart.xTitle || ''}
+                                            placeholder={t('deck.chart_xt')} aria-label={t('deck.chart_xt')}
+                                            onChange={(e) => setChart(sl.id, { ...sl.chart!, xTitle: e.target.value })} />
+                                        <input className="azu-dk-cell" type="text" dir="auto" maxLength={40} value={sl.chart.yTitle || ''}
+                                            placeholder={t('deck.chart_yt')} aria-label={t('deck.chart_yt')}
+                                            onChange={(e) => setChart(sl.id, { ...sl.chart!, yTitle: e.target.value })} />
+                                    </div>
+                                    <label className="azu-dk-check azu-dk-chartval">
+                                        <input type="checkbox" checked={!!sl.chart.showValues}
+                                            onChange={(e) => setChart(sl.id, { ...sl.chart!, showValues: e.target.checked })} />
+                                        <span><b>{t('deck.chart_vals')}</b></span>
+                                    </label>
                                     <div className="azu-dk-tgrid" dir="ltr">
                                         {sl.chart.rows.map((r, ri) => <div key={ri} className="azu-dk-tline">
                                             <span className="azu-dk-tnum">{ri + 1}</span>
@@ -1276,8 +1362,30 @@ function DeckMakerInner() {
                                     </div>
                                     <div className="azu-dk-tbar">
                                         <button type="button" className="azu-dk-btn" onClick={() => addChartRow(sl.id, sl.chart!)} disabled={sl.chart.rows.length >= CHART_MAX_ROWS}>{t('deck.add_row')}</button>
+                                        <button type="button" className="azu-dk-btn" onClick={() => addSeries(sl.id, sl.chart!)}
+                                            disabled={chartTypeOf(sl.chart!.type) === 'pie' || 1 + (sl.chart!.series?.length || 0) >= CHART_MAX_SERIES}>{t('deck.add_series')}</button>
                                         <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { chart: undefined })}>{t('deck.remove_chart')}</button>
                                     </div>
+                                    {((sl.chart!.series) || []).map((sr, si) => <div className="azu-dk-series" key={si}>
+                                        <div className="azu-dk-logorow">
+                                            <input className="azu-dk-cell" type="text" dir="auto" maxLength={20} value={sr.name}
+                                                placeholder={t('deck.series_name')} aria-label={t('deck.series_name')}
+                                                onChange={(e) => setSeriesName(sl.id, sl.chart!, si, e.target.value)} />
+                                            <button type="button" className="azu-dk-iconbtn azu-dk-del" onClick={() => delSeries(sl.id, sl.chart!, si)}
+                                                aria-label={t('deck.del_series')} title={t('deck.del_series')}>
+                                                <Icon name="close" size={13} />
+                                            </button>
+                                        </div>
+                                        <div className="azu-dk-tgrid" dir="ltr">
+                                            {(sl.chart!.rows).map((r, ri) => <div className="azu-dk-tline" key={ri}>
+                                                <span className="azu-dk-tnum">{ri + 1}</span>
+                                                <span className="azu-dk-slabel">{r.label || '—'}</span>
+                                                <input className="azu-dk-cell" type="number" value={String(sr.values[ri] ?? 0)}
+                                                    aria-label={t('deck.series_value', { r: ri + 1 })}
+                                                    onChange={(e) => setSeriesValue(sl.id, sl.chart!, si, ri, Number(e.target.value))} />
+                                            </div>)}
+                                        </div>
+                                    </div>)}
                                     <p className="azu-dk-tnote">{t('deck.chart_note')}</p>
                                 </>}
                             </div> : null}
