@@ -648,7 +648,7 @@ function DeckMakerInner() {
         || slideImages(s).length > 0 || (s.icons || []).length > 0);
     /* المفتاح لازم يشمل كل حاجة الشريحة بتتبني منها: الصورة والجدول والرسم والألوان.
        أي واحدة ناقصة معناها إن المعاينة والملف بيفضلوا على نسخة قديمة بعد التعديل. */
-    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imageName, JSON.stringify(f.extra || []), f.imgShape, f.imgShadow, f.imgPos, f.imgCrop, f.table, f.chart, f.colors, JSON.stringify(f.icons || [])]))]);
+    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imageName, JSON.stringify(f.extra || []), f.imgShape, f.imgShadow, f.imgPos, f.imgCrop, f.imgSide, f.imgScale, f.table, f.chart, f.colors, JSON.stringify(f.icons || [])]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
     /* الشريحة النشطة في المعاينة = الشريحة اللي الكارت بتاعها. */
     const activeSrc = cur?.srcId;
