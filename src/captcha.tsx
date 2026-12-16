@@ -1,4 +1,5 @@
 import React from 'react';
+import { readLang } from './i18n';
 
 /* hCaptcha — جاهز بس مطفّي.
    التشغيل خطوة واحدة لصاحب المنصة: حساب hCaptcha مجاني، المفتاحين في
@@ -22,6 +23,11 @@ declare global {
 }
 
 let loader: Promise<HCaptchaApi | null> | null = null;
+/* لو السكربت فشل تحميل، الزر كان بيفضل يطلب "كمّل صندوق التحقق" من غير أي صندوق يظهر.
+   الحالة دي بتتعرض للمستخدم برسالة وزرار إعادة محاولة بدل الطريق المسدود. */
+let failed = false;
+export function captchaFailed(): boolean { return failed; }
+export function retryCaptcha(): void { failed = false; loader = null; }
 
 function loadCaptcha(): Promise<HCaptchaApi | null> {
     if (!captchaOn()) return Promise.resolve(null);
@@ -29,7 +35,12 @@ function loadCaptcha(): Promise<HCaptchaApi | null> {
     if (loader) return loader;
     loader = new Promise((resolve) => {
         let settled = false;
-        const done = () => { if (!settled) { settled = true; resolve(window.hcaptcha || null); } };
+        const done = () => {
+            if (settled) return;
+            settled = true;
+            if (!window.hcaptcha) failed = true;
+            resolve(window.hcaptcha || null);
+        };
         window.__azuCaptchaLoaded = done;
         const s = document.createElement('script');
         s.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&onload=__azuCaptchaLoaded';
@@ -46,11 +57,16 @@ function loadCaptcha(): Promise<HCaptchaApi | null> {
 export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void; resetKey: number }) {
     const box = React.useRef<HTMLDivElement>(null);
     const widget = React.useRef<number | null>(null);
+    const [state, setState] = React.useState<'loading' | 'ready' | 'failed'>('loading');
+    const [tries, setTries] = React.useState(0);
     React.useEffect(() => {
         if (!captchaOn()) return;
         let alive = true;
+        setState('loading');
         loadCaptcha().then((api) => {
-            if (!alive || !api || !box.current) return;
+            if (!alive) return;
+            if (!api || !box.current) { setState('failed'); return; }
+            setState('ready');
             if (widget.current !== null) {
                 try { api.reset(widget.current); } catch { /* ignore */ }
                 onToken('');
@@ -58,14 +74,25 @@ export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void
             }
             widget.current = api.render(box.current, {
                 sitekey: CAPTCHA_SITE_KEY,
-                hl: 'ar',
+                hl: readLang() === 'ar' ? 'ar' : 'en',
                 callback: (token: string) => onToken(token),
                 'expired-callback': () => onToken(''),
                 'error-callback': () => onToken(''),
             });
         });
         return () => { alive = false; };
-    }, [resetKey, onToken]);
+    }, [resetKey, onToken, tries]);
     if (!captchaOn()) return null;
-    return <div className="azu-captcha" ref={box} />;
+    return <>
+        <div className="azu-captcha" ref={box} style={state === 'failed' ? { display: 'none' } : undefined} />
+        {state === 'failed' && <div className="azu-auth-err" role="alert">
+            {readLang() === 'ar'
+                ? 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت واضغط «حاول تاني».'
+                : 'The verification box could not load. Check your connection and press "Try again".'}
+            {' '}
+            <button type="button" className="azu-btn azu-btn-outline" onClick={() => { retryCaptcha(); setTries((n) => n + 1); }}>
+                {readLang() === 'ar' ? 'حاول تاني' : 'Try again'}
+            </button>
+        </div>}
+    </>;
 }

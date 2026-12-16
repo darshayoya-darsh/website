@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth, signIn, signUp, signOut, signOutAllDevices, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, mailCapHit, takeSessionEnded } from './auth';
-import { CaptchaBox, captchaOn } from './captcha';
+import { CaptchaBox, captchaOn, captchaFailed } from './captcha';
 import { pwnedCount } from './pwned';
 import { bylawTracksFor } from './bylaw';
 import { AcademicFields, Acad, EMPTY_ACAD, acadCoreError, savePending } from './AcademicFields';
@@ -15,6 +15,7 @@ import { pickLang } from './labels';
 import { plural } from './plural';
 import { MyAcademicChange } from './ProfileChange';
 import { ACC_AR } from './ar3';
+import { toLatinDigits } from './digits';
 
 /* Student sign-in / sign-up page (replaces the قريبًا placeholder at /signin). */
 
@@ -407,7 +408,12 @@ export function AuthPage() {
         const sendCode = async (first: boolean) => {
             setErr(''); setCodeMsg('');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
-            if (captchaOn() && !capTok) { setErr(pickLang('Please complete the verification box first.', 'كمّل صندوق التحقق الأول.')); return; }
+            if (captchaOn() && !capTok) {
+            setErr(captchaFailed()
+                ? pickLang('The verification box could not load. Check your connection and press "Try again" in the box above.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت واضغط «حاول تاني» في الصندوق فوق.')
+                : pickLang('Please complete the verification box first.', 'كمّل صندوق التحقق الأول.'));
+            return;
+        }
             setBusy(true);
             try {
                 await requestPasswordReset(email.trim(), capTok);
@@ -488,7 +494,7 @@ export function AuthPage() {
                 {!resetDone && reset === 'code' && <>
                     <p className="azu-auth-note">{pickLang('Enter the code sent to ', ACC_AR.codeSentTo + ' ')}<bdi>{email}</bdi>.</p>
                     <label className="azu-field">{pickLang('Code', ACC_AR.code)}
-                        <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={CODE_LEN} value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, CODE_LEN))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } }} />
+                        <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={CODE_LEN} value={code} onChange={(e) => setCode(toLatinDigits(e.target.value).replace(/[^0-9]/g, '').slice(0, CODE_LEN))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); checkCode(); } }} />
                     </label>
                     <div className="azu-code-hint" aria-live="polite"><span>{pickLang(`The code is ${CODE_LEN} digits.`, ACC_AR.codeLen.replace('{n}', String(CODE_LEN)))}</span><b>{code.length}/{CODE_LEN}</b></div>
                     <p className="azu-auth-note">{pickLang('The code works once. If you leave this page, ask for a new code.', ACC_AR.codeOneUse)}</p>
@@ -543,7 +549,7 @@ export function AuthPage() {
                 <p className="azu-auth-note">{pickLang('We sent a numeric code to ', ACC_AR.confirmIntro + ' ')}<bdi>{email}</bdi>{pickLang('. Enter it here to activate your account.', ACC_AR.confirmIntro2)}</p>
                 <label className="azu-field">{pickLang('Confirmation code', ACC_AR.confirmCodeField)}
                     <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" dir="ltr" maxLength={CODE_LEN} value={code}
-                        onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, '').slice(0, CODE_LEN))}
+                        onChange={(e) => setCode(toLatinDigits(e.target.value).replace(/[^0-9]/g, '').slice(0, CODE_LEN))}
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); doVerify(); } }} />
                 </label>
                 <div className="azu-code-hint" aria-live="polite"><span>{pickLang(`The code is ${CODE_LEN} digits.`, ACC_AR.codeLen.replace('{n}', String(CODE_LEN)))}</span><b>{code.length}/{CODE_LEN}</b></div>
