@@ -50,3 +50,14 @@
 .azu-sky-measure p { margin: 0 0 6px; }
 .azu-sky-measure b { font-weight: 600; }
 .azu-sky-measure .azu-btn { font-size: 13px; padding: 5px 10px; }
+
+/* Guided tours: the picker and the step card. */
+.azu-sky-tours { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 10px; }
+.azu-sky-tours .azu-btn { font-size: 13px; }
+.azu-sky-tour-card { margin: 0 0 10px; padding: 10px 12px; border: 1px solid var(--sky-line, #dcd6c8); border-inline-start: 3px solid #1d6f5f; border-radius: 10px; background: rgba(29, 111, 95, .06); }
+.azu-sky-tour-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.azu-sky-tour-head b { font-size: 16px; }
+.azu-sky-tour-card p { margin: 0 0 6px; font-size: 14px; line-height: 1.7; }
+.azu-sky-tour-down { color: #8a5a12; }
+.azu-sky-tour-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.azu-sky-tour-actions .azu-btn { font-size: 13px; padding: 5px 10px; }

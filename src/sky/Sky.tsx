@@ -251,6 +251,40 @@ function separation(a: { az: number; alt: number }, b: { az: number; alt: number
     return Math.acos(Math.max(-1, Math.min(1, cosd))) / r;
 }
 
+/* Guided tours: each step centres the view on one object and says why it matters.
+   Objects are named the same way the sky map names them, so a step that is below
+   the horizon can say so instead of moving the view to nothing. */
+type TourStep = { en: string; ar: string; noteEn: string; noteAr: string };
+type Tour = { id: string; en: string; ar: string; steps: TourStep[] };
+
+const TOURS: Tour[] = [
+    {
+        id: 'orion', en: 'Winter: Orion', ar: 'الشتاء: كوكبة الجبار',
+        steps: [
+            { en: 'Betelgeuse', ar: 'يد الجوزاء', noteEn: 'The red supergiant on Orion\'s shoulder; its colour is visible by eye.', noteAr: 'عملاق أحمر على كتف الجبار، ولونه بيبان بالعين.' },
+            { en: 'Rigel', ar: 'رجل الجبار', noteEn: 'The blue supergiant at Orion\'s foot, far hotter than Betelgeuse.', noteAr: 'عملاق أزرق عند قدم الجبار، أشد حرارة من يد الجوزاء بكتير.' },
+            { en: 'Alnilam', ar: 'النظام', noteEn: 'The middle star of Orion\'s belt, three stars in a near-perfect line.', noteAr: 'النجم الأوسط في حزام الجبار، تلات نجوم على خط واحد تقريبًا.' },
+            { en: 'Sirius', ar: 'الشعرى اليمانية', noteEn: 'The brightest star in the night sky, below and left of Orion.', noteAr: 'أسطع نجم في سما الليل، تحت الجبار وعلى شماله.' },
+        ],
+    },
+    {
+        id: 'planets', en: 'The planets tonight', ar: 'الكواكب الليلة',
+        steps: [
+            { en: 'Saturn', ar: 'زحل', noteEn: 'A planet moves against the stars from night to night; a star does not.', noteAr: 'الكوكب بيتحرك بين النجوم من ليلة للتانية، والنجم لأ.' },
+            { en: 'Uranus', ar: 'أورانوس', noteEn: 'Barely visible to the eye; the telescope finds it for you.', noteAr: 'بالعافية بالعين المجردة، والتلسكوب بيدلك عليه.' },
+            { en: 'Neptune', ar: 'نبتون', noteEn: 'The farthest planet, invisible without a telescope.', noteAr: 'أبعد كوكب، مش بيبان من غير تلسكوب.' },
+        ],
+    },
+    {
+        id: 'pole', en: 'Finding the pole star', ar: 'إزاي تلاقي النجم القطبي',
+        steps: [
+            { en: 'Dubhe', ar: 'الدب', noteEn: 'The front of the Big Dipper\'s bowl, at the outer edge.', noteAr: 'مقدمة مغرفة الدب الأكبر من البرة.' },
+            { en: 'Mizar', ar: 'العناق', noteEn: 'The middle star of the Dipper\'s handle, a double star in a telescope.', noteAr: 'النجم الأوسط في يد المغرفة، وبالتلسكوب بيبان نجمين.' },
+            { en: 'Polaris', ar: 'النجم القطبي', noteEn: 'Follow the two outer stars of the bowl upwards and you reach it; it sits almost over the north point.', noteAr: 'امشي من نجمتي المغرفة البرّانيين لفوق توصل له، وهو فوق الشمال تقريبًا.' },
+        ],
+    },
+];
+
 export function SkyTool() {
     const ar = readLang() === 'ar';
     const L = (en: string, arabic: string) => pickLang(en, arabic);
@@ -269,6 +303,9 @@ export function SkyTool() {
     const [geo, setGeo] = React.useState<{ lat: number; lon: number; label: string } | null>(null);
     const [labels, setLabels] = React.useState(true);
     const [clock, setClock] = React.useState(() => Date.now());
+    const [tourId, setTourId] = React.useState<string | null>(null);
+    const [tourStep, setTourStep] = React.useState(0);
+    const [tourOpen, setTourOpen] = React.useState(false);
     const [measureOn, setMeasureOn] = React.useState(false);
     const [mA, setMA] = React.useState<Obj | null>(null);
     const [mB, setMB] = React.useState<Obj | null>(null);
@@ -641,6 +678,17 @@ export function SkyTool() {
         setZoom(z => Math.max(0.6, Math.min(14, z * (ev.deltaY < 0 ? 1.12 : 0.89))));
     }
 
+    /* Move the view to a tour step's object, if that object is up right now. */
+    function goStep(tour: Tour, i: number) {
+        const step = tour.steps[i];
+        setTourStep(i);
+        const o = objs.current.find(x => x.nameEn === step.en) || objs.current.find(x => x.nameAr === step.ar);
+        if (!o) return;
+        view.current = { az: o.az, alt: Math.max(-10, Math.min(85, o.alt)) };
+        setZoom(2.6);
+        setTick(v => v + 1);
+    }
+
     async function toggleAr() {
         if (arOn) { setArOn(false); setArMsg(''); arOff.current = { az: 0, alt: 0 }; return; }
         if (typeof window === 'undefined' || !('DeviceOrientationEvent' in window)) {
@@ -697,6 +745,9 @@ export function SkyTool() {
             <button type="button" className={`azu-btn${arOn ? ' azu-btn-primary' : ''}`} onClick={toggleAr} aria-pressed={arOn}>
                 <Icon name="camera" size={15} /> {arOn ? L('AR on', 'الواقع المعزز شغال') : L('AR mode', 'الواقع المعزز')}
             </button>
+            <button type="button" className={`azu-btn${tourId ? ' azu-btn-primary' : ''}`} onClick={() => setTourOpen(v => !v)} aria-expanded={tourOpen}>
+                <Icon name="books" size={15} /> {L('Tours', 'جولات')}
+            </button>
             <button type="button" className={`azu-btn${measureOn ? ' azu-btn-primary' : ''}`} onClick={() => { setMeasureOn(v => !v); setMA(null); setMB(null); }} aria-pressed={measureOn}>
                 <Icon name="target" size={15} /> {measureOn ? L('Measuring', 'بيقيس') : L('Measure', 'قياس الزاوية')}
             </button>
@@ -708,6 +759,32 @@ export function SkyTool() {
                 {CITIES.map((c, i) => <option key={c.en} value={i}>{pickLang(c.en, c.ar)}</option>)}
             </select>
         </div>
+
+        {tourOpen && <div className="azu-sky-tours" role="group" aria-label={L('Guided tours', 'جولات مُرشدة')}>
+            {TOURS.map(t => <button key={t.id} type="button" className={`azu-btn${tourId === t.id ? ' azu-btn-primary' : ''}`} onClick={() => { setTourId(t.id); setTourOpen(false); goStep(t, 0); }}>
+                {ar ? t.ar : t.en}
+            </button>)}
+        </div>}
+
+        {(() => {
+            const t = TOURS.find(x => x.id === tourId);
+            if (!t) return null;
+            const step = t.steps[tourStep];
+            const up = objs.current.some(x => x.nameEn === step.en || x.nameAr === step.ar);
+            return <div className="azu-sky-tour-card" role="status">
+                <div className="azu-sky-tour-head">
+                    <b>{ar ? step.ar : step.en}</b>
+                    <span className="azu-tag">{`${tourStep + 1} / ${t.steps.length}`}</span>
+                </div>
+                <p>{ar ? step.noteAr : step.noteEn}</p>
+                {!up && <p className="azu-sky-tour-down">{L('This one is below the horizon right now — change the time or the city to see it.', 'ده تحت الأفق دلوقتي — غيّر الوقت أو المدينة عشان تشوفه.')}</p>}
+                <div className="azu-sky-tour-actions">
+                    <button type="button" className="azu-btn azu-btn-outline" disabled={tourStep === 0} onClick={() => goStep(t, tourStep - 1)}>{L('Previous', 'السابق')}</button>
+                    <button type="button" className="azu-btn azu-btn-outline" disabled={tourStep >= t.steps.length - 1} onClick={() => goStep(t, tourStep + 1)}>{L('Next', 'التالي')}</button>
+                    <button type="button" className="azu-btn azu-btn-outline" onClick={() => setTourId(null)}>{L('End tour', 'إنهاء الجولة')}</button>
+                </div>
+            </div>;
+        })()}
 
         {arMsg && <p className="azu-sky-ar-note" role="status">{arMsg}</p>}
 
