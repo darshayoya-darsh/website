@@ -7,7 +7,7 @@ import { useAuth } from './auth';
 import { saveDeck, listDecks, openDeck, deleteDeck, imageUsage, IMG_CAP, DeckStoreError, type SavedDeck } from './deckStore';
 import { t, useLang, readLang } from './i18n';
 import {
-    TEMPLATES, FONTS, FONT_ORDER, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
+    TEMPLATES, FONTS, FONT_ORDER, SYSTEM_FONTS, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
     buildPlan, bulletLines, extraBullets, longestPoint, splitExtra, pointLines,
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
@@ -68,6 +68,7 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
                 id: typeof x.id === 'string' && x.id ? x.id : newSlide().id,
                 title: typeof x.title === 'string' ? x.title : '',
                 bullets: typeof x.bullets === 'string' ? x.bullets : '',
+                notes: typeof x.notes === 'string' ? x.notes : undefined,
                 image: typeof x.image === 'string' && x.image.startsWith('data:image/') ? x.image : undefined,
                 imagePath: typeof x.imagePath === 'string' && x.imagePath ? x.imagePath : undefined,
                 table: cleanTable(x.table),
@@ -414,7 +415,7 @@ function DeckMakerInner() {
     const [settings, setSettings] = React.useState<DeckSettings>(() => draft?.settings ?? {
         title: '', subtitle: '', author: '', date: today(readLang()),
         university: '', faculty: '', department: '', supervisor: '', refs: '',
-        lang: readLang(), template: 'cream', font: 'cairo',
+        lang: readLang(), template: 'cream', font: 'office',
         progressive: true, numbers: true, closing: true, logo: true, logoSz: 'md',
     });
     const [slides, setSlides] = React.useState<DeckSlide[]>(() => (draft?.slides?.length ? draft.slides : starter()));
@@ -461,7 +462,7 @@ function DeckMakerInner() {
         || (s.table && s.table.rows.length) || (s.chart && s.chart.rows.length));
     /* المفتاح لازم يشمل كل حاجة الشريحة بتتبني منها: الصورة والجدول والرسم والألوان.
        أي واحدة ناقصة معناها إن المعاينة والملف بيفضلوا على نسخة قديمة بعد التعديل. */
-    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table, f.chart, f.colors]))]);
+    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table, f.chart, f.colors]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
 
     React.useEffect(() => { if (fromUrl.autoPrint) setPrinting(true); }, []);
@@ -852,9 +853,19 @@ function DeckMakerInner() {
         { id: 'dark', k: 'deck.tpl.dark' }, { id: 'graphite', k: 'deck.tpl.graphite' },
         { id: 'neutral', k: 'deck.tpl.neutral' },
     ];
-    const FNT: { id: FontId; k: string }[] = [
-        { id: 'cairo', k: 'deck.font.cairo' }, { id: 'almarai', k: 'deck.font.almarai' }, { id: 'office', k: 'deck.font.office' },
-    ];
+    /* زرار خط واحد — مستخدم في مجموعتين: خطوط على أي جهاز، وخطوط محتاجة تثبيت. */
+    const fontBtn = (id: FontId) => (
+        <button key={id} type="button"
+            className={settings.font === id ? 'azu-dk-fontbtn on' : 'azu-dk-fontbtn'}
+            style={{ fontFamily: FONTS[id].css }}
+            aria-pressed={settings.font === id}
+            onClick={() => set('font', id)}>
+            <span className="azu-dk-fsamp">{t('deck.font_sample')}</span>
+            <span className="azu-dk-fname" style={{ fontFamily: 'inherit', opacity: 0.7, fontSize: 11 }}>
+                {id === 'office' ? t('deck.font.office') : FONTS[id].head}
+            </span>
+        </button>
+    );
 
     /* على الموبايل زرار التوليد بيتعلق تحت الشاشة. الأداة جوه حاوية عليها transform،
        وده بيمنع position:fixed، فبنطلّع الزرار لجسم الصفحة نفسه. */
@@ -1017,20 +1028,16 @@ function DeckMakerInner() {
                     <div style={{ marginTop: 16 }}>
                         <div className="azu-dk-field">
                             <label>{t('deck.font')}</label>
-                            <div className="azu-dk-fontgrid" role="group" aria-label={t('deck.font')}>
-                                {FONT_ORDER.map((id) => (
-                                    <button key={id} type="button"
-                                        className={settings.font === id ? 'azu-dk-fontbtn on' : 'azu-dk-fontbtn'}
-                                        style={{ fontFamily: FONTS[id].css }}
-                                        aria-pressed={settings.font === id}
-                                        onClick={() => set('font', id)}>
-                                        <span className="azu-dk-fsamp">{t('deck.font_sample')}</span>
-                                        <span className="azu-dk-fname" style={{ fontFamily: 'inherit', opacity: 0.7, fontSize: 11 }}>
-                                            {id === 'office' ? t('deck.font.office') : FONTS[id].head}
-                                        </span>
-                                    </button>
-                                ))}
+                            <div className="azu-dk-fontgroup">{t('deck.font_sys')}</div>
+                            <div className="azu-dk-fontgrid" role="group" aria-label={t('deck.font_sys')}>
+                                {SYSTEM_FONTS.map((id) => fontBtn(id))}
                             </div>
+                            <p className="azu-dk-note">{t('deck.font_note_sys')}</p>
+                            <div className="azu-dk-fontgroup">{t('deck.font_other')}</div>
+                            <div className="azu-dk-fontgrid" role="group" aria-label={t('deck.font_other')}>
+                                {FONT_ORDER.filter((id) => !SYSTEM_FONTS.includes(id)).map((id) => fontBtn(id))}
+                            </div>
+                            <p className="azu-dk-note">{t('deck.font_note_other')}</p>
                         </div>
                         <div className="azu-dk-field" style={{ marginTop: 14, maxWidth: 420 }}>
                             <label>{t('deck.lang')}</label>
@@ -1040,7 +1047,6 @@ function DeckMakerInner() {
                             </div>
                         </div>
                     </div>
-                    <p className="azu-dk-note">{t('deck.font_note')}</p>
                 </div>
 
                 <div className="azu-dk-card">
@@ -1074,6 +1080,11 @@ function DeckMakerInner() {
                             </div>
                             <textarea dir="auto" rows={3} maxLength={1200} value={sl.bullets} placeholder={t('deck.bullets_ph')}
                                 aria-label={t('deck.bullets_aria', { n: i + 1 })} onChange={(e) => patch(sl.id, { bullets: e.target.value })} />
+                            <details className="azu-dk-notes">
+                                <summary>{t('deck.notes')}{sl.notes && sl.notes.trim() ? ' ·' : ''}</summary>
+                                <textarea dir="auto" rows={3} maxLength={2000} value={sl.notes || ''} placeholder={t('deck.notes_ph')}
+                                    aria-label={t('deck.notes')} onChange={(e) => patch(sl.id, { notes: e.target.value })} />
+                            </details>
                             <div className="azu-dk-imgrow">
                                 <label className="azu-dk-imgadd">
                                     <Icon name="upload" size={14} />{t('deck.add_image')}

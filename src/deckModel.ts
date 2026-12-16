@@ -8,7 +8,7 @@
      splitting the content across more slides. */
 
 export type TemplateId = 'cream' | 'white' | 'dark' | 'graphite' | 'neutral';
-export type FontId = 'cairo' | 'almarai' | 'office' | 'tajawal' | 'amiri' | 'notokufi' | 'notonaskh' | 'readex' | 'plex' | 'messiri' | 'changa' | 'lalezar' | 'mada' | 'rubik' | 'alexandria';
+export type FontId = 'cairo' | 'almarai' | 'office' | 'tahoma' | 'tajawal' | 'amiri' | 'notokufi' | 'notonaskh' | 'readex' | 'plex' | 'messiri' | 'changa' | 'lalezar' | 'mada' | 'rubik' | 'alexandria';
 export type DeckLang = 'ar' | 'en';
 
 /* جدول الشريحة: صفوف من خلايا نصية، وأول صف ممكن يكون عنوان. */
@@ -119,7 +119,7 @@ export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0, logo
     return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h };
 }
 
-export type DeckSlide = { id: string; title: string; bullets: string; image?: string; imagePath?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; table?: DeckTable; chart?: DeckChart; colors?: SlideColors };
+export type DeckSlide = { id: string; title: string; bullets: string; notes?: string; image?: string; imagePath?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; table?: DeckTable; chart?: DeckChart; colors?: SlideColors };
 export function imgShapeOf(v: unknown): ImgShape { return v === 'circle' || v === 'round' ? v : 'rect'; }
 export function shadowOf(v: unknown): number {
     const n = typeof v === 'number' ? v : Number(v);
@@ -183,6 +183,8 @@ export const FONTS: Record<FontId, { head: string; body: string; css: string }> 
     cairo: { head: 'Cairo', body: 'Cairo', css: 'Cairo, Almarai, sans-serif' },
     almarai: { head: 'Almarai', body: 'Almarai', css: 'Almarai, sans-serif' },
     office: { head: 'Arial', body: 'Arial', css: 'Arial, Almarai, sans-serif' },
+    /* خطوط موجودة على أي ويندوز/أوفيس: اللي الطالب شايفه هو اللي الدكتور هيشوفه. */
+    tahoma: { head: 'Tahoma', body: 'Tahoma', css: 'Tahoma, Arial, sans-serif' },
     tajawal: { head: 'Tajawal', body: 'Tajawal', css: 'Tajawal, Almarai, sans-serif' },
     amiri: { head: 'Amiri', body: 'Amiri', css: 'Amiri, serif' },
     notokufi: { head: 'Noto Kufi Arabic', body: 'Noto Kufi Arabic', css: '"Noto Kufi Arabic", sans-serif' },
@@ -196,7 +198,9 @@ export const FONTS: Record<FontId, { head: string; body: string; css: string }> 
     rubik: { head: 'Rubik', body: 'Rubik', css: 'Rubik, sans-serif' },
     alexandria: { head: 'Alexandria', body: 'Alexandria', css: 'Alexandria, sans-serif' },
 };
-export const FONT_ORDER: FontId[] = ['cairo', 'tajawal', 'almarai', 'amiri', 'notokufi', 'notonaskh', 'readex', 'plex', 'messiri', 'changa', 'lalezar', 'mada', 'rubik', 'alexandria', 'office'];
+/* الخطوط اللي على أي جهاز أولًا — دول الافتراضي والآمن للعرض من جهاز تاني. */
+export const SYSTEM_FONTS: FontId[] = ['office', 'tahoma'];
+export const FONT_ORDER: FontId[] = ['office', 'tahoma', 'cairo', 'tajawal', 'almarai', 'amiri', 'notokufi', 'notonaskh', 'readex', 'plex', 'messiri', 'changa', 'lalezar', 'mada', 'rubik', 'alexandria'];
 
 /* A saved draft from an older build can name a template or a font this build does not
    have. Reading it must never throw: the page has to open whatever is stored. */
@@ -265,6 +269,8 @@ export type PlanSlide = {
     kind: 'cover' | 'body' | 'end';
     title: string;
     subtitle?: string;
+    /* ملاحظات المتحدث: بتتنقل للملف كـ notes، ومش بتظهر على الشريحة. */
+    notes?: string;
     bullets: PlanBullet[];
     page: number;
     numbered?: boolean;
@@ -290,7 +296,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
         if (!bs.length) {
             /* شريحة من غير نقط بس فيها صورة أو جدول أو رسم: بتدخل بكل اللي فيها —
                الصورة كانت بتتشال هنا لو الشريحة ملهاش نقط. */
-            if (title || sl.table || sl.chart || sl.image) out.push({ kind: 'body', title, bullets: [], page: page++, table: sl.table, chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
+            if (title || sl.table || sl.chart || sl.image) out.push({ kind: 'body', title, bullets: [], page: page++, notes: sl.notes, table: sl.table, chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
             continue;
         }
         /* Points that cannot fit on one slide at the smallest readable size move to a
@@ -307,7 +313,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
             const head = c === 0 ? title : `${title}${cont}`.trim();
             const chunk = chunks[c];
             if (!s.progressive) {
-                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? sl.table : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
+                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? sl.table : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
                 continue;
             }
             for (let k = 0; k < chunk.length; k++) {
@@ -316,6 +322,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
                     title: head,
                     bullets: chunk.slice(0, k + 1).map((b, i) => ({ text: b, hot: i === k })),
                     page: page++,
+                    notes: c === 0 && k === 0 ? sl.notes : undefined,
                     image: c === 0 && k === 0 ? sl.image : undefined,
                     imgShape: c === 0 && k === 0 ? sl.imgShape : undefined,
                     imgShadow: c === 0 && k === 0 ? sl.imgShadow : undefined,
@@ -730,6 +737,9 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 valAxisLabelFontFace: font.body, valAxisLabelColor: tpl.dim, valAxisLabelFontSize: 10,
             });
         }
+        /* ملاحظات المتحدث: بتتحفظ جوه الملف كـ notes على الشريحة، وبتظهر في
+           «عرض الملاحظات» بس، مش على الشريحة نفسها. */
+        if (p.notes && p.notes.trim()) sl.addNotes(p.notes.trim());
         if (s.numbers) {
             sl.addText(String(p.page), {
                 x: rtl ? 0.55 : W - 0.95, y: H - 0.45, w: 0.5, h: 0.3,
