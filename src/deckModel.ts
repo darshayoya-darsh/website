@@ -322,6 +322,18 @@ export function logoRect(rtl: boolean, sz: unknown, kind: 'cover' | 'body' = 'bo
 
 /* شريط نص الغلاف: بيبدأ بعد اللوجو بمسافة أمان وبيخلص عند الهامش التاني، عشان أي عنوان
    أو اسم طويل ما يوصلش للوجو. نفس الأرقام في المعاينة والملف. */
+/* تاريخ الغلاف بلغة الواجهة: العربي مابيعرضش أسماء شهور إنجليزي. */
+const AR_MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const EN_MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+export function coverDate(v: string, rtl: boolean): string {
+    const s = (v || '').trim();
+    if (!rtl || !s) return s;
+    const m = /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/.exec(s);
+    if (!m) return s;
+    const i = EN_MONTHS.indexOf(m[2].toLowerCase());
+    return i < 0 ? s : `${m[1]} ${AR_MONTHS[i]} ${m[3]}`;
+}
+
 export function coverTextBand(rtl: boolean, sz: unknown): { x: number; w: number } {
     const l = logoRect(rtl, sz, 'cover');
     const gap = 24;
@@ -975,12 +987,12 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
         });
     }
     if (s.supervisor.trim()) {
-        cover.addText(`${rtl ? 'إشراف' : 'Supervisor'}: ${s.supervisor.trim()}`, {
+        cover.addText(`${rtl ? 'المشرف' : 'Supervisor'}: ${s.supervisor.trim()}`, {
             x: 0.9, y: H - 1.2, w: W - 1.8, h: 0.35, fontFace: font.body, fontSize: 12.5,
             color: tpl.ink, align, rtlMode: rtl, lang: langTag, valign: 'middle',
         });
     }
-    const byline = [s.author.trim(), s.date.trim()].filter(Boolean).join('  ·  ');
+    const byline = [s.author.trim(), coverDate(s.date, rtl)].filter(Boolean).join('  ·  ');
     if (byline) {
         cover.addText(byline, {
             x: 0.9, y: H - 0.85, w: W - 1.8, h: 0.4, fontFace: font.body, fontSize: 12.5,
