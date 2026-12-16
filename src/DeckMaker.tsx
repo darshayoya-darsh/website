@@ -2132,7 +2132,7 @@ function DeckMakerInner() {
                             }}>{t('deck.new')}</button>
                             {usage !== null && <span className="azu-dk-usage">{t('deck.usage', { n: usage, cap: IMG_CAP })}</span>}
                         </div>
-                        {newAsk && <div className="azu-modal-back" role="dialog" aria-modal="true" aria-label={t('deck.new')}>
+                        {newAsk && createPortal(<div className="azu-modal-back" role="dialog" aria-modal="true" aria-label={t('deck.new')}>
                             <div className="azu-modal">
                                 <h3 className="azu-dk-h">{t('deck.new')}</h3>
                                 <p className="azu-dk-note">{t('deck.new_ask')}</p>
@@ -2142,7 +2142,7 @@ function DeckMakerInner() {
                                     <button type="button" className="azu-btn azu-btn-outline" onClick={() => setNewAsk(false)}>{t('deck.new_back')}</button>
                                 </div>
                             </div>
-                        </div>}
+                        </div>, document.body)}
                         <details className="azu-dk-paste" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) void loadDeckList(); }}>
                             <summary>{t('deck.my_decks')}</summary>
                             {decksBusy ? <p className="azu-dk-note">{t('deck.loading')}</p>
