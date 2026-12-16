@@ -314,6 +314,13 @@ export async function adminContent(op: string, payload: Record<string, unknown>)
     return (d && typeof d === 'object') ? d as Record<string, unknown> : {};
 }
 
+/* بند ١: نفس الباب لكن للجداول اللي كانت بتتكتب مباشر من المتصفح
+   (FAQ، مفاتيح التشغيل، إعدادات البرامج، محاكيات المعمل، مصادر البحث،
+   فئات المصادر، القاموس، أسماء العناصر). الدالة بترفض غير السوبر أدمن جوه القاعدة. */
+async function adminWrite(op: string, payload: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return rpc<Record<string, unknown>>('admin_write', { p_op: op, p_payload: payload });
+}
+
 /* Audit log (S4). Readable by the super admin only; the database checks. */
 export interface AuditRow { id: number; ts: string; actor_email: string | null; action: string; target: string; detail: Record<string, unknown> }
 export async function listAudit(limit = 300): Promise<AuditRow[]> {
@@ -456,13 +463,13 @@ export async function resCatsList(): Promise<ResCatRow[]> {
     return r.json();
 }
 export async function resCatAdd(row: ResCatRow): Promise<void> {
-    await rest('/resource_categories', { method: 'POST', body: JSON.stringify(row) });
+    await adminWrite('cat.save', { ...row });
 }
 export async function resCatUpdate(id: string, patch: { ar?: string; en?: string | null; icon?: string; pos?: number }): Promise<void> {
-    await rest(`/resource_categories?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch) });
+    await adminWrite('cat.save', { ...patch, id });
 }
 export async function resCatDelete(id: string): Promise<void> {
-    await rest(`/resource_categories?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+    await adminWrite('cat.delete', { id });
 }
 /* Live files under a category; used to block deleting a category that still has files. */
 export async function resCatHasFiles(kind: string): Promise<boolean> {
@@ -558,22 +565,17 @@ export async function faqListAdmin(): Promise<FaqRow[]> {
     return r.json();
 }
 export async function faqSave(id: number | null, v: { pos: number; q: string; a: string; status: 'live' | 'hidden' }): Promise<void> {
-    if (id === null) await rest('/site_faq', { method: 'POST', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
-    else await rest(`/site_faq?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(v), headers: { Prefer: 'return=minimal' } });
+    await adminWrite('faq.save', id === null ? { ...v } : { ...v, id });
 }
 export async function faqDelete(id: number): Promise<void> {
-    await rest(`/site_faq?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await adminWrite('faq.delete', { id });
 }
 export async function switchesList(): Promise<SwitchRow[]> {
     const r = await rest('/site_switches?select=key,enabled&limit=50');
     return r.json();
 }
 export async function switchSet(key: string, enabled: boolean): Promise<void> {
-    await rest('/site_switches?on_conflict=key', {
-        method: 'POST',
-        body: JSON.stringify({ key, enabled }),
-        headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
-    });
+    await adminWrite('switch.save', { key, enabled });
 }
 export async function progList(): Promise<ProgRow[]> {
     const r = await rest('/program_settings?select=program_id,is_open,hours,lang,duration,about,highlight_title,highlight_text,why,careers,gains&limit=300');
@@ -584,11 +586,7 @@ export async function progSave(program_id: string, patch: {
     about?: string | null; highlight_title?: string | null; highlight_text?: string | null;
     why?: string[] | null; careers?: string[] | null; gains?: string[] | null;
 }): Promise<void> {
-    await rest('/program_settings?on_conflict=program_id', {
-        method: 'POST',
-        body: JSON.stringify({ program_id, ...patch }),
-        headers: { Prefer: 'return=minimal,resolution=merge-duplicates' },
-    });
+    await adminWrite('prog.save', { program_id, ...patch });
 }
 export async function histList(): Promise<HistRow[]> {
     const r = await rest('/content_history?select=id,ts,tbl,key,op,old_value,new_value,actor_email,undone&order=id.desc&limit=100');
@@ -611,13 +609,13 @@ export async function labList(): Promise<LabSimRow[]> {
     return r.json();
 }
 export async function labAdd(row: Omit<LabSimRow, 'id' | 'status'> & { status?: 'live' | 'hidden' }): Promise<void> {
-    await rest('/lab_sims', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
+    await adminWrite('lab.save', { ...row });
 }
 export async function labUpdate(id: number, patch: Partial<Omit<LabSimRow, 'id'>>): Promise<void> {
-    await rest(`/lab_sims?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=minimal' } });
+    await adminWrite('lab.save', { ...patch, id });
 }
 export async function labDelete(id: number): Promise<void> {
-    await rest(`/lab_sims?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await adminWrite('lab.delete', { id });
 }
 
 /* ---------- Research resources (M3) ---------- */
@@ -633,13 +631,13 @@ export async function researchList(): Promise<ResResRow[]> {
     return r.json();
 }
 export async function researchAdd(row: Omit<ResResRow, 'status'> & { status?: 'live' | 'hidden' }): Promise<void> {
-    await rest('/research_resources', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
+    await adminWrite('res.save', { ...row });
 }
 export async function researchUpdate(id: string, patch: Partial<Omit<ResResRow, 'id'>>): Promise<void> {
-    await rest(`/research_resources?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=minimal' } });
+    await adminWrite('res.save', { ...patch, id });
 }
 export async function researchDelete(id: string): Promise<void> {
-    await rest(`/research_resources?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await adminWrite('res.delete', { id });
 }
 
 /* ---------- Dictionary terms and element names (M5) ---------- */
@@ -650,13 +648,13 @@ export async function dictList(): Promise<DictRowA[]> {
     return r.json();
 }
 export async function dictAdd(row: Omit<DictRowA, 'id' | 'status'> & { status?: 'live' | 'hidden' }): Promise<void> {
-    await rest('/site_dict', { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=minimal' } });
+    await adminWrite('dict.save', { ...row });
 }
 export async function dictUpdate(id: number, patch: Partial<Omit<DictRowA, 'id'>>): Promise<void> {
-    await rest(`/site_dict?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=minimal' } });
+    await adminWrite('dict.save', { ...patch, id });
 }
 export async function dictDelete(id: number): Promise<void> {
-    await rest(`/site_dict?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } });
+    await adminWrite('dict.delete', { id });
 }
 export type ElNameRow = { z: number; ar: string; status: 'live' | 'hidden' };
 export async function elList(): Promise<ElNameRow[]> {
@@ -664,8 +662,8 @@ export async function elList(): Promise<ElNameRow[]> {
     return r.json();
 }
 export async function elSave(z: number, ar: string | null): Promise<void> {
-    if (ar === null) { await rest(`/el_names?z=eq.${z}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }); return; }
-    await rest('/el_names', { method: 'POST', body: JSON.stringify({ z, ar, status: 'live' }), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+    if (ar === null) { await adminWrite('el.delete', { z }); return; }
+    await adminWrite('el.save', { z, ar, status: 'live' });
 }
 
 /* ---------- Assistant documents (super admin) ----------
@@ -679,9 +677,9 @@ export async function listKnowledge(): Promise<KnowledgeRow[]> {
 }
 
 export async function saveKnowledge(row: { slug: string; title: string; body: string; source_url: string | null }): Promise<void> {
-    await rest('/knowledge_docs', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+    await adminWrite('doc.save', { ...row });
 }
 
 export async function deleteKnowledge(id: number): Promise<void> {
-    await rest(`/knowledge_docs?id=eq.${id}`, { method: 'DELETE' });
+    await adminWrite('doc.delete', { id });
 }
