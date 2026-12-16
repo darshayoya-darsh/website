@@ -1258,15 +1258,23 @@ async function deliverHookMail(env, p) {
     const fromName = String(env.EMAIL_FROM_NAME || 'AZU Science').trim();
     if (!from) return;
 
-    /* Primary then fallback. Order lives in the environment so a provider can be
-       swapped or removed without touching this code. */
+    /* Primary then fallback. Order and keys live in the Worker's secrets, so a
+       provider can be added, swapped or removed without touching this code. The
+       older EMAIL_PROVIDER_1/2 names are still read, so a project set up before
+       the rename keeps working. */
     const chain = [
-        [String(env.EMAIL_PROVIDER_1 || '').trim(), env.EMAIL_KEY_1],
-        [String(env.EMAIL_PROVIDER_2 || '').trim(), env.EMAIL_KEY_2],
-    ].filter(([kind, key]) => kind && key);
-    for (const [kind, key] of chain) {
-        if (await sendOne(kind, key, from, fromName, to, mail.subject, mail.text)) return;
+        ['primary', String(env.EMAIL_PRIMARY_PROVIDER || env.EMAIL_PROVIDER_1 || '').trim().toLowerCase(), String(env.EMAIL_PRIMARY_KEY || env.EMAIL_KEY_1 || '').trim()],
+        ['fallback', String(env.EMAIL_FALLBACK_PROVIDER || env.EMAIL_PROVIDER_2 || '').trim().toLowerCase(), String(env.EMAIL_FALLBACK_KEY || env.EMAIL_KEY_2 || '').trim()],
+    ].filter(([, kind, key]) => kind && key);
+
+    const action = String(p?.email_data?.email_action_type || 'signup');
+    for (const [slot, kind, key] of chain) {
+        const ok = await sendOne(kind, key, from, fromName, to, mail.subject, mail.text);
+        /* Which provider carried the mail, never the key or the address. */
+        console.log(JSON.stringify({ hook: 'send-email', action, slot, provider: kind, ok }));
+        if (ok) return;
     }
+    console.log(JSON.stringify({ hook: 'send-email', action, slot: 'none', provider: 'none', ok: false, reason: chain.length ? 'all_failed' : 'not_configured' }));
 }
 
 async function handleEmailHook(request, env, ctx) {
