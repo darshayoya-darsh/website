@@ -72,3 +72,7 @@
 .azu-sky-ecl ul { margin: 6px 0 0; padding-inline-start: 18px; }
 .azu-sky-ecl li { margin-bottom: 4px; }
 .azu-sky-ecl-note { margin: 6px 0 0; font-size: 12px; opacity: .7; }
+
+.azu-sky-sun { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--sky-line, #dcd6c8); border-inline-start: 3px solid #1d6f5f; border-radius: 10px; background: rgba(29, 111, 95, .06); font-size: 13px; }
+.azu-sky-sun ul { margin: 6px 0 0; padding-inline-start: 18px; }
+.azu-sky-sun li { margin-bottom: 4px; }

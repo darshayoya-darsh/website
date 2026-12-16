@@ -313,6 +313,7 @@ export function SkyTool() {
     const [geo, setGeo] = React.useState<{ lat: number; lon: number; label: string } | null>(null);
     const [labels, setLabels] = React.useState(true);
     const [clock, setClock] = React.useState(() => Date.now());
+    const [sunPath, setSunPath] = React.useState<{ maxAlt: number; at: number; dec: number; lat: number } | null>(null);
     const [ecl, setEcl] = React.useState<{ solar?: { t: number; kind: string }; lunar?: { t: number; kind: string } } | null>(null);
     const [tourId, setTourId] = React.useState<string | null>(null);
     const [tourStep, setTourStep] = React.useState(0);
@@ -386,6 +387,37 @@ export function SkyTool() {
         })();
         return () => { dead = true; };
     }, [when, loc.lat, loc.lon]);
+
+    /* Latitude from the Sun's own path: at local noon the Sun stands
+       90° − |latitude − declination| above the horizon, so its height alone
+       gives the latitude. Sampled every five minutes across the local day. */
+    const dayKey = React.useMemo(() => new Date(when).toDateString(), [when]);
+    React.useEffect(() => {
+        let dead = false;
+        (async () => {
+            try {
+                const A = await loadEngine();
+                const obs = new A.Observer(loc.lat, loc.lon, 20);
+                const day = new Date(when);
+                day.setHours(0, 0, 0, 0);
+                let best = { alt: -99, t: day.getTime() };
+                for (let i = 0; i <= 288; i++) {
+                    const t = new Date(day.getTime() + i * 5 * 60000);
+                    const eq = A.Equator(A.Body.Sun, t, obs, true, true);
+                    const hor = A.Horizon(t, obs, eq.ra, eq.dec, 'normal');
+                    if (hor.altitude > best.alt) best = { alt: hor.altitude, t: t.getTime() };
+                }
+                const at = new Date(best.t);
+                const eq = A.Equator(A.Body.Sun, at, obs, true, true);
+                const latNorth = eq.dec + (90 - best.alt);
+                const latSouth = eq.dec - (90 - best.alt);
+                const lat = Math.abs(loc.lat - latNorth) < Math.abs(loc.lat - latSouth) ? latNorth : latSouth;
+                if (!dead) setSunPath({ maxAlt: best.alt, at: best.t, dec: eq.dec, lat });
+            } catch { /* the panel stays hidden if the engine cannot answer */ }
+        })();
+        return () => { dead = true; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [dayKey, loc.lat, loc.lon]);
 
     /* The next solar and lunar eclipses, from the same engine that places the planets. */
     React.useEffect(() => {
@@ -865,6 +897,16 @@ export function SkyTool() {
                 <span>{L('fainter +6 (the eye limit)', 'أخفت +٦ (حد العين)')}</span>
                 <span>{L('brighter −27 (the Sun)', 'أسطع −٢٧ (الشمس)')}</span>
             </div>
+        </div>}
+
+        {sunPath && <div className="azu-sky-sun">
+            <b>{L('Your latitude from the Sun', 'خط عرضك من مسار الشمس')}</b>
+            <ul>
+                <li>{L('Highest the Sun gets today', 'أقصى ارتفاع للشمس النهاردة')}: <b dir="ltr">{fmt(sunPath.maxAlt)}°</b> {L('at', 'الساعة')} <b dir="ltr">{new Date(sunPath.at).toLocaleTimeString(ar ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' })}</b></li>
+                <li>{L('Sun declination then', 'ميل الشمس ساعتها')}: <b dir="ltr">{fmt(sunPath.dec, 2)}°</b></li>
+                <li>{L('Latitude that gives', 'خط العرض اللي بيطلع منها')}: <b dir="ltr">{fmt(sunPath.lat, 2)}°</b> {L('and your city is at', 'ومدينتك على')} <b dir="ltr">{fmt(loc.lat, 2)}°</b></li>
+            </ul>
+            <p className="azu-sky-ecl-note">{L('At local noon the Sun stands 90° − |latitude − declination| above the horizon, so its height alone gives the latitude. The two numbers above should match; a gap of about 0.02° is the air bending the light.', 'وقت الظهر الشمس بتبقى على ارتفاع ٩٠° − |خط العرض − الميل|، فالارتفاع لوحده بيدّي خط العرض. الرقمين فوق المفروض يتطابقوا، والفرق اللي حوالي ٠٫٠٢° سببه انكسار الضوء في الهوا.')}</p>
         </div>}
 
         {ecl && <div className="azu-sky-ecl">
