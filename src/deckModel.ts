@@ -518,7 +518,6 @@ export const tplOf = (id: string): Template => TEMPLATES[id as TemplateId] || TE
 export const fontOf = (id: string): { head: string; body: string; css: string } => FONTS[id as FontId] || FONTS.cairo;
 
 export const MAX_BULLETS = 8;
-export const MAX_PLAN_SLIDES = 120;
 
 /* A point typed as "- x", "• x" or "1. x" keeps its meaning, not its marker. */
 const BULLET_MARK = /^(?:[-*•·–—]|\d{1,2}[.)])\s*/;
