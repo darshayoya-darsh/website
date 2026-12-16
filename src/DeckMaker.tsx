@@ -13,12 +13,12 @@ import {
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
     cleanTable, TABLE_MAX_ROWS, TABLE_MAX_COLS, TABLE_MIN_ROWS, TABLE_MIN_COLS,
-    cleanChart, chartTypeOf, cellFill, cellInk, fmtCellText, autoInkFor, type DeckCellStyle, type DeckNumFmt, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
+    cleanChart, chartTypeOf, cellFill, cellInk, fmtCellText, autoInkFor, contentBottom, type DeckCellStyle, type DeckNumFmt, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
     cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
-import { importFile, IMPORT_MAX_LINES } from './deckImport';
+import { importFile, IMPORT_MAX_LINES, type ImportTables } from './deckImport';
 import { STARTERS, buildFromStarter, type StarterId } from './deckStarters';
 import './strings_deck';
 
@@ -213,7 +213,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             const top = topH + 48 + (p.bullets.length ? 160 : 0);
             return <table style={{
                 /* الجدول بيسيب مساحة الشعار في الركن، وإلا آخر صف بيركب عليه. */
-                position: 'absolute', top, left: 90, width: 820, height: 562 - top - 76,
+                position: 'absolute', top, left: 90, width: 820, height: contentBottom(rtl, s.logoSz, 90, 910, 562 - 76) - top,
                 borderCollapse: 'collapse', tableLayout: 'fixed',
                 fontSize: pt(10), color: `#${cInk}`, direction: rtl ? 'rtl' : 'ltr',
             }}>
@@ -240,7 +240,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             /* الرسم بيشارك الشريحة مع الصورة زي النقط: عمود جنبها، مش فوقها. */
             const cw = p.image ? 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) : 820;
             const cx = p.image && rtl ? 90 + (820 - cw) : 90;
-            const chh = Math.max(140, 440 - top);
+            const chh = Math.max(140, contentBottom(rtl, s.logoSz, cx, cx + cw, 440) - top);
             const cht = p.chart!;
             return <div style={{ position: 'absolute', top, left: cx, width: cw, height: chh }}>
                 <ChartView ch={cht} accent={cAcc} ink={cInk} line={tpl.line} dim={tpl.dim} fontCss={font.css} width={cw} height={chh} />
@@ -678,15 +678,48 @@ function DeckMakerInner() {
 
     /* استيراد ملف: بنحوّله لمخطط نصي في مربع اللصق، والمستخدم بيراجعه قبل البناء. */
     const [importMsg, setImportMsg] = React.useState<string | null>(null);
+    /* تقرير الاستيراد: اللي اتقري، والجداول اللي اتلقطت، واللي ما اتقريش. */
+    const [importTables, setImportTables] = React.useState<ImportTables>([]);
     const importFromFile = async (f: File) => {
         setImportMsg(t('deck.import_working'));
+        setImportTables([]);
         const r = await importFile(f);
         if (!r.ok) {
             setImportMsg(t(`deck.import_${r.reason}`));
             return;
         }
         setPaste(r.outline);
-        setImportMsg(`${t('deck.import_done', { h: r.headings, p: r.points })}${r.truncated ? ' ' + t('deck.import_trunc', { n: IMPORT_MAX_LINES }) : ''}`);
+        setImportTables(r.tables);
+        const sk = r.skipped;
+        const notes: string[] = [];
+        if (sk.images) notes.push(t('deck.import_sk_images', { n: sk.images }));
+        if (sk.math) notes.push(t('deck.import_sk_math', { n: sk.math }));
+        if (sk.flattened) notes.push(t('deck.import_sk_flat', { n: sk.flattened }));
+        if (sk.pages) notes.push(t('deck.import_sk_pages', { n: sk.pages }));
+        setImportMsg([
+            t('deck.import_done', { h: r.headings, p: r.points }),
+            r.tables.length ? t('deck.import_tables', { n: r.tables.length }) : '',
+            r.truncated ? t('deck.import_trunc', { n: IMPORT_MAX_LINES }) : '',
+            notes.length ? `${t('deck.import_skipped')} ${notes.join(' · ')}` : '',
+        ].filter(Boolean).join(' '));
+    };
+    /* الجداول اللي اتلقطت من الملف: بقت شرائح جدول حقيقية بدل ما تتحول نقاط. */
+    const importTableSlides = () => {
+        if (!importTables.length) return;
+        const made = importTables.map((tb, i) => {
+            const rows = tb.rows.slice(0, TABLE_MAX_ROWS).map((r) => r.slice(0, TABLE_MAX_COLS));
+            const cols = Math.max(TABLE_MIN_COLS, ...rows.map((r) => r.length));
+            return {
+                id: `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+                title: t('deck.table_slide', { n: i + 1 }),
+                bullets: '',
+                table: { header: true, rows: rows.map((r) => Array.from({ length: cols }, (_, j) => r[j] ?? '')) },
+            };
+        });
+        setSlides((prev) => [...prev, ...made]);
+        setImportTables([]);
+        bump((n) => n + 1);
+        setMsg({ kind: 'ok', key: 'deck.import_tables_done', params: { n: made.length } });
     };
     const importOutline = () => {
         const parsed = parseOutline(paste);
@@ -1525,6 +1558,10 @@ function DeckMakerInner() {
                             <input type="file" accept=".docx,.pdf" onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) void importFromFile(f); e.currentTarget.value = ''; }} />
                         </label>
                         {importMsg ? <p className="azu-dk-note" dir="auto">{importMsg}</p> : null}
+                        {importTables.length ? <div className="azu-dk-importtbl" dir="auto">
+                            <button type="button" className="azu-dk-btn azu-dk-btn-primary" onClick={importTableSlides}>{t('deck.import_add_tables', { n: importTables.length })}</button>
+                            <button type="button" className="azu-dk-btn" onClick={() => setImportTables([])}>{t('deck.import_no_tables')}</button>
+                        </div> : null}
                         <textarea dir="auto" rows={5} value={paste} placeholder={'# عنوان الشريحة\n- النقطة الأولى\n- النقطة التانية'}
                             aria-label={t('deck.paste')} onChange={(e) => setPaste(e.target.value)} />
                         <button type="button" className="azu-dk-btn" onClick={importOutline} disabled={!paste.trim()}>{t('deck.paste_btn')}</button>

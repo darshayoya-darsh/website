@@ -256,6 +256,14 @@ export function logoRect(rtl: boolean, sz: unknown, kind: 'cover' | 'body' = 'bo
     return { x: rtl ? 1000 - 45 - s : 45, y: 562 - 35 - s, w: s, h: s };
 }
 
+/* آخر نقطة يقدر المحتوى يوصلها من غير ما يركب على الشعار. الشعار في ركن، وأي محتوى
+   بيمتد تحتيه (جدول، رسم، نقط) بيقف قبله بمسافة أمان. */
+export function contentBottom(rtl: boolean, sz: unknown, x0: number, x1: number, defBottom: number): number {
+    const r = logoRect(rtl, sz);
+    const overlap = x0 < r.x + r.w && x1 > r.x;
+    return overlap ? Math.min(defBottom, r.y - 8) : defBottom;
+}
+
 export type Template = {
     bg: string; band: string; bandInk: string;
     ink: string; dim: string; accent: string; line: string;
@@ -428,7 +436,9 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
     out.push({ kind: 'cover', title: deckTitle || '—', subtitle: s.subtitle.trim(), bullets: [], page: 0 });
     let page = 1;
     const css = FONTS[s.font].css;
-    const cont = s.lang === 'ar' ? ' (تابع)' : ' (cont.)';
+    /* علامة التكملة بتتبع لغة العنوان نفسه: عرض إنجليزي بعنوان عربي لازم ياخد «(تابع)». */
+    const contFor = (title: string) => (/[\u0600-\u06FF]/.test(title) ? ' (تابع)' : ' (cont.)');
+    const cont = contFor(deckTitle);
     for (const sl of slides) {
         const title = sl.title.trim();
         const bs = bulletLines(sl.bullets);
@@ -439,7 +449,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
                 const tchunks = sl.table ? splitTable(sl.table, false) : [];
                 out.push({ kind: 'body', title, bullets: [], page: page++, srcId: sl.id, notes: sl.notes, table: tchunks[0], chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
                 for (let t = 1; t < tchunks.length; t++) {
-                    out.push({ kind: 'body', title: `${title}${cont}`.trim(), bullets: [], page: page++, srcId: sl.id, table: tchunks[t], colors: sl.colors });
+                    out.push({ kind: 'body', title: `${title}${contFor(title)}`.trim(), bullets: [], page: page++, srcId: sl.id, table: tchunks[t], colors: sl.colors });
                 }
             }
             continue;
@@ -456,7 +466,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
         }
         const tchunks2 = sl.table ? splitTable(sl.table, true) : [];
         for (let c = 0; c < chunks.length; c++) {
-            const head = c === 0 ? title : `${title}${cont}`.trim();
+            const head = c === 0 ? title : `${title}${contFor(title)}`.trim();
             const chunk = chunks[c];
             if (!s.progressive) {
                 out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, srcId: sl.id, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? tchunks2[0] : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
@@ -481,7 +491,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
             }
         }
         for (let t = 1; t < tchunks2.length; t++) {
-            out.push({ kind: 'body', title: `${title}${cont}`.trim(), bullets: [], page: page++, srcId: sl.id, table: tchunks2[t], colors: sl.colors });
+            out.push({ kind: 'body', title: `${title}${contFor(title)}`.trim(), bullets: [], page: page++, srcId: sl.id, table: tchunks2[t], colors: sl.colors });
         }
     }
     /* صفحة المراجع: مرقّمة، وبتتقسم لو أكتر من شريحة واحدة. */
@@ -869,7 +879,8 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
             }));
             sl.addTable(cellRows, {
                 /* مساحة الشعار في الركن: من غيرها آخر صف بيركب عليه في الملف. */
-                x: 0.9, y: top, w: W - 1.8, h: Math.max(0.8, H - top - 0.85),
+                x: 0.9, y: top, w: W - 1.8,
+                h: Math.max(0.8, Math.min(H - 0.85, contentBottom(rtl, s.logoSz, 90, 910, 562 - 76) / 100) - top),
                 border: { type: 'solid', color: tpl.line, pt: 0.75 },
                 fontFace: font.body, fontSize: 11, color: cInk,
                 align, rtlMode: rtl, lang: langTag, valign: 'middle', autoPage: false,
@@ -889,7 +900,8 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 ...(ch.series || []).map((sr) => ({ name: sr.name, labels: chLabels, values: sr.values })),
             ];
             sl.addChart(ctype, chData, {
-                x: chartX, y: top, w: chartW, h: Math.max(1.2, 4.4 - top),
+                x: chartX, y: top, w: chartW,
+                h: Math.max(1.2, Math.min(4.4, contentBottom(rtl, s.logoSz, chartX * 100, (chartX + chartW) * 100, 440) / 100) - top),
                 chartColors: [cAcc, cInk, tpl.dim, tpl.line],
                 showLegend: ch.type === 'pie' || chData.length > 1, legendPos: 'b', legendColor: cInk, legendFontFace: font.body, legendFontSize: 10,
                 showTitle: !!ch.title, title: ch.title, titleFontFace: font.head, titleFontSize: 12, titleColor: cInk,

@@ -5061,6 +5061,7 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-chartval { margin-top: 2px; }
 .azu-dk-cell.is-styled { border-color: rgba(0,0,0,.35); }
 .azu-dk-cell.is-sel { outline: 2px solid currentColor; outline-offset: 1px; }
+.azu-dk-importtbl { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
 .azu-dk-cellpal { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(0,0,0,.14); }
 .azu-dk-series { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,.14); }
 .azu-dk-series .azu-dk-logorow { gap: 8px; }
