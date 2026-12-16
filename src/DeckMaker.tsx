@@ -620,10 +620,12 @@ function DeckMakerInner() {
 
     /* شريحة فيها جدول أو رسم بس — من غير عنوان ولا نقط — شريحة كاملة وبتدخل البناء زي أي شريحة. */
     const filled = slides.filter((s) => s.title.trim() || bulletLines(s.bullets).length
-        || (s.table && s.table.rows.length) || (s.chart && s.chart.rows.length));
+        || (s.table && s.table.rows.length) || (s.chart && s.chart.rows.length)
+        /* شريحة صورها بس شريحة كاملة: كانت بتتحسب فاضية فتتشال من البناء والملف. */
+        || slideImages(s).length > 0 || (s.icons || []).length > 0);
     /* المفتاح لازم يشمل كل حاجة الشريحة بتتبني منها: الصورة والجدول والرسم والألوان.
        أي واحدة ناقصة معناها إن المعاينة والملف بيفضلوا على نسخة قديمة بعد التعديل. */
-    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table, f.chart, f.colors, JSON.stringify(f.icons || [])]))]);
+    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imageName, JSON.stringify(f.extra || []), f.imgShape, f.imgShadow, f.imgPos, f.imgCrop, f.table, f.chart, f.colors, JSON.stringify(f.icons || [])]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
     /* الشريحة النشطة في المعاينة = الشريحة اللي الكارت بتاعها. */
     const activeSrc = cur?.srcId;
@@ -1205,7 +1207,9 @@ function DeckMakerInner() {
     };
 
     const onSaveDeck = async () => {
-        if (!signedIn || saving) return;
+        /* مش مسجل دخول: نقول له صريح بدل ما الزرار ما يعملش حاجة من غير أي رسالة. */
+        if (!signedIn) { setDeckMsg({ kind: 'err', text: t('deck.save_signin') }); return; }
+        if (saving) return;
         if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return; }
         const missSave = missingName();
         if (missSave) { setDeckMsg({ kind: 'err', text: t('deck.image_name_required_page', { n: missSave.page }) }); return; }
