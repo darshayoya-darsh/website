@@ -32,15 +32,15 @@ export const KIND_LABEL: Record<ResKind, { ar: string; en: string; cls: string; 
 export type Discipline = { id: string; ar: string; en: string; icon: string; blurb: string };
 
 export const RESEARCH_DISCIPLINES: Discipline[] = [
-    { id: 'physics', ar: 'Physics', en: 'Physics', icon: 'atom', blurb: 'Physics research, particle physics, and physical measurements and standards.' },
-    { id: 'math', ar: 'Mathematics', en: 'Mathematics', icon: 'sigma', blurb: 'Mathematics research and mathematical review indexes.' },
-    { id: 'chemistry', ar: 'Chemistry', en: 'Chemistry', icon: 'flask', blurb: 'Compounds and their properties, chemical databases, and chemistry journals.' },
-    { id: 'biology', ar: 'Biology', en: 'Biology', icon: 'dna', blurb: 'Biological and medical research, genomics, and biological databases.' },
-    { id: 'botany', ar: 'Botany', en: 'Botany', icon: 'leaf', blurb: 'Plant names and classification, and plant diversity data.' },
-    { id: 'zoology', ar: 'Zoology', en: 'Zoology', icon: 'paw', blurb: 'Animal diversity data, taxonomy, and scientific collections.' },
-    { id: 'astro', ar: 'Astronomy & Meteorology', en: 'Astronomy & Meteorology', icon: 'planet', blurb: 'Astronomical objects and data, and weather and climate data.' },
-    { id: 'cs', ar: 'Computer Science', en: 'Computer Science', icon: 'chip', blurb: 'Computing, software and network research.' },
-    { id: 'ai', ar: 'Artificial Intelligence', en: 'Artificial Intelligence', icon: 'brain', blurb: 'Artificial intelligence research, open models, and datasets.' },
+    { id: 'physics', ar: 'الفيزياء', en: 'Physics', icon: 'atom', blurb: 'Physics research, particle physics, and physical measurements and standards.' },
+    { id: 'math', ar: 'الرياضيات', en: 'Mathematics', icon: 'sigma', blurb: 'Mathematics research and mathematical review indexes.' },
+    { id: 'chemistry', ar: 'الكيمياء', en: 'Chemistry', icon: 'flask', blurb: 'Compounds and their properties, chemical databases, and chemistry journals.' },
+    { id: 'biology', ar: 'الأحياء', en: 'Biology', icon: 'dna', blurb: 'Biological and medical research, genomics, and biological databases.' },
+    { id: 'botany', ar: 'علم النبات', en: 'Botany', icon: 'leaf', blurb: 'Plant names and classification, and plant diversity data.' },
+    { id: 'zoology', ar: 'علم الحيوان', en: 'Zoology', icon: 'paw', blurb: 'Animal diversity data, taxonomy, and scientific collections.' },
+    { id: 'astro', ar: 'الفلك والأرصاد الجوية', en: 'Astronomy & Meteorology', icon: 'planet', blurb: 'Astronomical objects and data, and weather and climate data.' },
+    { id: 'cs', ar: 'علوم الحاسب', en: 'Computer Science', icon: 'chip', blurb: 'Computing, software and network research.' },
+    { id: 'ai', ar: 'الذكاء الاصطناعي', en: 'Artificial Intelligence', icon: 'brain', blurb: 'Artificial intelligence research, open models, and datasets.' },
 ];
 
 export const discById = (id: string) => RESEARCH_DISCIPLINES.find(d => d.id === id);

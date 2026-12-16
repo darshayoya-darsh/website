@@ -1401,6 +1401,7 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 
 /* Admin dashboard shell */
 .azu-admin-shell { display: grid; grid-template-columns: 220px 1fr; gap: 22px; align-items: start; margin-top: 18px; }
+.azu-admin-navmore { display: none; }
 .azu-admin-nav { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 84px; }
 .azu-admin-tab { display: flex; align-items: center; gap: 10px; border: 1px solid transparent; background: transparent; color: var(--azu-ink); padding: 11px 14px; border-radius: 12px; font: inherit; cursor: pointer; text-align: start; }
 .azu-admin-tab:hover { background: #f3ecda; }
@@ -1425,6 +1426,10 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
   .azu-admin-nav::-webkit-scrollbar { height: 6px; }
   .azu-admin-nav::-webkit-scrollbar-thumb { background: rgba(var(--azu-hero-rgb), .28); border-radius: 3px; }
   .azu-admin-tab { white-space: nowrap; flex: none; }
+  .azu-admin-navwrap { position: relative; min-width: 0; max-width: 100%; }
+  .azu-admin-navmore { position: absolute; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid var(--azu-line); background: var(--azu-soft); color: var(--azu-ink); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 2px 10px rgba(var(--azu-hero-rgb), .22); z-index: 2; cursor: pointer; }
+  .azu-admin-navmore.is-next { inset-inline-end: 0; }
+  .azu-admin-navmore.is-prev { inset-inline-start: 0; transform: translateY(-50%) rotate(180deg); }
 }
 
 .azu-account-block { display: flex; flex-direction: column; gap: 12px; padding: 18px 0; border-top: 1px solid #dbdccc; }
