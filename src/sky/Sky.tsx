@@ -859,7 +859,7 @@ export function SkyTool() {
                 <span>{L('Apparent magnitude', 'القدر الظاهري')}: <b dir="ltr">{fmt(sel.mag, 2)}</b></span>
             </div>
             <div className="azu-sky-mag-bar" aria-hidden="true">
-                <span className="azu-sky-mag-mark" style={{ insetInlineStart: `${Math.max(0, Math.min(100, ((-27 - Math.max(-27, Math.min(7, sel.mag))) / -34) * -100))}%` }} />
+                <span className="azu-sky-mag-mark" style={{ left: `${((Math.max(-27, Math.min(7, sel.mag)) + 27) / 34) * 100}%` }} />
             </div>
             <div className="azu-sky-mag-ends">
                 <span>{L('brighter −27 (the Sun)', 'أسطع −٢٧ (الشمس)')}</span>
