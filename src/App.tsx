@@ -68,6 +68,7 @@ const GRADE_KEY: Record<string, string> = { Excellent: 'calc.g_excellent', 'Very
 import { PROGRAM_AR } from './programAr';
 import { msgSend } from './msg';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE, sendVerifyCode, verifyEmailCode } from './auth';
+import { CaptchaBox, captchaOn } from './captcha';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 const ExperiencesPage = React.lazy(() => import('./Experiences').then(m => ({ default: m.ExperiencesPage })));
 const SuggestionsPage = React.lazy(() => import('./Suggestions').then(m => ({ default: m.SuggestionsPage })));
@@ -1564,16 +1565,20 @@ function EmailVerifyNotice() {
     const [code, setCode] = React.useState('');
     const [msg, setMsg] = React.useState('');
     const [busy, setBusy] = React.useState(false);
+    const [capTok, setCapTok] = React.useState('');
+    const [capReset, setCapReset] = React.useState(0);
     if (!session || session.user.emailVerified !== false) return null;
 
     const send = async () => {
+        if (captchaOn() && !capTok) { setOpen(true); setMsg(pickLang('Complete the verification box first.', 'كمّل صندوق التحقق الأول.')); return; }
         setBusy(true); setMsg('');
         try {
-            await sendVerifyCode();
+            await sendVerifyCode(capTok);
             setOpen(true);
             setMsg(pickLang('We sent a confirmation code to your email. If it does not arrive, try again in a few minutes.', 'بعتنا كود تأكيد على بريدك. لو مجاش، جرّب تبعته تاني بعد شوية.'));
         } catch {
             setOpen(true);
+            setCapTok(''); setCapReset(n => n + 1);
             setMsg(pickLang('We could not send the code right now. Try again in a few minutes.', 'مش قادرين نبعت الكود دلوقتي. جرّب تاني بعد شوية.'));
         } finally { setBusy(false); }
     };
@@ -1591,6 +1596,7 @@ function EmailVerifyNotice() {
         <Icon name="mail" size={16} />
         <span>
             {pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}
+            {open && !code && <span className="azu-captcha"><CaptchaBox onToken={setCapTok} resetKey={capReset} /></span>}
             {open && <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" style={{ marginInlineStart: 8, width: 110 }} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" />}
             {msg && <span className="azu-note" style={{ display: 'block', marginTop: 4 }}>{msg}</span>}
         </span>
