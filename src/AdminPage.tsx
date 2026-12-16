@@ -228,7 +228,14 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             setFile(null); setTitle(''); setOrder(''); setCourse(''); setKind('');
             onUploaded(row);
         } catch (ex) {
-            setErr(humanErr(ex, tr('adm.t.could_not_upload')));
+            /* 401 في نص الرفع: المشرف لازم يفهم إن المشكلة في الجلسة مش في الملف،
+               وإن اللي اختاره لسه موجود. الحالة (الملف والبيانات) مش بتتمسح على الخطأ. */
+            const msg = String((ex as Error)?.message || '');
+            if (/انتهت الجلسة|session|401/.test(msg)) {
+                setErr(pickLang('Your session ended before the file was sent. Sign in again — the file and details you picked are still here, then press Upload file.', 'جلستك انتهت قبل ما الملف يتبعت. سجّل دخول من جديد — الملف اللي اخترته وبياناتك لسه موجودين هنا، وبعد الدخول اضغط «رفع الملف» تاني.'));
+            } else {
+                setErr(humanErr(ex, tr('adm.t.could_not_upload')));
+            }
         } finally { setBusy(false); setProg(''); }
     };
     const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') upload(); };
