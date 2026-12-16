@@ -255,7 +255,7 @@ function AccountDetails() {
                 <button type="button" className="azu-btn azu-btn-primary" disabled={!!busy} onClick={saveAcademic}>{busy === 'acad' ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Save academic details', ACC_AR.saveAcad)}</button>
             </div>
             </>}
-            {u.faculty && u.department && u.year && <p className="azu-auth-note">{pickLang('These details are locked. Use a change request below if something is wrong.', 'البيانات دي مقفولة. لو فيها حاجة غلط، استخدم طلب التغيير تحت.')}</p>}
+            {u.faculty && u.department && u.year && <p className="azu-auth-note" dir={readLang() === 'ar' ? 'rtl' : 'ltr'}>{pickLang('These details are locked. Use a change request below if something is wrong.', 'البيانات دي مقفولة. لو فيها حاجة غلط، استخدم طلب التغيير تحت.')}</p>}
         </div>
         {u.faculty && u.department && u.year && <MyAcademicChange />}
         <div className="azu-account-block">

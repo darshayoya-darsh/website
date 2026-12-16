@@ -1,5 +1,5 @@
 import React from 'react';
-import { readLang } from './i18n';
+import { readLang, useLang } from './i18n';
 
 /* hCaptcha — جاهز بس مطفّي.
    التشغيل خطوة واحدة لصاحب المنصة: حساب hCaptcha مجاني، المفتاحين في
@@ -57,6 +57,11 @@ function loadCaptcha(): Promise<HCaptchaApi | null> {
 export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void; resetKey: number }) {
     const box = React.useRef<HTMLDivElement>(null);
     const widget = React.useRef<number | null>(null);
+    /* لغة الويدجت بتتثبت وقت الرسم، فلازم نربطها بمفتاح اللغة: لو الزائر بدّل اللغة
+       والصفحة مفتوحة، الصندوق بيترسم تاني باللغة الجديدة. */
+    useLang(); /* الاشتراك في تغيير اللغة عشان الصندوق يتعاد رسمه مع التبديل */
+    const lang = readLang();
+    const renderedLang = React.useRef<string>('');
     const [state, setState] = React.useState<'loading' | 'ready' | 'failed'>('loading');
     const [tries, setTries] = React.useState(0);
     React.useEffect(() => {
@@ -67,11 +72,19 @@ export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void
             if (!alive) return;
             if (!api || !box.current) { setState('failed'); return; }
             setState('ready');
-            if (widget.current !== null) {
+            if (widget.current !== null && renderedLang.current === lang) {
                 try { api.reset(widget.current); } catch { /* ignore */ }
                 onToken('');
                 return;
             }
+            if (widget.current !== null) {
+                /* لغة مختلفة: امسح الصندوق وارسمه من جديد باللغة الجديدة. */
+                try { api.reset(widget.current); } catch { /* ignore */ }
+                widget.current = null;
+                onToken('');
+                if (box.current) box.current.innerHTML = '';
+            }
+            renderedLang.current = lang;
             widget.current = api.render(box.current, {
                 sitekey: CAPTCHA_SITE_KEY,
                 hl: readLang() === 'ar' ? 'ar' : 'en',
@@ -81,7 +94,7 @@ export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void
             });
         });
         return () => { alive = false; };
-    }, [resetKey, onToken, tries]);
+    }, [resetKey, onToken, tries, lang]);
     if (!captchaOn()) return null;
     return <>
         <div className="azu-captcha" ref={box} style={state === 'failed' ? { display: 'none' } : undefined} />

@@ -4,7 +4,7 @@
 export function OfficialName({ label, ar }: { label?: string; ar?: string | null }) {
     if (!ar) return null;
     return <span className="azu-offname">
-        {label ? <span className="azu-offname-l">{label}</span> : null}
+        {label ? <span className="azu-offname-l">{label + ' '}</span> : null}
         <bdi dir="rtl">{ar}</bdi>
     </span>;
 }
