@@ -45389,6 +45389,386 @@
    "h": 736
   },
   {
+   "id": "r6-346",
+   "course": "histology",
+   "file": "r6-346.webp",
+   "titleEn": "Mammalia (cl.) – Adrenal gland, Thin section",
+   "titleAr": "Adrenal gland، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Glandula suprarenalis HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1036&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 966
+  },
+  {
+   "id": "r6-347",
+   "course": "histology",
+   "file": "r6-347.webp",
+   "titleEn": "Mammalia (cl.) – Thyroid, Thin section",
+   "titleAr": "Thyroid، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Glandula thyroidea HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1037&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 821
+  },
+  {
+   "id": "r6-348",
+   "course": "histology",
+   "file": "r6-348.webp",
+   "titleEn": "Mammalia (cl.) – Prostate, Thin section",
+   "titleAr": "Prostate، Mammalia (cl.)",
+   "stainEn": "",
+   "stainAr": "",
+   "credit": {
+    "title": "Prostate - Van Gieson 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1038&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1034
+  },
+  {
+   "id": "r6-350",
+   "course": "histology",
+   "file": "r6-350.jpg",
+   "titleEn": "Mammalia (cl.) – Cochlea, Thin section",
+   "titleAr": "Cochlea، Mammalia (cl.)",
+   "stainEn": "Masson-Goldner trichrome",
+   "stainAr": "ثلاثي الألوان ماسون-غولدنر",
+   "credit": {
+    "title": "Cochlea Masson Goldner 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1040&language=en"
+   },
+   "spots": [],
+   "w": 1149,
+   "h": 2000
+  },
+  {
+   "id": "r6-351",
+   "course": "histology",
+   "file": "r6-351.webp",
+   "titleEn": "Mammalia (cl.) – General skin (arm pit), Thin section",
+   "titleAr": "General skin (arm pit)، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "General skin (arm pit) HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1041&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 781
+  },
+  {
+   "id": "r6-354",
+   "course": "histology",
+   "file": "r6-354.webp",
+   "titleEn": "Mammalia (cl.) – Small intestine - Jejunum, Thin section",
+   "titleAr": "Small intestine - Jejunum، Mammalia (cl.)",
+   "stainEn": "Toluidine blue",
+   "stainAr": "أزرق التولويدين",
+   "credit": {
+    "title": "Jejunum Toluidine blue 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1044&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1075
+  },
+  {
+   "id": "r6-355",
+   "course": "histology",
+   "file": "r6-355.webp",
+   "titleEn": "Mammalia (cl.) – Vesicular gland, Thin section",
+   "titleAr": "Vesicular gland، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Glandula vesiculosa HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1045&language=en"
+   },
+   "spots": [],
+   "w": 1634,
+   "h": 2000
+  },
+  {
+   "id": "r6-356",
+   "course": "histology",
+   "file": "r6-356.webp",
+   "titleEn": "Mammalia (cl.) – Eyelid, Thin section",
+   "titleAr": "Eyelid، Mammalia (cl.)",
+   "stainEn": "Azan trichrome",
+   "stainAr": "ثلاثي الألوان آزان",
+   "credit": {
+    "title": "Eyelid Azan 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1046&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1062
+  },
+  {
+   "id": "r6-358",
+   "course": "histology",
+   "file": "r6-358.webp",
+   "titleEn": "Mammalia (cl.) – Spinal chord, Thin section",
+   "titleAr": "Spinal chord، Mammalia (cl.)",
+   "stainEn": "Toluidine blue",
+   "stainAr": "أزرق التولويدين",
+   "credit": {
+    "title": "Spinal chord Toluidine blue 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1048&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1378
+  },
+  {
+   "id": "r6-359",
+   "course": "histology",
+   "file": "r6-359.webp",
+   "titleEn": "Mammalia (cl.) – Ileum, Thin section",
+   "titleAr": "Ileum، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Ileum HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1049&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1051
+  },
+  {
+   "id": "r6-360",
+   "course": "histology",
+   "file": "r6-360.webp",
+   "titleEn": "Mammalia (cl.) – lung, Thin section",
+   "titleAr": "رئة، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Lung HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1050&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1416
+  },
+  {
+   "id": "r6-361",
+   "course": "histology",
+   "file": "r6-361.webp",
+   "titleEn": "Mammalia (cl.) – Testicle & epididymis, Thin section",
+   "titleAr": "Testicle & epididymis، Mammalia (cl.)",
+   "stainEn": "Azan trichrome",
+   "stainAr": "ثلاثي الألوان آزان",
+   "credit": {
+    "title": "Testis & epididymis, Nebenhoden Azan 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1051&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 896
+  },
+  {
+   "id": "r6-362",
+   "course": "histology",
+   "file": "r6-362.webp",
+   "titleEn": "Mammalia (cl.) – Lip, Thin section",
+   "titleAr": "Lip، Mammalia (cl.)",
+   "stainEn": "Azan trichrome",
+   "stainAr": "ثلاثي الألوان آزان",
+   "credit": {
+    "title": "Lip Azan 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1052&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1278
+  },
+  {
+   "id": "r6-363",
+   "course": "histology",
+   "file": "r6-363.jpg",
+   "titleEn": "Mammalia (cl.) – Endbrain, Thin section",
+   "titleAr": "Endbrain، Mammalia (cl.)",
+   "stainEn": "Toluidine blue",
+   "stainAr": "أزرق التولويدين",
+   "credit": {
+    "title": "Cerebrum Toluidine blue 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1053&language=en"
+   },
+   "spots": [],
+   "w": 1155,
+   "h": 1642
+  },
+  {
+   "id": "r6-364",
+   "course": "histology",
+   "file": "r6-364.webp",
+   "titleEn": "Mammalia (cl.) – Ileum, longitudinal section",
+   "titleAr": "Ileum، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Ileum longitudinal section HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1054&language=en"
+   },
+   "spots": [],
+   "w": 1734,
+   "h": 2000
+  },
+  {
+   "id": "r6-365",
+   "course": "histology",
+   "file": "r6-365.jpg",
+   "titleEn": "Mammalia (cl.) – Sublingual tonsil, Thin section",
+   "titleAr": "Sublingual tonsil، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Tonsilla sublingualis HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1055&language=en"
+   },
+   "spots": [],
+   "w": 838,
+   "h": 2000
+  },
+  {
+   "id": "r6-366",
+   "course": "histology",
+   "file": "r6-366.webp",
+   "titleEn": "Mammalia (cl.) – Femur, Thin section",
+   "titleAr": "Femur، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Femur HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1056&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 642
+  },
+  {
+   "id": "r6-367",
+   "course": "histology",
+   "file": "r6-367.webp",
+   "titleEn": "Mammalia (cl.) – Testicle, Thin section",
+   "titleAr": "Testicle، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Testis HE 40",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1057&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1573
+  },
+  {
+   "id": "r6-370",
+   "course": "histology",
+   "file": "r6-370.webp",
+   "titleEn": "Mammalia (cl.) – Appendix, cross section",
+   "titleAr": "Appendix، Mammalia (cl.)",
+   "stainEn": "Haematoxylin and eosin",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Olfactory epithelium HE 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1060&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1708
+  },
+  {
+   "id": "r6-372",
+   "course": "histology",
+   "file": "r6-372.webp",
+   "titleEn": "Mammalia (cl.) – Rib cartilage, Thin section",
+   "titleAr": "Rib cartilage، Mammalia (cl.)",
+   "stainEn": "Azan trichrome",
+   "stainAr": "ثلاثي الألوان آزان",
+   "credit": {
+    "title": "Cardiac muscle Azan 40x",
+    "author": "Michael Kloster / UDE BioSLiDES",
+    "licence": "CC BY-SA 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "page": "https://bioslides.biologie.uni-due.de/viewer.html?id=1062&language=en"
+   },
+   "spots": [],
+   "w": 2000,
+   "h": 1020
+  },
+  {
    "id": "ude-1000",
    "course": "histology",
    "file": "1000.webp",
