@@ -47,6 +47,7 @@ registerStrings({
     'rh.l_beginner': { en: 'Beginner', ar: 'مبتدئ' },
     'rh.l_intermediate': { en: 'Intermediate', ar: 'متوسط' },
     'rh.l_advanced': { en: 'Advanced', ar: 'متقدم' },
+    'rh.disc_missing': { en: 'This discipline page is not available.', ar: 'صفحة التخصص دي مش متاحة.' },
     'rh.m_any': { en: 'Tools and paths useful in any field', ar: 'أدوات ومسارات مفيدة في أي مجال' },
     'rh.all_sources': { en: 'All sources', ar: 'كل المصادر' },
     'rh.hub': { en: 'Research Hub', ar: 'مركز البحث العلمي' },

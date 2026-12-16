@@ -230,6 +230,7 @@ registerStrings({
     'deck.local_note': { en: 'Drafts kept on this device (before you sign in).', ar: 'مسودات محفوظة على الجهاز ده (قبل تسجيل الدخول).' },
     'deck.local_tag': { en: 'on this device', ar: 'على الجهاز' },
     'deck.slide_deleted': { en: 'The slide was deleted.', ar: 'الشريحة اتشالت.' },
+    'deck.undo_close': { en: 'Close the undo bar', ar: 'إغلاق شريط التراجع' },
     'deck.new_ask': { en: 'Save what you have as a draft first?', ar: 'تحفظ اللي في إيدك كمسودة الأول؟' },
     'deck.new_save': { en: 'Save as a draft', ar: 'احفظ كمسودة' },
     'deck.new_discard': { en: 'Leave it and start new', ar: 'سيبها وابدأ جديد' },

@@ -79,8 +79,7 @@ const ResearchAcademy = React.lazy(() => import('./Research').then(m => ({ defau
 const ResearchLibrary = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchLibrary })));
 const ResearchTools = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchTools })));
 const ResearchJournals = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchJournals })));
-const ResearchDiscipline = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchDiscipline })));
-import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
+const ResearchDisciplineById = React.lazy(() => import('./Research').then(m => ({ default: m.ResearchDisciplineById })));
 const ScholarshipsHub = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipsHub })));
 const ScholarshipSection = React.lazy(() => import('./Scholarships').then(m => ({ default: m.ScholarshipSection })));
 import { SCH_SECTIONS } from './scholarships';
@@ -1660,7 +1659,8 @@ function MemberApp() {
                 <Route path="/research/resources" element={<ResearchLibrary />} />
                 <Route path="/research/tools" element={<ResearchTools />} />
                 <Route path="/research/journals" element={<ResearchJournals />} />
-                {RESEARCH_DISCIPLINES.map(d => <Route key={d.id} path={`/research/discipline/${d.id}`} element={<ResearchDiscipline disc={d} />} />)}
+                {/* راوت واحد بالمعرّف: بيانات البحث بتتحمّل مع صفحته بس، مش مع الرئيسية. */}
+                <Route path="/research/discipline/:id" element={<ResearchDisciplineById />} />
                 <Route path="/scholarships" element={<ScholarshipsHub />} />
                 {SCH_SECTIONS.map(d => <Route key={d.id} path={`/scholarships/${d.id}`} element={<ScholarshipSection sec={d} />} />)}
                 <Route path="/opportunities" element={<SectionGate k="opportunities"><OpportunitiesPage /></SectionGate>} />
