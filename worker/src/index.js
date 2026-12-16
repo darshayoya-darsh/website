@@ -873,8 +873,21 @@ const AUTH_MAIL_BUSY = 'طلبات كتير على نفس الإيميل أو ن
 async function mailUsedToday(env) {
     const day = new Date().toISOString().slice(0, 10);
     const key = `mailcap:${day}`;
-    const used = Number(await env.AZU_CACHE.get(key)) || 0;
+    let used = 0;
+    try { used = Number(await env.AZU_CACHE.get(key)) || 0; } catch { used = 0; }
     return { key, used };
+}
+
+/* السقف اليومي بيتحسب قبل كل إيميل وبيزيد بعد ما الإرسال ينجح. لو KV وقع، بنكمّل
+   (الإرسال أهم من العدّ)، وسقوف الإيميل/الشبكة في authMailLimited تفضل شغالة. */
+const MAIL_DAY_MSG = 'إرسال الإيميلات مقفول مؤقتًا النهارده. جرّب تاني بكرة.\nEmail sending is paused for today. Please try again tomorrow.';
+async function mailDayBlocked(env) {
+    const { used } = await mailUsedToday(env);
+    return used >= DAILY_MAIL_CAP;
+}
+async function mailBump(env) {
+    const { key, used } = await mailUsedToday(env);
+    try { await env.AZU_CACHE.put(key, String(used + 1), { expirationTtl: 172800 }); } catch { /* عدّ تقريبي */ }
 }
 
 /* ---- Sign-in lockout, counted in the database ----------------------------
@@ -1027,9 +1040,12 @@ async function handleSignup(request, env, url) {
     try { b = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
     if (await pwnedCount(String(b?.password || '')) > 0) return json({ code: 'pwned', error_code: 'pwned', msg: PWNED_MSG }, 400);
     if (await authMailLimited(env, 'signup', normEmail(b?.email), clientIp(request))) return json({ error: AUTH_MAIL_BUSY }, 429);
+    if (await mailDayBlocked(env)) return json({ code: 'mail_day_cap', error: MAIL_DAY_MSG }, 429);
     const q = url.searchParams.get('redirect_to');
     const target = `${env.SUPA_URL}/auth/v1/signup${q ? `?redirect_to=${encodeURIComponent(q)}` : ''}`;
-    return proxyAuth(env, target, 'POST', withCaptcha(b, b?.captcha_token), null);
+    const r = await proxyAuth(env, target, 'POST', withCaptcha(b, b?.captcha_token), null);
+    if (r.ok) await mailBump(env);
+    return r;
 }
 
 async function handleSetPassword(request, env) {
@@ -1047,7 +1063,10 @@ async function handleRecover(request, env) {
     const b = await request.json().catch(() => null);
     if (!b) return json({ error: 'طلب غير صالح.' }, 400);
     if (await authMailLimited(env, 'recover', normEmail(b?.email), clientIp(request))) return json({ error: AUTH_MAIL_BUSY }, 429);
-    return proxyAuth(env, `${env.SUPA_URL}/auth/v1/recover`, 'POST', withCaptcha(b, b?.captcha_token), null);
+    if (await mailDayBlocked(env)) return json({ code: 'mail_day_cap', error: MAIL_DAY_MSG }, 429);
+    const r = await proxyAuth(env, `${env.SUPA_URL}/auth/v1/recover`, 'POST', withCaptcha(b, b?.captcha_token), null);
+    if (r.ok) await mailBump(env);
+    return r;
 }
 
 async function handleResend(request, env) {
@@ -1055,7 +1074,10 @@ async function handleResend(request, env) {
     const b = await request.json().catch(() => null);
     if (!b) return json({ error: 'طلب غير صالح.' }, 400);
     if (await authMailLimited(env, 'resend', normEmail(b?.email), clientIp(request))) return json({ error: AUTH_MAIL_BUSY }, 429);
-    return proxyAuth(env, `${env.SUPA_URL}/auth/v1/resend`, 'POST', withCaptcha(b, b?.captcha_token), null);
+    if (await mailDayBlocked(env)) return json({ code: 'mail_day_cap', error: MAIL_DAY_MSG }, 429);
+    const r = await proxyAuth(env, `${env.SUPA_URL}/auth/v1/resend`, 'POST', withCaptcha(b, b?.captcha_token), null);
+    if (r.ok) await mailBump(env);
+    return r;
 }
 
 /* ---- Proving the address without blocking the account ---------------------
@@ -1091,11 +1113,13 @@ async function handleVerifySend(request, env) {
     const wait = await guardHit(env, `v:${u.id}`, 3, 3600, 900);
     if (wait > 0) return json({ ok: false, code: 'locked', wait }, 429);
 
+    if (await mailDayBlocked(env)) return json({ ok: false, code: 'mail_day_cap', error: MAIL_DAY_MSG }, 429);
     const r = await fetch(`${env.SUPA_URL}/auth/v1/otp`, {
         method: 'POST',
         headers: { apikey: env.SUPA_KEY, 'Content-Type': 'application/json' },
         body: JSON.stringify(withCaptcha({ email, create_user: false }, b?.captcha_token)),
     });
+    if (r.ok) await mailBump(env);
     if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         return json({ ok: false, code: d?.error_code || 'send_failed' }, 200);
