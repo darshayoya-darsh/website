@@ -2283,11 +2283,11 @@ function DeckMakerInner() {
                 {actionsNode}
             </aside>
         </div>
-        {undoBar && <div className="azu-dk-undo" role="status">
+        {undoBar && createPortal(<div className="azu-dk-undo" role="status">
             <span>{t('deck.slide_deleted')}</span>
             <button type="button" className="azu-dk-undo-btn" onClick={() => { undo(); setUndoBar(false); }}>{t('deck.undo')}</button>
-            <button type="button" className="azu-dk-undo-x" aria-label={t('search.close')} onClick={() => setUndoBar(false)}><Icon name="close" size={14} /></button>
-        </div>}
+            <button type="button" className="azu-dk-undo-x" aria-label={t('deck.undo_close')} title={t('deck.undo_close')} onClick={() => setUndoBar(false)}><Icon name="close" size={16} /></button>
+        </div>, document.body)}
     </section>;
 }
 

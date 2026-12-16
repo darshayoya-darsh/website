@@ -9,7 +9,7 @@ const kLabel = (k: string) => { const key = 'rh.k_' + k; const v = t(key); retur
 const aLabel = (a: string) => { const key = 'rh.a_' + a; const v = t(key); return v === key ? (ACCESS_LOOKUP[a]?.en || a) : v; };
 const discName = (id: string, fallback: string) => pickLang(fallback, DISC_AR[id]?.name || fallback);
 const discBlurb = (id: string, fallback: string) => pickLang(fallback, DISC_AR[id]?.blurb || fallback);
-import { Link } from '@app/router';
+import { Link, useParams } from '@app/router';
 import { Icon } from './Icon';
 import { Reveal, Crumb } from './ui';
 import {
@@ -439,6 +439,18 @@ export function ResearchJournals() {
 /* ---------- 6. Discipline ---------- */
 
 const KIND_ORDER: ResKind[] = ['database', 'repository', 'data', 'publisher', 'tool', 'index', 'course', 'opportunity'];
+
+/* الراوت بيمرّر المعرّف بس، والتخصص بيتجاب من بيانات البحث نفسها —
+   عشان البيانات تفضل في شانك البحث ومتتحمّلش مع الصفحة الرئيسية. */
+export function ResearchDisciplineById() {
+    const { id } = useParams();
+    const disc = RESEARCH_DISCIPLINES.find((d) => d.id === id);
+    if (!disc) return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('rh.crumb_research'), to: '/research' }]} />
+        <p className="azu-admin-note">{t('rh.disc_missing')}</p>
+    </section>;
+    return <ResearchDiscipline disc={disc} />;
+}
 
 export function ResearchDiscipline({ disc }: { disc: Discipline }) {
     const mine = RESOURCES.filter(r => r.disc.includes(disc.id));
