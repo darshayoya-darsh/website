@@ -245,6 +245,7 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
 
     const upload = async () => {
         setErr(''); setOk('');
+        if (!label.trim()) { setErr(L('Give the schedule a name first — this is the name students will see.', 'سمّي الجدول الأول — ده الاسم اللي الطلبة هيشوفوه.')); return; }
         if (!file) { setErr('Choose the schedule file (PDF or image).'); return; }
         if (!/\.(pdf|jpe?g|png|webp)$/i.test(file.name) && !/^(application\/pdf|image\/(jpeg|png|webp))$/.test(file.type)) { setErr('The file must be a PDF or an image (JPG, PNG, WEBP).'); return; }
         if (file.size > MAX_SCHED_FILE) { setErr('The file is larger than 10 MB.'); return; }
@@ -294,9 +295,9 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
                 <label className="azu-field">File (PDF or image, up to 10 MB)
                     <input ref={fileRef} className="azu-input" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
                 </label>
-                <label className="azu-field">{L('Title (optional)', 'العنوان (اختياري)')}<input className="azu-input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+                <label className="azu-field">{L('Title (required)', 'العنوان (إجباري)')}<input className="azu-input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
             </div>
-            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={upload}>{L('Upload schedule', 'رفع الجدول')}</button></p>
+            <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy || !label.trim() || !file} onClick={upload}>{L('Upload schedule', 'رفع الجدول')}</button></p>
             {files.length > 0 && <div className="azu-sched">
                 {files.map((f) => <div key={f.id} className="azu-sched-slot">
                     <span className="azu-sched-course">{f.title}<small> {f.course_code.includes(':') ? `· ${f.course_code.split(':')[1]}` : ''}</small></span>

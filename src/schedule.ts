@@ -111,7 +111,7 @@ export async function loadScheduleFiles(c: { faculty: string; category: string; 
     return rows.filter((f) => f.course_code === MARK || !track || f.course_code === `${MARK}:${track}`);
 }
 export async function uploadScheduleFile(c: { faculty: string; category: 'basic' | 'special'; department: string; year: number }, type: SchedType, track: string, title: string, file: File): Promise<FileRow> {
-    return uploadCourseFile({ ...c, course_code: track ? `${MARK}:${track}` : MARK, title: title || file.name, kind: `sched_${type}` }, file);
+    return uploadCourseFile({ ...c, course_code: track ? `${MARK}:${track}` : MARK, title, kind: `sched_${type}` }, file);
 }
 export { fileUrl };
 export function isoDay(dateStr: string): number {
