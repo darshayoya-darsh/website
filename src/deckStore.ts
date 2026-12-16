@@ -132,7 +132,20 @@ export async function imageUsage(): Promise<number> {
     return Array.isArray(rows) ? rows.length : 0;
 }
 
-/* بيشيل صور العرض اللي مابقاش فيه شريحة بتستخدمها، وبيرجّع المساحة. */
+/* كل مسارات الصور اللي بتظهر في الإصدارات — بتتحفظ عشان الرجوع لإصدار قديم
+   يلاقي صوره. من غير كده الصورة القديمة بتتشال والرجوع بيطلع شريحة من غير صورة. */
+function versionPaths(versions: DeckVersion[]): Set<string> {
+    const out = new Set<string>();
+    const walk = (v: unknown) => {
+        if (typeof v === 'string') { if (/^[0-9a-f-]{36}\//i.test(v)) out.add(v); return; }
+        if (Array.isArray(v)) { v.forEach(walk); return; }
+        if (v && typeof v === 'object') { for (const x of Object.values(v as Record<string, unknown>)) walk(x); }
+    };
+    walk(versions);
+    return out;
+}
+
+/* بيشيل صور العرض اللي مابقاش فيه شريحة بتستخدمها ولا إصدار محفوظ بيشاور عليها. */
 async function pruneDeck(deckId: string, keep: Set<string>): Promise<void> {
     const paths = await deckAssetPaths(deckId);
     const drop = paths.filter((p) => !keep.has(p));
@@ -329,6 +342,11 @@ export async function saveDeck(settings: DeckSettings, slides: DeckSlide[], exis
     let versions: DeckVersion[] = prev ? prev.versions : [];
 
     const pending = slides.reduce((n, s) => n + imageSlots(s).filter((x) => isData(x.src) && !x.path).length, 0);
+    /* سقف الصور بيتفحص قبل أي كتابة: الحفظ اللي هيفشل ما بيسيبش نص محفوظ وصورة ناقصة. */
+    if (pending) {
+        const usedNow = await imageUsage();
+        if (usedNow + pending > IMG_CAP) throw fail('cap', String(usedNow));
+    }
     const baseSlides = stripUploaded(slides.map((s) => {
         /* اللي لسه ما اترفعش بيتشال من الصف الأول ويرجع بعد الرفع. */
         const keep: DeckSlide = { ...s };
@@ -353,14 +371,12 @@ export async function saveDeck(settings: DeckSettings, slides: DeckSlide[], exis
     if (existingId) {
         const keep = new Set<string>();
         for (const s of slides) for (const x of imageSlots(s)) if (x.path) keep.add(x.path);
+        for (const p of versionPaths(prev ? prev.versions : [])) keep.add(p);
         await pruneDeck(id, keep);
     }
 
     let out: DeckSlide[] = slides;
     if (pending) {
-        const used = await imageUsage();
-        if (used + pending > IMG_CAP) throw fail('cap', String(used));
-
         out = [];
         const added: { path: string; bytes: number }[] = [];
         const upload = async (dataUrl: string): Promise<string> => {
@@ -387,6 +403,9 @@ export async function saveDeck(settings: DeckSettings, slides: DeckSlide[], exis
         const r = await rest('deck_assets', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows) });
         if (!r.ok) {
             await removeObjects(added.map((a) => a.path));
+            /* الصف كان اتكتب قبل الرفع، فبنرجّعه لحالته القديمة: الحفظ اللي فشل
+               ما بيسيبش العرض نصف محفوظ. */
+            if (prev) await writeRow(prev.slides).catch(() => { /* الصف القديم لسه موجود */ });
             const body = await r.json().catch(() => ({} as Record<string, unknown>));
             const code = String((body as Record<string, unknown>).code || '');
             throw fail(code === '23514' ? 'cap' : 'fail');

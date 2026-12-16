@@ -17,7 +17,7 @@ import {
     cleanChart, chartTypeOf, cellFill, cellInk, fmtCellText, autoInkFor, contentBottom, type DeckCellStyle, type DeckNumFmt, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
     cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
-    MAX_SLIDE_IMAGES, IMAGE_NAME_MAX, IMG_CAP_H, imageGrid, nameFromFile, imgName, cleanCrop, cropImage, slideImages, cleanIcons, clampIcon, type DeckCrop, type DeckIcon,
+    MAX_SLIDE_IMAGES, IMAGE_NAME_MAX, IMG_CAP_H, imageGrid, nameFromFile, imgName, cleanCrop, cropImage, slideImages, cleanIcons, clampIcon, imagePlan, imgSideOf, imgScaleOf, type DeckCrop, type DeckIcon, type ImgSide,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 import { importFile, IMPORT_MAX_LINES, type ImportTables } from './deckImport';
@@ -83,6 +83,8 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
                 imgShadow: shadowOf(x.imgShadow),
                 imgCrop: cleanCrop(x.imgCrop),
                 icons: cleanIcons(x.icons),
+                imgSide: x.imgSide === 'left' || x.imgSide === 'right' || x.imgSide === 'top' || x.imgSide === 'bottom' ? x.imgSide : undefined,
+                imgScale: Number.isFinite(Number(x.imgScale)) ? Number(x.imgScale) : undefined,
                 imageName: typeof x.imageName === 'string' ? x.imageName : undefined,
                 extra: Array.isArray(x.extra)
                     ? x.extra
@@ -183,10 +185,13 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
         </div>;
     }
 
-    const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0, logoBody, rtl ? 90 : undefined);
+    const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0, logoBody, imgSideOf(p.imgSide, rtl) === 'left' ? 90 : undefined);
+    /* صورة واحدة من غير سحب: بتقف في خانتها من نفس تخطيط التصدير. */
     const bandH = 92;
     /* شريحة من غير عنوان (رسم أو جدول بس): مفيش شريط عنوان فاضي، والمحتوى بيبدأ من فوق. */
     const topH = p.title.trim() ? bandH : 26;
+    const singleCell = p.imgPos?.x === undefined && p.imgPos?.y === undefined ? imagePlan(1, imgSideOf(p.imgSide, rtl), imgScaleOf(p.imgScale), rtl, s.logoSz, topH + 48, 562 - 76).cells[0] : null;
+    const sbox = singleCell ? { x: singleCell.x, y: singleCell.y, w: singleCell.w, h: singleCell.h } : { x: imgClamp.x, y: imgClamp.y, w: imgClamp.w, h: imgClamp.h };
     /* ألوان الشريحة لو المستخدم اختارها، وإلا ألوان القالب. */
     const cBg = p.colors?.bg || tpl.bg;
     const cInk = p.colors?.ink || tpl.ink;
@@ -199,6 +204,10 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
     /* شريحة فيها نقطة أو اتنين: بنكبّر الخط ونحط المحتوى في نص الشريحة بدل ما يبقى
        فوق ويسيب فراغ كبير تحته. */
     const bodyScale = p.bullets.length === 1 ? 1.4 : p.bullets.length === 2 ? 1.2 : 1;
+    /* تخطيط الصور والنص: نفس دالة الموديل اللي التصدير بيستخدمها. */
+    const allImgs = p.images && p.images.length ? p.images : (p.image ? [{ src: p.image, name: imgName(p.imageName), shape: p.imgShape, shadow: p.imgShadow, crop: p.imgCrop }] : []);
+    const ip = imagePlan(allImgs.length, imgSideOf(p.imgSide, rtl), imgScaleOf(p.imgScale), rtl, s.logoSz, topH + 48, 562 - 76);
+    const textSide = rtl ? { right: 1000 - (ip.textX + ip.textW) } : { left: ip.textX };
     return <div style={{ position: 'absolute', inset: 0, background: `#${cBg}`, overflow: 'hidden' }}>
         {p.title.trim() ? (hasBand
             ? <div style={{ position: 'absolute', top: 0, left: 0, right: 0, height: bandH, background: `#${cBand}` }} />
@@ -210,11 +219,7 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
         {p.images && p.images.length > 1 ? (() => {
             /* شبكة الصور: نفس أرقام التصدير بالظبط (imageGrid)، والنص في الناحية التانية. */
             const n = Math.min(MAX_SLIDE_IMAGES, p.images!.length);
-            const colW = imgShapeOf(p.imgShape) === 'circle' ? 295 : 405;
-            const colX = rtl ? 90 : 1000 - 90 - colW;
-            const top = topH + 48;
-            const bottom = contentBottom(rtl, s.logoSz, colX, colX + colW, 562 - 76);
-            const cells = imageGrid(n, colX, colW, top, bottom);
+            const cells = ip.cells;
             const rad = imgShapeOf(p.imgShape) === 'circle' ? '50%' : imgShapeOf(p.imgShape) === 'round' ? 12 : 0;
             const sh = shadowOf(p.imgShadow);
             return <div>
@@ -242,7 +247,7 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
             const cr = p.imgCrop!;
             const rad = imgShapeOf(p.imgShape) === 'circle' ? '50%' : imgShapeOf(p.imgShape) === 'round' ? 36 : 0;
             return <div style={{
-                position: 'absolute', top: imgClamp.y, left: imgClamp.x, width: imgClamp.w, height: imgClamp.h,
+                position: 'absolute', top: sbox.y, left: sbox.x, width: sbox.w, height: sbox.h,
                 overflow: 'hidden', borderRadius: rad,
                 transform: p.imgPos?.rot ? `rotate(${p.imgPos.rot}deg)` : undefined,
                 zIndex: p.imgPos?.z === 'front' ? 5 : undefined,
@@ -253,19 +258,19 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
             }}>
                 <img src={p.image} alt="" style={{
                     position: 'absolute',
-                    left: -((imgClamp.w * cr.zoom - imgClamp.w) * (1 + cr.ox / 50) / 2),
-                    top: -((imgClamp.h * cr.zoom - imgClamp.h) * (1 + cr.oy / 50) / 2),
-                    width: imgClamp.w * cr.zoom, height: imgClamp.h * cr.zoom,
+                    left: -((sbox.w * cr.zoom - sbox.w) * (1 + cr.ox / 50) / 2),
+                    top: -((sbox.h * cr.zoom - sbox.h) * (1 + cr.oy / 50) / 2),
+                    width: sbox.w * cr.zoom, height: sbox.h * cr.zoom,
                     objectFit: 'cover', maxWidth: 'none',
                 }} />
             </div>;
         })() : <img src={p.image} alt="" onPointerDown={onMove ? (e) => startDrag(e, p, onMove) : undefined} style={{
             position: 'absolute',
-            top: imgClamp.y,
-            left: imgClamp.x,
-            width: imgClamp.w,
+            top: sbox.y,
+            left: sbox.x,
+            width: sbox.w,
             /* مع إطار ملوّن بنخلي الارتفاع طبيعي عشان الإطار يلزق في الصورة نفسها مش في الصندوق. */
-            height: cFrame ? 'auto' : imgClamp.h,
+            height: cFrame ? 'auto' : sbox.h,
             objectFit: imgShapeOf(p.imgShape) === 'circle' ? 'cover' : 'contain',
             borderRadius: imgShapeOf(p.imgShape) === 'circle' ? '50%' : imgShapeOf(p.imgShape) === 'round' ? 36 : 0,
             transform: p.imgPos?.rot ? `rotate(${p.imgPos.rot}deg)` : undefined,
@@ -278,7 +283,7 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
         }} />) : null}
         {p.bullets.length ? (() => {
             const fs = pt(Math.min(34, fitBody(p.bullets.length, p.bullets.map((b) => b.text), font.css) * bodyScale));
-            const colW = p.image ? 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) : 820;
+            const colW = ip.textW;
             const listStyle = p.numbered ? 'decimal' : 'disc';
             const items = p.bullets.map((b, i) => <li key={i} style={{
                 marginBottom: pt(10), color: `#${b.hot ? cAcc : cInk}`,
@@ -288,14 +293,14 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
                واحد بيتوسّط رأسيًا في مساحة المحتوى، فالشريحة القصيرة مابتفضلش معلّقة فوق. */
             if (hasTable || hasChart) {
                 return <ul style={{
-                    ...box, top: topH + 48, [rtl ? 'right' : 'left']: 90, width: colW,
+                    ...box, top: ip.textTop, ...textSide, width: colW,
                     margin: 0, paddingInlineStart: 24, paddingInlineEnd: 0,
                     fontSize: fs, lineHeight: 1.25, listStyle, maxHeight: 150, overflow: 'hidden',
                 }}>{items}</ul>;
             }
             return <div style={{
-                ...box, top: topH, [rtl ? 'right' : 'left']: 90, [rtl ? 'left' : 'right']: 'auto', width: colW,
-                bottom: 46, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20,
+                ...box, top: ip.textTop, ...textSide, width: colW,
+                height: ip.textH, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 20,
             }}>
                 <div style={{ width: 220, height: 5, background: `#${cAcc}`, alignSelf: 'flex-start', flex: '0 0 auto' }} />
                 <ul style={{ margin: 0, paddingInlineStart: 24, paddingInlineEnd: 0, fontSize: fs, lineHeight: 1.25, listStyle }}>{items}</ul>
@@ -303,10 +308,11 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
         })() : null}
         {hasTable ? (() => {
             const tb = p.table!;
-            const top = topH + 48 + (p.bullets.length ? 160 : 0);
+            const top = ip.textTop + (p.bullets.length ? 112 : 0);
             return <table style={{
                 /* الجدول بيسيب مساحة الشعار في الركن، وإلا آخر صف بيركب عليه. */
-                position: 'absolute', top, left: 90, width: 820, height: contentBottom(rtl, s.logoSz, 90, 910, 562 - 76) - top,
+                position: 'absolute', top, ...(rtl ? { right: 1000 - (ip.textX + ip.textW) } : { left: ip.textX }), width: ip.textW,
+                height: contentBottom(rtl, s.logoSz, ip.textX, ip.textX + ip.textW, 562 - 76) - top,
                 borderCollapse: 'collapse', tableLayout: 'fixed',
                 fontSize: pt(10), color: `#${cInk}`, direction: rtl ? 'rtl' : 'ltr',
             }}>
@@ -329,11 +335,11 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
             </table>;
         })() : null}
         {hasChart ? (() => {
-            const top = topH + 48 + (p.bullets.length ? 120 : 0);
-            /* الرسم بيشارك الشريحة مع الصورة زي النقط: عمود جنبها، مش فوقها. */
-            const cw = p.image ? 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) : 820;
-            const cx = p.image && rtl ? 90 + (820 - cw) : 90;
-            const chh = Math.max(140, contentBottom(rtl, s.logoSz, cx, cx + cw, 440) - top);
+            const top = ip.textTop + (p.bullets.length ? 80 : 0);
+            /* الرسم بيشارك الشريحة مع الصورة زي النقط: جنبها مش فوقها. */
+            const cw = ip.textW;
+            const cx = ip.textX;
+            const chh = Math.max(140, Math.min(ip.textH - (top - ip.textTop), contentBottom(rtl, s.logoSz, cx, cx + cw, 440) - top));
             const cht = p.chart!;
             return <div style={{ position: 'absolute', top, left: cx, width: cw, height: chh }}>
                 <ChartView ch={cht} accent={cAcc} ink={cInk} line={tpl.line} dim={tpl.dim} fontCss={font.css} width={cw} height={chh} />
@@ -343,7 +349,7 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
             onPointerDown={onMoveIcon ? (e) => startIconDrag(e, ic, (v) => onMoveIcon(ic.id, v)) : undefined}
             style={{
                 position: 'absolute', left: ic.x, top: ic.y, width: ic.w, height: ic.w,
-                color: `#${ic.ink === 'ink' ? cInk : cAcc}`, zIndex: 4, cursor: onMoveIcon ? 'grab' : undefined,
+                color: ic.color ? `#${ic.color}` : ic.ink === 'ink' ? `#${cInk}` : `#${cAcc}`, zIndex: 4, cursor: onMoveIcon ? 'grab' : undefined,
             }}>
             <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth={1.8}
                 strokeLinecap="round" strokeLinejoin="round" aria-hidden
@@ -1045,7 +1051,7 @@ function DeckMakerInner() {
         }));
     }, [cur]);
 
-    const reset = () => { setSettings((s) => ({ ...s, title: '', subtitle: '', author: '', university: '', faculty: '', department: '', supervisor: '', refs: '' })); setSlides(starter()); setPaste(''); setAt(0); setMsg(null); };
+    const reset = () => { rememberSaved(null); setSettings((s) => ({ ...s, title: '', subtitle: '', author: '', university: '', faculty: '', department: '', supervisor: '', refs: '' })); setSlides(starter()); setPaste(''); setAt(0); setMsg(null); };
 
     /* الملف الجاهز بيفضل متاح كرابط حقيقي الطالب يدوس عليه بنفسه.
        التنزيل بالكود (a.click) بيتلغى على أندرويد ومتصفحات التطبيقات، وكمان كان
@@ -1089,6 +1095,21 @@ function DeckMakerInner() {
     /* نسخ تنسيق شريحة: بنشيل الألوان وخيارات الصورة من شريحة ونحطهم على غيرها. */
     const [fmtClip, setFmtClip] = React.useState<{ colors?: SlideColors; imgShape?: ImgShape; imgShadow?: number } | null>(null);
     const [iconGroup, setIconGroup] = React.useState<IconGroup>('chem');
+    /* تحديد أكتر من شريحة وتطبيق تنسيق شريحة واحدة عليهم كلهم. */
+    const [sel, setSel] = React.useState<string[]>([]);
+    const toggleSel = (id: string) => setSel((v) => (v.includes(id) ? v.filter((x) => x !== id) : [...v, id]));
+    const applyFmtToSel = () => {
+        const src = slides.find((x) => x.id === cur?.srcId);
+        if (!src || !sel.length) return;
+        setSlides((prev) => prev.map((sl) => (sel.includes(sl.id) ? {
+            ...sl,
+            colors: src.colors, imgShape: src.imgShape, imgShadow: src.imgShadow,
+            /* تخطيط الصور بيتنقل بس لشريحة فيها صور — غير كده النص بيتزنق بلا سبب. */
+            ...(sl.image || (sl.extra && sl.extra.length) ? { imgSide: src.imgSide, imgScale: src.imgScale } : {}),
+        } : sl)));
+        bump((n) => n + 1);
+        setMsg({ kind: 'ok', key: 'deck.fmt_applied', params: { n: sel.length } });
+    };
     /* الخلية المختارة للّون: آخر خانة اتضغط عليها في الجدول. */
     const [cellSel, setCellSel] = React.useState<{ id: string; r: number; c: number } | null>(null);
     const auditContrast = (): ContrastIssue[] => {
@@ -1186,7 +1207,16 @@ function DeckMakerInner() {
     const session = useAuth();
     const signedIn = !!session;
     const [saving, setSaving] = React.useState(false);
-    const [savedId, setSavedId] = React.useState<string | null>(null);
+    /* العرض المحفوظ بيفضل مربوط بالصف بتاعه بعد ما الصفحة تتقفل وتتفتح، وإلا الحفظ
+       الجاي بيعمل عرض تاني بدل ما يحدّث نفسه. */
+    const SAVED_KEY = 'azu.deck.saved';
+    const [savedId, setSavedId] = React.useState<string | null>(() => {
+        try { return localStorage.getItem(SAVED_KEY) || null; } catch { return null; }
+    });
+    const rememberSaved = React.useCallback((id: string | null) => {
+        setSavedId(id);
+        try { if (id) localStorage.setItem(SAVED_KEY, id); else localStorage.removeItem(SAVED_KEY); } catch { /* التخزين المحلي مقفول */ }
+    }, []);
     const [decks, setDecks] = React.useState<SavedDeck[]>([]);
     const [decksBusy, setDecksBusy] = React.useState(false);
     const [deckMsg, setDeckMsg] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
@@ -1217,7 +1247,7 @@ function DeckMakerInner() {
         setSaving(true); setDeckMsg(null);
         try {
             const r = await saveDeck(settings, slides, savedId);
-            setSavedId(r.id);
+            rememberSaved(r.id);
             /* الشرائح بترجع وفيها مسار كل صورة اترفعت، عشان الحفظ التاني ما يرفعهاش تاني. */
             setSlides(r.slides);
             setDeckMsg({ kind: 'ok', text: t('deck.saved_ok') });
@@ -1241,7 +1271,7 @@ function DeckMakerInner() {
             const d = await openDeck(id);
             setSettings(d.settings);
             setSlides(d.slides);
-            setSavedId(id);
+            rememberSaved(id);
             setAt(0);
             bump((n) => n + 1);
             setDeckMsg({ kind: 'ok', text: t('deck.opened_ok') });
@@ -1256,7 +1286,7 @@ function DeckMakerInner() {
         try {
             await deleteDeck(id);
             setDecks((list) => list.filter((x) => x.id !== id));
-            if (savedId === id) setSavedId(null);
+            if (savedId === id) rememberSaved(null);
             setConfirmDel(null);
             setDeckMsg({ kind: 'ok', text: t('deck.deleted_ok') });
             imageUsage().then(setUsage).catch(() => {});
@@ -1271,6 +1301,15 @@ function DeckMakerInner() {
     const [aiAns, setAiAns] = React.useState('');
     const [aiErr, setAiErr] = React.useState('');
     const [aiBusy, setAiBusy] = React.useState(false);
+    /* نفس المفتاح لحد ما السؤال يتغيّر: إعادة المحاولة بعد قطع الشبكة ما بتخصمش
+       رصيد تاني ولا بتنفّذ الطلب مرتين. */
+    const aiReq = React.useRef<{ ask: string; id: string }>({ ask: '', id: '' });
+    const aiReqId = (ask: string) => {
+        if (aiReq.current.ask !== ask) {
+            aiReq.current = { ask, id: `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}` };
+        }
+        return aiReq.current.id;
+    };
     const loadAi = async () => {
         try {
             const r = await fetch(AI_ENDPOINT, { method: 'GET' });
@@ -1284,7 +1323,7 @@ function DeckMakerInner() {
         setAiBusy(true); setAiErr(''); setAiAns('');
         try {
             const outline = filled.map((f) => `- ${f.title || '—'}\n${f.bullets}`).join('\n').slice(0, 4000);
-            const r = await fetch(AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ask: aiAsk.trim(), outline }) });
+            const r = await fetch(AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ask: aiAsk.trim(), outline, reqId: aiReqId(aiAsk.trim()) }) });
             const d = await r.json().catch(() => null);
             if (!r.ok || !d || typeof d.answer !== 'string') {
                 setAiErr(r.status === 401 ? t('deck.ai_signin') : r.status === 429 ? t('deck.ai_cap') : t('deck.ai_fail'));
@@ -1318,7 +1357,7 @@ function DeckMakerInner() {
             setAt(0);
             bump((n) => n + 1);
             setDeckMsg({ kind: 'ok', text: t('deck.version_restored', { n: seq }) });
-        } catch { setDeckMsg({ kind: 'err', text: storeErr(null) }); }
+        } catch { setDeckMsg({ kind: 'err', text: t('deck.version_fail') }); }
         setVersBusy(false);
     };
 
@@ -1597,6 +1636,11 @@ function DeckMakerInner() {
                                 aria-label={t('deck.redo')} title={t('deck.redo')}><Icon name="redo" size={15} /></button>
                         </span>
                     </h2>
+                    {sel.length ? <div className="azu-dk-selbar">
+                        <span>{t('deck.selected_n', { n: sel.length })}</span>
+                        <button type="button" className="azu-dk-btn" onClick={applyFmtToSel}>{t('deck.fmt_apply', { n: sel.length })}</button>
+                        <button type="button" className="azu-dk-btn" onClick={() => setSel([])}>{t('deck.sel_clear')}</button>
+                    </div> : null}
                     <div className="azu-dk-list">
                         {slides.map((sl, i) => <div key={sl.id} data-sidx={i}
                             className={activeSrc === sl.id ? 'azu-dk-slidecard is-active' : 'azu-dk-slidecard'}
@@ -1606,6 +1650,9 @@ function DeckMakerInner() {
                                 <span className="azu-dk-grip" onPointerDown={(e) => startSlideDrag(e, i)} role="button" tabIndex={-1}
                                     aria-label={t('deck.drag_slide')} title={t('deck.drag_slide')}
                                     style={{ cursor: 'grab', touchAction: 'none', userSelect: 'none', padding: '0 4px', opacity: 0.6 }}>⋮⋮</span>
+                                <input type="checkbox" className="azu-dk-selbox" checked={sel.includes(sl.id)}
+                                    onChange={() => toggleSel(sl.id)} onClick={(e) => e.stopPropagation()}
+                                    aria-label={t('deck.select_slide', { n: i + 1 })} title={t('deck.select_slide', { n: i + 1 })} />
                                 <span className="azu-dk-idx">{i + 1}</span>
                                 <input className="azu-dk-stitle" type="text" dir="auto" maxLength={90} value={sl.title}
                                     placeholder={t('deck.slide_title_ph')} aria-label={t('deck.slide_n', { n: i + 1 })}
@@ -1728,6 +1775,24 @@ function DeckMakerInner() {
                                         onChange={(e) => patch(sl.id, { imgPos: { ...sl.imgPos, w: Number(e.target.value) } })} />
                                     <span className="azu-dk-shadowval">{sl.imgPos?.w ?? (imgShapeOf(sl.imgShape) === 'circle' ? 295 : 405)}</span>
                                 </label>
+                                <div className="azu-dk-logorow">
+                                    <span><b>{t('deck.img_side')}</b></span>
+                                    <div className="azu-dk-logobtns">
+                                        {(['auto', 'right', 'left', 'top', 'bottom'] as const).map((k) => {
+                                            const many = 1 + (sl.extra || []).length >= 2;
+                                            const off = (k === 'top' || k === 'bottom') && !many;
+                                            return <button key={k} type="button" disabled={off} title={off ? t('deck.side_needs_two') : undefined}
+                                                className={(sl.imgSide || 'auto') === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                                onClick={() => patch(sl.id, { imgSide: k as ImgSide })}>{t(`deck.side_${k}`)}</button>;
+                                        })}
+                                    </div>
+                                </div>
+                                <label className="azu-dk-shadow">
+                                    <span><b>{t('deck.img_scale')}</b></span>
+                                    <input type="range" min={50} max={140} step={5} value={imgScaleOf(sl.imgScale)}
+                                        onChange={(e) => patch(sl.id, { imgScale: Number(e.target.value) })} />
+                                    <span className="azu-dk-shadowval">{imgScaleOf(sl.imgScale)}%</span>
+                                </label>
                                 <label className="azu-dk-shadow">
                                     <span><b>{t('deck.img_rot')}</b></span>
                                     <input type="range" min={-180} max={180} step={5} value={sl.imgPos?.rot ?? 0}
@@ -1774,6 +1839,10 @@ function DeckMakerInner() {
                                             aria-label={t('deck.icon_label')} onChange={(e) => patchIcon(sl.id, ic.id, { label: e.target.value })} />
                                         <input type="range" min={40} max={220} step={5} value={ic.w}
                                             aria-label={t('deck.img_size')} onChange={(e) => patchIcon(sl.id, ic.id, { w: Number(e.target.value) })} />
+                                        <input type="color" className="azu-dk-iccolor" aria-label={t('deck.icon_color')} title={t('deck.icon_color')}
+                                            value={`#${ic.color || (ic.ink === 'ink' ? tplOf(settings.template).ink : tplOf(settings.template).accent)}`}
+                                            onChange={(e) => patchIcon(sl.id, ic.id, { color: e.target.value.replace('#', '').toUpperCase() })} />
+                                        <button type="button" className="azu-dk-chip" onClick={() => patchIcon(sl.id, ic.id, { color: undefined })}>{t('deck.icon_color_slide')}</button>
                                         <button type="button" className="azu-dk-iconbtn" onClick={() => removeIcon(sl.id, ic.id)}
                                             aria-label={t('deck.remove_image')} title={t('deck.remove_image')}><Icon name="close" size={14} /></button>
                                     </div>)}
@@ -2067,6 +2136,11 @@ function DeckMakerInner() {
                     <details className="azu-dk-ai" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && signedIn) void loadAi(); }}>
                         <summary>{t('deck.ai_open')}</summary>
                         <p className="azu-dk-note">{t('deck.ai_note')}</p>
+                        <ul className="azu-dk-ai-limits">
+                            <li>{t('deck.ai_does')}</li>
+                            <li>{t('deck.ai_not')}</li>
+                            <li>{t('deck.ai_charge')}</li>
+                        </ul>
                         {!signedIn ? <p className="azu-dk-note">{t('deck.ai_signin')}</p> : <>
                             <p className="azu-dk-ai-left" dir="auto">
                                 {ai.left === null ? t('deck.ai_left_unknown') : t('deck.ai_left', { n: ai.left, cap: ai.cap })}

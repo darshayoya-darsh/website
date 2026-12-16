@@ -5242,11 +5242,17 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-ai > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
 .azu-dk-ai textarea { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 11px; border: 1px solid var(--azu-line);
     border-radius: 10px; font: inherit; font-size: 13.5px; background: transparent; color: inherit; resize: vertical; }
+.azu-dk-ai-limits { margin: 6px 0 0; padding-inline-start: 18px; font-size: 12px; line-height: 1.7; color: var(--azu-muted); }
 .azu-dk-ai-left { margin: 8px 0 0; font-size: 12.5px; font-weight: 600; color: var(--azu-accent); }
 .azu-dk-ai-go { margin-top: 8px; }
 .azu-dk-ai-ans { margin-top: 10px; border: 1px solid var(--azu-line); border-radius: 10px; padding: 10px 12px; }
 .azu-dk-ai-head { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--azu-muted); }
 .azu-dk-ai-text { white-space: pre-wrap; font-size: 13.5px; line-height: 1.7; margin-bottom: 8px; }
+/* تحديد أكتر من شريحة وتطبيق التنسيق */
+.azu-dk-selbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 10px; margin-bottom: 8px;
+    border: 1px solid var(--azu-mid); border-radius: 10px; background: var(--azu-soft); font-size: 12.5px; font-weight: 600; }
+.azu-dk-selbox { width: 16px; height: 16px; accent-color: var(--azu-accent); cursor: pointer; flex: 0 0 auto; }
+.azu-dk-iccolor { width: 28px; height: 26px; padding: 0; border: 1px solid var(--azu-line); border-radius: 6px; background: transparent; cursor: pointer; flex: 0 0 auto; }
 /* مكتبة الأشكال العلمية */
 .azu-dk-iclib { margin-top: 8px; }
 .azu-dk-iclib > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
