@@ -1,7 +1,7 @@
 .azu-mic-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
 .azu-mic-bar .azu-btn { font-size: 13px; }
 .azu-mic-controls { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px; }
-.azu-mic-group { display: flex; align-items: center; gap: 6px; }
+.azu-mic-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .azu-mic-label { font-size: 12px; opacity: .7; }
 .azu-mic-obj { min-width: 48px; justify-content: center; position: relative; }
 .azu-mic-obj em { font-style: normal; font-size: 10px; opacity: .85; }
