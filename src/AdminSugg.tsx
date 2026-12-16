@@ -88,6 +88,14 @@ export function SuggAdmin() {
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.description}</span>
                     <span className="azu-admin-row-meta">Name: {r.contact_name} · Email: <span dir="ltr">{r.contact_email}</span></span>
+                    {r.attachment_key && (() => {
+                        const m = r.attachment_key.match(/-n([A-Za-z0-9_-]+)\./);
+                        let nm = '';
+                        if (m) {
+                            try { nm = new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); } catch { nm = ''; }
+                        }
+                        return <span className="azu-admin-row-meta">{L('Attachment name: ', 'اسم المرفق: ')}{nm || L('(no name was given)', '(مفيش اسم)')}</span>;
+                    })()}
                     {r.attachment_key && (imgUrl
                         ? <a href={imgUrl} target="_blank" rel="noopener noreferrer"><img src={imgUrl} alt={L('Suggestion attachment', 'مرفق المقترح')} style={{ maxWidth: '100%', borderRadius: 8 }} /></a>
                         : <span className="azu-admin-row-meta">{L('Opening the attachment…', 'بيفتح المرفق…')}</span>)}

@@ -25,6 +25,7 @@ function SubmitCard() {
     const session = useAuth();
     const [f, setF] = React.useState({ title: '', category: 'suggestion' as SuggCategory, target_section: '', description: '', contact_name: '', contact_email: '' });
     const [img, setImg] = React.useState<File | null>(null);
+    const [imgName, setImgName] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
     const [ref, setRef] = React.useState('');
@@ -53,12 +54,13 @@ function SubmitCard() {
         if (f.title.trim().length < 4) return setErr(pickLang('Enter a title of at least 4 characters.', SUG_AR.errTitle));
         if (!f.target_section) return setErr(pickLang('Choose the section or service your message is about.', SUG_AR.errSection));
         if (f.description.trim().length < 20) return setErr(pickLang('Describe your suggestion or problem in at least 20 characters.', SUG_AR.errDesc));
+        if (img && !imgName.trim()) return setErr(pickLang('Give the attachment a name first — this is the name the team will see.', 'سمّي المرفق الأول — ده الاسم اللي الفريق هيشوفه.'));
         if (f.contact_name.trim().length < 2) return setErr(pickLang('Enter your name.', SUG_AR.errName));
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.contact_email.trim())) return setErr(pickLang('Enter a valid email address so the team can reply to you.', SUG_AR.errEmail));
         setBusy(true);
         try {
             let key: string | null = null;
-            if (img) key = await suggUploadImage(img);
+            if (img) key = await suggUploadImage(img, imgName.trim());
             const r = await suggSubmit({ title: f.title.trim(), category: f.category, target_section: f.target_section, description: f.description.trim(), attachment_key: key, contact_name: f.contact_name.trim(), contact_email: f.contact_email.trim() });
             setRef(r);
             setF({ title: '', category: 'suggestion', target_section: '', description: '', contact_name: f.contact_name, contact_email: f.contact_email });
@@ -89,8 +91,13 @@ function SubmitCard() {
             </select></label>
         </div>
         <label className="azu-field">{pickLang('Message details', SUG_AR.fBody)}<textarea className="azu-input" rows={6} maxLength={4000} value={f.description} onChange={(e) => set('description', e.target.value)} placeholder={pickLang('Describe your idea or problem in detail…', SUG_AR.fBodyPh)} /></label>
-        <label className="azu-field">{pickLang('Attachment (optional, image up to 2 MB)', SUG_AR.fImg)}<input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => pickImg(e.target.files?.[0] || null)} /></label>
-        {img && <p className="azu-admin-note">{pickLang('Attachment: ', SUG_AR.attached)}{img.name}</p>}
+        <label className="azu-field">{pickLang('Attachment (optional, image up to 2 MB)', SUG_AR.fImg)}<input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" onChange={(e) => {
+            const f = e.target.files?.[0] || null;
+            pickImg(f);
+            if (f && !imgName.trim()) setImgName(f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 60));
+        }} /></label>
+        {img && <label className="azu-field">{pickLang('Attachment name (required)', 'اسم المرفق (إجباري)')}<input className="azu-input" maxLength={60} value={imgName} onChange={(e) => setImgName(e.target.value)} />{!imgName.trim() && <span className="azu-field-err" role="alert">{pickLang('Give the attachment a name first.', 'سمّي المرفق الأول.')}</span>}</label>}
+        {img && <p className="azu-admin-note">{pickLang('Attachment: ', SUG_AR.attached)}{imgName.trim() || img.name}</p>}
         <div className="azu-admin-grid">
             <label className="azu-field">{pickLang('Name', SUG_AR.fName)}<input className="azu-input" maxLength={80} value={f.contact_name} onChange={(e) => set('contact_name', e.target.value)} /></label>
             <label className="azu-field">{pickLang('Email for the reply', SUG_AR.fEmail)}<input className="azu-input" dir="ltr" maxLength={120} value={f.contact_email} onChange={(e) => set('contact_email', e.target.value)} /></label>

@@ -763,7 +763,7 @@ async function handleNewsImageUpload(request, env) {
 /* ---------- Suggestion attachments (private, images only, 2MB) ----------
    Upload: any signed-in user (submission itself is gated server-side by
    sugg_submit: completed study data + daily cap). View: super admin only. */
-const SUGG_KEY = /^sugg\/[0-9a-f-]{36}\/[a-z0-9-]{1,80}\.(jpg|jpeg|png|webp)$/;
+const SUGG_KEY = /^sugg\/[0-9a-f-]{36}\/[A-Za-z0-9_-]{1,140}\.(jpg|jpeg|png|webp)$/;
 const SUGG_IMG_MAX = 2 * 1024 * 1024;
 
 async function handleSuggImageUpload(request, env) {
@@ -785,7 +785,16 @@ async function handleSuggImageUpload(request, env) {
     if (file.size > SUGG_IMG_MAX) return json({ error: 'الصورة أكبر من 2 ميجابايت. صغّرها وأعد المحاولة.' }, 400);
     if (!(await magicOk(file))) return json({ error: 'محتوى الملف لا يطابق نوعه. ارفع الصورة الأصلية.' }, 400);
     const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const key = `sugg/${user.id}/${Date.now()}-${rnd}.${ext}`;
+    /* The name the user gave the file travels inside the key, base64url so Arabic and any other
+       script survive a key that must stay URL-safe. Empty name = key without the tag. */
+    const rawName = String(form.get('name') || '').trim().slice(0, 60);
+    let tag = '';
+    if (rawName) {
+        const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(rawName)))
+            .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        tag = `-n${b64.slice(0, 100)}`;
+    }
+    const key = `sugg/${user.id}/${Date.now()}-${rnd}${tag}.${ext}`;
     try { await b2Upload(env, key, new File([await file.arrayBuffer()], key, { type: NEWS_MIME[ext] })); }
     catch { return json({ error: 'تعذر رفع الصورة إلى التخزين. أعد المحاولة.' }, 502); }
     return json({ ok: true, key });

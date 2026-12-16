@@ -39,10 +39,11 @@ export async function suggTrack(ref: string): Promise<SuggTrackResult> {
 }
 
 /* رفع صورة مرفقة (صور فقط، حتى 2MB). */
-export async function suggUploadImage(file: File): Promise<string> {
+export async function suggUploadImage(file: File, name?: string): Promise<string> {
     const at = await ensureFreshToken();
     const form = new FormData();
     form.append('file', file);
+    if (name && name.trim()) form.append('name', name.trim());
     const r = await fetch(`${WORKER}/sugg-image-upload`, { method: 'POST', headers: { Authorization: `Bearer ${at}` }, body: form });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || 'Could not upload the image. Try again.');
