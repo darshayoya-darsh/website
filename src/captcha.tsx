@@ -5,7 +5,9 @@ import React from 'react';
    Supabase ← Authentication ← Attack Protection، ومفتاح الموقع هنا تحت.
    وبعدها الصفحة بتعرض الصندوق لوحدها، والتوكن بيمشي مع الدخول والتسجيل
    واستعادة كلمة السر. طول ما المفتاح فاضي مفيش أي سكربت بيتحمّل ومفيش حاجة بتظهر. */
-export const CAPTCHA_SITE_KEY = '';
+/* مفتاح الموقع (site key) من حساب hCaptcha بتاع صاحب المنصة. مش سر: بيظهر في الصفحة.
+   المفتاح السري (secret) مكانه Supabase ← Authentication ← Attack Protection، ومش في الكود. */
+export const CAPTCHA_SITE_KEY = '608a0dfc-5744-43fc-bf04-5e607f0c746c';
 
 export function captchaOn(): boolean {
     return CAPTCHA_SITE_KEY.trim().length > 0;
