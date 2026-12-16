@@ -1064,7 +1064,8 @@ function DeckMakerInner() {
             <button type="button" className="azu-dk-build" onClick={onBuild} disabled={busy}>
                 <Icon name="download" size={17} />{busy ? t('deck.building') : t('deck.build')}
             </button>
-            {msg && <p className={msg.kind === 'ok' ? 'azu-dk-msg ok' : 'azu-dk-msg err'} role="status" dir="auto">
+            {/* وقت التنبيه بنخفي رسالة «الملف جاهز» كمان، عشان ما يبقاش فيه أثر لملف قديم. */}
+            {msg && !contrast && <p className={msg.kind === 'ok' ? 'azu-dk-msg ok' : 'azu-dk-msg err'} role="status" dir="auto">
                 <span>{t(msg.key, msg.params)}</span>
                 <button type="button" className="azu-dk-msgx" aria-label={t('deck.close')} onClick={() => setMsg(null)}>×</button>
             </p>}
