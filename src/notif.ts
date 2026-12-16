@@ -133,6 +133,18 @@ export async function schedCancel(id: number): Promise<number> {
     const rows = await r.json();
     return Array.isArray(rows) ? rows.length : 0;
 }
+
+/* تعديل ميعاد إشعار مجدول لسه ما اتبعتش (نفس شرط الإلغاء: status=pending بس).
+   بيرجّع عدد الصفوف اللي اتغيّرت فعلًا، عشان الشاشة تفرّق بين "اتغيّر" و"مفيش حاجة اتغيرت". */
+export async function schedReschedule(id: number, sendAtIso: string, tz: string): Promise<number> {
+    const r = await rest(`/scheduled_notifications?id=eq.${id}&status=eq.pending`, {
+        method: 'PATCH',
+        body: JSON.stringify({ send_at: sendAtIso, tz }),
+        headers: { Prefer: 'return=representation' },
+    });
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows.length : 0;
+}
 /* آخر إشعار أسبوعي اتجدول. ده وقت الجدولة مش وقت الإرسال: عمود pushed_at
    مش متاح للقراءة من المتصفح، فالشاشة لازم تقول "اتجدول" مش "اتبعت". */
 export async function weeklyLastScheduled(): Promise<string | null> {
