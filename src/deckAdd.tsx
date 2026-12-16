@@ -30,7 +30,7 @@ function freshSettings(title: string, lang: 'ar' | 'en'): DeckSettings {
         title, subtitle: '', author: '', date: today(lang),
         university: '', faculty: '', department: '', supervisor: '', refs: '',
         lang, template: 'cream', font: 'office',
-        progressive: false, numbers: true, closing: false, logo: true, logoSz: 'md',
+        progressive: false, numbers: true, closing: false, logo: true, logoMode: 'all', logoSz: 'md',
     };
 }
 

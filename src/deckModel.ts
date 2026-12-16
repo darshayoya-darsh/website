@@ -145,11 +145,19 @@ export type DeckSettings = {
     numbers: boolean;
     closing: boolean;
     logo: boolean;
+    /* الشعار: على كل الشرائح، أو على الغلاف بس، أو من غيره. */
+    logoMode?: LogoMode;
     /* حجم اللوجو: اللوجو إجباري على كل شريحة، والتحكم الوحيد في حجمه. */
     logoSz?: LogoSz;
 };
 
 export type LogoSz = 'sm' | 'md' | 'lg';
+export type LogoMode = 'all' | 'cover' | 'none';
+export function logoModeOf(s: { logo?: boolean; logoMode?: LogoMode }): LogoMode {
+    const m = s.logoMode;
+    if (m === 'all' || m === 'cover' || m === 'none') return m;
+    return s.logo === false ? 'none' : 'all';
+}
 export const LOGO_PX: Record<LogoSz, number> = { sm: 46, md: 70, lg: 96 };
 export const LOGO_IN: Record<LogoSz, number> = { sm: 0.46, md: 0.7, lg: 0.96 };
 export function logoSize(v: unknown): LogoSz {
@@ -584,7 +592,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
     cover.background = { color: tpl.bg };
     rect(cover, rtl ? W - 0.2 : 0, 0, 0.2, H, tpl.accent);
     const coverLogo = logoRect(rtl, s.logoSz, 'cover');
-    if (logo) cover.addImage({ data: logo, x: coverLogo.x / 100, y: coverLogo.y / 100, w: coverLogo.w / 100, h: coverLogo.h / 100 });
+    if (logo && logoModeOf(s) !== 'none') cover.addImage({ data: logo, x: coverLogo.x / 100, y: coverLogo.y / 100, w: coverLogo.w / 100, h: coverLogo.h / 100 });
     cover.addText(s.title.trim() || '—', {
         x: 0.9, y: 1.55, w: W - 1.8, h: 1.45, fontFace: font.head, fontSize: fitTitle(s.title.trim()),
         bold: true, color: tpl.ink, align, rtlMode: rtl, lang: langTag, valign: 'bottom', lineSpacingMultiple: 1.05,
@@ -749,7 +757,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
         /* اللوجو إجباري على كل شريحة داخلية، في الركن المقابل لرقم الشريحة. */
         /* اللوجو في ركن، ورقم الشريحة في الركن المقابل — مسافة أمان بينهم. */
         const bl = logoRect(rtl, s.logoSz);
-        if (logo) sl.addImage({ data: logo, x: bl.x / 100, y: bl.y / 100, w: bl.w / 100, h: bl.h / 100 });
+        if (logo && logoModeOf(s) === 'all') sl.addImage({ data: logo, x: bl.x / 100, y: bl.y / 100, w: bl.w / 100, h: bl.h / 100 });
     }
 
     /* ---------- closing ---------- */
@@ -770,7 +778,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
             });
         }
         const el = logoRect(rtl, s.logoSz);
-        if (logo) end.addImage({ data: logo, x: el.x / 100, y: el.y / 100, w: el.w / 100, h: el.h / 100 });
+        if (logo && logoModeOf(s) !== 'none') end.addImage({ data: logo, x: el.x / 100, y: el.y / 100, w: el.w / 100, h: el.h / 100 });
     }
 
     const blob = (await pptx.write({ outputType: 'blob' })) as Blob;
