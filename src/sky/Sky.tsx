@@ -444,7 +444,21 @@ export function SkyTool() {
 
         /* stars */
         const visible: Obj[] = [];
-        for (const s of stars) {
+        /* One row per named star: a double-star pair can put two catalogue entries
+           inside the same name's reach, and tapping "Diphda" twice would then read
+           1.2′ instead of 0. Keep the brightest row for each name. */
+        const nameLimit = w < 480 ? 1.7 : 2.2;
+        const bestForName = new Map<string, number>();
+        for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            if (s.mag >= nameLimit) continue;
+            const nm = namedAt(s.ra, s.dec);
+            if (!nm) continue;
+            const prev = bestForName.get(nm[0]);
+            if (prev === undefined || s.mag < stars[prev].mag) bestForName.set(nm[0], i);
+        }
+        for (let si = 0; si < stars.length; si++) {
+            const s = stars[si];
             const aa = toAltAz(s.ra, s.dec, lat, lst);
             if (aa.alt < -1) continue;
             const p = project(aa.az, aa.alt, az0, alt0, focal, w, h);
@@ -454,7 +468,8 @@ export function SkyTool() {
             ctx.fillStyle = starColor(s.bv);
             ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill();
             ctx.globalAlpha = 1;
-            const nm = s.mag < (w < 480 ? 1.7 : 2.2) ? namedAt(s.ra, s.dec) : null;
+            const nm0 = s.mag < nameLimit ? namedAt(s.ra, s.dec) : null;
+            const nm = nm0 && bestForName.get(nm0[0]) === si ? nm0 : null;
             if (nm) {
                 visible.push({ kind: 'star', key: `star:${s.ra.toFixed(2)},${s.dec.toFixed(2)}`, nameEn: nm[0], nameAr: nm[1], az: aa.az, alt: aa.alt, mag: s.mag, distLy: nm[2], color: starColor(s.bv), size: r });
                 if (labels) {
