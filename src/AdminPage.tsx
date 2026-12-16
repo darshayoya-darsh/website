@@ -196,7 +196,7 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     const upload = async () => {
         if (!ready || !file) return;
         setErr(''); setOk('');
-        /* الاسم إجباري: مفيش رفع من غير اسم، ومش بناخده من اسم الملف. */
+        /* الاسم إجباري: مفيش رفع من غير اسم. بيتعبّى مبدئيًا من اسم الملف، والمشرف بيعدّله. */
         if (!title.trim()) { setErr(tr('adm.t.need_file_title')); return; }
         const bad = checkFile(file) || validateUpload(file);
         if (bad) { setErr(bad); return; }
@@ -304,6 +304,8 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
                 }
                 const bad = checkFile(f);
                 setFile(bad ? null : f);
+                /* الاسم إجباري، وبيتعبّى من اسم الملف كمقترح — والمشرف يقدر يعدّله. */
+                if (!bad && !title.trim()) setTitle(f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 120));
                 setErr(bad);
             }} />
         <div className="azu-admin-filepick">

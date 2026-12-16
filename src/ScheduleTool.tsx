@@ -293,9 +293,14 @@ export function ScheduleAdmin({ canEdit }: { canEdit: (f: string, d: string, y: 
             <div className="azu-minihead">Upload file: {SCHED_AR[stype]}</div>
             <div className="azu-admin-grid">
                 <label className="azu-field">File (PDF or image, up to 10 MB)
-                    <input ref={fileRef} className="azu-input" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+                    <input ref={fileRef} className="azu-input" type="file" accept=".pdf,image/jpeg,image/png,image/webp" onChange={(e) => {
+                        const f = e.target.files?.[0] ?? null;
+                        setFile(f);
+                        if (f && !label.trim()) setLabel(f.name.replace(/\.[a-z0-9]+$/i, '').replace(/[_-]+/g, ' ').trim().slice(0, 80));
+                    }} />
                 </label>
                 <label className="azu-field">{L('Title (required)', 'العنوان (إجباري)')}<input className="azu-input" maxLength={80} value={label} onChange={(e) => setLabel(e.target.value)} /></label>
+                    {!!label.trim() && files.some((f) => f.title.trim().toLowerCase() === label.trim().toLowerCase()) && <p className="azu-admin-note" role="status">{L('A file with this name is already uploaded here — make sure this is not a duplicate.', 'في ملف بنفس الاسم مرفوع هنا — أكّد إن ده مش مكرر.')}</p>}
             </div>
             <p><button type="button" className="azu-btn azu-btn-primary" disabled={busy || !label.trim() || !file} onClick={upload}>{L('Upload schedule', 'رفع الجدول')}</button></p>
             {files.length > 0 && <div className="azu-sched">

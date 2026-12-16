@@ -89,9 +89,10 @@ export function AdminDocs() {
         <p className="azu-admin-note" dir="auto">{L('Upload a PDF, DOCX or TXT file and the assistant answers from its text. Only the text is kept, not the file. Every student sees the effect as soon as it is saved.', 'ارفع ملف PDF أو DOCX أو TXT والمساعد هيجاوب من نصه. النص بس اللي بيتحفظ، مش الملف. كل طالب بيشوف التأثير أول ما يتحفظ.')}</p>
 
         <div className="azu-fieldset">
-            <label className="azu-field">{L('Document name', 'اسم المستند')}
+            <label className="azu-field">{L('Document name (required)', 'اسم المستند (إجباري)')}
                 <input className="azu-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} placeholder={L('Organic chemistry, second term', 'كيمياء عضوية، الترم التاني')} />
             </label>
+            {!!title.trim() && !!rows?.some((r) => r.title.trim().toLowerCase() === title.trim().toLowerCase()) && <p className="azu-admin-note" role="status">{L('Another document already has this name — make sure this is not a duplicate.', 'في مستند تاني بنفس الاسم — أكّد إن ده مش مكرر.')}</p>}
             <label className="azu-field">{L('Source link (optional)', 'لينك المصدر (اختياري)')}
                 <input className="azu-input" dir="ltr" value={source} maxLength={300} onChange={(e) => setSource(e.target.value)} placeholder="https://" />
             </label>
