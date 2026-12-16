@@ -5618,3 +5618,14 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-dk-contrastbtns { display: flex; flex-wrap: wrap; gap: 8px; }
 .azu-dk-fixcolors { background: var(--azu-mid); color: #fff; }
 .azu-dk-anyway { background: transparent; border: 1px solid var(--azu-line); color: var(--azu-ink); }
+
+.azu-dk-fullview { position: fixed; inset: 0; z-index: 90; background: rgba(8,34,31,.94); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 18px; }
+.azu-dk-fullbar { display: flex; align-items: center; gap: 16px; color: #f4f8f2; }
+.azu-dk-fullcount { font-size: 15px; opacity: .9; }
+.azu-dk-fullstage { width: min(94vw, 1180px); }
+.azu-dk-fullstage .azu-dk-stage { width: 100%; }
+.azu-dk-fullnav { display: flex; gap: 10px; }
+.azu-dk-fullview .azu-dk-iconbtn { color: #f4f8f2; border-color: rgba(244,248,242,.4); }
+.azu-dk-fullview .azu-dk-btn { color: #f4f8f2; border-color: rgba(244,248,242,.55); background: transparent; }
+.azu-dk-fullview .azu-dk-btn:hover { background: rgba(244,248,242,.12); }
+.azu-dk-fullbar { justify-content: space-between; width: min(94vw, 1180px); }

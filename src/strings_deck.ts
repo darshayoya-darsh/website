@@ -99,6 +99,8 @@ registerStrings({
     'deck.quality_text_long': { en: 'a point is too long for one line: “{d}”', ar: 'نقطة طويلة أوي على سطر واحد: «{d}»' },
     'deck.quality_image_small': { en: 'the image is only {d} pixels wide, it will look blurry when enlarged.', ar: 'الصورة عرضها {d} بكسل بس، وهتطلع مبكسلة لما تتكبّر.' },
     'deck.quality_dup': { en: 'a duplicate of slide {d}: same title and same points.', ar: 'مكررة لشريحة {d}: نفس العنوان ونفس النقط.' },
+    'deck.full': { en: 'Full preview', ar: 'معاينة كاملة' },
+    'deck.full_close': { en: 'Close (Esc)', ar: 'إغلاق (Esc)' },
     'deck.copy_fmt': { en: 'Copy this slide\u2019s formatting', ar: 'انسخ تنسيق الشريحة' },
     'deck.paste_fmt': { en: 'Paste the formatting here', ar: 'الصق التنسيق هنا' },
     'deck.fmt_copied': { en: 'Formatting copied. Pick the slide you want it on.', ar: 'اتنسخ التنسيق. اختار الشريحة اللي عايزه عليها.' },
