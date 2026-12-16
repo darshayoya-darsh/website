@@ -1,0 +1,26 @@
+[
+  {
+    "id": "onion",
+    "file": "onion.jpg",
+    "title": "Onion Epidermis Cells W.M. 40x - 183.jpg",
+    "author": "loganrickert",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0",
+    "page": "https://commons.wikimedia.org/wiki/File%3AOnion_Epidermis_Cells_W.M._40x_-_183.jpg",
+    "width": 2000,
+    "height": 1500,
+    "bytes": 2790540
+  },
+  {
+    "id": "bacteria",
+    "file": "bacteria.jpg",
+    "title": "Numerous Gram-Negative Bacteria in BAL Smear.jpg",
+    "author": "Ajay Kumar Chaurasiya",
+    "licence": "CC0",
+    "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+    "page": "https://commons.wikimedia.org/wiki/File%3ANumerous_Gram-Negative_Bacteria_in_BAL_Smear.jpg",
+    "width": 2000,
+    "height": 1500,
+    "bytes": 731208
+  }
+]

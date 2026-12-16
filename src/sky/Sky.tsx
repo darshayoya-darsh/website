@@ -202,6 +202,7 @@ type Obj = {
     color: string;
     size: number;
     phase?: number;
+    phaseAngle?: number;
     constellation?: string;
 };
 
@@ -267,6 +268,7 @@ export function SkyTool() {
                     const phase = name === 'Moon'
                         ? (1 - Math.cos(A.MoonPhase(when) * D2R)) / 2
                         : ill ? (1 + Math.cos(ill.phase_angle * D2R)) / 2 : undefined;
+                    const phaseAngle = name === 'Moon' ? A.MoonPhase(when) : undefined;
                     return {
                         kind: 'body' as const,
                         key: 'body:' + name,
@@ -280,6 +282,7 @@ export function SkyTool() {
                         color: BODY_COLOR[name],
                         size: name === 'Sun' ? 13 : name === 'Moon' ? 12 : name === 'Venus' || name === 'Jupiter' ? 7 : 5.5,
                         phase,
+                        phaseAngle,
                     };
                 });
                 if (!dead) { setBodies(out); setReady(true); }
@@ -336,6 +339,17 @@ export function SkyTool() {
             ctx.fillText(ar ? arn : en, p[0], p[1]);
         }
 
+        /* Labels are placed only where they do not collide, so a crowded patch of sky
+           never turns into unreadable overlapping text. */
+        const placed: [number, number, number, number][] = [];
+        const fits = (x: number, y: number, wd: number, ht: number) => {
+            for (const [px, py, pw, ph] of placed) {
+                if (x < px + pw && x + wd > px && y < py + ph && y + ht > py) return false;
+            }
+            placed.push([x, y, wd, ht]);
+            return true;
+        };
+
         /* constellation lines */
         ctx.strokeStyle = 'rgba(120,170,220,0.22)';
         ctx.lineWidth = 1;
@@ -366,14 +380,18 @@ export function SkyTool() {
             ctx.fillStyle = starColor(s.bv);
             ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, Math.PI * 2); ctx.fill();
             ctx.globalAlpha = 1;
-            const nm = s.mag < 2.2 ? namedAt(s.ra, s.dec) : null;
+            const nm = s.mag < (w < 480 ? 1.7 : 2.2) ? namedAt(s.ra, s.dec) : null;
             if (nm) {
                 visible.push({ kind: 'star', key: `star:${s.ra.toFixed(2)},${s.dec.toFixed(2)}`, nameEn: nm[0], nameAr: nm[1], az: aa.az, alt: aa.alt, mag: s.mag, distLy: nm[2], color: starColor(s.bv), size: r });
                 if (labels) {
-                    ctx.fillStyle = 'rgba(190,215,235,0.78)';
                     ctx.font = '500 10px system-ui, sans-serif';
-                    ctx.textAlign = 'left';
-                    ctx.fillText(ar ? nm[1] : nm[0], p[0] + r + 3, p[1] - 2);
+                    const txt = ar ? nm[1] : nm[0];
+                    const tw = ctx.measureText(txt).width;
+                    if (fits(p[0] + r + 2, p[1] - 9, tw, 12)) {
+                        ctx.fillStyle = 'rgba(190,215,235,0.78)';
+                        ctx.textAlign = 'left';
+                        ctx.fillText(txt, p[0] + r + 3, p[1] - 2);
+                    }
                 }
             }
         }
@@ -384,7 +402,7 @@ export function SkyTool() {
             const p = project(b.az, b.alt, az0, alt0, focal, w, h);
             if (!p) continue;
             visible.push(b);
-            if (b.nameEn === 'Moon' && b.phase !== undefined) drawMoon(ctx, p[0], p[1], b.size, b.phase, b.az, az0);
+            if (b.nameEn === 'Moon' && b.phaseAngle !== undefined) drawMoon(ctx, p[0], p[1], b.size, b.phaseAngle);
             else if (b.nameEn === 'Sun') {
                 const glow = ctx.createRadialGradient(p[0], p[1], 0, p[0], p[1], b.size * 3);
                 glow.addColorStop(0, 'rgba(255,220,120,0.55)'); glow.addColorStop(1, 'rgba(255,220,120,0)');
@@ -394,15 +412,24 @@ export function SkyTool() {
                 ctx.fillStyle = b.color; ctx.beginPath(); ctx.arc(p[0], p[1], b.size, 0, Math.PI * 2); ctx.fill();
             }
             if (labels) {
-                ctx.fillStyle = 'rgba(235,240,245,0.92)';
                 ctx.font = '600 11px system-ui, sans-serif';
-                ctx.textAlign = 'left';
-                ctx.fillText(ar ? b.nameAr : b.nameEn, p[0] + b.size + 4, p[1] - 1);
+                const txt = ar ? b.nameAr : b.nameEn;
+                const tw = ctx.measureText(txt).width;
+                const lx = p[0] + b.size + 3;
+                if (fits(lx, p[1] - 10, tw, 13)) {
+                    ctx.fillStyle = 'rgba(235,240,245,0.92)';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(txt, p[0] + b.size + 4, p[1] - 1);
+                } else if (fits(p[0] + b.size + 3, p[1] + 2, tw, 13)) {
+                    ctx.fillStyle = 'rgba(235,240,245,0.92)';
+                    ctx.textAlign = 'left';
+                    ctx.fillText(txt, p[0] + b.size + 4, p[1] + 13);
+                }
             }
         }
 
         /* constellation names */
-        if (labels && zoom >= 1) {
+        if (labels && zoom >= 1 && w >= 480) {
             ctx.fillStyle = 'rgba(140,185,225,0.55)';
             ctx.font = '500 11px system-ui, sans-serif';
             ctx.textAlign = 'center';
@@ -416,7 +443,10 @@ export function SkyTool() {
                     if (p) { sx += p[0]; sy += p[1]; n++; }
                 }
                 if (n < 4) continue;
-                ctx.fillText(ar ? (c[2] || c[1]) : c[1], sx / n, sy / n);
+                const nmTxt = ar ? (c[2] || c[1]) : c[1];
+                const tw2 = ctx.measureText(nmTxt).width;
+                if (!fits(sx / n - tw2 / 2, sy / n - 7, tw2, 14)) continue;
+                ctx.fillText(nmTxt, sx / n, sy / n);
             }
         }
 
@@ -570,14 +600,23 @@ function siderealHours(d: Date, lon: number): number {
     return (((gmst + lon) / 15) % 24 + 24) % 24;
 }
 
-/* Moon disc with the true phase: the lit limb faces the Sun. */
-function drawMoon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, phase: number, az: number, az0: number) {
+/* Moon disc with the true phase: bright limb on the sunward side, terminator as a half ellipse. */
+function drawMoon(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, phaseAngleDeg: number) {
+    const f = (1 + Math.cos(phaseAngleDeg * D2R)) / 2; /* illuminated fraction */
+    const rx = Math.max(0.01, r * Math.abs(2 * f - 1));
+    const waxing = phaseAngleDeg < 180;
     ctx.save();
-    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = '#20242c'; ctx.fill();
-    const lit = Math.max(0, Math.min(1, phase));
-    const waxing = Math.cos((az - az0) * D2R) >= 0;
-    ctx.beginPath(); ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2, !waxing);
-    ctx.ellipse(x, y, Math.abs(r * (2 * lit - 1)), r, 0, Math.PI / 2, -Math.PI / 2, lit > 0.5 ? !waxing : waxing);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = '#1b1f26'; ctx.fill();
+    /* the half of the disc that is always lit: the limb facing the Sun */
+    ctx.beginPath();
+    if (waxing) ctx.arc(x, y, r, -Math.PI / 2, Math.PI / 2, false);
+    else ctx.arc(x, y, r, Math.PI / 2, -Math.PI / 2, false);
     ctx.fillStyle = '#e8e6dd'; ctx.fill();
+    /* the terminator: a half ellipse that adds the gibbous part or eats the crescent */
+    ctx.beginPath();
+    if (waxing) ctx.ellipse(x, y, rx, r, 0, Math.PI / 2, -Math.PI / 2, true);
+    else ctx.ellipse(x, y, rx, r, 0, -Math.PI / 2, Math.PI / 2, true);
+    ctx.fillStyle = f > 0.5 ? '#e8e6dd' : '#1b1f26';
+    ctx.fill();
     ctx.restore();
 }
