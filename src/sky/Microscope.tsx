@@ -48,6 +48,10 @@ function normalise(sl: Slide): Slide {
     };
 }
 
+/* The title may already carry the stain (we add it there when two slides share a name),
+   so the row's second line must not say it again. */
+const bare = (t: string) => String(t || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '');
+
 export function MicroscopeTool() {
     const ar = readLang() === 'ar';
     const L = (en: string, arabic: string) => pickLang(en, arabic);
@@ -268,7 +272,13 @@ export function MicroscopeTool() {
                             onClick={() => setPickedId(m.id)}
                         >
                             <b>{L(m.titleEn, m.titleAr)}</b>
-                            <span>{L(m.stainEn || '', m.stainAr || '')}{m.hasSpots ? ' · ' + L('markers', 'علامات') : ''}</span>
+                            {(() => {
+                                const stain = L(m.stainEn || '', m.stainAr || '');
+                                const title = bare(L(m.titleEn, m.titleAr));
+                                const repeat = stain && (title.includes(bare(stain)) || bare(stain).includes(title));
+                                const parts = [repeat ? '' : stain, m.hasSpots ? L('markers', 'علامات') : ''].filter(Boolean);
+                                return parts.length ? <span>{parts.join(' · ')}</span> : null;
+                            })()}
                         </button>;
                     })}
                 </div>
@@ -331,7 +341,7 @@ export function MicroscopeTool() {
                 {L('Slide', 'الشريحة')}: <b>{slide.credit.title}</b> · {L('by', 'بقلم')} {slide.credit.author} ·{' '}
                 <a href={slide.credit.licenceUrl} target="_blank" rel="noreferrer noopener">{slide.credit.licence}</a> ·{' '}
                 <a href={slide.credit.page} target="_blank" rel="noreferrer noopener">{L('source on Wikimedia Commons', 'المصدر على ويكيميديا كومنز')}</a>
-                {slide.stainEn && <><br />{L(slide.stainEn, slide.stainAr || '')}</>}
+                {slide.stainEn && !bare(L(slide.titleEn, slide.titleAr)).includes(bare(slide.stainEn)) && <><br />{L(slide.stainEn, slide.stainAr || '')}</>}
                 {lowRes && <><br />{L(`Image resolution is limited (${slide.w}×${slide.h} px).`, `دقة الصورة محدودة (${slide.w}×${slide.h} بكسل).`)}</>}
             </p>}
         </>}

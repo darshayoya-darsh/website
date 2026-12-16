@@ -15,6 +15,8 @@ const courses = Array.isArray(raw.courses) ? raw.courses : [];
    untouched; only the served labels change. */
 const norm = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
 const vagueStain = (t) => !t || /^(not stated|stain \(unspecified\)?|unspecified|unknown)$/i.test(String(t).trim());
+/* Source data carries a few typos; the served label is the only place we correct them. */
+const spelling = (t) => String(t || '').replace(/\bGimsa\b/gi, 'Giemsa');
 function sourceTag(s) {
     const f = String(s.file || '');
     let m = f.match(/^phil[_-]?(\d+)/i);
@@ -29,12 +31,25 @@ function sourceTag(s) {
     if (!t) return f.replace(/\.jpg$/i, '');
     return t.length > 26 ? `${t.slice(0, 26).trim()}…` : t;
 }
+/* What separates two slides that share a title, in the order the owner asked for: the stain,
+   then the magnification, then the source image. Anything that just repeats the title is
+   skipped, because it separates nothing. */
 function pickTag(s, lang) {
-    const stain = lang === 'ar' ? (s.stainAr || s.stainEn) : s.stainEn;
-    if (!vagueStain(stain)) return stain;
+    const title = norm(s.titleEn);
+    const repeats = (t) => {
+        const n = norm(t);
+        return !n || n.includes(title) || title.includes(n);
+    };
+    const stain = spelling(lang === 'ar' ? (s.stainAr || s.stainEn) : s.stainEn);
     const mag = String(s.titleEn || '').match(/\b(\d{1,3})\s*[x×]\b/i);
-    if (mag) return `${mag[1]}x`;
-    return sourceTag(s);
+    const author = String((s.credit && s.credit.author) || '').trim();
+    const size = s.w && s.h ? `${s.w}×${s.h}` : '';
+    const options = [stain, mag ? `${mag[1]}x` : '', sourceTag(s), author.length < 30 ? author : '', size];
+    for (const o of options) {
+        if (vagueStain(o) || repeats(o)) continue;
+        return o;
+    }
+    return sourceTag(s) || size || 'copy';
 }
 const groups = new Map();
 for (const s of slides) {
@@ -52,9 +67,13 @@ for (const list of groups.values()) {
         let key = norm(tag);
         let n = seen.get(key) || 0;
         seen.set(key, n + 1);
-        if (n) { tag = `${tag} ${n + 1}`; tagAr = `${tagAr} ${n + 1}`; }
-        s.titleEn = `${String(s.titleEn).trim()} — ${tag}`;
-        s.titleAr = `${String(s.titleAr || s.titleEn).trim()} — ${tagAr}`;
+        if (n) {
+            const arDigit = '٠١٢٣٤٥٦٧٨٩';
+            tag = `${tag} (${n + 1})`;
+            tagAr = `${tagAr} (نسخة ${String(n + 1).split('').map((d) => arDigit[+d]).join('')})`;
+        }
+        s.titleEn = spelling(`${String(s.titleEn).trim()} — ${tag}`);
+        s.titleAr = spelling(`${String(s.titleAr || s.titleEn).trim()} — ${tagAr}`);
         renamed += 1;
     }
 }
