@@ -225,6 +225,8 @@ registerStrings({
     'deck.bullets_ph': { en: 'One point per line.', ar: 'كل سطر نقطة.' },
     'deck.bullets_aria': { en: 'Points of slide {n}', ar: 'نقط الشريحة {n}' },
     'deck.add_slide': { en: 'Add a slide', ar: 'إضافة شريحة' },
+    'deck.slides_count': { en: 'Slide {n} of {max}', ar: 'شريحة {n} من {max}' },
+    'deck.slides_limit': { en: 'You reached the maximum of {max} slides. To go longer, split the presentation into two files.', ar: 'وصلت للحد الأقصى {max} شريحة. لو محتاج أكتر، قسّم العرض على ملفين.' },
     'deck.del': { en: 'Delete slide', ar: 'حذف الشريحة' },
     'deck.up': { en: 'Move up', ar: 'لأعلى' },
     'deck.down': { en: 'Move down', ar: 'لأسفل' },

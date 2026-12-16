@@ -2031,9 +2031,18 @@ function DeckMakerInner() {
                             </div>
                         </div>)}
                     </div>
-                    <button type="button" className="azu-dk-add" onClick={addSlide} disabled={slides.length >= MAX_INPUT_SLIDES}>
-                        <Icon name="add" size={15} />{t('deck.add_slide')}
-                    </button>
+                    {/* عدد الشرائح ظاهر دايمًا، والحد بيبان لما تقرب منه، والزرار بيفضل في مكانه. */}
+                    <div className="azu-dk-addrow">
+                        <span className="azu-dk-slidecount" aria-live="polite">
+                            {t('deck.slides_count', { n: slides.length, max: MAX_INPUT_SLIDES })}
+                        </span>
+                        <button type="button" className="azu-dk-add" onClick={addSlide} disabled={slides.length >= MAX_INPUT_SLIDES}>
+                            <Icon name="add" size={15} />{t('deck.add_slide')}
+                        </button>
+                    </div>
+                    {slides.length >= MAX_INPUT_SLIDES && <p className="azu-dk-note azu-dk-limit" role="status">
+                        {t('deck.slides_limit', { max: MAX_INPUT_SLIDES })}
+                    </p>}
 
                     <StarterPanel hasContent={filled.length > 0} onApply={(next) => { setSlides(next); setAt(0); }} />
 
