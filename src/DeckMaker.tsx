@@ -9,7 +9,7 @@ import { contrastRatio, fixInk, type ContrastIssue } from './deckContrast';
 import { checkPlan, checkEmptyCards, checkAcademic, checkImages, type QualityIssue } from './deckQuality';
 import { t, useLang, readLang } from './i18n';
 import {
-    TEMPLATES, FONTS, FONT_ORDER, SYSTEM_FONTS, logoModeOf, MAX_BULLETS, MAX_PLAN_SLIDES,
+    TEMPLATES, FONTS, FONT_ORDER, SYSTEM_FONTS, logoModeOf, MAX_BULLETS,
     buildPlan, bulletLines, extraBullets, longestPoint, splitExtra, pointLines,
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
@@ -1182,7 +1182,7 @@ function DeckMakerInner() {
         const missBuild = missingName();
         if (missBuild) { setMsg({ kind: 'err', key: 'deck.image_name_required_page', params: { n: missBuild.page } }); return; }
         if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return; }
-        if (plan.length > MAX_PLAN_SLIDES) { setMsg({ kind: 'err', key: 'deck.err_big', params: { n: MAX_PLAN_SLIDES } }); return; }
+        /* مفيش سقف لعدد الصفحات: الحد الحقيقي هو حجم بيانات العرض (٢٥٦ ك.ب). */
         if (!quality) {
             const q = [...checkEmptyCards(slides, plan), ...checkPlan(plan), ...checkAcademic(plan, slides, !!settings.refs.trim())];
             const imgs = (await checkImages(slides)).map((x) => ({ ...x, page: (plan.find((p) => p.srcId === x.slideId)?.page ?? 0) + 1 }));
