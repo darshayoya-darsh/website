@@ -517,7 +517,6 @@ export const FONT_ORDER: FontId[] = ['office', 'tahoma', 'cairo', 'tajawal', 'al
 export const tplOf = (id: string): Template => TEMPLATES[id as TemplateId] || TEMPLATES.cream;
 export const fontOf = (id: string): { head: string; body: string; css: string } => FONTS[id as FontId] || FONTS.cairo;
 
-export const MAX_INPUT_SLIDES = 40;
 export const MAX_BULLETS = 8;
 export const MAX_PLAN_SLIDES = 120;
 
@@ -758,7 +757,8 @@ export function parseOutline(text: string): { title: string; bullets: string[] }
         if (!cur) { cur = { title: '', bullets: [] }; out.push(cur); }
         cur.bullets.push(bullet);
     }
-    return out.filter((s) => s.title || s.bullets.length).slice(0, MAX_INPUT_SLIDES);
+    /* مفيش حد لعدد الشرائح: الحد الحقيقي هو حجم بيانات العرض نفسه. */
+    return out.filter((s) => s.title || s.bullets.length);
 }
 
 export function safeFileName(title: string): string {
