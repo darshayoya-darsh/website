@@ -1192,29 +1192,43 @@ async function sendOne(kind, key, from, fromName, to, subject, text) {
     } catch { return false; }
 }
 
-async function handleEmailHook(request, env) {
-    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
-    const raw = await request.text();
-    if (!(await hookSignatureOk(env, request, raw))) return json({ error: 'unauthorized' }, 401);
-    let p;
-    try { p = JSON.parse(raw); } catch { return json({ error: 'bad body' }, 400); }
+/* Sending happens after the answer: Supabase waits only a few seconds for this
+   hook, and a slow provider must never turn into a failed sign-in or password
+   reset on the page. The signature check is the one thing answered before it,
+   because a request that did not come from the project is not a delivery
+   problem, it is someone trying to use us as an open relay. */
+async function deliverHookMail(env, p) {
     const to = String(p?.user?.email || '').trim();
-    const action = String(p?.email_data?.email_action_type || 'signup');
-    if (!to) return json({ ok: true }, 200);
-    const mail = hookMail(action, p?.email_data || {});
+    if (!to) return;
+    const mail = hookMail(String(p?.email_data?.email_action_type || 'signup'), p?.email_data || {});
     const from = String(env.EMAIL_FROM || '').trim();
     const fromName = String(env.EMAIL_FROM_NAME || 'AZU Science').trim();
+    if (!from) return;
 
     /* Primary then fallback. Order lives in the environment so a provider can be
        swapped or removed without touching this code. */
     const chain = [
         [String(env.EMAIL_PROVIDER_1 || '').trim(), env.EMAIL_KEY_1],
         [String(env.EMAIL_PROVIDER_2 || '').trim(), env.EMAIL_KEY_2],
-    ].filter(([kind, key]) => kind && key && from);
+    ].filter(([kind, key]) => kind && key);
     for (const [kind, key] of chain) {
-        if (await sendOne(kind, key, from, fromName, to, mail.subject, mail.text)) return json({ ok: true }, 200);
+        if (await sendOne(kind, key, from, fromName, to, mail.subject, mail.text)) return;
     }
-    return json({ ok: true, sent: false }, 200);
+}
+
+async function handleEmailHook(request, env, ctx) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const raw = await request.text();
+    if (!(await hookSignatureOk(env, request, raw))) return json({ error: 'unauthorized' }, 401);
+    let p = null;
+    try { p = JSON.parse(raw); } catch { p = null; }
+    /* Everything below answers 200: a body we cannot read, a provider that is
+       down, a provider out of quota. The auth action has already happened. */
+    if (p) {
+        const job = deliverHookMail(env, p);
+        if (ctx && ctx.waitUntil) ctx.waitUntil(job); else await job;
+    }
+    return json({ ok: true }, 200);
 }
 
 /* ---- Session age, enforced here ------------------------------------------
@@ -1789,7 +1803,7 @@ export default {
             if (url.pathname === '/auth/resend') return await handleResend(request, env);
             if (url.pathname === '/auth/verify/send') return await handleVerifySend(request, env);
             if (url.pathname === '/auth/verify/mark') return await handleVerifyMark(request, env);
-            if (url.pathname === '/hooks/send-email') return await handleEmailHook(request, env);
+            if (url.pathname === '/hooks/send-email') return await handleEmailHook(request, env, ctx);
             if (url.pathname === '/auth/refresh') return await handleRefresh(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env, ctx);
         } catch (e) {

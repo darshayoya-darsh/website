@@ -1567,6 +1567,10 @@ function EmailVerifyNotice() {
     const [busy, setBusy] = React.useState(false);
     const [capTok, setCapTok] = React.useState('');
     const [capReset, setCapReset] = React.useState(0);
+    /* Read once: the sentence below belongs to the first screen after signing up. */
+    const [justSignedUp] = React.useState(() => {
+        try { const v = sessionStorage.getItem('azu_signed_up_v1'); if (v) sessionStorage.removeItem('azu_signed_up_v1'); return !!v; } catch { return false; }
+    });
     if (!session || session.user.emailVerified !== false) return null;
 
     const send = async () => {
@@ -1595,6 +1599,7 @@ function EmailVerifyNotice() {
     return <div className="azu-confirmed" dir="auto" role="status">
         <Icon name="mail" size={16} />
         <span>
+            {justSignedUp && <span style={{ display: 'block' }}>{pickLang('Your account is ready. We sent a confirmation email — if it does not arrive, try sending it again in a few minutes.', 'اتعمل حسابك. بعتنا رسالة تأكيد على بريدك — لو مجتش، جرّب تبعتها تاني بعد شوية.')}</span>}
             {pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}
             {open && !code && <span className="azu-captcha"><CaptchaBox onToken={setCapTok} resetKey={capReset} /></span>}
             {open && <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" style={{ marginInlineStart: 8, width: 110 }} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" />}
