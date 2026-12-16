@@ -84,7 +84,7 @@ export function TopNavLinks({ onNavigate, variant = 'bar' }: { onNavigate?: () =
             const items = gr.items.filter(show);
             if (!items.length) return null;
             return <div className="azu-navgroup" key={gr.key}>
-                <span className="azu-navgroup-label">{gr.key}</span>
+                <span className="azu-navgroup-label">{t('nav.group.' + gr.key.toLowerCase())}</span>
                 {items.map(link)}
             </div>;
         })}</>;

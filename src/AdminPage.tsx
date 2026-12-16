@@ -317,7 +317,9 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     const mine = React.useMemo(() => files.filter((f) => canManage(grants, isSuper, f.faculty, f.department, f.year)), [files, grants, isSuper]);
     const facs = [...new Set(mine.map((f) => f.faculty))];
     const deps = [...new Set(mine.filter((f) => !fac || f.faculty === fac).map((f) => f.department))];
-    const years = [...new Set(mine.map((f) => f.year))].sort();
+    /* كل السنوات ظاهرة في الفلتر، مش بس اللي عندها ملفات — قائمة بتتفضّي
+       لحد ما تلمس القسم كانت بتلبّس المستخدم. */
+    const years = [1, 2, 3, 4];
     const needle = q.trim().toLowerCase();
     const list = React.useMemo(() => {
         const out = mine.filter((f) =>

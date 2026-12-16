@@ -222,7 +222,7 @@ function TopBar() {
     useHeaderStagger(headerRef);
     return <>
         <header ref={headerRef} className={`azu-topbar${scrolled ? ' is-scrolled' : ''}`}>
-            <button type="button" className="azu-iconbtn azu-menu-btn" aria-label="Menu" title="Menu"
+            <button type="button" className="azu-iconbtn azu-menu-btn" aria-label={t('header.menu')} title={t('header.menu')}
                 onClick={() => setMenuOpen(true)}>
                 <Icon name="menu" size={19} />
             </button>
@@ -233,14 +233,14 @@ function TopBar() {
                     <span className="azu-brand-sub">{t('header.brand_sub')}</span>
                 </span>
             </Link>
-            <nav className="azu-nav" aria-label="Main">
+            <nav className="azu-nav" aria-label={t('header.main_nav')}>
                 <TopNavLinks />
             </nav>
-            <button type="button" className="azu-agent-entry azu-hdr-search" aria-label="Search everything" title="Search everything"
+            <button type="button" className="azu-agent-entry azu-hdr-search" aria-label={t('header.search')} title={t('header.search')}
                 onClick={() => setSearchOpen(true)}>
                 <Icon name="search" size={16} />
             </button>
-            <button type="button" className="azu-agent-entry azu-hdr-agent" aria-label="AZU Science smart assistant" title="AZU Science smart assistant"
+            <button type="button" className="azu-agent-entry azu-hdr-agent" aria-label={t('header.assistant')} title={t('header.assistant')}
                 onClick={() => window.dispatchEvent(new CustomEvent(AGENT_OPEN_EVENT))}>
                 <Icon name="spark" size={16} />
             </button>
