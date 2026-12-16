@@ -7,6 +7,8 @@
      PowerPoint for Android. Fonts are named only, and motion is replaced by
      splitting the content across more slides. */
 
+import { iconPng, ICON_LABEL } from './deckIcons';
+
 export type TemplateId = 'cream' | 'white' | 'dark' | 'graphite' | 'neutral';
 export type FontId = 'cairo' | 'almarai' | 'office' | 'tahoma' | 'tajawal' | 'amiri' | 'notokufi' | 'notonaskh' | 'readex' | 'plex' | 'messiri' | 'changa' | 'lalezar' | 'mada' | 'rubik' | 'alexandria';
 export type DeckLang = 'ar' | 'en';
@@ -170,7 +172,7 @@ export function imgPosOf(v: unknown): ImgPos | undefined {
 
 /* حد الصورة النهائي: جوّه الشريحة، تحت شريط العنوان، وبرّه ركن الشعار.
    بيتحسب وقت العرض والتصدير كمان، مش وقت السحب بس. */
-export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0, logo = logoRect(true, 'md')): { x: number; y: number; w: number; h: number } {
+export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0, logo = logoRect(true, 'md'), defX?: number): { x: number; y: number; w: number; h: number } {
     const base = shape === 'circle' ? 295 : 405;
     const w = Math.max(120, Math.min(900, pos?.w ?? base));
     const h = w * (295 / base);
@@ -184,7 +186,7 @@ export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0, logo
     const maxCx = 1000 - bw / 2;
     const minCy = 92 + bh / 2;
     const maxCy = 562 - bh / 2;
-    let cx = Math.max(minCx, Math.min(maxCx, (pos?.x ?? (1000 - 70 - w)) + w / 2));
+    let cx = Math.max(minCx, Math.min(maxCx, (pos?.x ?? (defX !== undefined ? defX : 1000 - 70 - w)) + w / 2));
     let cy = Math.max(minCy, Math.min(maxCy, (pos?.y ?? 147) + h / 2));
     /* نفس إحداثيات الشعار بالظبط زي ما هي متحسوبة في logoRect. */
     const logoX0 = logo.x;
@@ -203,7 +205,66 @@ export function clampImg(pos: ImgPos | undefined, shape: ImgShape, rot = 0, logo
     return { x: Math.round(cx - w / 2), y: Math.round(cy - h / 2), w, h };
 }
 
-export type DeckSlide = { id: string; title: string; bullets: string; notes?: string; image?: string; imagePath?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; table?: DeckTable; chart?: DeckChart; colors?: SlideColors };
+export const MAX_SLIDE_IMAGES = 3;
+export const IMAGE_NAME_MAX = 60;
+
+/* اسم الصورة إجباري: مفيش صورة بتتحفظ أو تتصدّر من غير اسم. الاسم هو اللي بيظهر
+   تحت الصورة وفي وصف الصورة جوه الملف، مش اسم الملف الخام. */
+export function imgName(v: unknown): string {
+    return typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, IMAGE_NAME_MAX) : '';
+}
+export function nameFromFile(fileName: string): string {
+    const base = (fileName || '').replace(/\.[a-z0-9]+$/i, '').replace(/[_]+/g, ' ').trim();
+    return base.slice(0, IMAGE_NAME_MAX);
+}
+
+/* قص الصورة: تكبير ١–٣ مرات وتحريك جوه الإطار (نسبة من الفايض). */
+export type DeckCrop = { zoom: number; ox: number; oy: number };
+export function cleanCrop(v: unknown): DeckCrop | undefined {
+    const c = v as { zoom?: unknown; ox?: unknown; oy?: unknown } | null | undefined;
+    if (!c || typeof c !== 'object') return undefined;
+    const z = Number(c.zoom);
+    const ox = Number(c.ox);
+    const oy = Number(c.oy);
+    if (!Number.isFinite(z) || z <= 1.001) return undefined;
+    const clamp = (n: number) => (Number.isFinite(n) ? Math.max(-50, Math.min(50, Math.round(n))) : 0);
+    return { zoom: Math.min(3, Math.max(1.01, Math.round(z * 100) / 100)), ox: clamp(ox), oy: clamp(oy) };
+}
+export type DeckExtraImage = { src: string; path?: string; name: string; crop?: DeckCrop };
+export type DeckImageItem = { src: string; name: string; shape?: ImgShape; shadow?: number; crop?: DeckCrop };
+
+/* شكل/أيقونة علمية على الشريحة: النوع والموضع والحجم بوحدات 1000×562. */
+export type DeckIcon = { id: string; icon: string; x: number; y: number; w: number; label?: string; ink?: 'accent' | 'ink' };
+export const ICON_MIN_W = 40;
+export const ICON_MAX_W = 220;
+
+export function clampIcon(v: { x?: number; y?: number; w?: number }): { x: number; y: number; w: number } {
+    const w = Math.max(ICON_MIN_W, Math.min(ICON_MAX_W, Math.round(v.w ?? 90)));
+    const x = Math.max(0, Math.min(1000 - w, Math.round(v.x ?? 90)));
+    const y = Math.max(0, Math.min(562 - w, Math.round(v.y ?? 140)));
+    return { x, y, w };
+}
+
+export function cleanIcons(v: unknown): DeckIcon[] | undefined {
+    if (!Array.isArray(v)) return undefined;
+    const out: DeckIcon[] = [];
+    for (const raw of v) {
+        const o = raw as DeckIcon | null;
+        if (!o || typeof o.icon !== 'string' || !o.icon) continue;
+        const g = clampIcon(o);
+        out.push({
+            id: typeof o.id === 'string' && o.id ? o.id : `ic-${o.icon}-${g.x}-${g.y}`,
+            icon: o.icon,
+            x: g.x, y: g.y, w: g.w,
+            label: typeof o.label === 'string' && o.label.trim() ? o.label.trim().slice(0, 60) : undefined,
+            ink: o.ink === 'ink' ? 'ink' : 'accent',
+        });
+        if (out.length >= 8) break;
+    }
+    return out.length ? out : undefined;
+}
+
+export type DeckSlide = { id: string; title: string; bullets: string; notes?: string; image?: string; imagePath?: string; imgShape?: ImgShape; imgShadow?: number; imgPos?: ImgPos; imgCrop?: DeckCrop; imageName?: string; extra?: DeckExtraImage[]; table?: DeckTable; chart?: DeckChart; colors?: SlideColors; icons?: DeckIcon[] };
 export function imgShapeOf(v: unknown): ImgShape { return v === 'circle' || v === 'round' ? v : 'rect'; }
 export function shadowOf(v: unknown): number {
     const n = typeof v === 'number' ? v : Number(v);
@@ -262,6 +323,77 @@ export function contentBottom(rtl: boolean, sz: unknown, x0: number, x1: number,
     const r = logoRect(rtl, sz);
     const overlap = x0 < r.x + r.w && x1 > r.x;
     return overlap ? Math.min(defBottom, r.y - 8) : defBottom;
+}
+
+/* شبكة صور الشريحة (٢ أو ٣ صور) بوحدات التصميم 1000×562: نفس الأرقام للمعاينة
+   والتصدير. الصور بتتوزّع عمودين، وكل خانة بنسبة ٣:٢ واسمها تحتها. */
+export const IMG_CELL_ASPECT = 1.5;
+export const IMG_CAP_H = 22;
+export type ImgCell = { x: number; y: number; w: number; h: number };
+export function imageGrid(n: number, colX: number, colW: number, top: number, bottom: number): ImgCell[] {
+    const count = Math.max(1, Math.min(MAX_SLIDE_IMAGES, n));
+    const cols = count === 1 ? 1 : 2;
+    const rows = Math.ceil(count / cols);
+    const gapX = 12, gapY = 12;
+    const avail = Math.max(60, bottom - top);
+    let w = (colW - gapX * (cols - 1)) / cols;
+    let h = w / IMG_CELL_ASPECT;
+    const need = rows * (h + IMG_CAP_H) + (rows - 1) * gapY;
+    if (need > avail) {
+        const k = (avail - rows * IMG_CAP_H - (rows - 1) * gapY) / (rows * h);
+        h *= Math.max(0.3, k);
+        w = h * IMG_CELL_ASPECT;
+    }
+    const blockH = rows * (h + IMG_CAP_H) + (rows - 1) * gapY;
+    const y0 = top + Math.max(0, (avail - blockH) / 2);
+    const out: ImgCell[] = [];
+    for (let i = 0; i < count; i++) {
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const inRow = r === rows - 1 && count % cols ? count % cols : cols;
+        const rowW = inRow * w + (inRow - 1) * gapX;
+        const x0 = colX + (colW - rowW) / 2;
+        out.push({ x: Math.round(x0 + c * (w + gapX)), y: Math.round(y0 + r * (h + IMG_CAP_H + gapY)), w: Math.round(w), h: Math.round(h) });
+    }
+    return out;
+}
+
+export function slideImages(sl: DeckSlide): DeckImageItem[] {
+    const out: DeckImageItem[] = [];
+    if (sl.image) out.push({ src: sl.image, name: imgName(sl.imageName), shape: sl.imgShape, shadow: sl.imgShadow, crop: cleanCrop(sl.imgCrop) });
+    for (const e of sl.extra || []) if (e && e.src) out.push({ src: e.src, name: imgName(e.name), shape: sl.imgShape, shadow: sl.imgShadow, crop: cleanCrop(e.crop) });
+    return out.slice(0, MAX_SLIDE_IMAGES);
+}
+
+/* قص على canvas بنسبة الإطار المطلوب: الناتج صورة مقصوصة فعليًا، فبوربوينت بيعرضها
+   زي ما هي من غير بيانات قص ممكن تتفسر غلط. */
+export async function cropImage(src: string, crop: DeckCrop | undefined, aspect: number): Promise<string> {
+    if (!crop) return src;
+    try {
+        const img = await new Promise<HTMLImageElement>((res, rej) => {
+            const i = new Image();
+            i.onload = () => res(i);
+            i.onerror = rej;
+            i.src = src;
+        });
+        const W = img.naturalWidth, H = img.naturalHeight;
+        let bw = W, bh = W / aspect;
+        if (bh > H) { bh = H; bw = H * aspect; }
+        bw /= crop.zoom;
+        bh /= crop.zoom;
+        const maxX = W - bw, maxY = H - bh;
+        const sx = Math.max(0, Math.min(maxX, (maxX / 2) * (1 + crop.ox / 50)));
+        const sy = Math.max(0, Math.min(maxY, (maxY / 2) * (1 + crop.oy / 50)));
+        const c = document.createElement('canvas');
+        c.width = Math.round(bw);
+        c.height = Math.round(bh);
+        const ctx = c.getContext('2d');
+        if (!ctx) return src;
+        ctx.drawImage(img, sx, sy, bw, bh, 0, 0, c.width, c.height);
+        return c.toDataURL('image/jpeg', 0.9);
+    } catch {
+        return src;
+    }
 }
 
 export type Template = {
@@ -377,9 +509,14 @@ export type PlanSlide = {
     page: number;
     numbered?: boolean;
     image?: string;
+    /* كل صور الشريحة بالترتيب (الأساسية أول واحدة) وأسماءها. */
+    images?: DeckImageItem[];
     imgShape?: ImgShape;
     imgShadow?: number;
     imgPos?: ImgPos;
+    imgCrop?: DeckCrop;
+    imageName?: string;
+    icons?: DeckIcon[];
     table?: DeckTable;
     chart?: DeckChart;
     colors?: SlideColors;
@@ -447,7 +584,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
                الصورة كانت بتتشال هنا لو الشريحة ملهاش نقط. */
             if (title || sl.table || sl.chart || sl.image) {
                 const tchunks = sl.table ? splitTable(sl.table, false) : [];
-                out.push({ kind: 'body', title, bullets: [], page: page++, srcId: sl.id, notes: sl.notes, table: tchunks[0], chart: sl.chart, colors: sl.colors, image: sl.image, imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos });
+                out.push({ kind: 'body', title, bullets: [], page: page++, srcId: sl.id, notes: sl.notes, table: tchunks[0], chart: sl.chart, colors: sl.colors, image: sl.image, images: slideImages(sl), imgCrop: cleanCrop(sl.imgCrop), imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos, icons: cleanIcons(sl.icons) });
                 for (let t = 1; t < tchunks.length; t++) {
                     out.push({ kind: 'body', title: `${title}${contFor(title)}`.trim(), bullets: [], page: page++, srcId: sl.id, table: tchunks[t], colors: sl.colors });
                 }
@@ -469,7 +606,7 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
             const head = c === 0 ? title : `${title}${contFor(title)}`.trim();
             const chunk = chunks[c];
             if (!s.progressive) {
-                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, srcId: sl.id, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? tchunks2[0] : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined });
+                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, srcId: sl.id, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, images: c === 0 ? slideImages(sl) : undefined, imgCrop: c === 0 ? cleanCrop(sl.imgCrop) : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? tchunks2[0] : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined, icons: c === 0 ? cleanIcons(sl.icons) : undefined });
                 continue;
             }
             for (let k = 0; k < chunk.length; k++) {
@@ -481,9 +618,12 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
                     srcId: sl.id,
                     notes: c === 0 && k === 0 ? sl.notes : undefined,
                     image: c === 0 && k === 0 ? sl.image : undefined,
+                    images: c === 0 && k === 0 ? slideImages(sl) : undefined,
+                    imgCrop: c === 0 && k === 0 ? cleanCrop(sl.imgCrop) : undefined,
                     imgShape: c === 0 && k === 0 ? sl.imgShape : undefined,
                     imgShadow: c === 0 && k === 0 ? sl.imgShadow : undefined,
                     imgPos: c === 0 && k === 0 ? sl.imgPos : undefined,
+                    icons: c === 0 && k === 0 ? cleanIcons(sl.icons) : undefined,
                     table: c === 0 && k === 0 ? tchunks2[0] : undefined,
                     chart: c === 0 && k === 0 ? sl.chart : undefined,
                     colors: c === 0 && k === 0 ? sl.colors : undefined,
@@ -800,23 +940,62 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
             });
         }
         rect(sl, rtl ? W - 3.1 : 0.9, topH + 0.18, 2.2, 0.05, cAcc);
-        const hasImg = !!p.image;
+        const imgs = p.images && p.images.length ? p.images : (p.image ? [{ src: p.image, name: imgName(p.imageName), shape: p.imgShape, shadow: p.imgShadow, crop: cleanCrop(p.imgCrop) }] : []);
+        const multiImg = imgs.length > 1;
+        const hasImg = imgs.length > 0;
         const hasTable = !!(p.table && p.table.rows.length);
         const hasChart = !!(p.chart && p.chart.rows.length);
         const imgW = hasImg ? (imgShapeOf(p.imgShape) === 'circle' ? 2.95 : 4.05) : 0;
         const textW = hasImg ? W - 2.0 - imgW : W - 1.8;
         /* الصورة بتترسم قبل النص أو بعده حسب ترتيبها. */
+        /* أكتر من صورة: عمود الصور بيتقسم بالتساوي عليهم، وكل صورة بتتحفظ نسبها (contain)
+           جوه خانتها، واسمها بيتكتب تحتها. من غير تدوير ولا سحب — مكانهم محسوب. */
+        const drawImagesGrid = async () => {
+            if (!multiImg) return;
+            /* عمود الصور بيقف ناحية بعيد عن النص: النص في اليمين عربي وفي الشمال إنجليزي،
+               فالصور بتاخد الناحية التانية — مش فوق النص. الخانات من imageGrid نفسها
+               اللي المعاينة بتستخدمها، فالملف بيطلع زي الشاشة بالظبط. */
+            const colX = rtl ? 0.9 : W - 0.9 - imgW;
+            const top = topH + 0.48;
+            const bottom = contentBottom(rtl, s.logoSz, colX * 100, (colX + imgW) * 100, 562 - 76) / 100;
+            const cells = imageGrid(imgs.length, colX * 100, imgW * 100, top * 100, bottom * 100);
+            for (let i = 0; i < cells.length; i++) {
+                const im = imgs[i];
+                const c = cells[i];
+                const bw = c.w / 100, bh = c.h / 100, bx = c.x / 100, by = c.y / 100;
+                const shaped = im.crop
+                    ? await cropImage(im.src, im.crop, c.w / c.h)
+                    : await shapeImage(im.src, imgShapeOf(im.shape ?? p.imgShape));
+                const sh = shadowOf(im.shadow ?? p.imgShadow);
+                sl.addImage({
+                    data: shaped, x: bx, y: by, w: bw, h: bh,
+                    altText: im.name || undefined,
+                    sizing: { type: 'contain', w: bw, h: bh },
+                    ...(sh > 0 ? { shadow: { type: 'outer', blur: Math.round(2 + sh * 0.38), offset: Math.round(1 + sh * 0.09), angle: 90, opacity: Math.min(0.6, 0.15 + sh * 0.004) } } : {}),
+                });
+                if (im.name) {
+                    sl.addText(im.name, {
+                        x: bx, y: by + bh + 0.02, w: bw, h: IMG_CAP_H / 100,
+                        fontFace: font.body, fontSize: 9, color: tpl.dim, align: 'center',
+                        rtlMode: rtl, lang: langTag, valign: 'top',
+                    });
+                }
+            }
+        };
         const drawImage = async () => {
-            if (!hasImg) return;
-            const shaped = await shapeImage(p.image!, imgShapeOf(p.imgShape));
+            if (!hasImg || multiImg) return;
+            const picAspect = imgW / (imgW * (2.95 / imgW));
+            const cropped = p.imgCrop ? await cropImage(imgs[0].src, p.imgCrop, picAspect) : imgs[0].src;
+            const shaped = await shapeImage(cropped, imgShapeOf(p.imgShape));
             const sh = shadowOf(p.imgShadow);
             const ip = p.imgPos || {};
-            const cl = clampImg(ip, imgShapeOf(p.imgShape), ip?.rot ?? 0, logoRect(rtl, s.logoSz));
+            const cl = clampImg(ip, imgShapeOf(p.imgShape), ip?.rot ?? 0, logoRect(rtl, s.logoSz), rtl ? 0.9 : undefined);
             const pxW = cl.w / 100;
             const pxX = cl.x / 100;
             const pxY = cl.y / 100;
             sl.addImage({
                 data: shaped, x: pxX, y: pxY, w: pxW, h: pxW * (2.95 / imgW),
+                altText: (imgs[0] && imgs[0].name) || undefined,
                 sizing: { type: 'contain', w: pxW, h: pxW * (2.95 / imgW) },
                 ...(ip.rot ? { rotate: Math.round(ip.rot) } : {}),
                 ...(sh > 0 ? { shadow: { type: 'outer', blur: Math.round(2 + sh * 0.38), offset: Math.round(1 + sh * 0.09), angle: 90, opacity: Math.min(0.6, 0.15 + sh * 0.004) } } : {}),
@@ -831,7 +1010,29 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 });
             }
         };
-        if (!(p.imgPos?.z === 'front')) await drawImage();
+        /* الأشكال العلمية: PNG شفاف من نفس مسار الـSVG اللي على الشاشة. */
+        const drawIcons = async () => {
+            const list = p.icons || [];
+            for (const ic of list) {
+                const png = await iconPng(ic.icon, ic.ink === 'ink' ? cInk : cAcc, 512);
+                if (!png) continue;
+                const sz = ic.w / 100;
+                sl.addImage({
+                    data: png, x: ic.x / 100, y: ic.y / 100, w: sz, h: sz,
+                    altText: ic.label || ICON_LABEL[ic.icon]?.[s.lang === 'ar' ? 'ar' : 'en'] || ic.icon,
+                    sizing: { type: 'contain', w: sz, h: sz },
+                });
+                if (ic.label) {
+                    sl.addText(ic.label, {
+                        x: ic.x / 100, y: (ic.y + ic.w) / 100, w: sz, h: 0.24,
+                        fontFace: font.body, fontSize: 9, color: tpl.dim, align: 'center',
+                        rtlMode: rtl, lang: langTag, valign: 'top',
+                    });
+                }
+            }
+        };
+        if (!(p.imgPos?.z === 'front')) { await drawImagesGrid(); await drawImage(); }
+        await drawIcons();
         if (p.bullets.length) {
             const runs = p.bullets.map((b) => ({
                 text: b.text,
@@ -853,7 +1054,7 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
                 valign: 'top', lineSpacingMultiple: 1.15,
             });
         }
-        if (p.imgPos?.z === 'front') await drawImage();
+        if (p.imgPos?.z === 'front') { await drawImagesGrid(); await drawImage(); }
         /* جدول الشريحة: تحت النقط (أو مكانها لو مفيش نقط)، بنفس ألوان القالب. */
         if (hasTable) {
             const tb = p.table!;

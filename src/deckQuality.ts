@@ -1,6 +1,6 @@
 /* فحص الجودة قبل التصدير: بيمسك الحاجات اللي بتطلع عرض وحش أو ناقص قبل ما الطالب
    ينزّل الملف ويقدّمه. الفحص نصّي/هيكلي — سريع ومحلي، مفيش سيرفر. */
-import type { PlanSlide, DeckSlide } from './deckModel';
+import { slideImages, type PlanSlide, type DeckSlide } from './deckModel';
 
 export type QualityKind = 'empty' | 'title_long' | 'text_long' | 'image_small' | 'dup'
     | 'no_title' | 'short_point' | 'repeat_point' | 'too_many_points' | 'no_refs' | 'deck_long';
@@ -100,16 +100,17 @@ export function checkPlan(plan: PlanSlide[]): QualityIssue[] {
 /* الصور: بنقيس عرضها الحقيقي. صورة صغيرة بتتكبّر في الشريحة وبتطلع مبكسلة. */
 export async function checkImages(slides: DeckSlide[]): Promise<QualityIssue[]> {
     const out: QualityIssue[] = [];
-    const jobs = slides.filter((s) => s.image);
-    for (const s of jobs) {
-        const src = s.image || '';
-        const w = await new Promise<number>((resolve) => {
-            const img = new Image();
-            img.onload = () => resolve(img.naturalWidth || 0);
-            img.onerror = () => resolve(0);
-            img.src = src;
-        });
-        if (w > 0 && w < IMAGE_MIN_PX) out.push({ page: 0, slideId: s.id, kind: 'image_small', detail: String(w) });
+    /* كل صور الشريحة، مش الأساسية بس: الصورة الإضافية الصغيرة بتطلع مبكسلة زيها زي أي صورة. */
+    for (const s of slides) {
+        for (const im of slideImages(s)) {
+            const w = await new Promise<number>((resolve) => {
+                const img = new Image();
+                img.onload = () => resolve(img.naturalWidth || 0);
+                img.onerror = () => resolve(0);
+                img.src = im.src;
+            });
+            if (w > 0 && w < IMAGE_MIN_PX) { out.push({ page: 0, slideId: s.id, kind: 'image_small', detail: String(w) }); break; }
+        }
     }
     return out;
 }

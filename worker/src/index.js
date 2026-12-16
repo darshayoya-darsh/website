@@ -1230,6 +1230,63 @@ async function kvLimit(env, key, cap, windowSec) {
     return false;
 }
 
+/* عدّاد من غير استهلاك: بيتقرا عشان نقول للطالب فاضل كام رسالة قبل ما يستخدم. */
+async function kvUsed(env, key, windowSec) {
+    if (!env.AZU_CACHE) return 0;
+    const k = `rl:${key}:${Math.floor(Date.now() / (windowSec * 1000))}`;
+    try { return Number(await env.AZU_CACHE.get(k)) || 0; } catch { return 0; }
+}
+
+/* ---------- مساعد العرض التقديمي (اختياري، منفصل عن إنشاء العرض) ----------
+   الطالب بيسأل عن عرضه، والمساعد بيرد باقتراحات نص بس. مفيش أي تعديل تلقائي على
+   العرض، ومفيش استدعاء من غير ما الطالب يدوس. عدّاد منفصل عن مساعد المذاكرة. */
+const DECK_AI_DAY = 20;
+const DECK_AI_HOUR = 5;
+const DECK_AI_SYS = 'You are a presentation coach for university science students in Egypt. '
+    + 'The student is building a slide deck and asks for help with its content. '
+    + 'Answer in the language of the question (Arabic or English), briefly and directly, '
+    + 'as short numbered points the student can put on a slide. No emoji, no markdown headings, '
+    + 'no code blocks. Never invent data, references or results.';
+
+async function deckAiLeft(env, userId) {
+    const used = await kvUsed(env, `${userId}:deckai:day`, 86400);
+    return Math.max(0, DECK_AI_DAY - used);
+}
+
+async function handleDeckAi(request, env, url) {
+    const token = bearer(request);
+    if (!token) return json({ error: 'Sign in to use the assistant.' }, 401);
+    const user = await verifyUser(env, token);
+    if (!user?.id) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
+
+    if (request.method === 'GET') {
+        return json({ left: await deckAiLeft(env, user.id), cap: DECK_AI_DAY });
+    }
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    if (!env.GROQ_API_KEY) return json({ error: 'The assistant is not available right now.' }, 503);
+
+    const left = await deckAiLeft(env, user.id);
+    if (left <= 0 || await kvLimit(env, `${user.id}:deckai:hour`, DECK_AI_HOUR, 3600)) {
+        return json({ error: 'You have reached the limit. Try again later.', left: 0, cap: DECK_AI_DAY }, 429);
+    }
+    await kvLimit(env, `${user.id}:deckai:day`, DECK_AI_DAY, 86400);
+
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'That request could not be read.' }, 400); }
+    const ask = String(body?.ask || '').replace(/\s+/g, ' ').trim().slice(0, 500);
+    const outline = String(body?.outline || '').replace(/\u0000/g, ' ').trim().slice(0, 4000);
+    if (ask.length < 4) return json({ error: 'Write what you need first.' }, 400);
+
+    const r = await groqChat(env, DECK_AI_SYS,
+        'The deck so far (titles and points):\n---\n' + (outline || '(empty)') + '\n---\n\nStudent: ' + ask,
+        { maxTokens: 700, timeout: 30000 });
+    if (!r.text) {
+        await logError(env, request, new Error(`deck ai failed (${r.status})`), 503, '/deck-ai');
+        return json({ error: 'The assistant did not answer. Try again.' }, 503);
+    }
+    return json({ answer: r.text.slice(0, 3000), left: Math.max(0, left - 1), cap: DECK_AI_DAY });
+}
+
 async function handleStudy(request, env) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     const token = bearer(request);
@@ -1342,6 +1399,7 @@ export default {
             }
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/study') return await handleStudy(request, env);
+            if (url.pathname === '/deck-ai') return await handleDeckAi(request, env, url);
             if (url.pathname === '/auth/login') return await handleLogin(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env, ctx);
         } catch (e) {

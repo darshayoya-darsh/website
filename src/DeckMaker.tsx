@@ -3,8 +3,8 @@ import { createPortal } from 'react-dom';
 import { Crumb } from './ui';
 import { Icon } from './Icon';
 import { Link } from '@app/router';
-import { useAuth } from './auth';
-import { saveDeck, listDecks, openDeck, deleteDeck, imageUsage, IMG_CAP, DeckStoreError, type SavedDeck } from './deckStore';
+import { useAuth, WORKER_BASE } from './auth';
+import { saveDeck, listDecks, openDeck, deleteDeck, imageUsage, listVersions, restoreVersion, IMG_CAP, VERSIONS_KEEP, DeckStoreError, type SavedDeck, type DeckVersion } from './deckStore';
 import { contrastRatio, fixInk, type ContrastIssue } from './deckContrast';
 import { checkPlan, checkEmptyCards, checkAcademic, checkImages, type QualityIssue } from './deckQuality';
 import { t, useLang, readLang } from './i18n';
@@ -17,10 +17,12 @@ import {
     cleanChart, chartTypeOf, cellFill, cellInk, fmtCellText, autoInkFor, contentBottom, type DeckCellStyle, type DeckNumFmt, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
     cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
+    MAX_SLIDE_IMAGES, IMAGE_NAME_MAX, IMG_CAP_H, imageGrid, nameFromFile, imgName, cleanCrop, cropImage, slideImages, cleanIcons, clampIcon, type DeckCrop, type DeckIcon,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 import { importFile, IMPORT_MAX_LINES, type ImportTables } from './deckImport';
 import { STARTERS, buildFromStarter, type StarterId } from './deckStarters';
+import { ICON_SVG, ICON_GROUPS, ICON_ORDER, ICON_LABEL, type IconGroup } from './deckIcons';
 import './strings_deck';
 
 /* "منشئ العرض التقديمي": the student writes headings and points, picks a template,
@@ -79,6 +81,15 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
                 imgShape: imgShapeOf(x.imgShape),
                 imgPos: imgPosOf(x.imgPos),
                 imgShadow: shadowOf(x.imgShadow),
+                imgCrop: cleanCrop(x.imgCrop),
+                icons: cleanIcons(x.icons),
+                imageName: typeof x.imageName === 'string' ? x.imageName : undefined,
+                extra: Array.isArray(x.extra)
+                    ? x.extra
+                        .filter((e: any) => e && typeof e.src === 'string' && e.src.startsWith('data:image/'))
+                        .slice(0, MAX_SLIDE_IMAGES - 1)
+                        .map((e: any) => ({ src: e.src, path: typeof e.path === 'string' && e.path ? e.path : undefined, name: imgName(e.name), crop: cleanCrop(e.crop) }))
+                    : undefined,
             }));
         if (!d.slides.length) d.slides = starter();
         return { draft: d, fixed };
@@ -91,7 +102,36 @@ function loadDraft(): { draft: Draft | null; fixed: boolean } {
 const PX = 100;
 const pt = (n: number) => (n * PX) / 72;
 
-function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void; logoSrc?: string }) {
+/* سحب الشكل العلمي في المعاينة — نفس فكرة سحب الصورة، بوحدات الشريحة. */
+function startIconDrag(e: React.PointerEvent<HTMLDivElement>, ic: DeckIcon, onMove: (v: { x: number; y: number }) => void) {
+    const el = e.currentTarget;
+    const parent = el.parentElement;
+    if (!parent) return;
+    const pr = parent.getBoundingClientRect();
+    const scale = pr.width / 1000;
+    const er = el.getBoundingClientRect();
+    const baseX = (er.left - pr.left) / scale;
+    const baseY = (er.top - pr.top) / scale;
+    const sx = e.clientX, sy = e.clientY;
+    const clamp = (v: number, max: number) => Math.max(0, Math.min(max, Math.round(v)));
+    try { el.setPointerCapture(e.pointerId); } catch { /* المؤشر مش حقيقي */ }
+    const move = (ev: PointerEvent) => {
+        onMove({
+            x: clamp(baseX + (ev.clientX - sx) / scale, 1000 - ic.w),
+            y: clamp(baseY + (ev.clientY - sy) / scale, 562 - ic.w),
+        });
+    };
+    const up = () => {
+        el.removeEventListener('pointermove', move);
+        el.removeEventListener('pointerup', up);
+        el.removeEventListener('pointercancel', up);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+}
+
+function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void; onMoveIcon?: (id: string, v: { x: number; y: number }) => void; logoSrc?: string }) {
     const tpl = tplOf(s.template);
     const font = fontOf(s.font);
     const rtl = s.lang === 'ar';
@@ -143,7 +183,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
         </div>;
     }
 
-    const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0, logoBody);
+    const imgClamp = clampImg(p.imgPos, imgShapeOf(p.imgShape), p.imgPos?.rot ?? 0, logoBody, rtl ? 90 : undefined);
     const bandH = 92;
     /* شريحة من غير عنوان (رسم أو جدول بس): مفيش شريط عنوان فاضي، والمحتوى بيبدأ من فوق. */
     const topH = p.title.trim() ? bandH : 26;
@@ -167,7 +207,59 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             <span style={{ fontSize: pt(fitHeading(p.title)), fontWeight: 700, color: `#${hasBand ? tpl.bandInk : cInk}`, lineHeight: 1.15 }}>{p.title}</span>
         </div> : null}
         {(!p.bullets.length || hasTable || hasChart) ? <div style={{ position: 'absolute', top: topH + 18, [side]: 90, width: 220, height: 5, background: `#${cAcc}` }} /> : null}
-        {p.image ? <img src={p.image} alt="" onPointerDown={onMove ? (e) => startDrag(e, p, onMove) : undefined} style={{
+        {p.images && p.images.length > 1 ? (() => {
+            /* شبكة الصور: نفس أرقام التصدير بالظبط (imageGrid)، والنص في الناحية التانية. */
+            const n = Math.min(MAX_SLIDE_IMAGES, p.images!.length);
+            const colW = imgShapeOf(p.imgShape) === 'circle' ? 295 : 405;
+            const colX = rtl ? 90 : 1000 - 90 - colW;
+            const top = topH + 48;
+            const bottom = contentBottom(rtl, s.logoSz, colX, colX + colW, 562 - 76);
+            const cells = imageGrid(n, colX, colW, top, bottom);
+            const rad = imgShapeOf(p.imgShape) === 'circle' ? '50%' : imgShapeOf(p.imgShape) === 'round' ? 12 : 0;
+            const sh = shadowOf(p.imgShadow);
+            return <div>
+                {p.images!.slice(0, n).map((im, i) => {
+                    const c = cells[i];
+                    if (!c) return null;
+                    const cr = im.crop;
+                    return <div key={i} style={{ position: 'absolute', left: c.x, top: c.y, width: c.w, height: c.h + IMG_CAP_H }}>
+                        <div style={{ position: 'relative', width: c.w, height: c.h, overflow: 'hidden', borderRadius: rad, boxShadow: sh > 0 ? `0 ${Math.round(2 + sh * 0.09)}px ${Math.round(2 + sh * 0.38)}px rgba(0,0,0,${Math.min(0.6, 0.15 + sh * 0.004).toFixed(2)})` : undefined }}>
+                            <img src={im.src} alt={im.name || ''} style={cr ? {
+                                position: 'absolute',
+                                left: -((c.w * cr.zoom - c.w) * (1 + cr.ox / 50) / 2),
+                                top: -((c.h * cr.zoom - c.h) * (1 + cr.oy / 50) / 2),
+                                width: c.w * cr.zoom, height: c.h * cr.zoom,
+                                objectFit: 'cover', maxWidth: 'none',
+                            } : { width: c.w, height: c.h, objectFit: 'contain' }} />
+                        </div>
+                        <div style={{ marginTop: 3, fontSize: pt(9), color: `#${tpl.dim}`, textAlign: 'center', lineHeight: 1.15, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{im.name}</div>
+                    </div>;
+                })}
+            </div>;
+        })() : null}
+        {p.image && !(p.images && p.images.length > 1) ? (p.imgCrop ? (() => {
+            /* صورة واحدة مقصوصة: نفس نافذة القص اللي بتتحسب في التصدير، بس على الشاشة. */
+            const cr = p.imgCrop!;
+            const rad = imgShapeOf(p.imgShape) === 'circle' ? '50%' : imgShapeOf(p.imgShape) === 'round' ? 36 : 0;
+            return <div style={{
+                position: 'absolute', top: imgClamp.y, left: imgClamp.x, width: imgClamp.w, height: imgClamp.h,
+                overflow: 'hidden', borderRadius: rad,
+                transform: p.imgPos?.rot ? `rotate(${p.imgPos.rot}deg)` : undefined,
+                zIndex: p.imgPos?.z === 'front' ? 5 : undefined,
+                border: cFrame ? `3px solid #${cFrame}` : undefined, boxSizing: 'border-box',
+                filter: shadowOf(p.imgShadow) > 0
+                    ? `drop-shadow(0 ${Math.round(2 + shadowOf(p.imgShadow) * 0.09)}px ${Math.round(2 + shadowOf(p.imgShadow) * 0.38)}px rgba(0,0,0,${Math.min(0.6, 0.15 + shadowOf(p.imgShadow) * 0.004).toFixed(2)}))`
+                    : undefined,
+            }}>
+                <img src={p.image} alt="" style={{
+                    position: 'absolute',
+                    left: -((imgClamp.w * cr.zoom - imgClamp.w) * (1 + cr.ox / 50) / 2),
+                    top: -((imgClamp.h * cr.zoom - imgClamp.h) * (1 + cr.oy / 50) / 2),
+                    width: imgClamp.w * cr.zoom, height: imgClamp.h * cr.zoom,
+                    objectFit: 'cover', maxWidth: 'none',
+                }} />
+            </div>;
+        })() : <img src={p.image} alt="" onPointerDown={onMove ? (e) => startDrag(e, p, onMove) : undefined} style={{
             position: 'absolute',
             top: imgClamp.y,
             left: imgClamp.x,
@@ -183,7 +275,7 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
             filter: shadowOf(p.imgShadow) > 0
                 ? `drop-shadow(0 ${Math.round(2 + shadowOf(p.imgShadow) * 0.09)}px ${Math.round(2 + shadowOf(p.imgShadow) * 0.38)}px rgba(0,0,0,${Math.min(0.6, 0.15 + shadowOf(p.imgShadow) * 0.004).toFixed(2)}))`
                 : undefined,
-        }} /> : null}
+        }} />) : null}
         {p.bullets.length ? (() => {
             const fs = pt(Math.min(34, fitBody(p.bullets.length, p.bullets.map((b) => b.text), font.css) * bodyScale));
             const colW = p.image ? 800 - (imgShapeOf(p.imgShape) === 'circle' ? 295 : 405) : 820;
@@ -247,6 +339,20 @@ function SlideView({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; o
                 <ChartView ch={cht} accent={cAcc} ink={cInk} line={tpl.line} dim={tpl.dim} fontCss={font.css} width={cw} height={chh} />
             </div>;
         })() : null}
+        {(p.icons || []).map((ic) => <div key={ic.id}
+            onPointerDown={onMoveIcon ? (e) => startIconDrag(e, ic, (v) => onMoveIcon(ic.id, v)) : undefined}
+            style={{
+                position: 'absolute', left: ic.x, top: ic.y, width: ic.w, height: ic.w,
+                color: `#${ic.ink === 'ink' ? cInk : cAcc}`, zIndex: 4, cursor: onMoveIcon ? 'grab' : undefined,
+            }}>
+            <svg viewBox="0 0 24 24" width="100%" height="100%" fill="none" stroke="currentColor" strokeWidth={1.8}
+                strokeLinecap="round" strokeLinejoin="round" aria-hidden
+                dangerouslySetInnerHTML={{ __html: ICON_SVG[ic.icon] || '' }} />
+            {ic.label ? <div style={{
+                marginTop: 2, fontSize: pt(9), color: `#${tpl.dim}`, textAlign: 'center',
+                whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+            }}>{ic.label}</div> : null}
+        </div>)}
         {s.numbers ? <div style={{ ...box, top: 562 - 45, [rtl ? 'left' : 'right']: 55, width: 50, fontSize: pt(10), color: `#${tpl.dim}`, textAlign: rtl ? 'left' : 'right' }}>{p.page}</div> : null}
         {lmode === 'all' ? <img src={logo} alt="" style={logoBox(logoBody)} /> : null}
     </div>;
@@ -389,7 +495,7 @@ function startDrag(e: React.PointerEvent<HTMLImageElement>, p: PlanSlide, onMove
     el.addEventListener('pointercancel', up);
 }
 
-function Stage({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void; logoSrc?: string }) {
+function Stage({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: DeckSettings; onMove?: (v: ImgPos) => void; onMoveIcon?: (id: string, v: { x: number; y: number }) => void; logoSrc?: string }) {
     const ref = React.useRef<HTMLDivElement>(null);
     const [k, setK] = React.useState(0.5);
     React.useEffect(() => {
@@ -403,7 +509,7 @@ function Stage({ p, s, onMove, logoSrc }: { p: PlanSlide; s: DeckSettings; onMov
     }, []);
     return <div ref={ref} className="azu-dk-stage">
         <div className="azu-dk-frame" style={{ transform: `scale(${k})` }}>
-            <SlideView p={p} s={s} onMove={onMove} logoSrc={logoSrc} />
+            <SlideView p={p} s={s} onMove={onMove} onMoveIcon={onMoveIcon} logoSrc={logoSrc} />
         </div>
     </div>;
 }
@@ -517,7 +623,7 @@ function DeckMakerInner() {
         || (s.table && s.table.rows.length) || (s.chart && s.chart.rows.length));
     /* المفتاح لازم يشمل كل حاجة الشريحة بتتبني منها: الصورة والجدول والرسم والألوان.
        أي واحدة ناقصة معناها إن المعاينة والملف بيفضلوا على نسخة قديمة بعد التعديل. */
-    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table, f.chart, f.colors]))]);
+    const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imgShape, f.imgShadow, f.imgPos, f.table, f.chart, f.colors, JSON.stringify(f.icons || [])]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
     /* الشريحة النشطة في المعاينة = الشريحة اللي الكارت بتاعها. */
     const activeSrc = cur?.srcId;
@@ -733,8 +839,9 @@ function DeckMakerInner() {
 
     /* صورة الشريحة: بتتصغّر في المتصفح قبل التخزين (أقصى عرض 1400 بكسل، JPEG)
        عشان المسودة المحفوظة ما تتقلش وتضرب سقف التخزين. */
-    const addImage = (id: string, file: File) => {
-        if (!file || !file.type.startsWith('image/')) return;
+    /* تصغير الصورة قبل التخزين: أقصى عرض ١٤٠٠ بكسل، JPEG ٠.٨٢ — نفس سياسة الحساب. */
+    const shrinkToDataUrl = (file: File): Promise<string | null> => new Promise((resolve) => {
+        if (!file || !file.type.startsWith('image/')) { resolve(null); return; }
         const reader = new FileReader();
         reader.onload = () => {
             const img = new Image();
@@ -745,14 +852,60 @@ function DeckMakerInner() {
                 c.width = Math.round(img.width * scale);
                 c.height = Math.round(img.height * scale);
                 const ctx = c.getContext('2d');
-                if (!ctx) return;
+                if (!ctx) { resolve(null); return; }
                 ctx.drawImage(img, 0, 0, c.width, c.height);
-                /* صورة جديدة = مسار قديم اتلغى: من غير كده الحفظ بيرفع الجديدة ويسيب القديمة في الحساب. */
-                patch(id, { image: c.toDataURL('image/jpeg', 0.82), imagePath: undefined });
+                resolve(c.toDataURL('image/jpeg', 0.82));
             };
+            img.onerror = () => resolve(null);
             img.src = String(reader.result);
         };
+        reader.onerror = () => resolve(null);
         reader.readAsDataURL(file);
+    });
+    const setCrop = (id: string, which: number | 'p', crop: DeckCrop | undefined) => {
+        setSlides((prev) => prev.map((sl) => {
+            if (sl.id !== id) return sl;
+            if (which === 'p') return { ...sl, imgCrop: crop };
+            return { ...sl, extra: (sl.extra || []).map((e, i) => (i === which ? { ...e, crop } : e)) };
+        }));
+        bump((n) => n + 1);
+    };
+    const setName = (id: string, which: number | 'p', name: string) => {
+        setSlides((prev) => prev.map((sl) => {
+            if (sl.id !== id) return sl;
+            if (which === 'p') return { ...sl, imageName: name.slice(0, IMAGE_NAME_MAX) };
+            return { ...sl, extra: (sl.extra || []).map((e, i) => (i === which ? { ...e, name: name.slice(0, IMAGE_NAME_MAX) } : e)) };
+        }));
+        bump((n) => n + 1);
+    };
+    const removeExtraImage = (id: string, idx: number) => {
+        setSlides((prev) => prev.map((sl) => (sl.id === id ? { ...sl, extra: (sl.extra || []).filter((_, i) => i !== idx) } : sl)));
+        bump((n) => n + 1);
+    };
+    /* الصورة الأولى بتروح للحقل الأساسي، والباقي لـextra — لحد ٣ صور، وكل واحدة لازم اسم
+       (بيتبدأ باسم الملف والطالب يعدّله). */
+    const addImage = async (id: string, file: File) => {
+        const data = await shrinkToDataUrl(file);
+        if (!data) return;
+        const nm = nameFromFile(file.name);
+        setSlides((prev) => prev.map((sl) => {
+            if (sl.id !== id) return sl;
+            if (!sl.image) return { ...sl, image: data, imagePath: undefined, imageName: nm };
+            const extra = [...(sl.extra || [])];
+            if (1 + extra.length >= MAX_SLIDE_IMAGES) return sl;
+            extra.push({ src: data, name: nm });
+            return { ...sl, extra };
+        }));
+        bump((n) => n + 1);
+    };
+    /* اسم ناقص = مفيش حفظ ولا تصدير. بيرجع أول شريحة فيها صورة من غير اسم. */
+    const missingName = (): { page: number; slideId: string } | null => {
+        for (let i = 0; i < slides.length; i++) {
+            const sl = slides[i];
+            if (sl.image && !imgName(sl.imageName)) return { page: i + 1, slideId: sl.id };
+            for (const e of sl.extra || []) if (e.src && !imgName(e.name)) return { page: i + 1, slideId: sl.id };
+        }
+        return null;
     };
 
     /* جدول الشريحة: خلايا نصية بس، بحد أقصى ٦ أعمدة و١٠ صفوف. */
@@ -843,6 +996,36 @@ function DeckMakerInner() {
     };
 
     /* أي شريحة معروضة بتحمل نفس صورة المصدر، فبنرجّع التعديل لصاحبها. */
+    /* الأشكال العلمية: إضافة ومسح وحجم وسحب. */
+    const addIcon = (id: string, icon: string) => {
+        setSlides((prev) => prev.map((sl) => {
+            if (sl.id !== id) return sl;
+            const list = sl.icons || [];
+            if (list.length >= 8) return sl;
+            const g = clampIcon({ x: 90, y: 140, w: 90 });
+            return { ...sl, icons: [...list, { id: `ic-${Date.now().toString(36)}-${list.length}`, icon, ...g }] };
+        }));
+        bump((n) => n + 1);
+    };
+    const patchIcon = (id: string, iconId: string, v: Partial<DeckIcon>) => {
+        setSlides((prev) => prev.map((sl) => {
+            if (sl.id !== id) return sl;
+            return { ...sl, icons: (sl.icons || []).map((i) => (i.id === iconId ? { ...i, ...v, ...clampIcon({ ...i, ...v }) } : i)) };
+        }));
+        bump((n) => n + 1);
+    };
+    const removeIcon = (id: string, iconId: string) => {
+        setSlides((prev) => prev.map((sl) => (sl.id === id ? { ...sl, icons: (sl.icons || []).filter((i) => i.id !== iconId) } : sl)));
+        bump((n) => n + 1);
+    };
+    const moveIcon = React.useCallback((iconId: string, v: { x: number; y: number }) => {
+        setSlides((list) => list.map((sl) => {
+            if (!(cur && cur.icons && cur.icons.some((i) => i.id === iconId))) return sl;
+            return { ...sl, icons: (sl.icons || []).map((i) => (i.id === iconId ? { ...i, ...clampIcon({ ...i, ...v }) } : i)) };
+        }));
+        bump((n) => n + 1);
+    }, [cur]);
+
     const moveImage = React.useCallback((v: ImgPos) => {
         setSlides((list) => list.map((sl) => {
             if (!(cur && sl.image && cur.image === sl.image)) return sl;
@@ -903,6 +1086,7 @@ function DeckMakerInner() {
     }, [full, plan.length]);
     /* نسخ تنسيق شريحة: بنشيل الألوان وخيارات الصورة من شريحة ونحطهم على غيرها. */
     const [fmtClip, setFmtClip] = React.useState<{ colors?: SlideColors; imgShape?: ImgShape; imgShadow?: number } | null>(null);
+    const [iconGroup, setIconGroup] = React.useState<IconGroup>('chem');
     /* الخلية المختارة للّون: آخر خانة اتضغط عليها في الجدول. */
     const [cellSel, setCellSel] = React.useState<{ id: string; r: number; c: number } | null>(null);
     const auditContrast = (): ContrastIssue[] => {
@@ -967,6 +1151,8 @@ function DeckMakerInner() {
         setContrast(null);
 
         if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return; }
+        const missBuild = missingName();
+        if (missBuild) { setMsg({ kind: 'err', key: 'deck.image_name_required_page', params: { n: missBuild.page } }); return; }
         if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return; }
         if (plan.length > MAX_PLAN_SLIDES) { setMsg({ kind: 'err', key: 'deck.err_big', params: { n: MAX_PLAN_SLIDES } }); return; }
         if (!quality) {
@@ -1021,6 +1207,8 @@ function DeckMakerInner() {
     const onSaveDeck = async () => {
         if (!signedIn || saving) return;
         if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return; }
+        const missSave = missingName();
+        if (missSave) { setDeckMsg({ kind: 'err', text: t('deck.image_name_required_page', { n: missSave.page }) }); return; }
         if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return; }
         setSaving(true); setDeckMsg(null);
         try {
@@ -1031,6 +1219,7 @@ function DeckMakerInner() {
             setDeckMsg({ kind: 'ok', text: t('deck.saved_ok') });
             imageUsage().then(setUsage).catch(() => { /* العدّاد بيتحدّث في المرة الجاية */ });
             listDecks().then(setDecks).catch(() => { /* القائمة بتتحدّث لما تفتحها */ });
+            listVersions(r.id).then(setVers).catch(() => { /* الإصدارات بتتحدّث لما تفتحها */ });
         } catch (e) { setDeckMsg({ kind: 'err', text: storeErr(e) }); }
         setSaving(false);
     };
@@ -1069,6 +1258,64 @@ function DeckMakerInner() {
             imageUsage().then(setUsage).catch(() => {});
         } catch (e) { setDeckMsg({ kind: 'err', text: storeErr(e) }); }
         setDecksBusy(false);
+    };
+
+    /* ---------- المساعد الذكي (اختياري، منفصل عن إنشاء العرض) ---------- */
+    const AI_ENDPOINT = `${WORKER_BASE}/deck-ai`;
+    const [ai, setAi] = React.useState<{ left: number | null; cap: number }>({ left: null, cap: 20 });
+    const [aiAsk, setAiAsk] = React.useState('');
+    const [aiAns, setAiAns] = React.useState('');
+    const [aiErr, setAiErr] = React.useState('');
+    const [aiBusy, setAiBusy] = React.useState(false);
+    const loadAi = async () => {
+        try {
+            const r = await fetch(AI_ENDPOINT, { method: 'GET' });
+            const d = await r.json().catch(() => null);
+            if (r.ok && d && typeof d.left === 'number') setAi({ left: d.left, cap: Number(d.cap) || 20 });
+            else setAi((v) => ({ ...v, left: null }));
+        } catch { setAi((v) => ({ ...v, left: null })); }
+    };
+    const askAi = async () => {
+        if (aiBusy || aiAsk.trim().length < 4) return;
+        setAiBusy(true); setAiErr(''); setAiAns('');
+        try {
+            const outline = filled.map((f) => `- ${f.title || '—'}\n${f.bullets}`).join('\n').slice(0, 4000);
+            const r = await fetch(AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ask: aiAsk.trim(), outline }) });
+            const d = await r.json().catch(() => null);
+            if (!r.ok || !d || typeof d.answer !== 'string') {
+                setAiErr(r.status === 401 ? t('deck.ai_signin') : r.status === 429 ? t('deck.ai_cap') : t('deck.ai_fail'));
+                if (d && typeof d.left === 'number') setAi({ left: d.left, cap: Number(d.cap) || 20 });
+            } else {
+                setAiAns(d.answer);
+                if (typeof d.left === 'number') setAi({ left: d.left, cap: Number(d.cap) || 20 });
+            }
+        } catch { setAiErr(t('deck.ai_fail')); }
+        setAiBusy(false);
+    };
+
+    /* ---------- الإصدارات ---------- */
+    const [vers, setVers] = React.useState<{ versions: DeckVersion[]; bytes: number } | null>(null);
+    const [versBusy, setVersBusy] = React.useState(false);
+    const [confirmVer, setConfirmVer] = React.useState<number | null>(null);
+    const loadVersions = async () => {
+        if (!savedId) { setVers(null); return; }
+        setVersBusy(true);
+        try { setVers(await listVersions(savedId)); } catch { setVers(null); }
+        setVersBusy(false);
+    };
+    const onRestore = async (seq: number) => {
+        if (!savedId || versBusy) return;
+        if (confirmVer !== seq) { setConfirmVer(seq); return; }
+        setConfirmVer(null); setVersBusy(true);
+        try {
+            const d = await restoreVersion(savedId, seq);
+            setSettings(d.settings);
+            setSlides(d.slides);
+            setAt(0);
+            bump((n) => n + 1);
+            setDeckMsg({ kind: 'ok', text: t('deck.version_restored', { n: seq }) });
+        } catch { setDeckMsg({ kind: 'err', text: storeErr(null) }); }
+        setVersBusy(false);
     };
 
     const deckDate = (iso: string) => {
@@ -1381,18 +1628,73 @@ function DeckMakerInner() {
                                 <textarea dir="auto" rows={3} maxLength={2000} value={sl.notes || ''} placeholder={t('deck.notes_ph')}
                                     aria-label={t('deck.notes')} onChange={(e) => patch(sl.id, { notes: e.target.value })} />
                             </details>
-                            <div className="azu-dk-imgrow">
-                                <label className="azu-dk-imgadd">
-                                    <Icon name="upload" size={14} />{t('deck.add_image')}
-                                    <input type="file" accept="image/*" onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) addImage(sl.id, f); e.currentTarget.value = ''; }} />
-                                </label>
-                                {sl.image ? <>
-                                    <img className="azu-dk-imgthumb" src={sl.image} alt="" style={{
-                                        borderRadius: imgShapeOf(sl.imgShape) === 'circle' ? '50%' : imgShapeOf(sl.imgShape) === 'round' ? 10 : 0,
-                                    }} />
-                                    <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { image: undefined })}>{t('deck.remove_image')}</button>
-                                </> : null}
-                            </div>
+                            {(() => {
+                                /* كل صور الشريحة في قايمة واحدة: الصورة الأساسية أول واحدة وبعدها
+                                   الإضافية. كل صورة اسمها إجباري وقصّها لوحدها. */
+                                const items: { which: number | 'p'; src: string; name: string; crop?: DeckCrop }[] = [];
+                                if (sl.image) items.push({ which: 'p', src: sl.image, name: sl.imageName || '', crop: sl.imgCrop });
+                                (sl.extra || []).forEach((e, k) => items.push({ which: k, src: e.src, name: e.name || '', crop: e.crop }));
+                                const full = items.length >= MAX_SLIDE_IMAGES;
+                                return <>
+                                    <div className="azu-dk-imgrow">
+                                        {full ? <span className="azu-dk-tnote">{t('deck.max_images', { n: MAX_SLIDE_IMAGES })}</span> : <label className="azu-dk-imgadd">
+                                            <Icon name="upload" size={14} />{t('deck.add_image')}
+                                            <input type="file" accept="image/*" aria-label={t('deck.add_image')}
+                                                onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) void addImage(sl.id, f); e.currentTarget.value = ''; }} />
+                                        </label>}
+                                        {items.length ? <span className="azu-dk-tnote">{t('deck.images_count', { n: items.length, max: MAX_SLIDE_IMAGES })}</span> : null}
+                                    </div>
+                                    {items.length ? <div className="azu-dk-imglist">
+                                        {items.map((it, ix) => {
+                                            const bad = !imgName(it.name);
+                                            return <div className="azu-dk-imgitem" key={String(it.which)}>
+                                                <img className="azu-dk-imgthumb" src={it.src} alt="" style={{
+                                                    borderRadius: imgShapeOf(sl.imgShape) === 'circle' ? '50%' : imgShapeOf(sl.imgShape) === 'round' ? 10 : 0,
+                                                }} />
+                                                <div className="azu-dk-imgcol">
+                                                    <label className="azu-dk-name">
+                                                        <span><b>{t('deck.image_name')}</b></span>
+                                                        <input dir="auto" type="text" maxLength={IMAGE_NAME_MAX} value={it.name}
+                                                            className={bad ? 'bad' : undefined}
+                                                            placeholder={t('deck.image_name_ph')}
+                                                            aria-label={`${t('deck.image_name')} ${ix + 1}`}
+                                                            onChange={(e) => setName(sl.id, it.which, e.target.value)} />
+                                                    </label>
+                                                    {bad ? <span className="azu-dk-errline">{t('deck.image_name_required')}</span> : null}
+                                                    <div className="azu-dk-imgtools">
+                                                        <button type="button" className={it.crop ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                                            onClick={() => setCrop(sl.id, it.which, it.crop ? undefined : { zoom: 1.4, ox: 0, oy: 0 })}>{t('deck.crop')}</button>
+                                                        {it.which === 'p'
+                                                            ? <button type="button" className="azu-dk-btn" onClick={() => patch(sl.id, { image: undefined, imagePath: undefined, imgCrop: undefined, imageName: undefined })}>{t('deck.remove_image')}</button>
+                                                            : <button type="button" className="azu-dk-btn" onClick={() => removeExtraImage(sl.id, it.which as number)}>{t('deck.remove_image')}</button>}
+                                                    </div>
+                                                    {it.crop ? <div className="azu-dk-crop">
+                                                        <label className="azu-dk-shadow">
+                                                            <span><b>{t('deck.crop_zoom')}</b></span>
+                                                            <input type="range" min={100} max={300} step={5} value={Math.round(it.crop.zoom * 100)}
+                                                                onChange={(e) => setCrop(sl.id, it.which, { ...it.crop!, zoom: Number(e.target.value) / 100 })} />
+                                                            <span className="azu-dk-shadowval">{Math.round(it.crop.zoom * 100)}%</span>
+                                                        </label>
+                                                        <label className="azu-dk-shadow">
+                                                            <span><b>{t('deck.crop_x')}</b></span>
+                                                            <input type="range" min={-50} max={50} step={5} value={it.crop.ox}
+                                                                onChange={(e) => setCrop(sl.id, it.which, { ...it.crop!, ox: Number(e.target.value) })} />
+                                                            <span className="azu-dk-shadowval">{it.crop.ox}</span>
+                                                        </label>
+                                                        <label className="azu-dk-shadow">
+                                                            <span><b>{t('deck.crop_y')}</b></span>
+                                                            <input type="range" min={-50} max={50} step={5} value={it.crop.oy}
+                                                                onChange={(e) => setCrop(sl.id, it.which, { ...it.crop!, oy: Number(e.target.value) })} />
+                                                            <span className="azu-dk-shadowval">{it.crop.oy}</span>
+                                                        </label>
+                                                        <button type="button" className="azu-dk-btn" onClick={() => setCrop(sl.id, it.which, undefined)}>{t('deck.crop_reset')}</button>
+                                                    </div> : null}
+                                                </div>
+                                            </div>;
+                                        })}
+                                    </div> : null}
+                                </>;
+                            })()}
                             {sl.image ? <div className="azu-dk-imgopts">
                                 <div className="azu-dk-logorow">
                                     <span><b>{t('deck.img_shape')}</b></span>
@@ -1436,6 +1738,37 @@ function DeckMakerInner() {
                                     <span className="azu-dk-tnote">{t('deck.img_drag')}</span>
                                 </div>
                             </div> : null}
+                            <details className="azu-dk-iclib">
+                                <summary>{t('deck.icons')}{sl.icons && sl.icons.length ? ` · ${sl.icons.length}` : ''}</summary>
+                                <p className="azu-dk-note">{t('deck.icons_note')}</p>
+                                <div className="azu-dk-logobtns azu-dk-icgroups">
+                                    {ICON_GROUPS.map((g) => <button key={g.id} type="button" className={iconGroup === g.id ? 'azu-dk-chip on' : 'azu-dk-chip'}
+                                        onClick={() => setIconGroup(g.id)}>{t(g.key)}</button>)}
+                                </div>
+                                <div className="azu-dk-icgrid">
+                                    {ICON_ORDER[iconGroup].map((name) => <button key={name} type="button" className="azu-dk-icbtn"
+                                        title={ICON_LABEL[name]?.[settings.lang === 'ar' ? 'ar' : 'en'] || name}
+                                        aria-label={ICON_LABEL[name]?.[settings.lang === 'ar' ? 'ar' : 'en'] || name}
+                                        onClick={() => addIcon(sl.id, name)}>
+                                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth={1.8}
+                                            strokeLinecap="round" strokeLinejoin="round" aria-hidden
+                                            dangerouslySetInnerHTML={{ __html: ICON_SVG[name] || '' }} />
+                                    </button>)}
+                                </div>
+                                {sl.icons && sl.icons.length ? <div className="azu-dk-iclist">
+                                    {sl.icons.map((ic) => <div className="azu-dk-icrow" key={ic.id}>
+                                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={1.8}
+                                            strokeLinecap="round" strokeLinejoin="round" aria-hidden
+                                            dangerouslySetInnerHTML={{ __html: ICON_SVG[ic.icon] || '' }} />
+                                        <input dir="auto" type="text" maxLength={60} value={ic.label || ''} placeholder={t('deck.icon_label_ph')}
+                                            aria-label={t('deck.icon_label')} onChange={(e) => patchIcon(sl.id, ic.id, { label: e.target.value })} />
+                                        <input type="range" min={40} max={220} step={5} value={ic.w}
+                                            aria-label={t('deck.img_size')} onChange={(e) => patchIcon(sl.id, ic.id, { w: Number(e.target.value) })} />
+                                        <button type="button" className="azu-dk-iconbtn" onClick={() => removeIcon(sl.id, ic.id)}
+                                            aria-label={t('deck.remove_image')} title={t('deck.remove_image')}><Icon name="close" size={14} /></button>
+                                    </div>)}
+                                </div> : null}
+                            </details>
                             {TABLE_UI ? <div className="azu-dk-tablerow">
                                 {!sl.table ? <button type="button" className="azu-dk-imgadd" onClick={() => patch(sl.id, { table: newTable() })}>
                                     {t('deck.add_table')}
@@ -1697,8 +2030,50 @@ function DeckMakerInner() {
                                 </div>)
                                 : <p className="azu-dk-note">{t('deck.no_decks')}</p>}
                         </details>
+                        <details className="azu-dk-paste" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) void loadVersions(); }}>
+                            <summary>{t('deck.versions')}{vers && vers.versions.length ? ` · ${vers.versions.length}` : ''}</summary>
+                            <p className="azu-dk-note">{t('deck.versions_note', { n: VERSIONS_KEEP })}</p>
+                            {!savedId ? <p className="azu-dk-note">{t('deck.versions_need_save')}</p>
+                                : versBusy ? <p className="azu-dk-note">{t('deck.loading')}</p>
+                                    : vers && vers.versions.length ? <>
+                                        {vers.versions.map((v) => <div className="azu-dk-deckrow" key={v.seq}>
+                                            <span className="azu-dk-deckname" dir="auto">{t('deck.version_seq', { n: v.seq })} · {v.title || t('deck.untitled')}</span>
+                                            <span className="azu-dk-deckdate">{v.bytes} {t('deck.bytes')}</span>
+                                            <button type="button" className={confirmVer === v.seq ? 'azu-dk-deldeck on' : 'azu-dk-btn azu-dk-open'}
+                                                onClick={() => void onRestore(v.seq)} disabled={versBusy}>
+                                                {confirmVer === v.seq ? t('deck.del_confirm') : t('deck.version_restore')}
+                                            </button>
+                                        </div>)}
+                                        <p className="azu-dk-note">{t('deck.versions_bytes', { n: vers.bytes })}</p>
+                                    </>
+                                        : <p className="azu-dk-note">{t('deck.versions_empty')}</p>}
+                        </details>
                         {deckMsg && <p className={deckMsg.kind === 'ok' ? 'azu-dk-msg ok' : 'azu-dk-msg err'} role="status" dir="auto"><span>{deckMsg.text}</span></p>}
                     </>}
+                </div>
+
+                <div className="azu-dk-card">
+                    <h2 className="azu-dk-h"><span className="azu-dk-n">AI</span>{t('deck.ai')}</h2>
+                    <details className="azu-dk-ai" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open && signedIn) void loadAi(); }}>
+                        <summary>{t('deck.ai_open')}</summary>
+                        <p className="azu-dk-note">{t('deck.ai_note')}</p>
+                        {!signedIn ? <p className="azu-dk-note">{t('deck.ai_signin')}</p> : <>
+                            <p className="azu-dk-ai-left" dir="auto">
+                                {ai.left === null ? t('deck.ai_left_unknown') : t('deck.ai_left', { n: ai.left, cap: ai.cap })}
+                            </p>
+                            <textarea dir="auto" rows={2} maxLength={500} value={aiAsk} placeholder={t('deck.ai_ask_ph')}
+                                aria-label={t('deck.ai_ask_ph')} onChange={(e) => setAiAsk(e.target.value)} />
+                            <button type="button" className="azu-dk-btn azu-dk-ai-go" onClick={() => void askAi()} disabled={aiBusy || aiAsk.trim().length < 4}>
+                                {aiBusy ? t('deck.ai_working') : t('deck.ai_ask')}
+                            </button>
+                            {aiErr ? <p className="azu-dk-msg err" role="alert" dir="auto"><span>{aiErr}</span></p> : null}
+                            {aiAns ? <div className="azu-dk-ai-ans" dir="auto">
+                                <p className="azu-dk-ai-head">{t('deck.ai_answer')}</p>
+                                <div className="azu-dk-ai-text">{aiAns}</div>
+                                <button type="button" className="azu-dk-btn" onClick={() => { void navigator.clipboard?.writeText(aiAns); }}>{t('deck.ai_copy')}</button>
+                            </div> : null}
+                        </>}
+                    </details>
                 </div>
             </div>
 
@@ -1710,7 +2085,7 @@ function DeckMakerInner() {
                         <span>{t('deck.preview')}</span>
                         <span className="azu-dk-count">{t('deck.of', { i: Math.min(at + 1, plan.length), n: plan.length })}</span>
                     </div>
-                    {cur ? <Stage p={cur} s={settings} onMove={moveImage} logoSrc={logoSrcUrl} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
+                    {cur ? <Stage p={cur} s={settings} onMove={moveImage} onMoveIcon={moveIcon} logoSrc={logoSrcUrl} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
                     <div className="azu-dk-nav">
                         <button type="button" className="azu-dk-iconbtn" onClick={() => setAt((v) => Math.max(0, v - 1))} disabled={at === 0}
                             aria-label={t('deck.prev')} title={t('deck.prev')}><Icon name="back" size={16} /></button>
