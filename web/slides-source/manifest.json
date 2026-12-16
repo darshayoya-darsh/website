@@ -1,5 +1,5 @@
 {
- "version": "azu-microscope-2026-12-16-wave2",
+ "version": "azu-microscope-2026-12-16-wave3",
  "courses": [
   {
    "id": "histology",
@@ -4460,6 +4460,2704 @@
     "licence": "CC BY 4.0",
     "licenceUrl": "http://creativecommons.org/licenses/by/4.0/",
     "page": "https://wellcomecollection.org/works/k3ke3yeu/images/B0007583"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-01",
+   "course": "histology",
+   "file": "hist-01.jpg",
+   "w": 1020,
+   "h": 1024,
+   "titleEn": "Trachea and oesophagus, whole mount",
+   "titleAr": "القصبة والمريء، مقطع كامل",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Trachea + Esophagus",
+    "author": "akutrummet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/155301208@N08/34030351284"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-02",
+   "course": "histology",
+   "file": "hist-02.jpg",
+   "w": 1024,
+   "h": 1019,
+   "titleEn": "Epididymis, section",
+   "titleAr": "البربخ، مقطع",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Epididymis",
+    "author": "akutrummet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/155301208@N08/34833804266"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-03",
+   "course": "histology",
+   "file": "hist-03.jpg",
+   "w": 1019,
+   "h": 1024,
+   "titleEn": "Epididymis, tubules",
+   "titleAr": "البربخ، أنابيب",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Epididymis",
+    "author": "akutrummet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/155301208@N08/34062979303"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-04",
+   "course": "histology",
+   "file": "hist-04.jpg",
+   "w": 1006,
+   "h": 1024,
+   "titleEn": "Placenta, section",
+   "titleAr": "المشيمة، مقطع",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Placenta",
+    "author": "akutrummet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/155301208@N08/34062988683"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-05",
+   "course": "histology",
+   "file": "hist-05.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Human egg within ovarian tissue",
+   "titleAr": "بويضة بشرية داخل نسيج المبيض",
+   "stainEn": "Haematoxylin and eosin (H&E)",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Human Egg",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/2722043681"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-06",
+   "course": "histology",
+   "file": "hist-06.jpg",
+   "w": 1023,
+   "h": 851,
+   "titleEn": "Graafian follicle, human ovary",
+   "titleAr": "جريب جراف في المبيض البشري",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Graafian Follicle, Human Ovary",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/3595010317"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-07",
+   "course": "histology",
+   "file": "hist-07.jpg",
+   "w": 913,
+   "h": 1023,
+   "titleEn": "Diarthrodial joint, section",
+   "titleAr": "مفصل زلالي، مقطع",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Normal Diarthrodial Joint",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/28498602677"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-08",
+   "course": "histology",
+   "file": "hist-08.jpg",
+   "w": 1023,
+   "h": 795,
+   "titleEn": "Renal glomerulus",
+   "titleAr": "الكبيبة الكلوية",
+   "stainEn": "Periodic acid-Schiff (PAS)",
+   "stainAr": "حمض شيف الدوري (PAS)",
+   "credit": {
+    "title": "Normal Glomerulus, Periodic Acid-Schiff Stain",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/3423439397"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-09",
+   "course": "histology",
+   "file": "hist-09.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Small intestine mucosa",
+   "titleAr": "غشاء الأمعاء الدقيقة المخاطي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Normal Small Intestine Mucosa",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/5916217283"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-10",
+   "course": "histology",
+   "file": "hist-10.jpg",
+   "w": 1024,
+   "h": 838,
+   "titleEn": "Plexiform schwannoma",
+   "titleAr": "ورم شفاني ضفيري",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Plexiform Schwannoma",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/439817762"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-11",
+   "course": "histology",
+   "file": "hist-11.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Skin with warty dyskeratoma",
+   "titleAr": "جلد مع خلل تقرن ثؤلولي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Skin: Warty Dyskeratoma",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/4165783535"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-12",
+   "course": "histology",
+   "file": "hist-12.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Neurofibroma",
+   "titleAr": "ورم ليفي عصبي",
+   "stainEn": "Haematoxylin and eosin (H&E)",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Neurofibroma, H&E",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/20339883572"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-13",
+   "course": "histology",
+   "file": "hist-13.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Leukocytoclastic vasculitis",
+   "titleAr": "التهاب وعائي مع تفتت الكريات البيضاء",
+   "stainEn": "Haematoxylin and eosin (H&E)",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Leukocytoclastic Vasculitis, H&E",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/13895924000"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-14",
+   "course": "histology",
+   "file": "hist-14.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Adenoid cystic carcinoma",
+   "titleAr": "سرطانة كيسية غدانية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Adenoid cystic carcinoma  Case 172",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5600774541"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-15",
+   "course": "histology",
+   "file": "hist-15.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Adenoid cystic carcinoma, cribriform pattern",
+   "titleAr": "سرطانة كيسية غدانية بنمط غربالي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Adenoid cystic carcinoma  Case 172",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5601359604"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-16",
+   "course": "histology",
+   "file": "hist-16.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Adenoid cystic carcinoma, tubules",
+   "titleAr": "سرطانة كيسية غدانية، أنابيب",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Adenoid cystic carcinoma  Case163",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5462500351"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-17",
+   "course": "histology",
+   "file": "hist-17.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Adipose tissue embolus in lung",
+   "titleAr": "صمة نسيج دهني في الرئة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Adipose tissue embolus  Case 104",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/3734401927"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-18",
+   "course": "histology",
+   "file": "hist-18.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Adipose tissue embolus in lung",
+   "titleAr": "صمة نسيج دهني في الرئة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Adipose tissue embolus  Case 104",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/3735200284"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-19",
+   "course": "histology",
+   "file": "hist-19.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Adipose tissue",
+   "titleAr": "نسيج دهني",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Pleural lipoma  Case 197",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/6315737883"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-20",
+   "course": "histology",
+   "file": "hist-20.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Lung, atypical adenomatous hyperplasia",
+   "titleAr": "رئة مع فرط تنسج غدي نمطي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Atypical adenomatous hyperplasia  Case 231",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7336388482"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-21",
+   "course": "histology",
+   "file": "hist-21.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Lung, atypical adenomatous hyperplasia",
+   "titleAr": "رئة مع فرط تنسج غدي نمطي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Atypical adenomatous hyperplasia  Case 230",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7336366326"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-22",
+   "course": "histology",
+   "file": "hist-22.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Lung, atypical adenomatous hyperplasia",
+   "titleAr": "رئة مع فرط تنسج غدي نمطي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Atypical adenomatous hyperplasia  Case 230",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7336362396"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-23",
+   "course": "histology",
+   "file": "hist-23.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Lung, atypical adenomatous hyperplasia",
+   "titleAr": "رئة مع فرط تنسج غدي نمطي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Atypical adenomatous hyperplasia  Case 230",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7336364966"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-24",
+   "course": "histology",
+   "file": "hist-24.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Lung, acute intra-alveolar haemorrhage",
+   "titleAr": "رئة مع نزف حويصلي حاد",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Aspiration of blood  Case 180",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5613144555"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-25",
+   "course": "histology",
+   "file": "hist-25.jpg",
+   "w": 1024,
+   "h": 675,
+   "titleEn": "Lung, acute intra-alveolar haemorrhage",
+   "titleAr": "رئة مع نزف حويصلي حاد",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Acute intra-alveolar hemorrhage",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7471755688"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-26",
+   "course": "histology",
+   "file": "hist-26.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Corpus amylaceum in lung",
+   "titleAr": "جسم نشواني في الرئة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Corpus amylaceum - Lung",
+    "author": "Y Rosen, MD & P Meseguer, MD",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/158161000@N04/52626042476"
+   },
+   "spots": []
+  },
+  {
+   "id": "hist-27",
+   "course": "histology",
+   "file": "hist-27.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Gastric mucosa with pill fragment",
+   "titleAr": "غشاء المعدة مع جزء من قرص دوائي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Kayexalate - Sigmoid colon - Colonic perforation",
+    "author": "Y Rosen, MD & P Meseguer, MD",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/158161000@N04/52569677920"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-01",
+   "course": "microbiology",
+   "file": "micr-01.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Helicobacter pylori on gastric mucosa",
+   "titleAr": "بكتيريا المعدة الحلزونية على غشاء المعدة",
+   "stainEn": "Haematoxylin and eosin (H&E)",
+   "stainAr": "هيماتوكسيلين وإيوزين",
+   "credit": {
+    "title": "Helicobacter pylori, Gastric Mucosa, H&E",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/390307642"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-02",
+   "course": "microbiology",
+   "file": "micr-02.jpg",
+   "w": 1024,
+   "h": 943,
+   "titleEn": "Whipple disease, small intestine",
+   "titleAr": "داء ويبل في الأمعاء الدقيقة",
+   "stainEn": "Kinyoun carbolfuchsin",
+   "stainAr": "كينيون كاربول فوكسين",
+   "credit": {
+    "title": "Whipple's Disease, Kinyoun Carbolfuchsin Acid-Fast Stain",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/6881505345"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-03",
+   "course": "microbiology",
+   "file": "micr-03.jpg",
+   "w": 1024,
+   "h": 1023,
+   "titleEn": "Pseudomembranous tracheitis with acid-fast bacilli",
+   "titleAr": "التهاب رغامي غشائي مع عصيات مقاومة للحمض",
+   "stainEn": "Kinyoun carbolfuchsin",
+   "stainAr": "كينيون كاربول فوكسين",
+   "credit": {
+    "title": "Pseudomembranous Tracheitis, Kinyoun Carbolfuchsin Acid-Fast Stain",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/7982766674"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-04",
+   "course": "microbiology",
+   "file": "micr-04.jpg",
+   "w": 1024,
+   "h": 1023,
+   "titleEn": "Pseudomembranous tracheitis, acid-fast bacilli",
+   "titleAr": "التهاب رغامي غشائي، عصيات مقاومة للحمض",
+   "stainEn": "Kinyoun carbolfuchsin",
+   "stainAr": "كينيون كاربول فوكسين",
+   "credit": {
+    "title": "Pseudomembranous Tracheitis, Kinyoun Carbolfuchsin Acid-Fast Stain",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/7982762329"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-05",
+   "course": "microbiology",
+   "file": "micr-05.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Mycobacterial infection, duodenum",
+   "titleAr": "عدوى ميكوبكتيرية في الاثنا عشر",
+   "stainEn": "Kinyoun carbolfuchsin",
+   "stainAr": "كينيون كاربول فوكسين",
+   "credit": {
+    "title": "Mycobacterial Infection, Duodenum",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/4401445363"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-06",
+   "course": "microbiology",
+   "file": "micr-06.jpg",
+   "w": 866,
+   "h": 1024,
+   "titleEn": "Sooty mould hyphae",
+   "titleAr": "خيوط فطر العفن الأسود",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Sooty mold fungus",
+    "author": "Plant pests and diseases",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://www.flickr.com/photos/62295966@N07/27257707934"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-07",
+   "course": "microbiology",
+   "file": "micr-07.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Nocardia, Gram-stained tissue",
+   "titleAr": "نوكارديا في نسيج مصبوغ بجرام",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة جرام",
+   "credit": {
+    "title": "Nocardiosis - Gram stain  Case 149",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5286067518"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-08",
+   "course": "microbiology",
+   "file": "micr-08.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Nocardia, Gram-stained tissue",
+   "titleAr": "نوكارديا في نسيج مصبوغ بجرام",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة جرام",
+   "credit": {
+    "title": "Nocardiosis - Gram stain  Case 149",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5286067644"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-09",
+   "course": "microbiology",
+   "file": "micr-09.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Actinomycosis, sulphur granule",
+   "titleAr": "داء الشعيات، حبيبة كبريتية",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة جرام",
+   "credit": {
+    "title": "Actinomycosis",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5287905500"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-10",
+   "course": "microbiology",
+   "file": "micr-10.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Coccidioidomycosis, spherules",
+   "titleAr": "داء الكوكسيديويدات، أبواغ كروية",
+   "stainEn": "Periodic acid-Schiff (PAS)",
+   "stainAr": "حمض شيف الدوري (PAS)",
+   "credit": {
+    "title": "Coccidioidomycosis - PAS stain",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5286000370"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-11",
+   "course": "microbiology",
+   "file": "micr-11.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Fungal elements, silver stain",
+   "titleAr": "عناصر فطرية بصبغة فضية",
+   "stainEn": "Grocott methenamine silver (GMS)",
+   "stainAr": "فضة الميثينامين (GMS)",
+   "credit": {
+    "title": "Coccidioidomycosis - GMS stain  Case 227",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7307435240"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-12",
+   "course": "microbiology",
+   "file": "micr-12.jpg",
+   "w": 1024,
+   "h": 767,
+   "titleEn": "Coccidioides spherule with endospores",
+   "titleAr": "كيس كوكسيديويدات مع أبواغ داخلية",
+   "stainEn": "Grocott methenamine silver (GMS)",
+   "stainAr": "فضة الميثينامين (GMS)",
+   "credit": {
+    "title": "GMS stain  Case 227",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7307434792"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-13",
+   "course": "microbiology",
+   "file": "micr-13.jpg",
+   "w": 1024,
+   "h": 698,
+   "titleEn": "Atypical mycobacteria in lymph node",
+   "titleAr": "ميكوبكتيريا نمطية في عقدة لمفية",
+   "stainEn": "Acid-fast stain",
+   "stainAr": "صبغة مقاومة للحمض",
+   "credit": {
+    "title": "Lymph node - Atypical mycobacterial infection (MAI)- AFB stain",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7342846772"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-14",
+   "course": "microbiology",
+   "file": "micr-14.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Malakoplakia, Michaelis-Gutmann bodies",
+   "titleAr": "تليّن رخو مع أجسام ميكاليس-جوتمان",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Malakoplakia  Case 189",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5938258103"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-15",
+   "course": "microbiology",
+   "file": "micr-15.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Cryptococcus, mucicarmine stain",
+   "titleAr": "كريبتوكوكس بصبغة الميوكيكارمين",
+   "stainEn": "Mucicarmine",
+   "stainAr": "ميوكيكارمين",
+   "credit": {
+    "title": "Cryptococcosis -  Mucicarmine stain",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5280759612"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-16",
+   "course": "microbiology",
+   "file": "micr-16.jpg",
+   "w": 1024,
+   "h": 699,
+   "titleEn": "Pulmonary tuberculosis, acid-fast bacilli",
+   "titleAr": "سل رئوي، عصيات مقاومة للحمض",
+   "stainEn": "Acid-fast stain",
+   "stainAr": "صبغة مقاومة للحمض",
+   "credit": {
+    "title": "Sarcoidosis - Hamazaki-Wesenberg (H-W) bodies- Lymph node",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/6135441626"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-17",
+   "course": "microbiology",
+   "file": "micr-17.jpg",
+   "w": 1024,
+   "h": 699,
+   "titleEn": "Acid-fast bacilli in tissue",
+   "titleAr": "عصيات مقاومة للحمض في النسيج",
+   "stainEn": "Grocott methenamine silver (GMS)",
+   "stainAr": "فضة الميثينامين (GMS)",
+   "credit": {
+    "title": "Sarcoidosis - Hamazaki-Wesenberg (H-W) bodies- Lymph node - GMS stain",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/6135435664"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-18",
+   "course": "microbiology",
+   "file": "micr-18.jpg",
+   "w": 1024,
+   "h": 668,
+   "titleEn": "Acid-fast bacilli, Ziehl-Neelsen",
+   "titleAr": "عصيات مقاومة للحمض، صبغة زيل-نيلسن",
+   "stainEn": "Ziehl-Neelsen",
+   "stainAr": "زيل-نيلسن",
+   "credit": {
+    "title": "Ziehl-Neelsen AFB stain-lung",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/6544826111"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-19",
+   "course": "microbiology",
+   "file": "micr-19.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Aspergilloma with oxalate crystals",
+   "titleAr": "ورم رشاشي مع بلورات أوكسالات",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Invasive aspergillosis with calcium oxalate crystals-Polarized light  Case 183",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5916187267"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-20",
+   "course": "microbiology",
+   "file": "micr-20.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Invasive aspergillosis",
+   "titleAr": "داء الرشاشيات الغازي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Aspergilloma",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5390379559"
+   },
+   "spots": []
+  },
+  {
+   "id": "micr-21",
+   "course": "microbiology",
+   "file": "micr-21.jpg",
+   "w": 978,
+   "h": 1024,
+   "titleEn": "Bacterial smear, Gram stain",
+   "titleAr": "مسحة بكتيرية بصبغة جرام",
+   "stainEn": "Gram stain",
+   "stainAr": "صبغة جرام",
+   "credit": {
+    "title": "Gram Stain",
+    "author": "tayea1",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/38805720@N08/6193696401"
+   },
+   "spots": []
+  },
+  {
+   "id": "haem-01",
+   "course": "haematology",
+   "file": "haem-01.jpg",
+   "w": 1008,
+   "h": 672,
+   "titleEn": "Reticulocytes, supravital stain",
+   "titleAr": "الشبكيات بصبغة حيوية",
+   "stainEn": "Supravital stain",
+   "stainAr": "صبغة حيوية",
+   "credit": {
+    "title": "Reticulocytes in Peripheral Blood (supravital stain)",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/5221106579"
+   },
+   "spots": []
+  },
+  {
+   "id": "haem-02",
+   "course": "haematology",
+   "file": "haem-02.jpg",
+   "w": 1024,
+   "h": 682,
+   "titleEn": "Peripheral blood film, iron-deficiency anaemia",
+   "titleAr": "فيلم دم محيطي في أنيميا نقص الحديد",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Iron-deficiency Anemia, Peripheral Blood Smear",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/4422704616"
+   },
+   "spots": []
+  },
+  {
+   "id": "haem-03",
+   "course": "haematology",
+   "file": "haem-03.jpg",
+   "w": 956,
+   "h": 956,
+   "titleEn": "Segmented neutrophil in blood film",
+   "titleAr": "عدلة مقسمة في فيلم دم",
+   "stainEn": "Giemsa stain",
+   "stainAr": "صبغة جيمسا",
+   "credit": {
+    "title": "Segmented neutrophil",
+    "author": "hasor",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/67806528@N07/16508611940"
+   },
+   "spots": []
+  },
+  {
+   "id": "haem-04",
+   "course": "haematology",
+   "file": "haem-04.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Blood film, infectious mononucleosis",
+   "titleAr": "فيلم دم في كثرة الوحيدات العدوائية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Infectious Mononucleosis",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/145052719"
+   },
+   "spots": []
+  },
+  {
+   "id": "haem-05",
+   "course": "haematology",
+   "file": "haem-05.jpg",
+   "w": 1023,
+   "h": 937,
+   "titleEn": "Blood film, T-cell large granular lymphocytic leukaemia",
+   "titleAr": "فيلم دم في ابيضاض لمفي T خلايا كبيرة حبيبية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "T-Cell Large Granular Lymphocytic Leukemia",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/49262167913"
+   },
+   "spots": []
+  },
+  {
+   "id": "haem-06",
+   "course": "haematology",
+   "file": "haem-06.jpg",
+   "w": 1023,
+   "h": 683,
+   "titleEn": "Blood film, chronic lymphocytic leukaemia",
+   "titleAr": "فيلم دم في الابيضاض اللمفي المزمن",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Chronic Lymphocytic Leukemia",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/2869815349"
+   },
+   "spots": []
+  },
+  {
+   "id": "haem-07",
+   "course": "haematology",
+   "file": "haem-07.jpg",
+   "w": 960,
+   "h": 690,
+   "titleEn": "Hypersegmented neutrophils",
+   "titleAr": "عدلات مفرطة التقسيم",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Hypersegmented Neutrophils",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/36831145373"
+   },
+   "spots": []
+  },
+  {
+   "id": "haem-08",
+   "course": "haematology",
+   "file": "haem-08.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Giant platelet in blood film",
+   "titleAr": "صفيحة دموية عملاقة في فيلم دم",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Giant Platelet, Peripheral Blood Smear",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/6032662354"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-01",
+   "course": "botany",
+   "file": "bota-01.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Anther cross-section with pollen grains",
+   "titleAr": "مقطع مستعرض للمتك مع حبوب لقاح",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "2009-03-08 001 001",
+    "author": "石川 Shihchuan",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/40891106@N08/4569895223"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-02",
+   "course": "botany",
+   "file": "bota-02.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Stem cross-section with vascular bundles",
+   "titleAr": "مقطع مستعرض للساق مع حزم وعائية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "2009-03-08 001 009",
+    "author": "石川 Shihchuan",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/40891106@N08/4570535478"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-03",
+   "course": "botany",
+   "file": "bota-03.jpg",
+   "w": 1023,
+   "h": 681,
+   "titleEn": "Leaf epidermis with stomata",
+   "titleAr": "بشرة ورقة مع ثغور",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Stomata microscope",
+    "author": "MaximilianParadiz",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/36074605@N05/54543978915"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-04",
+   "course": "botany",
+   "file": "bota-04.jpg",
+   "w": 1024,
+   "h": 681,
+   "titleEn": "Stoma in leaf epidermis",
+   "titleAr": "ثغر في بشرة ورقة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Stomata microscope",
+    "author": "MaximilianParadiz",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/36074605@N05/54543639256"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-05",
+   "course": "botany",
+   "file": "bota-05.jpg",
+   "w": 1024,
+   "h": 682,
+   "titleEn": "Pollen grain of daisy",
+   "titleAr": "حبة لقاح من الأقحوان",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Daisy (Bellis perennis) pollen grain under the microscope",
+    "author": "MaximilianParadiz",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/36074605@N05/52868537663"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-06",
+   "course": "botany",
+   "file": "bota-06.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Spirogyra filament",
+   "titleAr": "خيط سبيروجيرا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Spirogyra sp. - Algue verte",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/51897076734"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-07",
+   "course": "botany",
+   "file": "bota-07.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Spirogyra with spiral chloroplasts",
+   "titleAr": "سبيروجيرا مع بلاستيدات حلزونية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Spirogyra 1",
+    "author": "push0k",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/27582631@N08/12584135014"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-08",
+   "course": "botany",
+   "file": "bota-08.jpg",
+   "w": 1023,
+   "h": 679,
+   "titleEn": "Spirogyra conjugation",
+   "titleAr": "اقتران سبيروجيرا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "10 - Spirogyra conjugation",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51662653810"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-09",
+   "course": "botany",
+   "file": "bota-09.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Spirogyra scalariform conjugation",
+   "titleAr": "اقتران سلمي في سبيروجيرا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "spirogyra scalari form conjugation sc-tm-10x",
+    "author": "stellarr",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/21187899@N03/2058200611"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-10",
+   "course": "botany",
+   "file": "bota-10.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Spirogyra scalariform conjugation",
+   "titleAr": "اقتران سلمي في سبيروجيرا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "spirogyra scalari form conjugation 2sc-tm-10x",
+    "author": "stellarr",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/21187899@N03/2058985568"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-11",
+   "course": "botany",
+   "file": "bota-11.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Pine leaf cross-section",
+   "titleAr": "مقطع مستعرض لورقة الصنوبر",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "17 - Pine leaf cross-section",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51716219665"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-12",
+   "course": "botany",
+   "file": "bota-12.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Rubber leaf cross-section",
+   "titleAr": "مقطع مستعرض لورقة المطاط",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "20 - Rubber leaf cross-section 2",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51737339076"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-13",
+   "course": "botany",
+   "file": "bota-13.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Rubber leaf cross-section, midrib",
+   "titleAr": "مقطع مستعرض لورقة المطاط عند العرق الوسطي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "20 - Rubber leaf cross-section 6",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51781576690"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-14",
+   "course": "botany",
+   "file": "bota-14.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Leaf cross-section with trichome",
+   "titleAr": "مقطع ورقة مع شعرة نباتية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "20 - Rubber leaf cross-section 5",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51773842804"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-15",
+   "course": "botany",
+   "file": "bota-15.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Stem cross-section, vascular bundles",
+   "titleAr": "مقطع ساق، حزم وعائية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "25 - Curcubits stem cross-section 6",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51924128253"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-16",
+   "course": "botany",
+   "file": "bota-16.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Stem cross-section, xylem vessels",
+   "titleAr": "مقطع ساق، أوعية خشبية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "27 - Helianthus stem cross-section",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51909693423"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-17",
+   "course": "botany",
+   "file": "bota-17.jpg",
+   "w": 1024,
+   "h": 684,
+   "titleEn": "Stem cross-section, cortex",
+   "titleAr": "مقطع ساق، القشرة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "20 - Rubber leaf cross-section 3",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51770624948"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-18",
+   "course": "botany",
+   "file": "bota-18.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Stem cross-section, pith",
+   "titleAr": "مقطع ساق، النخاع",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "17 - Pine leaf cross-section",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51514913327"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-19",
+   "course": "botany",
+   "file": "bota-19.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Stem cross-section, large vessels",
+   "titleAr": "مقطع ساق، أوعية كبيرة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "25 - Curcubits stem cross-section 6",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51881535011"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-20",
+   "course": "botany",
+   "file": "bota-20.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Leaf midrib cross-section",
+   "titleAr": "مقطع العرق الوسطي لورقة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "20 - Rubber leaf cross-section",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51850444319"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-21",
+   "course": "botany",
+   "file": "bota-21.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Stem cross-section, phloem fibres",
+   "titleAr": "مقطع ساق، ألياف لحائية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "27 - Helianthus stem cross-section",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51884168344"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-22",
+   "course": "botany",
+   "file": "bota-22.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Stem cross-section, bundle sheath",
+   "titleAr": "مقطع ساق، غلاف الحزمة الوعائية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "17 - Pine Leaf cross-section",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51628976989"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-23",
+   "course": "botany",
+   "file": "bota-23.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Stem cross-section, parenchyma",
+   "titleAr": "مقطع ساق، نسيج برانشيمي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "25 - Curcubits stem cross-section",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51827456695"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-24",
+   "course": "botany",
+   "file": "bota-24.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Parenchyma cells, section",
+   "titleAr": "خلايا برانشيمية في مقطع",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "25 - Curcubits stem cross-section",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51858330466"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-25",
+   "course": "botany",
+   "file": "bota-25.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Parenchyma with starch grains",
+   "titleAr": "برانشيم مع حبيبات نشا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "25 - Curcubits stem cross-section 3",
+    "author": "quinet",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/91994044@N00/51844616329"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-26",
+   "course": "botany",
+   "file": "bota-26.jpg",
+   "w": 1023,
+   "h": 666,
+   "titleEn": "Diatom frustule",
+   "titleAr": "درع دياتوم",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Alga - Length 440µm - 160x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/19262323295"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-27",
+   "course": "botany",
+   "file": "bota-27.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Diatom Biddulphia rigida",
+   "titleAr": "دياتوم بيدولفيا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatom - Biddulphia rigida - 630x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/20208700129"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-28",
+   "course": "botany",
+   "file": "bota-28.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Diatom Arachnoidiscus",
+   "titleAr": "دياتوم أراكنويديسكس",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatom - Arachnoidiscus sp - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/16050575150"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-29",
+   "course": "botany",
+   "file": "bota-29.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Diatom Cocconeis",
+   "titleAr": "دياتوم كوكونيس",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatom - Cocconeis sp. - 630x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/16703676292"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-30",
+   "course": "botany",
+   "file": "bota-30.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Diatom, valve view",
+   "titleAr": "دياتوم، منظر الصمام",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatom - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/16599963391"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-31",
+   "course": "botany",
+   "file": "bota-31.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Diatom Isthmia nervosa",
+   "titleAr": "دياتوم إيستhmia",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatom - Isthmia nervosa - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/16237957995"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-32",
+   "course": "botany",
+   "file": "bota-32.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Diatom Triceratium",
+   "titleAr": "دياتوم ثلاثي القرون",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatom - Triceratium balearicum - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/16678804486"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-33",
+   "course": "botany",
+   "file": "bota-33.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Diatom Campylodiscus",
+   "titleAr": "دياتوم كامبيلوديسكس",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatom - Champylodiscus sp - 630x DIC",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/16084788713"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-34",
+   "course": "botany",
+   "file": "bota-34.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Diatom Cymatopleura",
+   "titleAr": "دياتوم سيماتوبليورا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatom - Cymatopleura sp - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/16050577140"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-35",
+   "course": "botany",
+   "file": "bota-35.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Diatom Isthmia nervosa",
+   "titleAr": "دياتوم إيستhmia",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Isthmia nervosa KÜTZING - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/15981368833"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-36",
+   "course": "botany",
+   "file": "bota-36.jpg",
+   "w": 1024,
+   "h": 1024,
+   "titleEn": "Fossil diatom Stephanopyxis",
+   "titleAr": "دياتوم متحجر ستيفانوبيكسيس",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatomee / Diatom (fossile) - Stephanopyxis sp. - 630x - Top view",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/14117161278"
+   },
+   "spots": []
+  },
+  {
+   "id": "bota-37",
+   "course": "botany",
+   "file": "bota-37.jpg",
+   "w": 1024,
+   "h": 1014,
+   "titleEn": "Fossil diatom Thalassiosira",
+   "titleAr": "دياتوم متحجر ثالاسيوسيرا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Diatomee / Diatom (fossile) - Thalassiosira sp. - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/14281808022"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-01",
+   "course": "cell-biology",
+   "file": "cell-01.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Onion epidermal cells",
+   "titleAr": "خلايا بشرة البصل",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Onion cells 2",
+    "author": "kaibara87",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/34745138@N00/3839720754"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-02",
+   "course": "cell-biology",
+   "file": "cell-02.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Magnolia petal cells",
+   "titleAr": "خلايا بتلة الماغنوليا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Magnolia petal cells",
+    "author": "kaibara87",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/34745138@N00/4482548444"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-03",
+   "course": "cell-biology",
+   "file": "cell-03.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Amoeba proteus",
+   "titleAr": "أميبا بروتيوس",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Amoeba proteus - Amibe",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/51817421015"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-04",
+   "course": "cell-biology",
+   "file": "cell-04.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Amoeba sp.",
+   "titleAr": "أميبا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Amoeba sp. - Amibe",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/51945668258"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-05",
+   "course": "cell-biology",
+   "file": "cell-05.jpg",
+   "w": 922,
+   "h": 1024,
+   "titleEn": "Euglena mutabilis",
+   "titleAr": "يوجلينا موتابيليس",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Euglena mutabilis - 400x - 1",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/10388739803"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-06",
+   "course": "cell-biology",
+   "file": "cell-06.jpg",
+   "w": 1024,
+   "h": 805,
+   "titleEn": "Euglena mutabilis, second view",
+   "titleAr": "يوجلينا موتابيليس، منظر ثانٍ",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Euglena mutabilis - 400x - 2",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/10388572304"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-07",
+   "course": "cell-biology",
+   "file": "cell-07.jpg",
+   "w": 1024,
+   "h": 803,
+   "titleEn": "Euglena sp.",
+   "titleAr": "يوجلينا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Euglena - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/8999902391"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-08",
+   "course": "cell-biology",
+   "file": "cell-08.jpg",
+   "w": 842,
+   "h": 1023,
+   "titleEn": "Paramecium bursaria",
+   "titleAr": "براميسيوم برساريا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Paramecium bursaria - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/13263096305"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-09",
+   "course": "cell-biology",
+   "file": "cell-09.jpg",
+   "w": 841,
+   "h": 1024,
+   "titleEn": "Paramecium caudatum and Stylonychia",
+   "titleAr": "براميسيوم كوداتوم وستيلونيشيا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Paramecium caudatum & Stylonychia mytilus- 250x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/10427842134"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-10",
+   "course": "cell-biology",
+   "file": "cell-10.jpg",
+   "w": 1024,
+   "h": 1001,
+   "titleEn": "Paramecium bursaria, two cells",
+   "titleAr": "براميسيوم برساريا، خليتان",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Paramecium bursaria - 160x - II",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/13263097105"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-11",
+   "course": "cell-biology",
+   "file": "cell-11.jpg",
+   "w": 1023,
+   "h": 855,
+   "titleEn": "Paramecium, methylcellulose mount",
+   "titleAr": "براميسيوم في وسط ميثيل سلولوز",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Paramecium - 160x - Methylcellulose",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/8492685320"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-12",
+   "course": "cell-biology",
+   "file": "cell-12.jpg",
+   "w": 957,
+   "h": 1024,
+   "titleEn": "Paramecium and Litonotus, phase contrast",
+   "titleAr": "براميسيوم وليتونوتوس، تباين طوري",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Paramecium & Litonotus - 250x - Phako",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/8491603631"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-13",
+   "course": "cell-biology",
+   "file": "cell-13.jpg",
+   "w": 1024,
+   "h": 707,
+   "titleEn": "Cyphoderia, testate amoeba",
+   "titleAr": "سيفوديريا، أميبا ذات صدفة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Cyphoderia ampulla - Testate amoeba - 160x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/14997391862"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-14",
+   "course": "cell-biology",
+   "file": "cell-14.jpg",
+   "w": 1023,
+   "h": 1018,
+   "titleEn": "Vahlkampfia amoeba",
+   "titleAr": "أميبا فالكمبفيا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Amoeba (Amöbe) - Vahlkampfia sp - 630x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/14465157046"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-15",
+   "course": "cell-biology",
+   "file": "cell-15.jpg",
+   "w": 1024,
+   "h": 825,
+   "titleEn": "Mayorella amoeba",
+   "titleAr": "أميبا مايوريلا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Mayorella sp. - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/10748128705"
+   },
+   "spots": []
+  },
+  {
+   "id": "cell-16",
+   "course": "cell-biology",
+   "file": "cell-16.jpg",
+   "w": 1024,
+   "h": 950,
+   "titleEn": "Mayorella amoeba, second view",
+   "titleAr": "أميبا مايوريلا، منظر ثانٍ",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Mayorella sp. - 400x",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/10748327976"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-01",
+   "course": "parasitology",
+   "file": "para-01.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Ascaris lumbricoides egg",
+   "titleAr": "بويضة أسكاريس لومبريكويدس",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Fasciola hepatica x 400mag",
+    "author": "Biology Open Educational Resources",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/71607123@N03/7686933314"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-02",
+   "course": "parasitology",
+   "file": "para-02.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Ascaris lumbricoides egg, higher power",
+   "titleAr": "بويضة أسكاريس بتكبير أعلى",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Ascaris lumbricoides x400mag",
+    "author": "Biology Open Educational Resources",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/71607123@N03/7686861784"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-03",
+   "course": "parasitology",
+   "file": "para-03.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Entamoeba coli cyst",
+   "titleAr": "كيس أميبا كولي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Entamoeba coli  x40mag UK NEQAS",
+    "author": "Biology Open Educational Resources",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/71607123@N03/7686900002"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-04",
+   "course": "parasitology",
+   "file": "para-04.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Leishmania amastigotes",
+   "titleAr": "ليشمانيا أمستيجوت",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Leishmania amastigotes  x100mag (1)UK NEQAS",
+    "author": "Biology Open Educational Resources",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/71607123@N03/7686980396"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-05",
+   "course": "parasitology",
+   "file": "para-05.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Leishmania amastigotes, second field",
+   "titleAr": "ليشمانيا أمستيجوت، مجال ثانٍ",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Leishmania amastigotes  x100mag (2)UK NEQAS",
+    "author": "Biology Open Educational Resources",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/71607123@N03/7686985668"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-06",
+   "course": "parasitology",
+   "file": "para-06.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Toxocara sp. egg",
+   "titleAr": "بويضة توكسوكارا",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Toxocara sp.",
+    "author": "Biology Open Educational Resources",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/71607123@N03/7687142088"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-07",
+   "course": "parasitology",
+   "file": "para-07.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Toxocara sp. egg, higher power",
+   "titleAr": "بويضة توكسوكارا بتكبير أعلى",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Toxocara sp. x20mag",
+    "author": "Biology Open Educational Resources",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/71607123@N03/7687141588"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-08",
+   "course": "parasitology",
+   "file": "para-08.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Plasmodium in peripheral blood",
+   "titleAr": "بلازموديوم في الدم المحيطي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Malaria in Peripheral Blood",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/6288574485"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-09",
+   "course": "parasitology",
+   "file": "para-09.jpg",
+   "w": 1013,
+   "h": 674,
+   "titleEn": "Plasmodium ring forms in red cells",
+   "titleAr": "أطوار حلقية للبلازموديوم داخل الكريات",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Malaria in Peripheral Blood",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/6289093814"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-10",
+   "course": "parasitology",
+   "file": "para-10.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Malaria parasites in blood film",
+   "titleAr": "طفيليات الملاريا في فيلم دم",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Malaria in Peripheral Blood",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/6289093766"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-11",
+   "course": "parasitology",
+   "file": "para-11.jpg",
+   "w": 1024,
+   "h": 682,
+   "titleEn": "Malaria parasites in blood film",
+   "titleAr": "طفيليات الملاريا في فيلم دم",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Malaria in Peripheral Blood",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/6288574405"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-12",
+   "course": "parasitology",
+   "file": "para-12.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Leishmania infantum in macrophages",
+   "titleAr": "ليشمانيا إنفانتوم داخل البلاعم",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Leishmania infantum",
+    "author": "Fourrure",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/21345015@N06/15305177313"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-13",
+   "course": "parasitology",
+   "file": "para-13.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Leishmania amastigotes in smear",
+   "titleAr": "ليشمانيا أمستيجوت في مسحة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Leishmania",
+    "author": "Michael Wunderli",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/56006259@N06/14215766119"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-14",
+   "course": "parasitology",
+   "file": "para-14.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Leishmania amastigotes in smear",
+   "titleAr": "ليشمانيا أمستيجوت في مسحة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Leishmania",
+    "author": "Michael Wunderli",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/56006259@N06/14215792618"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-15",
+   "course": "parasitology",
+   "file": "para-15.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Leishmania amastigotes in smear",
+   "titleAr": "ليشمانيا أمستيجوت في مسحة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Leishmaniasis",
+    "author": "Michael Wunderli",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/56006259@N06/14215791618"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-16",
+   "course": "parasitology",
+   "file": "para-16.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Leishmania amastigotes in smear",
+   "titleAr": "ليشمانيا أمستيجوت في مسحة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Leishmaniasis",
+    "author": "Michael Wunderli",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/56006259@N06/14401310844"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-17",
+   "course": "parasitology",
+   "file": "para-17.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Tapeworm eggs",
+   "titleAr": "بويضات دودة شريطية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "20180322tapeworm_eggs26pyramidmaxcontraststack",
+    "author": "MostlyDross",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/73817227@N00/40913945492"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-18",
+   "course": "parasitology",
+   "file": "para-18.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Schistosomiasis granuloma with egg",
+   "titleAr": "ورم حبيبي بلهارسي مع بويضة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Schistosomiasis",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5416517983"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-19",
+   "course": "parasitology",
+   "file": "para-19.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Schistosoma egg in tissue",
+   "titleAr": "بويضة بلهارسيا في النسيج",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Schistosomiasis",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/5416517863"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-20",
+   "course": "parasitology",
+   "file": "para-20.jpg",
+   "w": 1024,
+   "h": 1020,
+   "titleEn": "Pinworm in appendix",
+   "titleAr": "دودة دبوسية في الزائدة الدودية",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Pinworms in the Appendix (3)",
+    "author": "euthman",
+    "licence": "CC BY 4.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "page": "https://www.flickr.com/photos/78147607@N00/2396811770"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-21",
+   "course": "parasitology",
+   "file": "para-21.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Trichinella larvae in muscle",
+   "titleAr": "يرقات تريكينيلا في العضلة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Dirofilariasis  Case 234",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7481998636"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-22",
+   "course": "parasitology",
+   "file": "para-22.jpg",
+   "w": 1024,
+   "h": 768,
+   "titleEn": "Trichinella larva encysted in muscle",
+   "titleAr": "يرقة تريكينيلا متحوصلة في العضلة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Dirofilariasis  Case 234",
+    "author": "Pulmonary Pathology",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/30950973@N03/7481997476"
+   },
+   "spots": []
+  },
+  {
+   "id": "para-23",
+   "course": "parasitology",
+   "file": "para-23.jpg",
+   "w": 960,
+   "h": 790,
+   "titleEn": "Trichinella larva, whole mount",
+   "titleAr": "يرقة تريكينيلا، مقطع كامل",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Trichinella larvae - trikiinitoukka",
+    "author": "smerikal",
+    "licence": "CC BY-SA 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by-sa/2.0/",
+    "page": "https://www.flickr.com/photos/60256070@N05/22802694290"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-01",
+   "course": "zoology",
+   "file": "zool-01.jpg",
+   "w": 960,
+   "h": 720,
+   "titleEn": "Rotifer, dark field",
+   "titleAr": "دوارة في مجال مظلم",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Rotifer eating lunch from river Torrens",
+    "author": "MikeBlogs",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/31477768@N00/3464324105"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-02",
+   "course": "zoology",
+   "file": "zool-02.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Tardigrade",
+   "titleAr": "دب الماء",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Tardigrade",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/49747060846"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-03",
+   "course": "zoology",
+   "file": "zool-03.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Tardigrade, second view",
+   "titleAr": "دب الماء، منظر ثانٍ",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Tardigrade",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/49738521753"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-04",
+   "course": "zoology",
+   "file": "zool-04.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Tardigrade with ingested material",
+   "titleAr": "دب الماء مع مواد مبتلعة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Tardigrade",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/51830051388"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-05",
+   "course": "zoology",
+   "file": "zool-05.jpg",
+   "w": 1024,
+   "h": 683,
+   "titleEn": "Tardigrade, lateral view",
+   "titleAr": "دب الماء، منظر جانبي",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Tardigrade",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/51830049593"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-06",
+   "course": "zoology",
+   "file": "zool-06.jpg",
+   "w": 1024,
+   "h": 658,
+   "titleEn": "Tardigrade, extended",
+   "titleAr": "دب الماء ممدود",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Tardigrade",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/51830276184"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-07",
+   "course": "zoology",
+   "file": "zool-07.jpg",
+   "w": 1023,
+   "h": 682,
+   "titleEn": "Tardigrade claws",
+   "titleAr": "مخالب دب الماء",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Tardigrade - griffes",
+    "author": "Philippe Garcelon",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/78178083@N05/51830050518"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-08",
+   "course": "zoology",
+   "file": "zool-08.jpg",
+   "w": 994,
+   "h": 1024,
+   "titleEn": "Rotifer, whole animal",
+   "titleAr": "دوارة كاملة",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Rädertierchen",
+    "author": "Picturepest",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/59923990@N05/7342137880"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-09",
+   "course": "zoology",
+   "file": "zool-09.jpg",
+   "w": 882,
+   "h": 1024,
+   "titleEn": "Nematode, whole mount",
+   "titleAr": "ديدان خيطية، مقطع كامل",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "Plant-parasitic nematode with stylet",
+    "author": "Plant pests and diseases",
+    "licence": "CC0 1.0",
+    "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "page": "https://www.flickr.com/photos/62295966@N07/27834122886"
+   },
+   "spots": []
+  },
+  {
+   "id": "zool-10",
+   "course": "zoology",
+   "file": "zool-10.jpg",
+   "w": 1024,
+   "h": 673,
+   "titleEn": "Tardigrade, bright field",
+   "titleAr": "دب الماء في مجال مضيء",
+   "stainEn": "not stated by source",
+   "stainAr": "غير مذكورة في المصدر",
+   "credit": {
+    "title": "A waterbear / Tardigrade through a microscope",
+    "author": "Rosa Menkman",
+    "licence": "CC BY 2.0",
+    "licenceUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "page": "https://www.flickr.com/photos/68716054@N00/26227298163"
    },
    "spots": []
   }
