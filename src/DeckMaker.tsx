@@ -824,21 +824,48 @@ function DeckMakerInner() {
     const auditContrast = (): ContrastIssue[] => {
         const tpl = tplOf(settings.template);
         const out: ContrastIssue[] = [];
+        const seen = new Set<string>();
+        const check = (p: PlanSlide, field: ContrastIssue['field'], fg: string, bg: string) => {
+            const ratio = contrastRatio(fg, bg);
+            if (ratio >= 4.5) return;
+            const key = `${p.srcId || p.page}|${field}|${fg}|${bg}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            out.push({ page: p.page + 1, slideId: p.srcId || '', field, ratio, need: 4.5, ink: fg, bg, suggested: fixInk(fg, bg, 4.5) });
+        };
         for (const p of plan) {
             if (p.kind !== 'body') continue;
             const bg = p.colors?.bg || tpl.bg;
             const ink = p.colors?.ink || tpl.ink;
-            const ratio = contrastRatio(ink, bg);
-            if (ratio < 4.5) out.push({ page: p.page, slideId: p.srcId || '', ratio, need: 4.5, ink, bg, suggested: fixInk(ink, bg, 4.5) });
+            const acc = p.colors?.accent || tpl.accent;
+            /* نفس اللون اللي بيتكتب فعلًا في الملف: عنوان الشريط بلون الشريط، النقطة المميزة
+               بلون التمييز، ورأس الجدول على لون التمييز. القياس على ink بس كان بيطلّع تنبيه
+               على شريحة كل نصها الظاهر مقروء. */
+            const band = p.colors?.bg && tpl.band === tpl.bg ? bg : tpl.band;
+            if (p.title.trim()) {
+                if (band !== bg) check(p, 'band', tpl.bandInk, band);
+                else check(p, 'ink', ink, bg);
+            }
+            check(p, 'ink', ink, bg);
+            if (p.bullets.some((b) => b.hot)) check(p, 'accent', acc, bg);
+            if (p.table?.header) check(p, 'band', tpl.bandInk, acc);
         }
         return out;
     };
     const fixContrast = () => {
         if (!contrast) return;
-        const map = new Map(contrast.filter((c) => c.slideId).map((c) => [c.slideId, c.suggested]));
+        const inks = new Map<string, string>();
+        const accs = new Map<string, string>();
+        for (const c of contrast) {
+            if (!c.slideId) continue;
+            if (c.field === 'ink') inks.set(c.slideId, c.suggested);
+            else if (c.field === 'accent') accs.set(c.slideId, c.suggested);
+        }
         setSlides((prev) => prev.map((sl) => {
-            const ink = map.get(sl.id);
-            return ink ? { ...sl, colors: { ...(sl.colors || {}), ink } } : sl;
+            const ink = inks.get(sl.id);
+            const accent = accs.get(sl.id);
+            if (!ink && !accent) return sl;
+            return { ...sl, colors: { ...(sl.colors || {}), ...(ink ? { ink } : {}), ...(accent ? { accent } : {}) } };
         }));
         bump((n) => n + 1);
         setContrast(null);
@@ -1037,7 +1064,8 @@ function DeckMakerInner() {
                 <span>{t(msg.key, msg.params)}</span>
                 <button type="button" className="azu-dk-msgx" aria-label={t('deck.close')} onClick={() => setMsg(null)}>×</button>
             </p>}
-            {file && <div className="azu-dk-file" dir="auto">
+            {/* الملف القديم بيتشال وقت التنبيه: طالب شايف «نزّل الملف» جنب تنبيه بيمنع التصدير = لبس. */}
+            {file && !contrast && <div className="azu-dk-file" dir="auto">
                 <a ref={anchorRef} className="azu-dk-dl" href={file.url} download={file.name}>
                     <Icon name="download" size={16} />{t('deck.download')}
                 </a>
