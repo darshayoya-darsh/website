@@ -597,7 +597,7 @@ function DeckMakerInner() {
         title: '', subtitle: '', author: '', date: today(readLang()),
         university: '', faculty: '', department: '', supervisor: '', refs: '',
         lang: readLang(), template: 'cream', font: 'office',
-        progressive: true, numbers: true, closing: true, logo: true, logoMode: 'all', logoSz: 'md',
+        progressive: false, numbers: true, closing: true, logo: true, logoMode: 'all', logoSz: 'md',
     });
     const [settings, setSettings] = React.useState<DeckSettings>(() => draft?.settings ?? blankSettings());
     const blank = React.useRef<DeckSettings>(blankSettings());
@@ -650,6 +650,15 @@ function DeckMakerInner() {
        أي واحدة ناقصة معناها إن المعاينة والملف بيفضلوا على نسخة قديمة بعد التعديل. */
     const plan = React.useMemo(() => buildPlan(settings, filled), [settings, JSON.stringify(filled.map((f) => [f.title, f.bullets, f.notes, f.image, f.imageName, JSON.stringify(f.extra || []), f.imgShape, f.imgShadow, f.imgPos, f.imgCrop, f.imgSide, f.imgScale, f.table, f.chart, f.colors, JSON.stringify(f.icons || [])]))]);
     const cur = plan[Math.min(at, plan.length - 1)];
+    /* عدّاد الخطوات: لما «كل ضغطة تطلّع نقطة» يبقى شغّال، الشريحة الواحدة بتطلع
+       أكتر من خطوة في الخطة — لازم الطالب يعرف هو في خطوة كام من كام. */
+    const stepInfo = React.useMemo(() => {
+        const c = plan[Math.min(at, plan.length - 1)];
+        if (!c || !c.srcId) return null;
+        const grp = plan.filter((p) => p.srcId === c.srcId);
+        if (grp.length < 2) return null;
+        return { i: grp.indexOf(c) + 1, n: grp.length };
+    }, [plan, at]);
     /* الشريحة النشطة في المعاينة = الشريحة اللي الكارت بتاعها. */
     const activeSrc = cur?.srcId;
     /* الضغط على الكارت بينقّل المعاينة على أول صفحة بتاعته (الشريحة ممكن تتقسم
@@ -2269,6 +2278,7 @@ function DeckMakerInner() {
                         <button type="button" className="azu-dk-btn azu-dk-fullbtn" onClick={() => setFull(true)}>{t('deck.full')}</button>
                         <span>{t('deck.preview')}</span>
                         <span className="azu-dk-count">{t('deck.of', { i: Math.min(at + 1, plan.length), n: plan.length })}</span>
+                        {stepInfo ? <span className="azu-dk-count azu-dk-step">{t('deck.step_of', { i: stepInfo.i, n: stepInfo.n })}</span> : null}
                     </div>
                     {cur ? <Stage p={cur} s={settings} onMove={moveImage} onMoveIcon={moveIcon} logoSrc={logoSrcUrl} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
                     <div className="azu-dk-nav">

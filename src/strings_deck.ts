@@ -259,6 +259,7 @@ registerStrings({
     'deck.too_many': { en: 'This slide has more than {n} points: the extra {extra} will not be included. Keep it to {n}.', ar: 'الشريحة فيها أكتر من {n} نقطة: الزيادة ({extra}) مش هتدخل في العرض. خليها {n} بالكتير.' },
     'deck.fixed_draft': { en: 'Your saved draft used a template this version does not have, so it was reset to Cream.', ar: 'المسودة المحفوظة كانت بقالب مش موجود في النسخة دي، فرجّعناها لقالب كريمي.' },
     'deck.s4': { en: 'Options', ar: 'خيارات' },
+    'deck.step_of': { en: 'Step {i} of {n}', ar: 'خطوة {i} من {n}' },
     'deck.opt_progressive': { en: 'One point per press', ar: 'كل ضغطة تطلّع نقطة' },
     'deck.opt_progressive_note': { en: 'Instead of animation inside the slide, the content is split across more slides and each one adds a point. This works on every device.', ar: 'بدل الأنيميشن جوه الشريحة، المحتوى بيتقسم على شرائح أكتر وكل شريحة بتضيف نقطة. ده بيشتغل على كل الأجهزة.' },
     'deck.opt_numbers': { en: 'Slide numbers', ar: 'أرقام الشرائح' },
