@@ -180,7 +180,7 @@ export function MicroscopeTool() {
     const zoom = Math.min(wanted, zoomCap);
     const zoomCapped = wanted > zoomCap + 0.01;
     /* A wide photo can be sharp and still have a short side, so judge the long side. */
-    const lowRes = !!slide && Math.max(slide.w, slide.h) < 900;
+    const lowRes = !!slide && Math.max(slide.w, slide.h) < 700;
     const blur = Math.abs(focus - 50) / 12; /* 0 when sharp */
     const sharp = blur < 0.35;
 
