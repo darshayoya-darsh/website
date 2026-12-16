@@ -1849,48 +1849,54 @@ export function AdminPage() {
         ] }] : []),
     ];
 
-    /* شريط التابات على الموبايل بيتسكرول أفقياً. السهم بيبان بس لما يبقى فيه تابات
-       مخفية في الاتجاه ده، عشان الطالب يعرف إن فيه كمان بدل ما التاب يتقص وخلاص. */
+/* شريط تابات لوحة الإدارة. على الموبايل بيتسكرول أفقياً، والسهم بيبان بس لما يبقى
+   فيه تابات مخفية في الاتجاه ده، عشان يبان إن فيه كمان بدل ما التاب يتقص وخلاص.
+   مكوّن منفصل عشان الهوكس متتصلش بعد return مبكر في لوحة الإدارة. */
+type AdminTabItem = { id: Tab; ar: string; icon: string; badge?: number };
+function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs: AdminTabItem[] }[]; cur: Tab; pick: (t: Tab) => void; label: string }) {
     const navRef = React.useRef<HTMLElement | null>(null);
-    const [navEdges, setNavEdges] = React.useState({ start: false, end: false });
-    const syncNavEdges = React.useCallback(() => {
+    const [edges, setEdges] = React.useState({ start: false, end: false });
+    const sync = React.useCallback(() => {
         const n = navRef.current;
         if (!n) return;
         const max = n.scrollWidth - n.clientWidth;
-        if (max <= 2) { setNavEdges({ start: false, end: false }); return; }
+        if (max <= 2) { setEdges({ start: false, end: false }); return; }
         const at = Math.abs(n.scrollLeft);
-        setNavEdges({ start: at > 2, end: at < max - 2 });
+        setEdges({ start: at > 2, end: at < max - 2 });
     }, []);
     React.useEffect(() => {
-        syncNavEdges();
-        window.addEventListener('resize', syncNavEdges);
-        return () => window.removeEventListener('resize', syncNavEdges);
-    }, [syncNavEdges, tab]);
-    const nudgeNav = (next: boolean) => {
+        sync();
+        window.addEventListener('resize', sync);
+        return () => window.removeEventListener('resize', sync);
+    }, [sync, cur]);
+    const nudge = (next: boolean) => {
         const n = navRef.current;
         if (!n) return;
         const rtl = getComputedStyle(n).direction === 'rtl';
         n.scrollBy({ left: 240 * (next ? 1 : -1) * (rtl ? -1 : 1), behavior: 'smooth' });
     };
+    return <div className={`azu-admin-navwrap${edges.start ? ' is-start' : ''}${edges.end ? ' is-end' : ''}`}>
+        <nav ref={navRef} className="azu-admin-nav" dir="auto" aria-label={label} onScroll={sync}>
+            {groups.map((gr, gi) => <React.Fragment key={gi}>
+                {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
+                {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}
+                    aria-label={t.ar} aria-describedby={t.badge ? `azu-tab-count-${t.id}` : undefined}>
+                    <Icon name={t.icon as never} size={16} /> <span>{t.ar}</span>
+                    {!!t.badge && <span className="azu-admin-badge" id={`azu-tab-count-${t.id}`} aria-label={pickLang(`${t.badge} new request`, `${t.badge} طلب جديد`)}>{t.badge}</span>}
+                </button>)}
+            </React.Fragment>)}
+        </nav>
+        {edges.end && <button type="button" className="azu-admin-navmore is-next" aria-label={pickLang('More tabs', 'تابات كمان')} onClick={() => nudge(true)}><Icon name="arrow" size={16} /></button>}
+        {edges.start && <button type="button" className="azu-admin-navmore is-prev" aria-label={pickLang('Previous tabs', 'تابات قبل كده')} onClick={() => nudge(false)}><Icon name="arrow" size={16} /></button>}
+    </div>;
+}
+
     const cur: Tab = groups.some((gr) => gr.tabs.some((t) => t.id === tab)) ? tab : 'overview';
     return <section className="azu-section azu-flow">
         {head}
         {loadErr && <p className="azu-admin-err" dir="auto" role="alert">{loadErr}</p>}
         <div className="azu-admin-shell">
-            <div className={`azu-admin-navwrap${navEdges.start ? ' is-start' : ''}${navEdges.end ? ' is-end' : ''}`}>
-            <nav ref={navRef} className="azu-admin-nav" dir="auto" aria-label={tr('adm.nav_label')} onScroll={syncNavEdges}>
-                {groups.map((gr, gi) => <React.Fragment key={gi}>
-                    {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
-                    {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}
-                        aria-label={t.ar} aria-describedby={t.badge ? `azu-tab-count-${t.id}` : undefined}>
-                        <Icon name={t.icon} size={16} /> <span>{t.ar}</span>
-                        {!!t.badge && <span className="azu-admin-badge" id={`azu-tab-count-${t.id}`} aria-label={pickLang(`${t.badge} new request`, `${t.badge} طلب جديد`)}>{t.badge}</span>}
-                    </button>)}
-                </React.Fragment>)}
-            </nav>
-            {navEdges.end && <button type="button" className="azu-admin-navmore is-next" aria-label={pickLang('More tabs', 'تابات كمان')} onClick={() => nudgeNav(true)}><Icon name="arrow" size={16} /></button>}
-            {navEdges.start && <button type="button" className="azu-admin-navmore is-prev" aria-label={pickLang('Previous tabs', 'تابات قبل كده')} onClick={() => nudgeNav(false)}><Icon name="arrow" size={16} /></button>}
-            </div>
+            <AdminTabNav groups={groups} cur={cur} pick={pick} label={tr('adm.nav_label')} />
             <div className="azu-admin-main">
                 {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} />}
                 {cur === 'overview' && !!isSuper && <YearTransfer />}
