@@ -1121,7 +1121,9 @@ function DeckMakerInner() {
                 <b>{t('deck.quality_title')}</b>
                 <ul>
                     {quality.slice(0, 8).map((q, i) => <li key={`${q.kind}${i}`}>
-                        <button type="button" className="azu-dk-qjump" onClick={() => { const idx = plan.findIndex((p) => p.srcId === q.slideId); if (idx >= 0) setAt(idx); }}>
+                        {/* بنقفز برقم الصفحة اللي في التنبيه نفسه. البحث بالـsrcId كان بيوقف على
+                            أول صفحة من الشريحة، ووضع «كل ضغطة تطلّع نقطة» بيعمل منها كذا صفحة. */}
+                        <button type="button" className="azu-dk-qjump" onClick={() => { if (q.page > 0) setAt(q.page - 1); }}>
                             {q.page ? t('deck.quality_jump', { n: q.page }) : t('deck.quality_jump_any')}
                         </button>
                         {': '}{t(`deck.quality_${q.kind}`, { d: q.detail || '' })}
