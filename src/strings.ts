@@ -681,6 +681,7 @@ Object.assign(STRINGS, {
     'auth.err.credentials': { en: 'The email or password is incorrect. Check them and try again.', ar: 'الإيميل أو كلمة السر غلط. راجعهم وجرّب تاني.' },
     'auth.err.exists': { en: 'This email is already registered. Try signing in, or use another email.', ar: 'الإيميل ده مسجّل بالفعل. جرّب تسجّل دخول، أو استخدم إيميل تاني.' },
     'auth.err.email_invalid': { en: 'The email address is not valid. Check that it is typed correctly.', ar: 'الإيميل مش صحيح. اتأكد إنه مكتوب صح.' },
+    'auth.err.pwned': { en: 'This password has appeared in known data breaches. Choose a different one that you have not used on any other site.', ar: 'كلمة السر دي ظهرت في تسريبات معروفة. اختار كلمة سر تانية مش مستخدمة في أي موقع تاني.' },
     'auth.err.pw_common': { en: 'The password is too easy or common. Choose a stronger one: at least 8 characters with letters and numbers.', ar: 'كلمة السر سهلة أو شائعة أوي. اختار واحدة أقوى: 8 حروف على الأقل وفيها حروف وأرقام.' },
     'auth.err.pw_weak': { en: 'The password is weak. Use at least 8 characters.', ar: 'كلمة السر ضعيفة. استخدم 8 حروف على الأقل.' },
     'auth.err.pw_same': { en: 'The new password must be different from the old one.', ar: 'كلمة السر الجديدة لازم تكون مختلفة عن القديمة.' },

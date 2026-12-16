@@ -26,12 +26,12 @@ for (const f of walk('dist')) {
     const hashes = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
     const csp = [
         `default-src 'self'`,
-        `script-src 'self' ${hashes.join(' ')}`.trim(),
+        `script-src 'self' https://js.hcaptcha.com ${hashes.join(' ')}`.trim(),
         `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com`,
         `font-src 'self' data: https://fonts.gstatic.com`,
         `img-src 'self' data: blob: https:`,
         `media-src 'self' blob: https:`,
-        `connect-src 'self' ${SUPA_ORIGIN} ${WORKER_ORIGIN} https://files.rcsb.org`,
+        `connect-src 'self' ${SUPA_ORIGIN} ${WORKER_ORIGIN} https://files.rcsb.org https://api.pwnedpasswords.com https://api.hcaptcha.com`,
         `frame-src https:`,
         `object-src 'none'`,
         `base-uri 'self'`,

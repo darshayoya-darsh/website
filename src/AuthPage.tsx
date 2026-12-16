@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signIn, signUp, signOut, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, mailCapHit } from './auth';
+import { useAuth, signIn, signUp, signOut, signOutAllDevices, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, hasAccountFlag, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, mailCapHit } from './auth';
+import { CaptchaBox, captchaOn } from './captcha';
+import { pwnedCount } from './pwned';
 import { bylawTracksFor } from './bylaw';
 import { AcademicFields, Acad, EMPTY_ACAD, acadCoreError, savePending } from './AcademicFields';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
@@ -184,19 +186,24 @@ function AccountDetails() {
         await updateProfile({ faculty: null, department: null, year: null, track: null });
         setFaculty(''); setDept(''); setYear(''); setTrack('');
     }, pickLang('Your academic details were cleared.', 'بياناتك الدراسية اتشالت.'));
-    const savePw = () => {
+    const savePw = async () => {
         if (curPw === '') { setMsg({ k: 'pw', ok: false, t: pickLang('Enter your current password first.', ACC_AR.errPwCurrent) }); return; }
         if (!pwOk(pw)) { setMsg({ k: 'pw', ok: false, t: pickLang(`Use at least ${PW_MIN} characters with a letter and a number.`, ACC_AR.errPwPolicy) }); return; }
         if (pw !== pw2) { setMsg({ k: 'pw', ok: false, t: pickLang('The two passwords do not match.', ACC_AR.errPwMatch) }); return; }
         setReauth(false);
         setBusy('pw'); setMsg(null);
-        changePassword(pw, curPw).then(() => {
+        try {
+            /* Same breach check as sign-up, so a change cannot put back a password that is
+               already in a public leak. The Worker repeats it on the server. */
+            const seen = await pwnedCount(pw);
+            if (seen > 0) { setMsg({ k: 'pw', ok: false, t: pickLang('This password has appeared in known data breaches. Choose a different one that you have not used on any other site.', 'كلمة السر دي ظهرت في تسريبات معروفة. اختار كلمة سر تانية مش مستخدمة في أي موقع تاني.') }); return; }
+            await changePassword(pw, curPw);
             setPw(''); setPw2(''); setCurPw('');
             setMsg({ k: 'pw', ok: true, t: pickLang('Password changed.', ACC_AR.savedPw) });
-        }).catch((ex) => {
+        } catch (ex) {
             if (isReauthError(ex)) { setReauth(true); return; }
             setMsg({ k: 'pw', ok: false, t: humanErr(ex, pickLang('Could not save. Try again.', ACC_AR.errSave)) });
-        }).finally(() => setBusy(''));
+        } finally { setBusy(''); }
     };
     const note = (k: string) => msg && msg.k === k && <div className={msg.ok ? 'azu-admin-ok' : 'azu-auth-err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</div>;
     const sel = 'azu-input';
@@ -273,6 +280,13 @@ function AccountDetails() {
             </div>}
             <button type="button" className="azu-btn azu-btn-outline" disabled={!!busy || !pw} onClick={savePw}>{busy === 'pw' ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Change password', ACC_AR.changePw)}</button>
         </div>
+        <div className="azu-account-block">
+            <h3 className="azu-account-h">{pickLang('Sessions', 'الجلسات')}</h3>
+            <p className="azu-auth-note">{pickLang('Signing out of all devices ends every session on your account, including this browser. Use it if you signed in on a device that is not yours.', 'الخروج من كل الأجهزة بينهي كل الجلسات على حسابك، بما فيها المتصفح ده. استخدمه لو دخلت من جهاز مش بتاعك.')}</p>
+            <button type="button" className="azu-btn azu-btn-outline" disabled={!!busy} onClick={() => run('all', async () => { await signOutAllDevices(); }, pickLang('Every device has been signed out.', 'كل الأجهزة اتعملها خروج.'))}>
+                {busy === 'all' ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Sign out of all devices', 'الخروج من كل الأجهزة')}
+            </button>
+        </div>
     </>;
 }
 
@@ -345,6 +359,11 @@ export function AuthPage() {
     React.useEffect(() => { if (wait <= 0) setRateHold(false); }, [wait]);
     /* Seconds left on a sign-in pause after too many wrong passwords. */
     const [lock, setLock] = React.useState(0);
+    /* Captcha answer and a counter that clears the box after a failed attempt:
+       a token works once, so a second try needs a fresh one. */
+    const [capTok, setCapTok] = React.useState('');
+    const [capReset, setCapReset] = React.useState(0);
+    const clearCaptcha = React.useCallback(() => { setCapTok(''); setCapReset((n) => n + 1); }, []);
     React.useEffect(() => { if (lock <= 0) return; const t = setTimeout(() => setLock((n) => n - 1), 1000); return () => clearTimeout(t); }, [lock]);
     React.useEffect(() => { if (confirmSent) setWait(60); }, [confirmSent]);
     /* Forgot password: 'email' -> 'code' -> 'new'. */
@@ -386,13 +405,15 @@ export function AuthPage() {
         const sendCode = async (first: boolean) => {
             setErr(''); setCodeMsg('');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
+            if (captchaOn() && !capTok) { setErr(pickLang('Please complete the verification box first.', 'كمّل صندوق التحقق الأول.')); return; }
             setBusy(true);
             try {
-                await requestPasswordReset(email.trim());
+                await requestPasswordReset(email.trim(), capTok);
                 setRateHold(false); setWait(60); setReset('code');
                 setCodeMsg(first ? pickLang('If this email is registered with us, a code will reach you within a minute. Check your Spam folder too.', ACC_AR.codeIfRegistered) : pickLang('If this email is registered with us, a new code will reach you. Check your Spam folder too.', ACC_AR.codeIfRegisteredNew));
             } catch (ex) {
                 const e = ex as Error & { code?: string };
+                clearCaptcha();
                 setWait(60);
                 /* Supabase allows one email per account every 60 seconds. When that is what
                    happened, nothing was blocked and nothing was wrong: say so plainly. */
@@ -417,6 +438,10 @@ export function AuthPage() {
             if (!rTok) { setErr(pickLang('The session expired. Start again.', ACC_AR.errSession)); return; }
             setBusy(true);
             try {
+                /* The same breach check as sign-up: a reset must not put back a password
+                   that is already known from another site's leak. */
+                const seen = await pwnedCount(pw);
+                if (seen > 0) { setErr(pickLang('This password has appeared in known data breaches. Choose a different one that you have not used on any other site.', 'كلمة السر دي ظهرت في تسريبات معروفة. اختار كلمة سر تانية مش مستخدمة في أي موقع تاني.')); return; }
                 await setNewPasswordWithToken(rTok, pw);
                 clearPendingReset();
                 const others = (await signOutOtherDevices(rTok.at)) ? 'ok' : 'fail';
@@ -452,6 +477,7 @@ export function AuthPage() {
                           two: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ثانيتين.',
                           few: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثواني.',
                           many: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثانية.' })}</p>}
+                    <CaptchaBox onToken={setCapTok} resetKey={capReset} />
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (rateHold && wait > 0)} onClick={() => sendCode(true)}>
                         {rateHold && wait > 0 ? pickLang(`Send a new code in ${wait} s`, `ابعت كود جديد بعد ${wait} ثانية`)
                             : busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}
@@ -550,12 +576,19 @@ export function AuthPage() {
             const ae = acadCoreError(acad);
             if (ae) { setErr(ae); return; }
         }
+        if (captchaOn() && !capTok) { setErr(pickLang('Please complete the verification box first.', 'كمّل صندوق التحقق الأول.')); return; }
         setBusy(true);
         try {
-            if (mode === 'in') { await signIn(email.trim(), pw); clearSigninTries(); }
+            /* A password seen in a breach is refused here, before anything is sent;
+               the Worker repeats the same check on the server. */
+            if (mode === 'up') {
+                const seen = await pwnedCount(pw);
+                if (seen > 0) { setErr(pickLang('This password has appeared in known data breaches. Choose a different one that you have not used on any other site.', 'كلمة السر دي ظهرت في تسريبات معروفة. اختار كلمة سر تانية مش مستخدمة في أي موقع تاني.')); return; }
+            }
+            if (mode === 'in') { await signIn(email.trim(), pw, capTok); clearSigninTries(); }
             else {
                 savePending(email.trim(), acad);
-                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acad.faculty, dept: acad.dept, year: acad.year, track: acad.track, kind });
+                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acad.faculty, dept: acad.dept, year: acad.year, track: acad.track, kind }, capTok);
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') {
                     /* Supabase answers the same way for a confirmed account and for one that was
@@ -566,6 +599,7 @@ export function AuthPage() {
             }
         } catch (ex) {
             const e = ex as Error & { code?: string };
+            clearCaptcha();
             setErr(humanErr(e, pickLang('Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.', ACC_AR.errGeneric)));
             if (mode === 'in' && /invalid_credentials|invalid login/i.test(e.code || '')) {
                 const n = bumpSigninTries(email.trim().toLowerCase());
@@ -624,6 +658,7 @@ export function AuthPage() {
                     onClick={async () => { setBusy(true); setErr(''); try { await resendConfirmation(email.trim()); setExistsMail(false); setConfirmSent(true); setCode(''); setCodeMsg(pickLang('We sent a new confirmation code to your email. Check your Spam folder too.', ACC_AR.resendNew)); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); } finally { setBusy(false); } }}>
                     {pickLang('Send me a new confirmation code', ACC_AR.existsSendCode)}
                 </button>}
+                <CaptchaBox onToken={setCapTok} resetKey={capReset} />
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (mode === 'in' && lock > 0)} onClick={submit}>
                     {mode === 'in' && lock > 0 ? pickLang(`Wait ${lock} s`, `استنى ${lock} ثانية`)
                         : busy ? pickLang('One moment…', ACC_AR.oneMoment) : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}

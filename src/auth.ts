@@ -168,7 +168,8 @@ function arError(code: string, msg: string, status = 0): string {
     if (has('invalid login', 'invalid_credentials')) return t('auth.err.credentials');
     if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return t('auth.err.exists');
     if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return t('auth.err.email_invalid');
-    if (has('known to be weak', 'pwned', 'easy to guess')) return t('auth.err.pw_common');
+    if (has('pwned', 'breach')) return t('auth.err.pwned');
+    if (has('known to be weak', 'easy to guess')) return t('auth.err.pw_common');
     if (has('weak_password', 'at least 6', 'password should', 'password is too')) return t('auth.err.pw_weak');
     if (has('same_password')) return t('auth.err.pw_same');
     /* The project now asks for the current password on every change. */
@@ -246,13 +247,24 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
    the page keeps working either way. */
 export const WORKER_BASE = WORKER_ORIGIN;
 
-async function signInViaWorker(email: string, password: string): Promise<Record<string, unknown> | null> {
+/* Error object with the server's own code and status kept on it, so callers can tell
+   "the server said no" from "the request never arrived". */
+function apiError(d: Record<string, unknown>, status: number): Error & { code?: string; status?: number } {
+    const code = String(d?.error_code || d?.code || d?.error || '');
+    const msg = String(d?.msg || d?.message || d?.error_description || '');
+    const e = new Error(arError(code, msg, status)) as Error & { code?: string; status?: number };
+    e.code = `${code} ${msg}`.trim() || `http_${status}`;
+    e.status = status;
+    return e;
+}
+
+async function signInViaWorker(email: string, password: string, captchaToken = ''): Promise<Record<string, unknown> | null> {
     let r: Response;
     try {
         r = await fetch(`${WORKER_BASE}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password }),
+            body: JSON.stringify({ email, password, ...(captchaToken ? { captcha_token: captchaToken } : {}) }),
         });
     } catch { return null; }
     const d = await r.json().catch(() => ({}));
@@ -266,9 +278,12 @@ async function signInViaWorker(email: string, password: string): Promise<Record<
     throw new Error(arError(String(d?.error_code || ''), String(d?.msg || d?.error || ''), r.status));
 }
 
-export async function signIn(email: string, password: string): Promise<AuthUser> {
-    const viaWorker = await signInViaWorker(email, password);
-    const data = (viaWorker || await api('/auth/v1/token?grant_type=password', { email, password })) as {
+export async function signIn(email: string, password: string, captchaToken = ''): Promise<AuthUser> {
+    const viaWorker = await signInViaWorker(email, password, captchaToken);
+    /* The captcha token travels the way Supabase expects it on the direct path,
+       for the one case where the Worker cannot be reached at all. */
+    const direct = { email, password, ...(captchaToken ? { gotrue_meta_security: { captcha_token: captchaToken } } : {}) };
+    const data = (viaWorker || await api('/auth/v1/token?grant_type=password', direct)) as {
         access_token: string; refresh_token: string;
         user: { id: string; email?: string; user_metadata?: Record<string, unknown> };
     };
@@ -281,18 +296,75 @@ export async function signIn(email: string, password: string): Promise<AuthUser>
 
 /* Returns 'in' when email confirmation is off (session issued right away),
    'confirm' when the project requires confirming the email first. */
-export async function signUp(fullName: string, email: string, password: string, acad?: SignupAcad): Promise<'in' | 'confirm' | 'exists'> {
-    const data = await api(`/auth/v1/signup${REDIRECT_Q}`, {
-        email, password,
-        data: {
-            full_name: fullName,
-            account_kind: acad?.kind === 'alumni' ? 'alumni' : 'student',
-            ...(acad ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
-        },
-    });
+/* Sign-up, password set, password reset and the confirmation resend all go through the
+   Worker first: that is where the leaked-password check runs on the server, and where
+   the captcha token is added when the project has captcha on. Each one falls back to the
+   direct address only when the Worker is unreachable or an older deployment does not
+   know the route yet, so a Worker that is down never blocks a student. */
+async function authPost(workerPath: string, body: Record<string, unknown>, direct: () => Promise<Record<string, unknown>>): Promise<Record<string, unknown>> {
+    let status = 0;
+    let d: Record<string, unknown> | null = null;
+    try {
+        const r = await fetch(`${WORKER_BASE}${workerPath}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        });
+        if (r.status !== 404) { status = r.status; d = await r.json().catch(() => ({})); }
+    } catch { /* offline: the direct address below decides */ }
+    if (d === null) return direct();
+    if (status >= 200 && status < 300) return d || {};
+    throw apiError(d || {}, status);
+}
+
+async function authWrite(workerPath: string, directPath: string, method: 'PUT' | 'POST', body: Record<string, unknown>, token: string): Promise<void> {
+    let status = 0;
+    let d: Record<string, unknown> | null = null;
+    try {
+        const r = await fetch(`${WORKER_BASE}${workerPath}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify(body),
+        });
+        if (r.status !== 404) { status = r.status; d = await r.json().catch(() => ({})); }
+    } catch { /* offline: the direct address below decides */ }
+    if (d === null) {
+        let r: Response;
+        try {
+            r = await fetch(`${SUPA_URL}${directPath}`, {
+                method,
+                headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+        } catch { throw new Error(t('auth.err.offline')); }
+        status = r.status;
+        d = await r.json().catch(() => ({}));
+    }
+    if (status >= 200 && status < 300) return;
+    const err = apiError(d || {}, status);
+    /* "Secure password change" refuses a session older than 24 hours until the user
+       proves it is them again; the screen offers the way through for this one. */
+    if (String(d?.error_code || '') === 'reauthentication_needed' || /requires reauthentication/i.test(String(d?.msg || d?.message || ''))) err.code = 'reauth';
+    throw err;
+}
+
+export async function signUp(fullName: string, email: string, password: string, acad?: SignupAcad, captchaToken = ''): Promise<'in' | 'confirm' | 'exists'> {
+    const profile = {
+        full_name: fullName,
+        account_kind: acad?.kind === 'alumni' ? 'alumni' : 'student',
+        ...(acad ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
+    };
+    const data = await authPost(
+        `/auth/signup${REDIRECT_Q}`,
+        { email, password, data: profile, ...(captchaToken ? { captcha_token: captchaToken } : {}) },
+        () => api(`/auth/v1/signup${REDIRECT_Q}`, {
+            email, password, data: profile,
+            ...(captchaToken ? { gotrue_meta_security: { captcha_token: captchaToken } } : {}),
+        }),
+    );
     if (data.access_token) {
-        const u = await loadProfile(data.access_token, data.user);
-        setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+        const u = await loadProfile(String(data.access_token), data.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
+        setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token || ''), user: u });
         return 'in';
     }
     /* For an email that already has a confirmed account Supabase returns a fake user with no identities
@@ -538,8 +610,12 @@ export async function fetchAvatarUrl(path: string): Promise<string | null> {
 
 /* Resend the signup confirmation email (current account model keeps email
    confirmation until the reference-list model is decided). */
-export async function resendConfirmation(email: string): Promise<void> {
-    await api(`/auth/v1/resend${REDIRECT_Q}`, { type: 'signup', email });
+export async function resendConfirmation(email: string, captchaToken = ''): Promise<void> {
+    await authPost(
+        '/auth/resend',
+        { type: 'signup', email, ...(captchaToken ? { captcha_token: captchaToken } : {}) },
+        () => api(`/auth/v1/resend${REDIRECT_Q}`, { type: 'signup', email, ...(captchaToken ? { gotrue_meta_security: { captcha_token: captchaToken } } : {}) }),
+    );
 }
 
 /* Confirm a new account with the numeric code from the signup email. On
@@ -633,27 +709,13 @@ export async function updateProfile(fields: { fullName?: string; faculty?: strin
 export async function changePassword(newPassword: string, currentPassword?: string): Promise<void> {
     if (!session) throw new Error(t('auth.err.session_expired'));
     const at = await ensureFreshToken();
-    let r: Response;
-    try {
-        r = await fetch(`${SUPA_URL}/auth/v1/user`, {
-            method: 'PUT',
-            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
-            body: JSON.stringify(currentPassword ? { password: newPassword, current_password: currentPassword } : { password: newPassword }),
-        });
-    } catch { throw new Error(t('auth.err.offline')); }
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        const code = d.error_code || '';
-        const raw = d.msg || d.message || '';
-        const e = new Error(arError(code, raw, r.status));
-        /* "Secure password change" refuses a session older than 24 hours until the
-           user proves it is them again. The screen needs to recognise this one
-           failure to offer the way through instead of a dead end. */
-        if (code === 'reauthentication_needed' || /requires reauthentication/i.test(raw)) {
-            (e as Error & { code?: string }).code = 'reauth';
-        }
-        throw e;
-    }
+    await authWrite(
+        '/auth/password',
+        '/auth/v1/user',
+        'PUT',
+        currentPassword ? { password: newPassword, current_password: currentPassword } : { password: newPassword },
+        at,
+    );
 }
 
 /* True when the password change was refused only because the session is old. */
@@ -722,8 +784,12 @@ export async function mfaVerify(factorId: string, code: string, opts?: { signIn?
 
 /* ---------- Forgot password (code by email, same style as the signup code) ---------- */
 /* Supabase answers the same way whether or not the email has an account. */
-export async function requestPasswordReset(email: string): Promise<void> {
-    await api(`/auth/v1/recover${REDIRECT_Q}`, { email });
+export async function requestPasswordReset(email: string, captchaToken = ''): Promise<void> {
+    await authPost(
+        '/auth/recover',
+        { email, ...(captchaToken ? { captcha_token: captchaToken } : {}) },
+        () => api(`/auth/v1/recover${REDIRECT_Q}`, { email, ...(captchaToken ? { gotrue_meta_security: { captcha_token: captchaToken } } : {}) }),
+    );
 }
 /* Checks the emailed code. Returns a short-lived token and does NOT sign the visitor in yet:
    the new password is set first, so a rejected password does not burn the code. */
@@ -736,20 +802,7 @@ export async function setNewPasswordWithToken(tk: { at: string; rt: string }, ne
     /* الحفظ الأول: ده الطلب اللي بيهم الطالب. قبل كده كان فيه GET زيادة بالتوكن،
        ولو الـGET اترفض بـ401 كانت الصفحة تقول «الجلسة انتهت» من غير ما نعرف
        هو الرفض من الـGET ولا من الحفظ نفسه. */
-    const r = await fetch(`${SUPA_URL}/auth/v1/user`, {
-        method: 'PUT',
-        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: newPassword }),
-    }).catch(() => { throw new Error(t('auth.err.offline')); });
-    if (!r.ok) {
-        const d = await r.json().catch(() => ({}));
-        const code = (d.error_code || d.error || '') as string;
-        const msg = (d.msg || d.message || d.error_description || '') as string;
-        const e = new Error(arError(code, msg, r.status)) as Error & { code?: string; status?: number };
-        e.code = `${code} ${msg}`.trim() || `http_${r.status}`;
-        e.status = r.status;
-        throw e;
-    }
+    await authWrite('/auth/password', '/auth/v1/user', 'PUT', { password: newPassword }, token);
     const u = await api('/auth/v1/user', undefined, token);
     const prof = await loadProfile(token, u);
     setSession({ access_token: token, refresh_token: tk.rt, user: prof });
@@ -763,4 +816,22 @@ export async function signOutOtherDevices(accessToken: string): Promise<boolean>
         const r = await fetch(`${SUPA_URL}/auth/v1/logout?scope=others`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${accessToken}` } });
         return r.ok;
     } catch { return false; }
+}
+
+/* Ends every session on the account, this browser included: the server revokes all
+   refresh tokens, and the local copy is cleared either way so the page cannot stay
+   signed in on a token the server no longer honours. */
+export async function signOutAllDevices(): Promise<boolean> {
+    const s = session;
+    if (!s?.access_token) return false;
+    let ok = false;
+    try {
+        const r = await fetch(`${SUPA_URL}/auth/v1/logout?scope=global`, {
+            method: 'POST',
+            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${s.access_token}` },
+        });
+        ok = r.ok;
+    } catch { ok = false; }
+    setSession(null);
+    return ok;
 }
