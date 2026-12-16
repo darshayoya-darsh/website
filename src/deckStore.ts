@@ -17,7 +17,7 @@ export const IMG_QUALITY = 0.75;
 export const IMG_CAP = 20;
 
 export type SavedDeck = { id: string; title: string; updated_at: string };
-export type DeckErrCode = 'no-session' | 'offline' | 'cap' | 'fail';
+export type DeckErrCode = 'no-session' | 'offline' | 'cap' | 'size' | 'fail';
 
 export class DeckStoreError extends Error {
     code: DeckErrCode;
@@ -330,6 +330,8 @@ function stripUploaded(slides: DeckSlide[]): DeckSlide[] {
     });
 }
 
+export const DECK_DATA_MAX = 256 * 1024;
+
 export async function saveDeck(settings: DeckSettings, slides: DeckSlide[], existingId?: string | null): Promise<SaveResult> {
     const user = needUser();
     const id = existingId || newId();
@@ -359,6 +361,9 @@ export async function saveDeck(settings: DeckSettings, slides: DeckSlide[], exis
     let created = !!existingId;
     const writeRow = async (rows: DeckSlide[]) => {
         const data = { v: 2, settings, slides: stripUploaded(rows), versions };
+        /* الحد الحقيقي لعدد الشرائح هو حجم بيانات العرض: قاعدة البيانات بترفض أي صف
+           أكبر من ٢٥٦ ك.ب، فبنقولها للطالب بالسبب والحل قبل ما نحاول نحفظ. */
+        if (new TextEncoder().encode(JSON.stringify(data)).length > DECK_DATA_MAX) throw fail('size');
         const body = JSON.stringify({ title: settings.title.trim(), data });
         const r = created
             ? await rest(`decks?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body })

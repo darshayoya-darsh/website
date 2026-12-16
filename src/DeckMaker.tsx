@@ -9,7 +9,7 @@ import { contrastRatio, fixInk, type ContrastIssue } from './deckContrast';
 import { checkPlan, checkEmptyCards, checkAcademic, checkImages, type QualityIssue } from './deckQuality';
 import { t, useLang, readLang } from './i18n';
 import {
-    TEMPLATES, FONTS, FONT_ORDER, SYSTEM_FONTS, logoModeOf, MAX_INPUT_SLIDES, MAX_BULLETS, MAX_PLAN_SLIDES,
+    TEMPLATES, FONTS, FONT_ORDER, SYSTEM_FONTS, logoModeOf, MAX_BULLETS, MAX_PLAN_SLIDES,
     buildPlan, bulletLines, extraBullets, longestPoint, splitExtra, pointLines,
     MAX_POINT_CHARS, bodyFits, parseOutline, exportPptx, safeFileName,
     fitTitle, fitBody, fitHeading, tplOf, fontOf,
@@ -587,6 +587,9 @@ function DeckMakerInner() {
         lang: readLang(), template: 'cream', font: 'office',
         progressive: true, numbers: true, closing: true, logo: true, logoMode: 'all', logoSz: 'md',
     });
+    /* الحالة الفاضية الأصلية — مرجع «عرض جديد» عشان يرجع لنفس البداية بالظبط. */
+    const blank = React.useRef<DeckSettings>(settings);
+    const [newAsk, setNewAsk] = React.useState(false);
     const [slides, setSlides] = React.useState<DeckSlide[]>(() => (draft?.slides?.length ? draft.slides : starter()));
     const [paste, setPaste] = React.useState(draft?.paste ?? '');
     const [at, setAt] = React.useState(0);
@@ -744,13 +747,13 @@ function DeckMakerInner() {
             });
             left = left.slice(MAX_BULLETS);
         }
-        return [...all.slice(0, i), ...made, ...all.slice(i + 1)].slice(0, MAX_INPUT_SLIDES);
+        return [...all.slice(0, i), ...made, ...all.slice(i + 1)];
     });
-    const addSlide = () => setSlides((all) => (all.length >= MAX_INPUT_SLIDES ? all : [...all, newSlide()]));
+    const addSlide = () => setSlides((all) => [...all, newSlide()]);
     /* نسخ الشريحة: نفس العنوان والنقط، بعدها مباشرة. */
     const duplicate = (id: string) => setSlides((all) => {
         const i = all.findIndex((s) => s.id === id);
-        if (i < 0 || all.length >= MAX_INPUT_SLIDES) return all;
+        if (i < 0) return all;
         const copy: DeckSlide = { id: newSlide().id, title: all[i].title, bullets: all[i].bullets };
         return [...all.slice(0, i + 1), copy, ...all.slice(i + 1)];
     });
@@ -1233,19 +1236,20 @@ function DeckMakerInner() {
     const storeErr = (e: unknown) => {
         const code = e instanceof DeckStoreError ? e.code : 'fail';
         if (code === 'cap') return t('deck.err_cap');
+        if (code === 'size') return t('deck.err_size');
         if (code === 'no-session') return t('deck.save_signin');
         if (code === 'offline') return t('deck.err_offline');
         return t('deck.err_save');
     };
 
-    const onSaveDeck = async () => {
+    const onSaveDeck = async (): Promise<boolean> => {
         /* مش مسجل دخول: نقول له صريح بدل ما الزرار ما يعملش حاجة من غير أي رسالة. */
-        if (!signedIn) { setDeckMsg({ kind: 'err', text: t('deck.save_signin') }); return; }
-        if (saving) return;
-        if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return; }
+        if (!signedIn) { setDeckMsg({ kind: 'err', text: t('deck.save_signin') }); return false; }
+        if (saving) return false;
+        if (!settings.title.trim()) { setMsg({ kind: 'err', key: 'deck.err_title' }); return false; }
         const missSave = missingName();
-        if (missSave) { setDeckMsg({ kind: 'err', text: t('deck.image_name_required_page', { n: missSave.page }) }); return; }
-        if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return; }
+        if (missSave) { setDeckMsg({ kind: 'err', text: t('deck.image_name_required_page', { n: missSave.page }) }); return false; }
+        if (!filled.length) { setMsg({ kind: 'err', key: 'deck.err_empty' }); return false; }
         setSaving(true); setDeckMsg(null);
         try {
             const r = await saveDeck(settings, slides, savedId);
@@ -1256,8 +1260,20 @@ function DeckMakerInner() {
             imageUsage().then(setUsage).catch(() => { /* العدّاد بيتحدّث في المرة الجاية */ });
             listDecks().then(setDecks).catch(() => { /* القائمة بتتحدّث لما تفتحها */ });
             listVersions(r.id).then(setVers).catch(() => { /* الإصدارات بتتحدّث لما تفتحها */ });
+            setSaving(false);
+            return true;
         } catch (e) { setDeckMsg({ kind: 'err', text: storeErr(e) }); }
         setSaving(false);
+        return false;
+    };
+
+    /* عرض جديد: بنرجع للحالة الفاضية اللي بدأ بيها المحرر، من غير ما نلمس أي عرض محفوظ. */
+    const onNewDeck = () => {
+        setSettings(blank.current);
+        setSlides(starter());
+        setSavedId(null);
+        setDeckMsg(null);
+        setMsg({ kind: 'ok', key: 'deck.new_ok' });
     };
 
     const loadDeckList = async () => {
@@ -1648,13 +1664,11 @@ function DeckMakerInner() {
                         <span className="azu-dk-slidecount" aria-live="polite">
                             {t('deck.slides_count', { n: Math.min(at + 1, slides.length), max: slides.length })}
                         </span>
-                        <button type="button" className="azu-dk-add" onClick={addSlide} disabled={slides.length >= MAX_INPUT_SLIDES}>
+                        <button type="button" className="azu-dk-add" onClick={addSlide}>
                             <Icon name="add" size={15} />{t('deck.add_slide')}
                         </button>
                     </div>
-                    {slides.length >= MAX_INPUT_SLIDES && <p className="azu-dk-note azu-dk-limit" role="status">
-                        {t('deck.slides_limit', { max: MAX_INPUT_SLIDES })}
-                    </p>}
+
                     <div className="azu-dk-list">
                         {slides.map((sl, i) => <div key={sl.id} data-sidx={i}
                             className={activeSrc === sl.id ? 'azu-dk-slidecard is-active' : 'azu-dk-slidecard'}
@@ -1675,7 +1689,7 @@ function DeckMakerInner() {
                                     aria-label={t('deck.up')} title={t('deck.up')}><Icon name="up" size={15} /></button>
                                 <button type="button" className="azu-dk-iconbtn" onClick={() => move(i, 1)} disabled={i === slides.length - 1}
                                     aria-label={t('deck.down')} title={t('deck.down')}><Icon name="down" size={15} /></button>
-                                <button type="button" className="azu-dk-iconbtn" onClick={() => duplicate(sl.id)} disabled={slides.length >= MAX_INPUT_SLIDES}
+                                <button type="button" className="azu-dk-iconbtn" onClick={() => duplicate(sl.id)}
                                     aria-label={t('deck.dup')} title={t('deck.dup')}><Icon name="copy" size={15} /></button>
                                 <button type="button" className="azu-dk-iconbtn azu-dk-fmtcopy" onClick={() => { setFmtClip({ colors: sl.colors, imgShape: sl.imgShape, imgShadow: sl.imgShadow }); setMsg({ kind: 'ok', key: 'deck.fmt_copied' }); }}
                                     aria-label={t('deck.copy_fmt')} title={t('deck.copy_fmt')}><Icon name="spark" size={15} /></button>
@@ -1844,6 +1858,9 @@ function DeckMakerInner() {
                                             dangerouslySetInnerHTML={{ __html: ICON_SVG[name] || '' }} />
                                     </button>)}
                                 </div>
+                                {sl.icons && sl.icons.length ? <div className="azu-dk-elhead">
+                                    <button type="button" className="azu-dk-btn azu-dk-eldel" onClick={() => patch(sl.id, { icons: undefined })}>{t('deck.clear_icons')}</button>
+                                </div> : null}
                                 {sl.icons && sl.icons.length ? <div className="azu-dk-iclist">
                                     {sl.icons.map((ic) => <div className="azu-dk-icrow" key={ic.id}>
                                         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth={1.8}
@@ -1866,6 +1883,9 @@ function DeckMakerInner() {
                                 {!sl.table ? <button type="button" className="azu-dk-imgadd" onClick={() => patch(sl.id, { table: newTable() })}>
                                     {t('deck.add_table')}
                                 </button> : <>
+                                    <div className="azu-dk-elhead">
+                                        <button type="button" className="azu-dk-btn azu-dk-eldel" onClick={() => patch(sl.id, { table: undefined })}>{t('deck.remove_table')}</button>
+                                    </div>
                                     <div className="azu-dk-tgrid" dir="ltr">
                                         {sl.table.rows.map((row, ri) => <div key={ri} className="azu-dk-tline">
                                             <span className="azu-dk-tnum">{ri + 1}</span>
@@ -2105,8 +2125,24 @@ function DeckMakerInner() {
                             <button type="button" className="azu-dk-btn azu-dk-save" onClick={() => void onSaveDeck()} disabled={saving || busy}>
                                 <Icon name="upload" size={15} />{saving ? t('deck.saving') : t('deck.save')}
                             </button>
+                            <button type="button" className="azu-dk-btn azu-dk-new" onClick={() => {
+                                /* مفيش شغل يستاهل السؤال؟ نبدأ جديد على طول. */
+                                if (!filled.length && !settings.title.trim() && !savedId) onNewDeck();
+                                else setNewAsk(true);
+                            }}>{t('deck.new')}</button>
                             {usage !== null && <span className="azu-dk-usage">{t('deck.usage', { n: usage, cap: IMG_CAP })}</span>}
                         </div>
+                        {newAsk && <div className="azu-modal-back" role="dialog" aria-modal="true" aria-label={t('deck.new')}>
+                            <div className="azu-modal">
+                                <h3 className="azu-dk-h">{t('deck.new')}</h3>
+                                <p className="azu-dk-note">{t('deck.new_ask')}</p>
+                                <div className="azu-modal-actions">
+                                    <button type="button" className="azu-btn azu-btn-primary" disabled={saving} onClick={() => { void (async () => { const ok = await onSaveDeck(); if (ok) { setNewAsk(false); onNewDeck(); } })(); }}>{t('deck.new_save')}</button>
+                                    <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setNewAsk(false); onNewDeck(); }}>{t('deck.new_discard')}</button>
+                                    <button type="button" className="azu-btn azu-btn-outline" onClick={() => setNewAsk(false)}>{t('deck.new_back')}</button>
+                                </div>
+                            </div>
+                        </div>}
                         <details className="azu-dk-paste" onToggle={(e) => { if ((e.target as HTMLDetailsElement).open) void loadDeckList(); }}>
                             <summary>{t('deck.my_decks')}</summary>
                             {decksBusy ? <p className="azu-dk-note">{t('deck.loading')}</p>
