@@ -5196,6 +5196,11 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
     .azu-dk-actions .azu-dk-filemeta { display: none; }
     .azu-dk-actions .azu-dk-file { flex-wrap: nowrap; }
     .azu-dk-actions .azu-dk-dl, .azu-dk-actions .azu-dk-share { flex: 1 1 0; justify-content: center; padding: 12px 10px; font-size: 13.5px; }
+    /* شريط التراجع فوق الشريط الثابت بتاع التوليد، ومش بيغطّي عليه ولا بيمنع الدوس عليه. */
+    .azu-dk-undo { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 24px); }
+    /* أزرار الشريط بحجم لمس مريح على الموبايل. */
+    .azu-dk-undo-btn { min-height: 44px; padding: 10px 18px; font-size: 14px; }
+    .azu-dk-undo-x { width: 44px; height: 44px; justify-content: center; align-items: center; }
 }
 
 .azu-dk-build {
