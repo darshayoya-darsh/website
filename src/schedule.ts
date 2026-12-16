@@ -74,8 +74,30 @@ export async function saveCohort(c: Cohort): Promise<void> {
     }, true);
 }
 
-/* Weekly-recurring iCalendar. Times carry TZID=Africa/Cairo; X-WR-TIMEZONE also marks
-   Google Calendar read them as Cairo time. Recurs for 16 weeks from the next occurrence. */
+/* Google Calendar refuses a file that names a timezone (TZID) without defining it inside
+   the file, so event times go out in UTC. Egypt has DST again since 2023, so the offset
+   comes from the browser's own timezone data instead of a hardcoded +02:00. */
+const cairoOffsetMs = (utcMs: number): number => {
+    const p = new Intl.DateTimeFormat('en-US', { timeZone: 'Africa/Cairo', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }).formatToParts(new Date(utcMs));
+    const n = (k: string) => Number(p.find((x) => x.type === k)?.value);
+    return Date.UTC(n('year'), n('month') - 1, n('day'), n('hour') % 24, n('minute'), n('second')) - utcMs;
+};
+/* RFC 5545 caps a line at 75 octets; an Arabic letter takes two, so a long Arabic name has
+   to be split into continuation lines (CRLF + one space) or strict calendar apps reject it. */
+const fold = (line: string): string[] => {
+    const out: string[] = [];
+    let cur = '';
+    let size = 0;
+    for (const ch of line) {
+        const b = new TextEncoder().encode(ch).length;
+        if (size + b > 75) { out.push(cur); cur = ` ${ch}`; size = 1 + b; } else { cur += ch; size += b; }
+    }
+    out.push(cur);
+    return out;
+};
+
+/* Weekly-recurring iCalendar. Times go out in UTC with X-WR-TIMEZONE marking Cairo, so
+   Google Calendar has no timezone definition to look for. Recurs 16 weeks from the next occurrence. */
 export function buildIcs(rows: SlotRow[], title: string, from = new Date()): string {
     const pad = (n: number) => String(n).padStart(2, '0');
     const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
@@ -86,9 +108,13 @@ export function buildIcs(rows: SlotRow[], title: string, from = new Date()): str
         const d = s.sched_type === 'exam' && s.exam_date ? new Date(s.exam_date + 'T00:00:00') : new Date(from.getFullYear(), from.getMonth(), from.getDate());
         if (s.sched_type !== 'exam') { const jsDay = s.day % 7; d.setDate(d.getDate() + ((jsDay - d.getDay() + 7) % 7)); } // ISO 7 (Sun) -> 0
         const date = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
-        const t = (x: string) => hm(x).replace(':', '') + '00';
+        const t = (x: string) => {
+            const wall = Date.UTC(Number(date.slice(0, 4)), Number(date.slice(4, 6)) - 1, Number(date.slice(6, 8)), Number(hm(x).slice(0, 2)), Number(hm(x).slice(3, 5)));
+            const u = new Date(wall - cairoOffsetMs(wall - cairoOffsetMs(wall)));
+            return `${u.getUTCFullYear()}${pad(u.getUTCMonth() + 1)}${pad(u.getUTCDate())}T${pad(u.getUTCHours())}${pad(u.getUTCMinutes())}00Z`;
+        };
         lines.push('BEGIN:VEVENT', `UID:azu-${s.id}-${s.faculty}-${s.department}@azu-science`, `DTSTAMP:${stamp}`,
-            `DTSTART;TZID=Africa/Cairo:${date}T${t(s.start_time)}`, `DTEND;TZID=Africa/Cairo:${date}T${t(s.end_time)}`,
+            `DTSTART:${t(s.start_time)}`, `DTEND:${t(s.end_time)}`,
             ...(s.sched_type === 'exam' ? [] : [`RRULE:FREQ=WEEKLY;COUNT=16;BYDAY=${ICS_DAY[s.day]}`]),
             `SUMMARY:${esc(s.sched_type === 'exam' ? `Exam: ${s.course}` : `${s.course} (${KIND_AR[s.kind]})`)}`,
             ...(s.room ? [`LOCATION:${esc(s.room)}`] : []),
@@ -96,7 +122,7 @@ export function buildIcs(rows: SlotRow[], title: string, from = new Date()): str
             'END:VEVENT');
     }
     lines.push('END:VCALENDAR');
-    return lines.join('\r\n') + '\r\n';
+    return lines.flatMap(fold).join('\r\n') + '\r\n';
 }
 
 /* Uploaded schedule files (PDF or image). They live in the same file store as course files,
