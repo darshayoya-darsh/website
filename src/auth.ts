@@ -685,8 +685,16 @@ export async function sendVerifyCode(captchaToken = ''): Promise<void> {
         body: JSON.stringify({ captcha_token: captchaToken }),
     });
     const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw apiError(d || {}, r.status);
-    if (d && d.ok === false) throw apiError({ error_code: String(d.code || 'send_failed') }, 429);
+    if (!r.ok) {
+        const e = apiError(d || {}, r.status) as Error & { wait?: number };
+        if (d && typeof d.wait === 'number') e.wait = d.wait;
+        throw e;
+    }
+    if (d && d.ok === false) {
+        const e = apiError({ error_code: String(d.code || 'send_failed') }, 429) as Error & { wait?: number };
+        if (typeof d.wait === 'number') e.wait = d.wait;
+        throw e;
+    }
 }
 
 export async function verifyEmailCode(code: string): Promise<void> {

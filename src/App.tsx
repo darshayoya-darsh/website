@@ -1559,40 +1559,75 @@ function PwChangedBanner() {
 /* Sign-up no longer waits for an email, so the address may still be unproven. This notice
    stays until the code from the confirmation email is accepted, because an unproven address
    is the one thing that can cost a student their password reset later. */
+function msgText(k: 'need' | 'sent' | 'failed' | 'rate' | 'wrong' | 'ok', waitMin: number): string {
+    if (k === 'need') return pickLang('Solve the verification box and the code goes out on its own.', 'حل صندوق التحقق والكود هيتبعت لوحده.');
+    if (k === 'sent') return pickLang('We sent a confirmation code to your email. If it does not arrive, try again in a few minutes.', 'بعتنا كود تأكيد على بريدك. لو مجاش، جرّب تبعته تاني بعد شوية.');
+    if (k === 'failed') return pickLang('We could not send the code right now. Try again in a few minutes.', 'مش قادرين نبعت الكود دلوقتي. جرّب تاني بعد شوية.');
+    if (k === 'rate') return pickLang(`Too many requests. Try again in ${waitMin} minutes.`, `الطلبات كتير. جرّب تاني بعد ${waitMin} دقيقة.`);
+    if (k === 'wrong') return pickLang('That code did not work. Check it, or send a new one.', 'الكود ده مش شغال. راجعه، أو ابعت كود جديد.');
+    return pickLang('Your email is confirmed.', 'تم تأكيد بريدك.');
+}
+
 function EmailVerifyNotice() {
     const session = useAuth();
     const [open, setOpen] = React.useState(false);
     const [code, setCode] = React.useState('');
-    const [msg, setMsg] = React.useState('');
+    /* The notice keeps a key, not a sentence: the page can switch between Arabic
+       and English while it is on screen, and a stored sentence would stay in the
+       language it was written in. */
+    const [msg, setMsg] = React.useState<'' | 'need' | 'sent' | 'failed' | 'rate' | 'wrong' | 'ok'>('');
+    const [waitMin, setWaitMin] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
     const [capTok, setCapTok] = React.useState('');
     const [capReset, setCapReset] = React.useState(0);
+    /* Set when the student asked for a code and the box is still to be solved, so the
+       request goes out the moment the token arrives instead of waiting for a second
+       click the screen never offered. */
+    const wantsSend = React.useRef(false);
     /* Read once: the sentence below belongs to the first screen after signing up. */
     const [justSignedUp] = React.useState(() => {
         try { const v = sessionStorage.getItem('azu_signed_up_v1'); if (v) sessionStorage.removeItem('azu_signed_up_v1'); return !!v; } catch { return false; }
     });
-    if (!session || session.user.emailVerified !== false) return null;
 
-    const send = async () => {
-        if (captchaOn() && !capTok) { setOpen(true); setMsg(pickLang('Complete the verification box first.', 'كمّل صندوق التحقق الأول.')); return; }
+    const doSend = React.useCallback(async (token: string) => {
         setBusy(true); setMsg('');
         try {
-            await sendVerifyCode(capTok);
+            await sendVerifyCode(token);
             setOpen(true);
-            setMsg(pickLang('We sent a confirmation code to your email. If it does not arrive, try again in a few minutes.', 'بعتنا كود تأكيد على بريدك. لو مجاش، جرّب تبعته تاني بعد شوية.'));
-        } catch {
+            setMsg('sent');
+        } catch (ex) {
             setOpen(true);
             setCapTok(''); setCapReset(n => n + 1);
-            setMsg(pickLang('We could not send the code right now. Try again in a few minutes.', 'مش قادرين نبعت الكود دلوقتي. جرّب تاني بعد شوية.'));
+            const wait = Number((ex as Error & { wait?: number })?.wait || 0);
+            if (wait > 0) { setWaitMin(Math.max(1, Math.ceil(wait / 60))); setMsg('rate'); } else setMsg('failed');
         } finally { setBusy(false); }
+    }, []);
+    /* Stable identity: the captcha box re-runs its setup whenever this callback
+       changes, and a new one on every render would wipe the token as soon as it
+       arrived. */
+    const onCapToken = React.useCallback((t: string) => {
+        setCapTok(t);
+        if (t && wantsSend.current) { wantsSend.current = false; void doSend(t); }
+    }, [doSend]);
+
+    if (!session || session.user.emailVerified !== false) return null;
+
+    const askSend = () => {
+        if (captchaOn() && !capTok) {
+            setOpen(true);
+            wantsSend.current = true;
+            setMsg('need');
+            return;
+        }
+        void doSend(capTok);
     };
     const confirm = async () => {
         setBusy(true); setMsg('');
         try {
             await verifyEmailCode(code.trim());
-            setMsg(pickLang('Your email is confirmed.', 'تم تأكيد بريدك.'));
+            setMsg('ok');
         } catch {
-            setMsg(pickLang('That code did not work. Check it, or send a new one.', 'الكود ده مش شغال. راجعه، أو ابعت كود جديد.'));
+            setMsg('wrong');
         } finally { setBusy(false); }
     };
 
@@ -1601,13 +1636,14 @@ function EmailVerifyNotice() {
         <span>
             {justSignedUp && <span style={{ display: 'block' }}>{pickLang('Your account is ready. We sent a confirmation email — if it does not arrive, try sending it again in a few minutes.', 'اتعمل حسابك. بعتنا رسالة تأكيد على بريدك — لو مجتش، جرّب تبعتها تاني بعد شوية.')}</span>}
             {pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}
-            {open && !code && <span className="azu-captcha"><CaptchaBox onToken={setCapTok} resetKey={capReset} /></span>}
+            {open && !capTok && <span className="azu-captcha"><CaptchaBox onToken={onCapToken} resetKey={capReset} /></span>}
             {open && <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" style={{ marginInlineStart: 8, width: 110 }} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" />}
-            {msg && <span className="azu-note" style={{ display: 'block', marginTop: 4 }}>{msg}</span>}
+            {msg && <span className="azu-note" style={{ display: 'block', marginTop: 4 }}>{msgText(msg, waitMin)}</span>}
         </span>
-        {open
-            ? <button type="button" className="azu-btn azu-btn-primary" disabled={busy || code.trim().length < 4} onClick={confirm}>{pickLang('Confirm', 'تأكيد')}</button>
-            : <button type="button" className="azu-btn" disabled={busy} onClick={send}>{pickLang('Send code', 'ابعت الكود')}</button>}
+        <span style={{ display: 'inline-flex', gap: 8, flexShrink: 0 }}>
+            <button type="button" className="azu-btn" disabled={busy} onClick={askSend}>{open ? pickLang('Send a new code', 'ابعت كود جديد') : pickLang('Send code', 'ابعت الكود')}</button>
+            {open && <button type="button" className="azu-btn azu-btn-primary" disabled={busy || code.trim().length < 4} onClick={confirm}>{pickLang('Confirm', 'تأكيد')}</button>}
+        </span>
     </div>;
 }
 
