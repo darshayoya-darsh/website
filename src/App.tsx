@@ -623,7 +623,9 @@ function SectionGate({ k, children }: { k: string; children: React.ReactNode }) 
         <Crumb items={[{ label: t('crumb.home'), to: '/' }]} />
         <div className="azu-kicker">{t('acad.closed_kicker')}</div>
         <h1 className="azu-title">{t('acad.closed_title')}</h1>
-        <p className="azu-intro">This department is not available right now. Go back to the <Link to="/">home page</Link> or try again later.</p>
+        <p className="azu-intro" dir="auto">{readLang() === 'ar'
+            ? <>القسم ده مش متاح دلوقتي. ارجع لـ<Link to="/">الصفحة الرئيسية</Link> أو جرّب تاني بعد شوية.</>
+            : <>This department is not available right now. Go back to the <Link to="/">home page</Link> or try again later.</>}</p>
     </section>;
 }
 
@@ -800,12 +802,12 @@ function acadCrumb(faculty: Faculty, dept: Dept, year?: number, track?: { ti: nu
     const items = [
         { label: t('crumb.home'), to: '/' },
         { label: t('nav.academic'), to: '/academic' },
-        { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` },
+        { label: pickLang(`${faculty.en} — ${cityLabel(faculty.city)}`, `${faculty.ar} — ${cityLabel(faculty.city)}`), to: `/academic/${faculty.id}` },
         { label: t('acad.core_depts'), to: `/academic/${faculty.id}/basic` },
-        { label: dept.ar, to: `/academic/${faculty.id}/basic/${dept.id}` },
+        { label: pickLang(dept.en, dept.ar), to: `/academic/${faculty.id}/basic/${dept.id}` },
     ];
     if (year) items.push({ label: YEAR_NAMES[year], to: track || term || courseName ? yearBase(faculty, dept, year) : undefined } as any);
-    if (year && track) items.push({ label: `${t('acad.track_label')}${track.name}`, to: term || courseName ? `${yearBase(faculty, dept, year)}/track/${track.ti}` : undefined } as any);
+    if (year && track) items.push({ label: readLang() === 'en' ? track.name : `${t('acad.track_label')}${track.name}`, to: term || courseName ? `${yearBase(faculty, dept, year)}/track/${track.ti}` : undefined } as any);
     if (year && term) items.push({ label: TERM_NAMES[term] } as any);
     if (courseName) items.push({ label: courseName } as any);
     return items;
@@ -906,7 +908,7 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
-        <h1 className="azu-title">{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</h1>
+        <h1 className="azu-title">{readLang() === 'en' ? <>{t('acad.track_label')} · {YEAR_NAMES[year]}<bdi dir="rtl" style={{ display: 'block' }}>{track.track}</bdi></> : <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</>}</h1>
         <div className="azu-termbtns" dir="auto">
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
             <Link to={`${tbase}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
@@ -936,7 +938,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: ti ?? 0, name: track.track } : undefined, term)} />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
-        <h1 className="azu-title">{tracks.length > 1 ? <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</h1>
+        <h1 className="azu-title">{readLang() === 'en' ? <>{tracks.length > 1 ? t('acad.track_label') + ' · ' : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}{tracks.length > 1 ? <bdi dir="rtl" style={{ display: 'block' }}>{track.track}</bdi> : null}</> : <>{tracks.length > 1 ? <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</>}</h1>
         {courses.length === 0
             ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
             : <div className="azu-course-grid">

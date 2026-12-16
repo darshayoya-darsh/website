@@ -174,8 +174,11 @@ export function ResearchHub() {
         </Reveal>
 
         <div className="azu-notice">
-            <span className="azu-tag">Learn · Explore · Research</span>
-            <p dir="auto">Section philosophy: learn the basics of research, explore the specialised sources, then use the tools while carrying out your own research.</p>
+            <span className="azu-tag" dir="auto">{pickLang('Learn · Explore · Research', 'اتعلّم · استكشف · ابحث')}</span>
+            <p dir="auto">{pickLang(
+                'Section philosophy: learn the basics of research, explore the specialised sources, then use the tools while carrying out your own research.',
+                'فلسفة القسم: اتعلّم أساسيات البحث، واستكشف المصادر المتخصصة، وبعدين استخدم الأدوات وإنت بتعمل بحثك بنفسك.',
+            )}</p>
         </div>
     </section>;
 }

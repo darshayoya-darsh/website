@@ -9,8 +9,8 @@ import { AcademicFields, Acad, EMPTY_ACAD, acadCoreError, savePending } from './
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
-import { humanErr } from './errs';
-import { useLang, t } from './i18n';
+import { humanErr, humanErrPair } from './errs';
+import { useLang, t, readLang } from './i18n';
 import { pickLang } from './labels';
 import { plural } from './plural';
 import { MyAcademicChange } from './ProfileChange';
@@ -213,7 +213,11 @@ function AccountDetails() {
         <div className="azu-account-block">
             <h3 className="azu-account-h">{pickLang('My academic details', ACC_AR.myAcad)}</h3>
             {u.faculty && u.department && u.year
-                ? <p className="azu-auth-note">{facName(u.faculty)} · {trackLabel(u.department)} · {YEAR_NAMES[u.year]}{u.track ? ` · ${pickLang('Track', ACC_AR.trackWord)} ${u.track}` : ''}</p>
+                ? <p className="azu-auth-note">{facName(u.faculty)} · {trackLabel(u.department)} · {YEAR_NAMES[u.year]}{u.track
+                    ? (readLang() === 'en'
+                        ? <bdi dir="rtl" style={{ display: 'block' }}>{u.track}</bdi>
+                        : ` · ${pickLang('Track', ACC_AR.trackWord)} ${u.track}`)
+                    : ''}</p>
                 : <p className="azu-auth-note">{pickLang('You have not added your academic details yet. Add them to see them here.', ACC_AR.noAcad)}</p>}
             {!(u.faculty && u.department && u.year) && <>
             <label className="azu-field">{pickLang('Faculty', ACC_AR.faculty)}
@@ -346,6 +350,9 @@ export function AuthPage() {
     const [kind, setKind] = React.useState<'student' | 'alumni'>('student');
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
+    /* رسالة الخطأ بتتخزن بالنصين مع بعض، عشان تتبع لغة الواجهة حتى لو المستخدم
+       بدّل اللغة بعد ما الرسالة ظهرت (مش بلغة أول رد). */
+    const [errPair, setErrPair] = React.useState<{ en: string; ar: string } | null>(null);
     const [unconfirmed, setUnconfirmed] = React.useState(false);
     const [existsMail, setExistsMail] = React.useState(false);
     const [confirmSent, setConfirmSent] = React.useState(false);
@@ -477,7 +484,7 @@ export function AuthPage() {
                     <label className="azu-field">{pickLang('Email', ACC_AR.email)}
                         <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCode(true); } }} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} />
                     </label>
-                    {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                    {(err || errPair) && <div className="azu-auth-err" role="alert" dir="auto">{err || (errPair ? pickLang(errPair.en, errPair.ar) : "")}</div>}
                     {rateHold && wait > 0 && <p className="azu-auth-note">{plural(wait,
                         { one: 'A code was already sent to your email a moment ago. You can ask for a new one in {n} second.',
                           other: 'A code was already sent to your email a moment ago. You can ask for a new one in {n} seconds.' },
@@ -498,7 +505,7 @@ export function AuthPage() {
                     </label>
                     <div className="azu-code-hint" aria-live="polite"><span>{pickLang(`The code is ${CODE_LEN} digits.`, ACC_AR.codeLen.replace('{n}', String(CODE_LEN)))}</span><b>{code.length}/{CODE_LEN}</b></div>
                     <p className="azu-auth-note">{pickLang('The code works once. If you leave this page, ask for a new code.', ACC_AR.codeOneUse)}</p>
-                    {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                    {(err || errPair) && <div className="azu-auth-err" role="alert" dir="auto">{err || (errPair ? pickLang(errPair.en, errPair.ar) : "")}</div>}
                     {rateHold && wait > 0 && <p className="azu-auth-note">{plural(wait,
                         { one: 'A code was already sent to your email a moment ago. You can ask for a new one in {n} second.',
                           other: 'A code was already sent to your email a moment ago. You can ask for a new one in {n} seconds.' },
@@ -518,7 +525,7 @@ export function AuthPage() {
                     <label className="azu-field">{pickLang('Confirm password', ACC_AR.confirmPassword)}
                         <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveNew(); } }} minLength={8} />
                     </label>
-                    {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                    {(err || errPair) && <div className="azu-auth-err" role="alert" dir="auto">{err || (errPair ? pickLang(errPair.en, errPair.ar) : "")}</div>}
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={saveNew}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Save password', ACC_AR.savePw)}</button>
                     <button type="button" className="azu-btn azu-btn-outline" disabled={busy} onClick={() => sendCode(false)}>{pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
                 </>}
@@ -553,7 +560,7 @@ export function AuthPage() {
                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); doVerify(); } }} />
                 </label>
                 <div className="azu-code-hint" aria-live="polite"><span>{pickLang(`The code is ${CODE_LEN} digits.`, ACC_AR.codeLen.replace('{n}', String(CODE_LEN)))}</span><b>{code.length}/{CODE_LEN}</b></div>
-                {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                {(err || errPair) && <div className="azu-auth-err" role="alert" dir="auto">{err || (errPair ? pickLang(errPair.en, errPair.ar) : "")}</div>}
                 {codeMsg && <p className="azu-auth-note">{codeMsg}</p>}
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={doVerify}>{busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Confirm', ACC_AR.confirm)}</button>
                 <button type="button" className="azu-btn azu-btn-outline" disabled={busy || wait > 0} onClick={doResend}>{wait > 0 ? pickLang(`Send a new code in ${wait} s`, ACC_AR.sendNewCodeIn.replace('{n}', String(wait))) : pickLang('Send a new code', ACC_AR.sendNewCode)}</button>
@@ -584,7 +591,7 @@ export function AuthPage() {
             const ae = acadCoreError(acad);
             if (ae) { setErr(ae); return; }
         }
-        if (captchaOn() && !capTok) { setErr(pickLang('Please complete the verification box first.', 'كمّل صندوق التحقق الأول.')); return; }
+        if (captchaOn() && !capTok) { setErr(''); setErrPair({ en: 'Please complete the verification box first.', ar: 'كمّل صندوق التحقق الأول.' }); return; }
         setBusy(true);
         try {
             /* A password seen in a breach is refused here, before anything is sent;
@@ -609,7 +616,8 @@ export function AuthPage() {
         } catch (ex) {
             const e = ex as Error & { code?: string };
             clearCaptcha();
-            setErr(humanErr(e, pickLang('Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.', ACC_AR.errGeneric)));
+            setErr('');
+            setErrPair(humanErrPair(e, 'Could not complete the request. Try again, and if it keeps happening, contact us from the Contact us page.', ACC_AR.errGeneric));
             if (mode === 'in' && /invalid_credentials|invalid login/i.test(e.code || '')) {
                 const n = bumpSigninTries(email.trim().toLowerCase());
                 if (n >= SIGNIN_TRIES_MAX) {
@@ -658,7 +666,7 @@ export function AuthPage() {
                     )}</p>}
                 </div>}
                 {mode === 'up' && <AcademicFields v={acad} set={setAcad} />}
-                {err && <div className="azu-auth-err" role="alert">{err}</div>}
+                {(err || errPair) && <div className="azu-auth-err" role="alert" dir="auto">{err || (errPair ? pickLang(errPair.en, errPair.ar) : "")}</div>}
                 {unconfirmed && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
                     onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); } finally { setBusy(false); } }}>
                     {pickLang('Resend the confirmation email', ACC_AR.resendEmail)}

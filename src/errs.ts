@@ -57,6 +57,21 @@ function localize(fb: string): string {
     return AR.test(fb) === ar ? fb : (ar ? GENERIC_AR : GENERIC_EN);
 }
 
+/* نفس منطق humanErr لكن بيرجّع النصين مع بعض، عشان الرسالة تتبع لغة الواجهة
+   حتى لو المستخدم غيّر اللغة بعد ما الرسالة ظهرت. */
+export function humanErrPair(e: unknown, enFb?: string, arFb?: string): { en: string; ar: string } {
+    const m = (e instanceof Error ? e.message : (typeof e === 'string' ? e : '')).trim();
+    const fbEn = enFb === undefined ? GENERIC_EN : enFb;
+    const fbAr = arFb === undefined ? GENERIC_AR : arFb;
+    if (!m) return { en: fbEn, ar: fbAr };
+    if (TECH.test(m) || INTERNAL.test(m) || IDENT.test(m) || m.length > 160) {
+        try { console.warn('[azu] hidden error:', m); } catch { /* no console */ }
+        return { en: fbEn, ar: fbAr };
+    }
+    if (AR.test(m)) return { en: WORKER_EN[m.replace(/\s+/g, ' ').trim()] || fbEn, ar: m };
+    return { en: m, ar: arFb === undefined ? GENERIC_AR : fbAr };
+}
+
 export function humanErr(e: unknown, fallback?: string): string {
     const m = (e instanceof Error ? e.message : (typeof e === 'string' ? e : '')).trim();
     const fb = fallback === undefined ? (readLang() === 'ar' ? GENERIC_AR : GENERIC_EN) : localize(fallback);
