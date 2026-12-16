@@ -5237,7 +5237,41 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 .azu-dk-imgadd { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-size: 12.5px;
     border: 1.5px dashed var(--azu-line); border-radius: 10px; padding: 7px 12px; color: var(--azu-accent); }
 .azu-dk-imgadd input { display: none; }
-.azu-dk-imgthumb { width: 54px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid var(--azu-line); }
+.azu-dk-imgthumb { width: 54px; height: 40px; object-fit: cover; border-radius: 8px; border: 1px solid var(--azu-line); flex: 0 0 auto; }
+/* المساعد الذكي (اختياري) */
+.azu-dk-ai > summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.azu-dk-ai textarea { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 11px; border: 1px solid var(--azu-line);
+    border-radius: 10px; font: inherit; font-size: 13.5px; background: transparent; color: inherit; resize: vertical; }
+.azu-dk-ai-left { margin: 8px 0 0; font-size: 12.5px; font-weight: 600; color: var(--azu-accent); }
+.azu-dk-ai-go { margin-top: 8px; }
+.azu-dk-ai-ans { margin-top: 10px; border: 1px solid var(--azu-line); border-radius: 10px; padding: 10px 12px; }
+.azu-dk-ai-head { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: var(--azu-muted); }
+.azu-dk-ai-text { white-space: pre-wrap; font-size: 13.5px; line-height: 1.7; margin-bottom: 8px; }
+/* مكتبة الأشكال العلمية */
+.azu-dk-iclib { margin-top: 8px; }
+.azu-dk-iclib > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; }
+.azu-dk-icgroups { margin: 6px 0; flex-wrap: wrap; }
+.azu-dk-icgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; margin-top: 6px; }
+.azu-dk-icbtn { display: inline-flex; align-items: center; justify-content: center; height: 38px; border-radius: 9px;
+    border: 1.5px solid var(--azu-line); background: transparent; color: var(--azu-ink); cursor: pointer; }
+.azu-dk-icbtn:hover, .azu-dk-icbtn:focus-visible { border-color: var(--azu-accent); color: var(--azu-accent); }
+.azu-dk-iclist { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.azu-dk-icrow { display: flex; align-items: center; gap: 8px; }
+.azu-dk-icrow input[type=text] { flex: 1 1 110px; min-width: 0; padding: 6px 8px; border: 1px solid var(--azu-line);
+    border-radius: 8px; font: inherit; font-size: 12.5px; background: transparent; color: inherit; }
+.azu-dk-icrow input[type=range] { flex: 1 1 90px; accent-color: var(--azu-accent); }
+/* صور الشريحة: كل صورة في صف لوحدها — الاسم الإجباري وقصّها */
+.azu-dk-imglist { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.azu-dk-imgitem { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--azu-line); border-radius: 10px; }
+.azu-dk-imgcol { display: flex; flex-direction: column; gap: 6px; flex: 1 1 auto; min-width: 0; }
+.azu-dk-name { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.azu-dk-name input { width: 100%; box-sizing: border-box; padding: 7px 9px; border: 1px solid var(--azu-line);
+    border-radius: 8px; font: inherit; font-size: 13px; background: transparent; color: inherit; }
+.azu-dk-name input:focus { outline: 2px solid var(--azu-accent); outline-offset: 0; }
+.azu-dk-name input.bad { border-color: #9a2f27; }
+.azu-dk-errline { font-size: 11.5px; color: #9a2f27; }
+.azu-dk-imgtools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.azu-dk-crop { display: flex; flex-direction: column; gap: 6px; }
 
 /* جدول الشريحة في المحرر */
 .azu-dk-tablerow { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
