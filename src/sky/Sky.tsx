@@ -774,7 +774,7 @@ export function SkyTool() {
             return <div className="azu-sky-tour-card" role="status">
                 <div className="azu-sky-tour-head">
                     <b>{ar ? step.ar : step.en}</b>
-                    <span className="azu-tag">{`${tourStep + 1} / ${t.steps.length}`}</span>
+                    <span className="azu-tag" dir="ltr">{`${tourStep + 1} / ${t.steps.length}`}</span>
                 </div>
                 <p>{ar ? step.noteAr : step.noteEn}</p>
                 {!up && <p className="azu-sky-tour-down">{L('This one is below the horizon right now — change the time or the city to see it.', 'ده تحت الأفق دلوقتي — غيّر الوقت أو المدينة عشان تشوفه.')}</p>}
