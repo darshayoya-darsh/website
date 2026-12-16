@@ -1,7 +1,9 @@
 import { DEPARTMENTS, PROGRAMS, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { RESEARCH_DISCIPLINES, RESOURCES, KIND_LABEL, discAr } from './research';
-import { cityLabel } from './labels';
+/* أسماء المدن بالعربي دايمًا: قايمة البحث بتتبني مرة واحدة عند التحميل، فلو استخدمنا
+   دالة بتتغير مع اللغة كانت هتتجمد على لغة أول تحميل (وكانت بتطلّع Cairo في الواجهة العربية). */
+const CITY_AR: Record<string, string> = { Cairo: 'القاهرة', Assiut: 'أسيوط' };
 
 /* ta: العنوان بالعربي لما العنوان الأساسي إنجليزي (اسم صفحة)، عشان الواجهة العربية متعرضش لاتيني. */
 export type SearchItem = { g: string; t: string; ta?: string; s?: string; to: string; k: string; f?: string };
@@ -19,7 +21,7 @@ export const SEARCH_ITEMS: SearchItem[] = (() => {
     const push = (g: string, t: string, s: string | undefined, to: string, extra = '', ta?: string) =>
         items.push({ g, t, ta, s, to, k: normAr(`${t} ${ta ?? ''} ${s ?? ''} ${extra}`) });
 
-    for (const f of FACULTIES) push('الكليات', `علوم ${f.ar.split(' ')[1]} — ${cityLabel(f.city)}`, f.en, `/academic/${f.id}`, 'كلية علوم');
+    for (const f of FACULTIES) push('الكليات', `علوم ${f.ar.split(' ')[1]} — ${CITY_AR[f.city] ?? f.city}`, undefined, `/academic/${f.id}`, `كلية علوم ${f.en} ${f.city}`);
 
     for (const d of DEPARTMENTS) push('الأقسام', d.ar, d.en, `/academic/boys-cairo/basic/${d.id}`, `قسم ${d.ar}`);
 
@@ -73,7 +75,7 @@ function courseItems(ver: number): SearchItem[] {
     if (courseCache && courseCache.ver === ver) return courseCache.items;
     const items: SearchItem[] = [];
     for (const f of FACULTIES) {
-        const fl = `علوم ${f.ar.split(' ')[1]} — ${cityLabel(f.city)}`;
+        const fl = `علوم ${f.ar.split(' ')[1]} — ${CITY_AR[f.city] ?? f.city}`;
         for (const d of DEPARTMENTS) for (const y of [1, 2, 3, 4]) {
             const tracks = bylawTracksFor(f.id, d.id, y);
             tracks.forEach((tr, ti) => {
