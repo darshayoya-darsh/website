@@ -5122,6 +5122,18 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
     border-radius: 10px; padding: 9px 14px; font-family: var(--azu-font-body); font-size: 13px; cursor: pointer;
 }
 .azu-dk-add:hover:not(:disabled) { border-color: var(--azu-accent); color: var(--azu-accent); }
+/* صف الإضافة: العدّاد والزرار جنب بعض، والزرار بيفضل ظاهر في آخر عمود الشرائح على الموبايل. */
+.azu-dk-addrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.azu-dk-addrow .azu-dk-add { margin-top: 0; }
+.azu-dk-slidecount { font-size: 12.5px; color: var(--azu-dim); font-variant-numeric: tabular-nums; }
+.azu-dk-limit { margin-top: 8px; }
+@media (max-width: 767px) {
+    .azu-dk-addrow {
+        position: sticky; bottom: 0; z-index: 3; padding: 8px 0;
+        background: var(--azu-bg, #fdfaf3); border-top: 1px solid var(--azu-line);
+    }
+    .azu-dk-addrow .azu-dk-add { flex: 1 1 auto; justify-content: center; }
+}
 
 .azu-dk-paste { margin-top: 14px; border-top: 1px solid var(--azu-line); padding-top: 12px; }
 .azu-dk-paste summary { cursor: pointer; font-size: 13px; color: var(--azu-accent); font-weight: 600; }
