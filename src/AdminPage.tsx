@@ -39,6 +39,11 @@ import { NotifAdmin } from './NotifAdmin';
 import { useResCats, getResCats, loadResCats, catLabel } from './resStore';
 import { humanErr } from './errs';
 
+/* قائمة الأقسام/البرامج المتاحة لكل كلية ونوع — تستخدم في كل النماذج اللي فيها كلية ← نوع ← قسم. */
+const deptListFor = (fac: string, cat: 'basic' | 'special') => (cat === 'special'
+    ? programsFor(fac)
+    : DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(fac)));
+
 /* لوحة المشرفين: رفع ملفات المقررات ضمن نطاق صلاحية المشرف، وإدارة المشرفين
    للسوبر أدمن. التحقق الحقيقي في قاعدة البيانات (RLS)؛ هذه الصفحة تعرض فقط. */
 
@@ -161,9 +166,6 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
     /* السنة كلها ظاهرة دايمًا، والممنوع بيبان معطّل بدل ما القائمة تتفضّي —
        والقائمة بتتفلتر بالصلاحية في العرض بس، والحدود نفسها على السيرفر. */
     const years = [1, 2, 3, 4];
-    const deptListFor = (fac: string, cat: 'basic' | 'special') => (cat === 'special'
-        ? programsFor(fac)
-        : DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(fac)));
 
     /* Courses come from the bylaw for the chosen department and year, so the
        admin picks a course instead of typing it. Programs have no bylaw list. */
@@ -525,10 +527,10 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         </label>
         <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />
         <div className="azu-admin-grid">
-            <Select value={faculty} label={pickLang('Faculty', 'الكلية')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            <Select value={faculty} label={pickLang('Faculty', 'الكلية')} onChange={(v) => { setFaculty(v); if (department && !deptListFor(v, category).some((d) => d.id === department)) setDepartment(''); }}>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} — {cityLabel(f.city)}</option>)}
             </Select>
-            {scope !== 'faculty' && <Select value={category} label={pickLang('Type', 'النوع')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            {scope !== 'faculty' && <Select value={category} label={pickLang('Type', 'النوع')} onChange={(v) => { const cat = v as 'basic' | 'special'; setCategory(cat); if (department && !deptListFor(faculty, cat).some((d) => d.id === department)) setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
@@ -626,10 +628,10 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         </label>
         {!dept && <LevelPicker scopes={['track', 'cohort']} value={scope} onChange={setScope} />}
         <div className="azu-admin-grid">
-            {!dept && facultyIds.length > 1 && <Select value={faculty} label={pickLang('Faculty', 'الكلية')} onChange={(v) => { setFaculty(v); setDepartment(''); }}>
+            {!dept && facultyIds.length > 1 && <Select value={faculty} label={pickLang('Faculty', 'الكلية')} onChange={(v) => { setFaculty(v); if (department && !deptListFor(v, category).some((d) => d.id === department)) setDepartment(''); }}>
                 {facultyIds.map((f) => <option key={f} value={f}>{facultyName(f)}</option>)}
             </Select>}
-            {!dept && <Select value={category} label={pickLang('Type', 'النوع')} onChange={(v) => { setCategory(v as 'basic' | 'special'); setDepartment(''); }}>
+            {!dept && <Select value={category} label={pickLang('Type', 'النوع')} onChange={(v) => { const cat = v as 'basic' | 'special'; setCategory(cat); if (department && !deptListFor(faculty, cat).some((d) => d.id === department)) setDepartment(''); }}>
                 <option value="basic">{tr('adm.t.core_department')}</option>
                 <option value="special">{tr('adm.t.special_programme')}</option>
             </Select>}
