@@ -591,6 +591,7 @@ export function AuthPage() {
             else {
                 savePending(email.trim(), acad);
                 const r = await signUp(name.trim(), email.trim(), pw, { faculty: acad.faculty, dept: acad.dept, year: acad.year, track: acad.track, kind }, capTok);
+                if (r === 'in') { try { sessionStorage.setItem('azu_signed_up_v1', '1'); } catch { /* private mode */ } }
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') {
                     /* Supabase answers the same way for a confirmed account and for one that was
