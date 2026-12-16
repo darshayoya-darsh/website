@@ -880,6 +880,21 @@ function DeckMakerInner() {
     const [contrast, setContrast] = React.useState<ContrastIssue[] | null>(null);
     /* فحص الجودة: بيطلع قبل التصدير، وبيمنع مرة واحدة بس — الطالب يصلّح أو يكمّل وهو عارف. */
     const [quality, setQuality] = React.useState<QualityIssue[] | null>(null);
+    /* معاينة كاملة: نفس الشرائح بمقاس أكبر على الشاشة كلها، بتقليب بالكيبورد أو الأزرار. */
+    const [full, setFull] = React.useState(false);
+    React.useEffect(() => {
+        if (!full) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') { setFull(false); return; }
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ') {
+                e.preventDefault(); setAt((v) => Math.min(plan.length - 1, v + 1));
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp' || e.key === 'PageUp') {
+                e.preventDefault(); setAt((v) => Math.max(0, v - 1));
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [full, plan.length]);
     /* نسخ تنسيق شريحة: بنشيل الألوان وخيارات الصورة من شريحة ونحطهم على غيرها. */
     const [fmtClip, setFmtClip] = React.useState<{ colors?: SlideColors; imgShape?: ImgShape; imgShadow?: number } | null>(null);
     /* الخلية المختارة للّون: آخر خانة اتضغط عليها في الجدول. */
@@ -1119,6 +1134,23 @@ function DeckMakerInner() {
     }, []);
 
     const actionsInner = <>
+            {/* المعاينة الكاملة بتتحقن في body: جوّه الصفحة فيه أسلاف بـtransform،
+                وده بيخلّي position:fixed يتحسب بالنسبة لهم مش للشاشة. */}
+            {full ? createPortal(<div className="azu-dk-fullview" role="dialog" aria-modal="true" aria-label={t('deck.full')} dir="auto">
+                <div className="azu-dk-fullbar">
+                    <button type="button" className="azu-dk-btn" onClick={() => setFull(false)}>{t('deck.full_close')}</button>
+                    <span className="azu-dk-fullcount">{t('deck.of', { i: Math.min(at + 1, plan.length), n: plan.length })}</span>
+                </div>
+                <div className="azu-dk-fullstage">
+                    {cur ? <Stage p={cur} s={settings} logoSrc={logoSrcUrl} /> : <div className="azu-dk-stage azu-dk-stage-empty">{t('deck.empty_preview')}</div>}
+                </div>
+                <div className="azu-dk-fullnav">
+                    <button type="button" className="azu-dk-iconbtn" onClick={() => setAt((v) => Math.max(0, v - 1))} disabled={at === 0}
+                        aria-label={t('deck.prev')} title={t('deck.prev')}><Icon name="back" size={18} /></button>
+                    <button type="button" className="azu-dk-iconbtn" onClick={() => setAt((v) => Math.min(plan.length - 1, v + 1))} disabled={at >= plan.length - 1}
+                        aria-label={t('deck.next')} title={t('deck.next')}><Icon name="arrow" size={18} /></button>
+                </div>
+            </div>, document.body) : null}
             {quality && <div className="azu-dk-contrast azu-dk-quality" role="alert" dir="auto">
                 <b>{t('deck.quality_title')}</b>
                 <ul>
@@ -1668,6 +1700,7 @@ function DeckMakerInner() {
                 <div className="azu-dk-preview">
                     <div className="azu-dk-preview-head">
                         <button type="button" className="azu-dk-btn azu-dk-pdf" onClick={() => setPrinting(true)}>{t('deck.pdf')}</button>
+                        <button type="button" className="azu-dk-btn azu-dk-fullbtn" onClick={() => setFull(true)}>{t('deck.full')}</button>
                         <span>{t('deck.preview')}</span>
                         <span className="azu-dk-count">{t('deck.of', { i: Math.min(at + 1, plan.length), n: plan.length })}</span>
                     </div>
