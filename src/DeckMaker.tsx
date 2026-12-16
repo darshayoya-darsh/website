@@ -2034,7 +2034,7 @@ function DeckMakerInner() {
                     {/* عدد الشرائح ظاهر دايمًا، والحد بيبان لما تقرب منه، والزرار بيفضل في مكانه. */}
                     <div className="azu-dk-addrow">
                         <span className="azu-dk-slidecount" aria-live="polite">
-                            {t('deck.slides_count', { n: slides.length, max: MAX_INPUT_SLIDES })}
+                            {t('deck.slides_count', { n: Math.min(at + 1, slides.length), max: slides.length })}
                         </span>
                         <button type="button" className="azu-dk-add" onClick={addSlide} disabled={slides.length >= MAX_INPUT_SLIDES}>
                             <Icon name="add" size={15} />{t('deck.add_slide')}
