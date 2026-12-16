@@ -1038,6 +1038,61 @@ async function handleResend(request, env) {
     return proxyAuth(env, `${env.SUPA_URL}/auth/v1/resend`, 'POST', withCaptcha(b, b?.captcha_token), null);
 }
 
+/* ---- Session age, enforced here ------------------------------------------
+   Supabase's session time-box and inactivity timeout are paid-plan settings,
+   so a refresh token otherwise stays valid for ever. The Worker is the only
+   place a session is renewed: it reads the session id from the fresh access
+   token, records the use in session_activity, and refuses to hand the tokens
+   back when the session sat idle for 30 days or lived 90 days. A student who
+   opens the site renews hourly and never notices; a session nobody uses ends.
+   When a database call fails the check fails open: a student is never signed
+   out because the database hiccuped. */
+const SESSION_IDLE_DAYS = 30, SESSION_MAX_DAYS = 90;
+
+function jwtPayload(token) {
+    try {
+        const part = String(token || '').split('.')[1];
+        if (!part) return null;
+        const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+        const padded = b64 + '='.repeat((4 - (b64.length % 4)) % 4);
+        return JSON.parse(atob(padded));
+    } catch { return null; }
+}
+
+async function sessionTouch(env, sessionId, userId) {
+    if (!sessionId || !userId) return 'ok';
+    const r = await guardRpc(env, 'session_touch', {
+        p_session: sessionId, p_user: userId,
+        p_idle_days: SESSION_IDLE_DAYS, p_max_days: SESSION_MAX_DAYS,
+    });
+    return typeof r === 'string' ? r : 'ok';
+}
+
+async function handleRefresh(request, env) {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+    const b = await request.json().catch(() => null);
+    if (!b || !b.refresh_token) return json({ error: 'طلب غير صالح.' }, 400);
+    let r, d;
+    try {
+        r = await fetch(`${env.SUPA_URL}/auth/v1/token?grant_type=refresh_token`, {
+            method: 'POST',
+            headers: { apikey: env.SUPA_KEY, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: String(b.refresh_token) }),
+        });
+        d = await r.json().catch(() => ({}));
+    } catch { return json({ error: 'تعذر الاتصال الآن. جرّب تاني.' }, 502); }
+    if (!r.ok) return json({ ok: false, ...d }, r.status);
+
+    const claims = jwtPayload(d.access_token) || {};
+    const verdict = await sessionTouch(env, claims.session_id, claims.sub);
+    if (verdict !== 'ok') {
+        /* The new tokens are not handed back, and the refresh token this call
+           used has already been rotated by Supabase, so the session cannot go on. */
+        return json({ ok: false, code: 'session_expired', reason: verdict }, 401);
+    }
+    return json({ ok: true, session: d }, 200);
+}
+
 /* ---------- AI agent (existing) ---------- */
 
 /* Re-streams Gemini SSE as {d: delta} events, holding back a trailing
@@ -1553,6 +1608,7 @@ export default {
             if (url.pathname === '/auth/password') return await handleSetPassword(request, env);
             if (url.pathname === '/auth/recover') return await handleRecover(request, env);
             if (url.pathname === '/auth/resend') return await handleResend(request, env);
+            if (url.pathname === '/auth/refresh') return await handleRefresh(request, env);
             if (url.pathname === '/' || url.pathname === '') return await handleAgent(request, env, ctx);
         } catch (e) {
             await logError(env, request, e, 500);

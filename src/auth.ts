@@ -76,12 +76,11 @@ function refreshStoredSession() {
             .then((u) => loadProfile(at, u))
             .then((u) => { if (session && session.refresh_token === rt) setSession({ access_token: at, refresh_token: rt, user: u }); });
     applyUser(s.access_token, s.refresh_token).catch(() => {
-        api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
-            .then((data) => applyUser(data.access_token, data.refresh_token))
+        refreshTokens(s.refresh_token)
+            .then((data) => applyUser(String(data.access_token), String(data.refresh_token)))
             .catch(() => { console.warn('[auth] session kept: refresh failed (network or server), the next request retries'); });
     });
 }
-refreshStoredSession();
 
 /* Every request to the Supabase REST API carries the signed-in user's token, so
    row-level security sees the student (not the anonymous role). Added once here,
@@ -247,6 +246,44 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
    the page keeps working either way. */
 export const WORKER_BASE = WORKER_ORIGIN;
 
+/* Renewal goes through the Worker, which records the use and ends a session that
+   sat idle for 30 days or lived 90 days. Falls back to the project directly only
+   when the Worker cannot be reached or an older deployment does not know the
+   route, so a Worker that is down never signs a student out. */
+const SESSION_ENDED_KEY = LANE === 'test' ? 'azu_test_session_ended' : 'azu_session_ended';
+
+async function refreshTokens(refreshToken: string): Promise<Record<string, unknown>> {
+    let status = 0;
+    let d: Record<string, unknown> | null = null;
+    try {
+        const r = await fetch(`${WORKER_BASE}/auth/refresh`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ refresh_token: refreshToken }),
+        });
+        if (r.status !== 404) { status = r.status; d = await r.json().catch(() => ({})); }
+    } catch { /* offline: the direct address below decides */ }
+    if (d === null) return api('/auth/v1/token?grant_type=refresh_token', { refresh_token: refreshToken });
+    if (d.code === 'session_expired') {
+        try { sessionStorage.setItem(SESSION_ENDED_KEY, '1'); } catch { /* private mode */ }
+        const e = new Error(t('auth.err.session_ended')) as Error & { code?: string; status?: number };
+        e.code = 'session_expired';
+        e.status = 401;
+        throw e;
+    }
+    if (status >= 200 && status < 300 && d.session) return d.session as Record<string, unknown>;
+    throw apiError(d || {}, status);
+}
+
+/* True once, right after a session ended on the server: the sign-in page says why. */
+export function takeSessionEnded(): boolean {
+    try { const v = sessionStorage.getItem(SESSION_ENDED_KEY); if (v) sessionStorage.removeItem(SESSION_ENDED_KEY); return !!v; } catch { return false; }
+}
+
+/* The stored session is re-validated once the Worker address is known, so the
+   session-age check applies on the very first load too. */
+refreshStoredSession();
+
 /* Error object with the server's own code and status kept on it, so callers can tell
    "the server said no" from "the request never arrived". */
 function apiError(d: Record<string, unknown>, status: number): Error & { code?: string; status?: number } {
@@ -377,9 +414,9 @@ export async function refreshSession(): Promise<void> {
     const started = session;
     if (!started) return;
     try {
-        const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: started.refresh_token });
-        const u = await loadProfile(data.access_token, data.user);
-        setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+        const data = await refreshTokens(started.refresh_token);
+        const u = await loadProfile(String(data.access_token), data.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
+        setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token), user: u });
     } catch (e) { if (tokenRejected(e)) clearSessionIfCurrent(started.refresh_token); }
 }
 
@@ -401,9 +438,9 @@ export function signOut(): void {
 export async function forceNewToken(): Promise<string> {
     const s = session;
     if (!s) throw new Error(t('auth.err.session_expired'));
-    const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
-    const u = await loadProfile(data.access_token, data.user);
-    setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    const data = await refreshTokens(s.refresh_token);
+    const u = await loadProfile(String(data.access_token), data.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
+    setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token), user: u });
     return data.access_token as string;
 }
 
@@ -469,16 +506,16 @@ export async function ensureFreshToken(): Promise<string> {
             /* Two attempts: a dropped connection on mobile data must not end the session. */
             for (let attempt = 1; attempt <= 2; attempt++) {
                 try {
-                    const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
-                    const u = await loadProfile(data.access_token, data.user);
+                    const data = await refreshTokens(s.refresh_token);
+                    const u = await loadProfile(String(data.access_token), data.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
                     /* Another tab may have rotated the token while this one was waiting:
                        keep whichever copy is newer instead of overwriting it. */
                     const now = session;
-                    if (now && now.refresh_token && now.refresh_token !== s.refresh_token && tokenExp(now.access_token) > tokenExp(data.access_token)) {
+                    if (now && now.refresh_token && now.refresh_token !== s.refresh_token && tokenExp(now.access_token) > tokenExp(String(data.access_token))) {
                         return now.access_token;
                     }
-                    setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
-                    return data.access_token as string;
+                    setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token), user: u });
+                    return String(data.access_token);
                 } catch (e) {
                     lastErr = e;
                     if (tokenRejected(e)) break;
