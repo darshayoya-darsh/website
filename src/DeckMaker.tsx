@@ -17,7 +17,7 @@ import {
     cleanChart, chartTypeOf, cellFill, cellInk, fmtCellText, autoInkFor, contentBottom, type DeckCellStyle, type DeckNumFmt, CHART_MIN_ROWS, CHART_MAX_ROWS, CHART_MAX_SERIES, type DeckChart,
     cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
-    MAX_SLIDE_IMAGES, IMAGE_NAME_MAX, IMG_CAP_H, imageGrid, nameFromFile, imgName, cleanCrop, cropImage, slideImages, cleanIcons, clampIcon, coverTextBand, imagePlan, imgSideOf, imgScaleOf, type DeckCrop, type DeckIcon, type ImgSide,
+    MAX_SLIDE_IMAGES, IMAGE_NAME_MAX, IMG_CAP_H, imageGrid, nameFromFile, imgName, cleanCrop, cropImage, slideImages, cleanIcons, clampIcon, coverTextBand, coverDate, imagePlan, imgSideOf, imgScaleOf, type DeckCrop, type DeckIcon, type ImgSide,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 import { importFile, IMPORT_MAX_LINES, type ImportTables } from './deckImport';
@@ -168,9 +168,9 @@ function SlideView({ p, s, onMove, onMoveIcon, logoSrc }: { p: PlanSlide; s: Dec
             </div>
             <div style={{ position: 'absolute', top: 312, [side]: 1000 - band.x - band.w, width: 170, height: 5.5, background: `#${tpl.accent}` }} />
             {p.subtitle ? <div style={{ ...box, top: 328, left: band.x, width: band.w, fontSize: pt(17), color: `#${tpl.dim}` }}>{p.subtitle}</div> : null}
-            {sup ? <div style={{ ...box, top: 562 - 120, left: band.x, width: band.w, fontSize: pt(12.5), color: `#${tpl.ink}` }}>{`${rtl ? 'إشراف' : 'Supervisor'}: ${sup}`}</div> : null}
+            {sup ? <div style={{ ...box, top: 562 - 120, left: band.x, width: band.w, fontSize: pt(12.5), color: `#${tpl.ink}` }}>{`${rtl ? 'المشرف' : 'Supervisor'}: ${sup}`}</div> : null}
             {[s.author.trim(), s.date].filter(Boolean).length ? <div style={{ ...box, top: 562 - 85, left: band.x, width: band.w, fontSize: pt(12.5), color: `#${tpl.dim}` }}>
-                {[s.author.trim(), s.date].filter(Boolean).join('  ·  ')}
+                {[s.author.trim(), coverDate(s.date, rtl)].filter(Boolean).join('  ·  ')}
             </div> : null}
         </div>;
     }
