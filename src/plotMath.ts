@@ -6,7 +6,7 @@
    parser does not recognise comes back as an error code, never as a thrown string, so
    the pages can show the reason in the reader's own language. */
 
-export type ErrCode = 'empty' | 'syntax' | 'paren' | 'name' | 'arity';
+export type ErrCode = 'empty' | 'incomplete' | 'syntax' | 'paren' | 'name' | 'arity';
 export type ExprError = { code: ErrCode; detail?: string };
 
 export type BinOp = '+' | '-' | '*' | '/' | '^' | '<' | '>' | '<=' | '>=' | '==' | '!=';
@@ -224,7 +224,9 @@ class Parser {
             if (this.take().t !== 'bar') throw new Fail({ code: 'paren' });
             return { k: 'call', name: 'abs', args: [a] };
         }
-        if (t.t === 'end') throw new Fail({ code: 'empty' });
+        /* آخر التعبير بدل ما يكون فيه قيمة: ده مش «مفيش دالة»، ده تعبير ناقص.
+           قبل كده كانت الصفحة تقول للطالب «اكتب دالة الأول» وهو كاتب. */
+        if (t.t === 'end') throw new Fail({ code: 'incomplete' });
         throw new Fail({ code: 'syntax' });
     }
 

@@ -41,6 +41,7 @@ registerStrings({
     'gr.presets': { en: 'Examples:', ar: 'أمثلة:' },
     'gr.values': { en: 'Table of values', ar: 'جدول القيم' },
     'gr.err_empty': { en: 'Type a function first.', ar: 'اكتب دالة الأول.' },
+    'gr.err_incomplete': { en: 'The function stops before the end — finish the expression.', ar: 'الدالة ناقصة عند الآخر — كمّل التعبير.' },
     'gr.err_paren': { en: 'The brackets do not match.', ar: 'الأقواس مش مظبوطة.' },
     'gr.err_name': { en: '“{name}” is not recognised. You can use x and the parameters a, b, c and k.', ar: 'الاسم «{name}» مش معروف. المتاح: x والمعاملات a و b و c و k.' },
     'gr.err_arity': { en: '“{name}” takes a different number of values inside the brackets.', ar: 'الدالة «{name}» محتاجة عدد مختلف من القيم جوه الأقواس.' },

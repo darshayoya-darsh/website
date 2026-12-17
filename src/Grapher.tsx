@@ -106,6 +106,7 @@ export function GrapherPage() {
         if (comp.ok) return '';
         const e = comp.err;
         if (e.code === 'empty') return t('gr.err_empty');
+        if (e.code === 'incomplete') return t('gr.err_incomplete');
         if (e.code === 'paren') return t('gr.err_paren');
         if (e.code === 'name') return t('gr.err_name', { name: e.detail || '' });
         if (e.code === 'arity') return t('gr.err_arity', { name: e.detail || '' });
