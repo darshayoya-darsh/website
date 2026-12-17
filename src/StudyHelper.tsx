@@ -3,7 +3,7 @@ import { Link } from '@app/router';
 import { Crumb, Reveal } from './ui';
 import { Icon } from './Icon';
 import { getAuth, WORKER_BASE } from './auth';
-import { t, numLoc } from './i18n';
+import { t, numLoc, readLang } from './i18n';
 
 import { plainMath } from './plainMath';
 import './strings_st';
@@ -75,6 +75,16 @@ function splitSections(text: string) {
     if (rest) parts.push(rest);
     return parts.filter((p) => p.length > 60);
 }
+
+/* الحزمة (الملخص والنقاط والأسئلة والكروت) كانت بترجع إنجليزي مهما كانت لغة المادة،
+   لأن الوصف اللي بيوجّه النموذج جوه الـWorker مالوش لغة. الـWorker بيبعت نص المادة
+   زي ما هو، فبنحط سطر تعليمات بلغة الواجهة قبل النص عشان الحزمة تطلع بلغة الطالب.
+   (الأسئلة والأجوبة مش محتاجة ده: بترجع بلغة السؤال.) */
+const LANG_LEAD = {
+    ar: 'تعليمات للكاتب: اكتب الملخص والنقاط والأسئلة والكروت باللغة العربية، بنفس لغة المادة اللي تحت.\n\n',
+    en: 'Writer instructions: write the summary, the points, the questions and the cards in English, in the language of the material below.\n\n',
+};
+const withLang = (text: string) => LANG_LEAD[readLang() === 'ar' ? 'ar' : 'en'] + text;
 
 class StudyError extends Error {
     signIn = false;
@@ -242,7 +252,7 @@ export function StudyHelperPage() {
                 for (let i = 0; i < sections.length; i++) {
                     if (runRef.current !== run0) return;
                     setStageText(t('st.summarising', { i: i + 1, n: sections.length }));
-                    const r = await askStudy({ mode: 'notes', text: sections[i] });
+                    const r = await askStudy({ mode: 'notes', text: withLang(sections[i]) });
                     if (typeof r.notes === 'string' && r.notes.trim()) notes.push(r.notes.trim());
                 }
                 if (runRef.current !== run0) return;
@@ -250,7 +260,7 @@ export function StudyHelperPage() {
                 material = notes.join('\n\n');
             }
             setStageText(t('st.building'));
-            const p = await askStudy({ mode: 'pack', text: material });
+            const p = await askStudy({ mode: 'pack', text: withLang(material) });
             if (runRef.current !== run0) return;
             const out: Pack = {
                 overview: typeof p.overview === 'string' ? p.overview : '',
