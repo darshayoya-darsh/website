@@ -5,9 +5,10 @@ import { Crumb } from '../ui';
 import './haemo.css';
 
 /* شريحة العد (هيموسيتوميتر) — نيو باور.
-   الخلفية صورة حقيقية لشريحة نيو باور محسّنة تحت الميكروسكوب، فيها الشبكة المحفورة والخلايا،
-   بترخيص ملكية عامة. الشبكة الملوّنة اللي فوق هي شبكة العدّ بتاعة المنصة، متظبطة على خطوط
-   الصورة المحفورة، وبتميّز المربعات المطلوبة في كل وضع.
+   الشريحة الكاملة ٣ × ٣ مم: أربع مربعات كبيرة (١ مم² لكل واحد) في الأركان، ومربع أوسط ١ مم²
+   فيه ٢٥ مربع صغير. الكرات البيضاء بتتعدّ في الأركان الأربعة، والكرات الحمراء والصفيحات في
+   المربع الأوسط. مفيش صورة واحدة بالميكروسكوب تبيّن الخمسة كلهم وخلايا قابلة للعدّ (مجال عدسة
+   ٤٠× حوالي ٠.٤ مم)، فالأداة بتعرض خريطة للشريحة كاملة، وسطح العدّ بيتغيّر مع المنطقة النشطة.
 
    مفيش رقم بيطلع من عندنا: لو مفيش معامل تخفيف مكتوب، مفيش نتيجة. */
 
@@ -19,39 +20,47 @@ const CREDIT = {
     page: 'https://commons.wikimedia.org/wiki/File:Neubauer_improved_with_cells.jpg',
 };
 
-/* حدود الشبكة المحفورة في الصورة، مقاسة من خطوطها التلاتية (نسبة من عرض/طول الصورة). */
+/* حدود الشبكة المحفورة في صورة المربع الأوسط، مقاسة من خطوطها التلاتية (نسبة من عرض/طول الصورة). */
 const GX0 = 15.4, GX1 = 87.5;
 const GY0 = 15.3, GY1 = 93.1;
 const COLS = 5, ROWS = 5;
 
-type Mode = 'rbc' | 'wbc' | 'plt';
+/* أربع مربعات الأركان في السطح المرسوم: ١ مم² لكل واحد، ومقسوم ٤ × ٤ زي المحفور في الشريحة. */
+const CORNERS = [{ x: 4, y: 4 }, { x: 52, y: 4 }, { x: 4, y: 52 }, { x: 52, y: 52 }];
+const CORNER_SIDE = 44, CORNER_SUB = 4;
 
-/* كل وضع: مربعات العدّ، وحجم السائل المعدود، والطريقة القياسية للتخفيف.
+type Mode = 'rbc' | 'wbc' | 'plt';
+type Region = 'centre' | 'corners';
+
+/* كل وضع: المنطقة اللي بيتعدّ فيها، ومربعات العدّ، وحجم السائل المعدود، والطريقة القياسية للتخفيف.
    الحجم = عدد المربعات × مساحة المربع (مم²) × عمق الحجرة (0.1 مم) = ميكرولتر. */
 const MODES: Record<Mode, {
+    region: Region;
     sq: { r: number; c: number }[];
     volUl: number;
     std: string;
     cells: string;
 }> = {
     rbc: {
+        region: 'centre',
         sq: [{ r: 0, c: 0 }, { r: 0, c: 4 }, { r: 2, c: 2 }, { r: 4, c: 0 }, { r: 4, c: 4 }],
         volUl: 5 * 0.04 * 0.1,          /* 0.02 ميكرولتر */
         std: '1:200',
         cells: 'red',
     },
     plt: {
+        region: 'centre',
         sq: [{ r: 0, c: 0 }, { r: 0, c: 4 }, { r: 2, c: 2 }, { r: 4, c: 0 }, { r: 4, c: 4 }],
         volUl: 5 * 0.04 * 0.1,
         std: '1:20',
         cells: 'platelets',
     },
     wbc: {
-        /* الطريقة الكلاسيكية بتعدّ في أربع مربعات كبيرة (١ مم² لكل واحد) في أركان الشريحة،
-           والصورة المتاحة بتوضح المربع الأوسط الكامل، فبنستخدم عدّ المربع الكامل:
-           ٢٥ مربع صغير × ٠.٠٤ مم² = ١ مم²، × ٠.١ مم = ٠.١ ميكرولتر. */
-        sq: Array.from({ length: 25 }, (_, i) => ({ r: Math.floor(i / 5), c: i % 5 })),
-        volUl: 1 * 0.1,
+        /* الطريقة الكلاسيكية: أربع مربعات كبيرة (١ مم² لكل واحد) في أركان الشريحة،
+           ٤ × ١ مم² × ٠.١ مم = ٠.٤ ميكرولتر. */
+        region: 'corners',
+        sq: [],
+        volUl: 4 * 1 * 0.1,
         std: '1:20',
         cells: 'white',
     },
@@ -61,6 +70,33 @@ type Mark = { sq: number; x: number; y: number };
 
 const nf = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
 const nf2 = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n);
+
+/* خريطة الشريحة كاملة بمقياسها: ٣ × ٣ مم، تسعة مربعات، والمنطقة النشطة هي المضوّية. */
+function ChamberMap({ region }: { region: Region }) {
+    const u = 100;                      /* ١ مم = ١٠٠ وحدة */
+    const subs = (x: number, y: number, n: number) => Array.from({ length: n - 1 }, (_, k) => {
+        const p = (k + 1) * u / n;
+        return <g key={k}>
+            <line x1={x + p} y1={y} x2={x + p} y2={y + u} className="azu-haemo-mapsub" />
+            <line x1={x} y1={y + p} x2={x + u} y2={y + p} className="azu-haemo-mapsub" />
+        </g>;
+    });
+    return <svg className="azu-haemo-map" viewBox="0 0 300 300" role="img"
+        aria-label="Neubauer chamber: 3 by 3 millimetres, four corner squares and the central square">
+        {[0, 1, 2].map((r) => [0, 1, 2].map((c) => {
+            const isCorner = r !== 1 && c !== 1;
+            const isCentre = r === 1 && c === 1;
+            const on = region === 'corners' ? isCorner : isCentre;
+            return <g key={`${r}${c}`}>
+                <rect x={c * u} y={r * u} width={u} height={u}
+                    className={on ? 'azu-haemo-mapcell on' : 'azu-haemo-mapcell'} />
+                {isCorner && subs(c * u, r * u, 4)}
+                {isCentre && subs(c * u, r * u, 5)}
+            </g>;
+        }))}
+        <rect x="0" y="0" width="300" height="300" className="azu-haemo-mapframe" />
+    </svg>;
+}
 
 export function HaemoTool() {
     const L = (en: string, arabic: string) => pickLang(en, arabic);
@@ -83,6 +119,8 @@ export function HaemoTool() {
     const cw = (GX1 - GX0) / COLS, ch = (GY1 - GY0) / ROWS;
     const cellRect = (r: number, c: number) => ({ x: GX0 + c * cw, y: GY0 + r * ch, w: cw, h: ch });
     const sqOf = (r: number, c: number) => spec.sq.findIndex((s) => s.r === r && s.c === c);
+    const cornerOf = (px: number, py: number) => CORNERS.findIndex((p) =>
+        px >= p.x && px <= p.x + CORNER_SIDE && py >= p.y && py <= p.y + CORNER_SIDE);
 
     const onTap = (e: React.MouseEvent<HTMLDivElement>) => {
         const el = box.current;
@@ -90,11 +128,17 @@ export function HaemoTool() {
         const b = el.getBoundingClientRect();
         const px = ((e.clientX - b.left) / b.width) * 100;
         const py = ((e.clientY - b.top) / b.height) * 100;
-        const c = Math.floor((px - GX0) / cw);
-        const r = Math.floor((py - GY0) / ch);
-        if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
-        const sq = sqOf(r, c);
-        if (sq < 0) return;   /* المربعات اللي مش داخلة في الوضع الحالي مش بتستقبل عدّ */
+        let sq: number;
+        if (spec.region === 'corners') {
+            sq = cornerOf(px, py);
+            if (sq < 0) return;      /* برّه الأركان الأربعة مفيش عدّ */
+        } else {
+            const c = Math.floor((px - GX0) / cw);
+            const r = Math.floor((py - GY0) / ch);
+            if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
+            sq = sqOf(r, c);
+            if (sq < 0) return;      /* المربعات اللي مش داخلة في الوضع الحالي مش بتستقبل عدّ */
+        }
         setMarks((prev) => {
             const list = prev[mode];
             const near = list.findIndex((m) => m.sq === sq && Math.hypot(m.x - px, m.y - py) < 2.2);
@@ -121,35 +165,64 @@ export function HaemoTool() {
             </button>)}
         </div>
 
+        <div className="azu-haemo-maprow">
+            <ChamberMap region={spec.region} />
+            <p className="azu-haemo-mapnote" dir="auto">
+                {spec.region === 'corners'
+                    ? L('The whole chamber, drawn to scale: 3 × 3 mm. The four corner squares are lit — white cells are counted there, 1 mm² each. The central square (red cells and platelets) is dimmed.',
+                        'الشَريحة كلها مرسومة بمقياسها: ٣ × ٣ مم. الأركان الأربعة هي المضوّية — هناك بتتعدّ الكرات البيضاء، ١ مم² لكل ركن. المربع الأوسط (الكرات الحمراء والصفيحات) باهت.')
+                    : L('The whole chamber, drawn to scale: 3 × 3 mm. The central square is lit — red cells and platelets are counted there, 1 mm² with its 25 small squares. The four corner squares (white cells) are dimmed.',
+                        'الشَريحة كلها مرسومة بمقياسها: ٣ × ٣ مم. المربع الأوسط هو المضوّي — هناك بتتعدّ الكرات الحمراء والصفيحات، ١ مم² فيه ٢٥ مربع صغير. الأركان الأربعة (الكرات البيضاء) باهتة.')}
+            </p>
+        </div>
+
         <p className="azu-haemo-note" dir="auto">
             <Icon name="slide" size={16} />{' '}
-            {mode === 'wbc'
-                ? L('The photograph is a real Neubauer chamber with its etched grid. The classic white-cell method counts four 1 mm² corner squares; this photograph shows the whole central square, so the app uses the central-square method: all 25 small squares = 1 mm² × 0.1 mm = 0.1 µL.',
-                    'الصورة شريحة نيو باور حقيقية بشبكتها المحفورة. الطريقة الكلاسيكية لكرات الدم البيضاء بتعدّ أربع مربعات كبيرة (١ مم² لكل واحد) في الأركان؛ الصورة دي بتوضح المربع الأوسط الكامل، فالمنصة بتستخدم طريقة المربع الكامل: ٢٥ مربع صغير = ١ مم² × ٠.١ مم = ٠.١ ميكرولتر.')
+            {spec.region === 'corners'
+                ? L('White cells are counted in the four 1 mm² corner squares: 4 × 1 mm² × 0.1 mm = 0.4 µL. There is no free-licence photograph of a corner square with countable white cells, so the surface below is the corner grid drawn to the chamber’s real dimensions — a grid, not a faked photograph. Count at your own eyepiece and tap where you count.',
+                    'الكرات البيضاء بتتعدّ في أربع مربعات كبيرة في الأركان، ١ مم² لكل واحد: ٤ × ١ مم² × ٠.١ مم = ٠.٤ ميكرولتر. مفيش صورة حرة الترخيص لركن من الأركان فيها كرات بيضاء قابلة للعدّ، فالسطح اللي تحت هو شبكة الركن مرسومة على أبعاد الشَريحة الحقيقية — شبكة، مش صورة مزوّرة. عُدّ من عين الميكروسكوب بتاعك ودوس في المكان اللي بتعدّه.')
                 : L('The photograph is a real Neubauer chamber with its etched grid. The coloured squares are the counting grid the app uses, drawn over the chamber photo; the five squares are the four corners and the centre of the central 1 mm².',
                     'الصورة شريحة نيو باور حقيقية بشبكتها المحفورة. المربعات الملوّنة هي شبكة العدّ بتاعة المنصة مرسومة فوق صورة الشريحة؛ المربعات الخمسة هي الأربع أركان ووسط المربع الأوسط (١ مم²).')}
         </p>
 
         <div className="azu-haemo-wrap" dir="auto">
             <div className="azu-haemo-stage">
-                <div className="azu-haemo-img" ref={box} onClick={onTap} role="button" tabIndex={0}
-                    aria-label={L('Counting grid over a real Neubauer chamber', 'شبكة العدّ فوق شريحة نيو باور حقيقية')}>
-                    <img src={IMG} alt={L('Neubauer improved counting chamber with cells', 'شريحة نيو باور محسّنة عليها خلايا')} draggable={false} />
-                    <svg className="azu-haemo-grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                        <rect x={GX0} y={GY0} width={GX1 - GX0} height={GY1 - GY0} className="azu-haemo-area" />
-                        {Array.from({ length: COLS - 1 }, (_, i) => (
-                            <line key={`v${i}`} x1={GX0 + (i + 1) * cw} y1={GY0} x2={GX0 + (i + 1) * cw} y2={GY1} className="azu-haemo-line" />
-                        ))}
-                        {Array.from({ length: ROWS - 1 }, (_, i) => (
-                            <line key={`h${i}`} x1={GX0} y1={GY0 + (i + 1) * ch} x2={GX1} y2={GY0 + (i + 1) * ch} className="azu-haemo-line" />
-                        ))}
-                        {spec.sq.map((s, i) => {
-                            const rc = cellRect(s.r, s.c);
-                            return <rect key={i} x={rc.x} y={rc.y} width={rc.w} height={rc.h} className="azu-haemo-counted" />;
-                        })}
-                        {mine.map((m, i) => <circle key={i} cx={m.x} cy={m.y} r={0.8} className="azu-haemo-mark" />)}
-                    </svg>
-                </div>
+                {spec.region === 'corners'
+                    ? <div className="azu-haemo-img azu-haemo-drawn" ref={box} onClick={onTap} role="button" tabIndex={0}
+                        aria-label={L('The four corner squares of the Neubauer chamber, drawn to scale', 'أركان شَريحة نيو باور الأربعة مرسومة بمقياسها')}>
+                        <svg className="azu-haemo-drawsvg" viewBox="0 0 100 100" aria-hidden="true">
+                            {CORNERS.map((p, i) => <g key={i}>
+                                <rect x={p.x} y={p.y} width={CORNER_SIDE} height={CORNER_SIDE} className="azu-haemo-corner" />
+                                {Array.from({ length: CORNER_SUB - 1 }, (_, k) => {
+                                    const d = (k + 1) * CORNER_SIDE / CORNER_SUB;
+                                    return <g key={k}>
+                                        <line x1={p.x + d} y1={p.y} x2={p.x + d} y2={p.y + CORNER_SIDE} className="azu-haemo-cornerline" />
+                                        <line x1={p.x} y1={p.y + d} x2={p.x + CORNER_SIDE} y2={p.y + d} className="azu-haemo-cornerline" />
+                                    </g>;
+                                })}
+                                <text x={p.x + 3} y={p.y + 6} className="azu-haemo-cornerlabel">{i + 1}</text>
+                            </g>)}
+                            {mine.map((m, i) => <circle key={i} cx={m.x} cy={m.y} r={0.9} className="azu-haemo-mark" />)}
+                        </svg>
+                    </div>
+                    : <div className="azu-haemo-img" ref={box} onClick={onTap} role="button" tabIndex={0}
+                        aria-label={L('Counting grid over a real Neubauer chamber', 'شبكة العدّ فوق شريحة نيو باور حقيقية')}>
+                        <img src={IMG} alt={L('Neubauer improved counting chamber with cells', 'شريحة نيو باور محسّنة عليها خلايا')} draggable={false} />
+                        <svg className="azu-haemo-grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                            <rect x={GX0} y={GY0} width={GX1 - GX0} height={GY1 - GY0} className="azu-haemo-area" />
+                            {Array.from({ length: COLS - 1 }, (_, i) => (
+                                <line key={`v${i}`} x1={GX0 + (i + 1) * cw} y1={GY0} x2={GX0 + (i + 1) * cw} y2={GY1} className="azu-haemo-line" />
+                            ))}
+                            {Array.from({ length: ROWS - 1 }, (_, i) => (
+                                <line key={`h${i}`} x1={GX0} y1={GY0 + (i + 1) * ch} x2={GX1} y2={GY0 + (i + 1) * ch} className="azu-haemo-line" />
+                            ))}
+                            {spec.sq.map((s, i) => {
+                                const rc = cellRect(s.r, s.c);
+                                return <rect key={i} x={rc.x} y={rc.y} width={rc.w} height={rc.h} className="azu-haemo-counted" />;
+                            })}
+                            {mine.map((m, i) => <circle key={i} cx={m.x} cy={m.y} r={0.8} className="azu-haemo-mark" />)}
+                        </svg>
+                    </div>}
                 <div className="azu-haemo-bar">
                     <span className="azu-haemo-total">{L('Counted so far', 'المعدود لحد دلوقتي')}: <b>{nf(total)}</b></span>
                     <button type="button" className="azu-btn azu-btn-outline" onClick={() => setMarks((p) => ({ ...p, [mode]: [] }))} disabled={!total}>
@@ -161,7 +234,8 @@ export function HaemoTool() {
             <div className="azu-haemo-panel">
                 <h2 className="azu-haemo-h">{L('This mode', 'الوضع الحالي')}</h2>
                 <ul className="azu-haemo-facts">
-                    <li><span>{L('Counting squares', 'مربعات العدّ')}</span><b>{mode === 'wbc' ? L('all 25', '٢٥ كلها') : L('5', '٥')}</b></li>
+                    <li><span>{L('Region counted', 'المنطقة المعدودة')}</span><b>{spec.region === 'corners' ? L('4 corner squares', '٤ أركان') : L('central square', 'المربع الأوسط')}</b></li>
+                    <li><span>{L('Counting squares', 'مربعات العدّ')}</span><b>{spec.region === 'corners' ? L('4 × 1 mm²', '٤ × ١ مم²') : L('5', '٥')}</b></li>
                     <li><span>{L('Volume counted', 'الحجم المعدود')}</span><b>{nf2(spec.volUl)} µL</b></li>
                     <li><span>{L('Standard dilution', 'التخفيف القياسي')}</span><b>{spec.std}</b></li>
                 </ul>
@@ -184,7 +258,9 @@ export function HaemoTool() {
 
                 <h2 className="azu-haemo-h">{L('The result', 'النتيجة')}</h2>
                 {total === 0
-                    ? <p className="azu-admin-note" dir="auto">{L('Start counting: tap a cell inside one of the marked squares.', 'ابدأ العدّ: دوس على خلية جوه واحد من المربعات المعلّمة.')}</p>
+                    ? <p className="azu-admin-note" dir="auto">{spec.region === 'corners'
+                        ? L('Start counting: tap a cell inside one of the four corner squares.', 'ابدأ العدّ: دوس على خلية جوه واحد من الأركان الأربعة.')
+                        : L('Start counting: tap a cell inside one of the marked squares.', 'ابدأ العدّ: دوس على خلية جوه واحد من المربعات المعلّمة.')}</p>
                     : !dilOk
                         ? <button type="button" className="azu-btn azu-btn-primary" onClick={() => setAskDil(true)}>
                             {L('Show the result', 'اعرض النتيجة')}
@@ -207,6 +283,10 @@ export function HaemoTool() {
                     {L('Neubauer improved counting chamber with cells', 'شريحة نيو باور محسّنة عليها خلايا')} — {CREDIT.author},{' '}
                     <a href={CREDIT.page} target="_blank" rel="noreferrer">{CREDIT.title}</a>, {CREDIT.licence}
                 </p>
+                {spec.region === 'corners' && <p className="azu-haemo-credit" dir="auto">
+                    {L('The corner grid above is drawn, not photographed: it carries the chamber’s real dimensions (4 × 1 mm² × 0.1 mm) so the maths stays right.',
+                        'شبكة الأركان اللي فوق مرسومة، مش صورة: مبنية على أبعاد الشَريحة الحقيقية (٤ × ١ مم² × ٠.١ مم) عشان الحساب يفضل صح.')}
+                </p>}
             </div>
         </div>
     </section>;
