@@ -1164,6 +1164,9 @@ function Calculator() {
        page threw "not a function" the moment it was rendered. */
     const tgt = parseFloat(tTarget) || 0;
     const needed = d >= 0 && g >= 0 && p > 0 ? (tgt * (d + p) - g * d) / p : NaN;
+    /* لو الطالب وصل الهدف، المعادلة بترجع رقم سالب، والرقم السالب مش GPA مطلوب:
+       بنعرض صفر بدل ما نقول «-2.50». الرسالة نفسها بتقول إنه وصل الهدف. */
+    const neededShown = isFinite(needed) ? Math.max(0, needed) : NaN;
 
     const saveCalc = async () => {
         if (!session) return;
@@ -1177,8 +1180,8 @@ function Calculator() {
                 }
                 : {
                     kind: 'target',
-                    summary: `${t('calc.required')}: ${isFinite(needed) ? needed.toFixed(2) : '—'} · ${t('calc.upcoming_hours')}: ${p}`,
-                    detail: { tCgpa, tDone, tPlanned, tTarget, needed: isFinite(needed) ? Number(needed.toFixed(2)) : null },
+                    summary: `${t('calc.required')}: ${isFinite(neededShown) ? neededShown.toFixed(2) : '—'} · ${t('calc.upcoming_hours')}: ${p}`,
+                    detail: { tCgpa, tDone, tPlanned, tTarget, needed: isFinite(neededShown) ? Number(neededShown.toFixed(2)) : null },
                 };
             await call('/calc_saves', { method: 'POST', body: JSON.stringify(body), headers: { Prefer: 'return=minimal' } }, true);
             setSaveMsg(t('calc.saved'));
@@ -1203,7 +1206,7 @@ function Calculator() {
                <table><thead><tr><th>${esc(t('calc.course_ph', { n: 1 }).replace('1', '').trim() || 'Course')}</th><th>${esc(t('calc.hours'))}</th><th>${esc(t('calc.grade'))}</th></tr></thead><tbody>
                ${rows.filter((r) => parseFloat(r.hours) > 0).map((r) => `<tr><td>${esc(r.name || '—')}</td><td>${esc(r.hours)}</td><td>${esc(r.letter)}</td></tr>`).join('')}
                </tbody></table>`
-            : `<h2>${esc(t('calc.required'))}: ${isFinite(needed) ? needed.toFixed(2) : '—'}</h2>
+            : `<h2>${esc(t('calc.required'))}: ${isFinite(neededShown) ? neededShown.toFixed(2) : '—'}</h2>
                <p>${esc(t('calc.cur_cgpa'))}: ${esc(tCgpa || '—')} · ${esc(t('calc.done_hours'))}: ${esc(tDone || '—')} · ${esc(t('calc.upcoming_hours'))}: ${esc(tPlanned || '—')}</p>`;
         setPrintHtml(`<h1>AZU Science — ${esc(t('nav.calc'))}</h1><p dir="${readLang() === 'ar' ? 'rtl' : 'ltr'}" style="text-align:right;font-size:11px;color:#6a7d7e">${new Date().toLocaleString(readLang() === 'ar' ? 'ar-EG' : 'en-GB')}</p>${body}<p style="margin-top:18px;font-size:11px;color:#6a7d7e">${esc(t('calc.note'))}</p>`);
         setTimeout(() => window.print(), 250);
@@ -1270,7 +1273,7 @@ function Calculator() {
                 </div>
             </div>
             {p > 0 && g >= 0 && (tCgpa !== '' || tDone !== '') && <div className="azu-calc-result">
-                <div className="azu-calc-stat"><span>{t('calc.required')}</span><strong>{isFinite(needed) ? needed.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? pickLang(gradeFromGPA(needed), t(GRADE_KEY[gradeFromGPA(needed)] || 'calc.g_pass')) : ''}</small></div>
+                <div className="azu-calc-stat"><span>{t('calc.required')}</span><strong>{isFinite(neededShown) ? neededShown.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? pickLang(gradeFromGPA(needed), t(GRADE_KEY[gradeFromGPA(needed)] || 'calc.g_pass')) : ''}</small></div>
                 <div className="azu-calc-msg">
                     {!isFinite(needed) ? t('calc.msg_enter') :
                         needed > 4 ? t('calc.msg_impossible') :
