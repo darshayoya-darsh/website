@@ -230,3 +230,45 @@
     margin-inline-start: auto;
     flex: 0 0 auto;
 }
+
+/* أوضاع العدّ: كرات حمراء / بيضاء / صفائح */
+.azu-haemo-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 14px;
+}
+
+.azu-haemo-mode {
+    border: 1px solid var(--azu-line, #d6dbe0);
+    background: var(--azu-surface, #fff);
+    color: inherit;
+    border-radius: 999px;
+    padding: 9px 16px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.azu-haemo-mode.on {
+    background: var(--azu-accent, #0f5b4f);
+    border-color: var(--azu-accent, #0f5b4f);
+    color: #fff;
+}
+
+.azu-haemo-facts {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.azu-haemo-facts li {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--azu-surface-2, #f4f6f8);
+    font-size: 14px;
+}
