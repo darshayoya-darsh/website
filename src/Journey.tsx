@@ -12,6 +12,12 @@ import './strings_jr';
 /* مساري — نقطة دخول واحدة للطالب: خريطته (سنتة هو)، توصيات مربوطة بمقرراته،
    ملفه العلمي (بيانات حسابك جاهزة)، والسيرة الذاتية. مفيش أي خطوة اختيار: كله من بيانات الحساب. */
 
+/* أقسام «مساري» جوه نفس الصفحة. قبل كده كانت لينكات بشكل #jr-map، والـHashRouter
+   كان بيقراها مسار، فالطالب يضغط «خريطة الدراسة» ويطلع على صفحة 404. */
+function goToSection(id: string) {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 export function JourneyPage() {
     const { u, data, err } = useStudentData();
     const faculty = FACULTIES.find((f) => f.id === u?.faculty);
@@ -64,16 +70,16 @@ export function JourneyPage() {
                     <span className="azu-jr-next-d">{act.d}</span>
                 </div>
                 {act.to.startsWith('#')
-                    ? <a className="azu-btn azu-btn-primary" href={act.to}>{act.cta}</a>
+                    ? <button type="button" className="azu-btn azu-btn-primary" onClick={() => goToSection(act.to.slice(1))}>{act.cta}</button>
                     : <Link className="azu-btn azu-btn-primary" to={act.to}>{act.cta}</Link>}
             </div>;
         })()}
 
         <nav className="azu-jr-nav" dir="auto" aria-label={t('jr.nav_label')}>
-            <a href="#jr-map">{t('jr.nav_map')}</a>
-            <a href="#jr-rec">{t('jr.nav_rec')}</a>
-            <a href="#jr-port">{t('jr.nav_port')}</a>
-            <a href="#jr-cv">{t('jr.nav_cv')}</a>
+            <button type="button" onClick={() => goToSection('jr-map')}>{t('jr.nav_map')}</button>
+            <button type="button" onClick={() => goToSection('jr-rec')}>{t('jr.nav_rec')}</button>
+            <button type="button" onClick={() => goToSection('jr-port')}>{t('jr.nav_port')}</button>
+            <button type="button" onClick={() => goToSection('jr-cv')}>{t('jr.nav_cv')}</button>
         </nav>
 
         {err && <p className="azu-admin-err" role="alert" dir="auto">{err}</p>}

@@ -723,6 +723,10 @@ Object.assign(STRINGS, {
     'auth.err.offline': { en: 'Could not reach the server. Check your internet connection and try again.', ar: 'مش قادر أوصل للسيرفر. اتأكد من اتصال الإنترنت وجرّب تاني.' },
     'acad.cairo_note': { en: 'The bylaws and course data on this page are the Science Boys Cairo structure; the other faculties are still being added.', ar: 'اللوائح وبيانات المقررات في الصفحة دي على لائحة علوم بنين القاهرة؛ باقي الكليات لسه بتضاف.' },
     'acad.soon_details': { en: 'Full details for this programme are still being added.', ar: 'تفاصيل البرنامج ده لسه بتضاف.' },
+    /* البرامج المميزة: الخطة الدراسية المعتمدة لسه مش منشورة. بنقولها صريحة بدل صفحة فاضية،
+       ومن غير ما نوعد بميعاد. */
+    'acad.plan_head': { en: 'The course plan', ar: 'الخطة الدراسية' },
+    'acad.plan_missing': { en: 'The approved course plan for this programme is not published on the platform yet, so no course list is shown here yet. The rest of the platform works normally: your tools, the research academy and your scientific profile all use your account data.', ar: 'الخطة الدراسية المعتمدة للبرنامج لسه مش منشورة على المنصة، فمفيش قايمة مقررات هنا لسه. وباقي المنصة شغالة عادي: الأدوات، وأكاديمية البحث، وملفك العلمي، كلهم شغالين ببيانات حسابك.' },
     'auth.err.mfa': { en: 'Could not verify the code. Try again.', ar: 'مش قادرين نتأكد من الكود. جرّب تاني.' },
     'mfa.title': { en: 'Extra verification step', ar: 'خطوة تحقق إضافية' },
     'mfa.enroll_note': { en: 'First time: open the authenticator app (Google Authenticator, Microsoft Authenticator or Aegis) and scan the code, or type the key manually. Then enter the code shown in the app.', ar: 'أول مرة: افتح تطبيق المصادقة (Google Authenticator أو Microsoft Authenticator أو Aegis) وامسح الكود، أو اكتب المفتاح بإيدك. بعدها اكتب الكود اللي هيظهر في التطبيق.' },

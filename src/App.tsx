@@ -604,9 +604,13 @@ function RightsLine() {
 /* Per-program open/close from the panel. A program with no panel row follows PROGRAM_PAGES_OPEN. */
 function ProgramGate({ faculty, program }: { faculty: Faculty; program: Program }) {
     const site = useSite();
+    const session = useAuth();
     const c = progCfg(site, program.id);
     const open = c?.is_open === true || (c?.is_open == null && PROGRAM_PAGES_OPEN);
-    if (!open || PREMIUM_SOON.includes(faculty.id)) return <ProgramSoon faculty={faculty} program={program} />;
+    /* الطالب المسجل في البرنامج بيدخل صفحة برنامجه حتى لو الصفحة مقفولة على الزوار:
+       كان بيتحوّل على «قريبًا»، وده كان بيخلي صفحة الدراسة بتاعته فاضية تمامًا. */
+    const enrolled = !!session && session.user.department === program.id && session.user.faculty === faculty.id;
+    if (!enrolled && (!open || PREMIUM_SOON.includes(faculty.id))) return <ProgramSoon faculty={faculty} program={program} />;
     return <ProgramPage faculty={faculty} program={program} />;
 }
 
@@ -739,6 +743,12 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
             <ul className="azu-ticks" dir="auto">{pickList(gains, arProg.gains).map(x => <li key={x}>{x}</li>)}</ul>
         </div>}
         {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>{t('acad.soon_details')}</p></div>}
+        {/* مفيش خطة مقررات منشورة للبرنامج: بنقولها بصراحة بدل ما الصفحة تبان فاضية أو نعرض
+            مقررات قسم تاني مش معتمدة للبرنامج. */}
+        <div className="azu-block">
+            <div className="azu-minihead">{t('acad.plan_head')}</div>
+            <p dir="auto">{t('acad.plan_missing')}</p>
+        </div>
         <LiveFiles faculty={faculty.id} track={program.id} ar={program.ar} />
         <div className="azu-backrow"><Link to={`/academic/${faculty.id}/special`} className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {t('acad.all_special')}</Link></div>
     </section>;

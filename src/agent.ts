@@ -15,11 +15,11 @@ export interface AgentProvider {
 }
 export type SendOpts = { profile?: Record<string, unknown>; onDelta?: (t: string) => void };
 
-/* The chat UI needs to tell apart three very different failures: the test copy
-   has the assistant switched off, the session expired, or the service is down. */
+/* The chat UI needs to tell apart two very different failures: the session expired,
+   or the service is down. The trial lane has its own Worker and answers like the live one. */
 export class AgentError extends Error {
-    code: 'off' | 'auth' | 'down';
-    constructor(code: 'off' | 'auth' | 'down', message?: string) { super(message || code); this.code = code; }
+    code: 'auth' | 'down';
+    constructor(code: 'auth' | 'down', message?: string) { super(message || code); this.code = code; }
 }
 
 /* No backend is connected yet: every question gets one honest, minimal answer. */
@@ -37,13 +37,12 @@ class HttpProvider implements AgentProvider {
     name = 'http';
     constructor(private endpoint: string) {}
     feedback(f: { rating: 'up' | 'down'; question: string; answer: string; comment?: string }) {
-        if (LANE === 'test') return; // the test lane never talks to a worker
         fetch(this.endpoint.replace(/\/?$/, '/feedback'), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify(f) }).catch(() => {});
     }
     async send(history: AgentMessage[], signal?: AbortSignal, opts?: SendOpts): Promise<AgentReply> {
-        /* Hard stop on the test lane: until its own worker points at the test project, any request
-           here would reach the live database through the live worker. */
-        if (LANE === 'test') throw new AgentError('off', 'المساعد متوقف على نسخة الاختبار');
+        /* The trial lane has its own Worker (azu-science-agent-test) pointed at the trial project and
+           its own bucket, so it answers from the trial data. The old hard stop here was written
+           before that Worker existed and only kept the trial assistant switched off. */
         // text/plain keeps this a CORS simple request (no preflight), which some
         // mobile browsers/proxies mishandle; the Worker parses the body as JSON
         // regardless of content type. One automatic retry rides out transient

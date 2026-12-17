@@ -235,7 +235,9 @@ export function ResearchAcademy() {
         <div className="azu-kicker">{t('rh.k_academy')}</div>
         <h1 className="azu-title">{t('rh.t_academy')}</h1>
         <p className="azu-intro" dir="auto">{t('rh.text_academy')}</p>
-        <p dir="auto"><a className="azu-rh-visit" href="#courses" onClick={e => { e.preventDefault(); document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' }); }}>{t('rh.courses')} <Icon name="down" size={13} /></a></p>
+        {/* زرار بيمرر لقسم الكورسات جوه نفس الصفحة. كان لينك href="#courses"، والـHashRouter
+            كان بيقراه مسار (وسط كليك أو فتح في تاب جديد) فيطلع صفحة 404. */}
+        <p dir="auto"><button type="button" className="azu-rh-visit azu-rh-jump" onClick={() => document.getElementById('courses')?.scrollIntoView({ behavior: 'smooth' })}>{t('rh.courses')} <Icon name="down" size={13} /></button></p>
         <div className="azu-rh-levels">
             {(Object.keys(LEVEL_LABEL) as ('beginner' | 'intermediate' | 'advanced')[]).map(l => <span key={l} className="azu-rh-levelkey">
                 <LevelBadge l={l} /> <span dir="auto">{l === 'beginner' ? t('rh.lvl_beginner') : l === 'intermediate' ? t('rh.lvl_inter') : t('rh.lvl_adv')}</span>

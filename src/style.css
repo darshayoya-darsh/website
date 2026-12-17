@@ -1286,6 +1286,8 @@ dialog.azu-searchdlg::backdrop { background: rgba(var(--azu-hero-rgb),.55); }
     transition: background .2s ease, color .2s ease, transform .2s ease;
 }
 .azu-page .azu-rh-visit:hover { background: var(--azu-ink); color: var(--azu-bg) !important; transform: translateY(-1px); }
+/* الزرار اللي بيمرر لقسم الكورسات: نفس شكل اللينك بالظبط. */
+.azu-page button.azu-rh-visit { background: none; font-family: inherit; cursor: pointer; }
 
 /* journey */
 .azu-rh-journey { display: grid; gap: 14px; grid-template-columns: 1fr; margin-top: 22px; }
@@ -1973,8 +1975,8 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-jr-chip { background: var(--azu-soft); color: var(--azu-ink); border-radius: 999px; padding: 3px 11px; font-size: 12px; font-weight: 700; }
 .azu-jr-edit { margin-inline-start: auto; font-size: 12.5px; font-weight: 700; color: var(--azu-mid); }
 .azu-jr-nav { display: flex; gap: 8px; flex-wrap: wrap; }
-.azu-jr-nav a { border: 1px solid #dbdccc; background: var(--azu-soft); color: var(--azu-ink); border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; text-decoration: none; }
-.azu-jr-nav a:hover { border-color: var(--azu-mid); color: var(--azu-mid); }
+.azu-jr-nav a, .azu-jr-nav button { border: 1px solid #dbdccc; background: var(--azu-soft); color: var(--azu-ink); border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 700; text-decoration: none; font-family: inherit; cursor: pointer; }
+.azu-jr-nav a:hover, .azu-jr-nav button:hover { border-color: var(--azu-mid); color: var(--azu-mid); }
 .azu-jr-step { display: flex; flex-direction: column; gap: 10px; scroll-margin-top: 80px; }
 .azu-jr-h { display: flex; align-items: center; gap: 9px; margin: 6px 0 0; font-size: 16.5px; color: var(--azu-ink); }
 .azu-jr-n { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: var(--azu-ink); color: var(--azu-soft); font-size: 13px; font-weight: 800; flex: 0 0 auto; }
@@ -2889,7 +2891,7 @@ html.pal-new .azu-jr-id {
 html.pal-new .azu-jr-id-main span {
     color:#cce0e1;
 }
-html.pal-new .azu-jr-nav a {
+html.pal-new .azu-jr-nav a, html.pal-new .azu-jr-nav button {
     border:1px solid #1e3838;
 }
 html.pal-new .azu-rm-note {
@@ -4426,7 +4428,7 @@ html.pal-mid .azu-jr-id {
 html.pal-mid .azu-jr-id-main span {
     color:#cce0e1;
 }
-html.pal-mid .azu-jr-nav a {
+html.pal-mid .azu-jr-nav a, html.pal-mid .azu-jr-nav button {
     border:1px solid #365556;
 }
 html.pal-mid .azu-rm-note {

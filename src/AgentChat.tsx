@@ -197,14 +197,13 @@ export function AgentChat() {
             if (started) setMessages((m: AgentMessage[]) => m.map(x => x.id === aid ? { ...x, text: reply.text, sources: reply.sources } : x));
             else setMessages((m: AgentMessage[]) => [...m, { id: aid, role: 'assistant', text: reply.text, sources: reply.sources }]);
         } catch (err) {
-            /* رسالة صحيحة لكل حالة: النسخة التجريبية، جلسة منتهية، أو خدمة واقعة.
-               الرسالة العامة كانت بتخلي الطالب يحاول للأبد وهو محتاج يسجّل دخول. */
+            /* رسالة صحيحة لكل حالة: جلسة منتهية أو خدمة واقعة.
+               الرسالة العامة كانت بتخلي الطالب يحاول للأبد وهو محتاج يسجّل دخول.
+               نسخة التجربة بقى ليها Worker بتاعها، فمفيش رسالة «متوقف على نسخة الاختبار» خلاص. */
             const code = (err as { code?: string })?.code;
-            const text = code === 'off'
-                ? 'المساعد متوقف على نسخة الاختبار. النسخة الكاملة على الموقع الأساسي.'
-                : code === 'auth'
-                    ? 'انتهت جلستك. سجّل دخولك من جديد وبعدها اسألني.'
-                    : 'المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.';
+            const text = code === 'auth'
+                ? 'انتهت جلستك. سجّل دخولك من جديد وبعدها اسألني.'
+                : 'المساعد مش متاح دلوقتي. جرّب تاني بعد شوية.';
             setMessages((m: AgentMessage[]) => [...m, { id: nextId('a'), role: 'assistant', text }]);
         } finally {
             setBusy(false);

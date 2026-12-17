@@ -118,7 +118,7 @@ export function DayCard() {
                 <div className="azu-day-block azu-day-wide">
                     <div className="azu-day-label"><Icon name="cap" size={16} /> {t('day.year_status')}</div>
                     <div className="azu-day-year">{yearLine}</div>
-                    <Link to="/schedule" className="azu-day-link">{t('day.open_schedule')} <Icon name="arrow" size={14} /></Link>
+                    <Link to="/tools/schedule" className="azu-day-link">{t('day.open_schedule')} <Icon name="arrow" size={14} /></Link>
                 </div>
             </div>
         </section>;
@@ -160,7 +160,7 @@ export function DayCard() {
             <div className="azu-day-block">
                 <div className="azu-day-label"><Icon name="cap" size={16} /> {t('day.year_status')}</div>
                 <div className="azu-day-year">{yearLine}</div>
-                <Link to="/schedule" className="azu-day-link">{t('day.open_schedule')} <Icon name="arrow" size={14} /></Link>
+                <Link to="/tools/schedule" className="azu-day-link">{t('day.open_schedule')} <Icon name="arrow" size={14} /></Link>
             </div>
         </div>
     </section>;
