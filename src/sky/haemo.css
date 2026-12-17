@@ -1,0 +1,232 @@
+/* عدّ خلايا الدم — شريحة نيو باور فوق صورة مسحة دم حقيقية. */
+
+.azu-haemo-note {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 14px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: var(--azu-surface-2, #f4f6f8);
+    color: var(--azu-text-2, #4a5560);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.azu-haemo-wrap {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(280px, 1fr);
+    gap: 18px;
+    align-items: start;
+}
+
+@media (max-width: 900px) {
+    .azu-haemo-wrap { grid-template-columns: 1fr; }
+}
+
+.azu-haemo-stage {
+    position: sticky;
+    top: 12px;
+}
+
+.azu-haemo-img {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #000;
+    cursor: crosshair;
+    line-height: 0;
+    touch-action: manipulation;
+}
+
+.azu-haemo-img img {
+    width: 100%;
+    height: auto;
+    display: block;
+    user-select: none;
+    -webkit-user-drag: none;
+}
+
+.azu-haemo-grid {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.azu-haemo-area {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.9);
+    stroke-width: 0.55;
+}
+
+.azu-haemo-line {
+    stroke: rgba(255, 255, 255, 0.45);
+    stroke-width: 0.28;
+}
+
+.azu-haemo-counted {
+    fill: rgba(64, 196, 255, 0.14);
+    stroke: rgba(120, 220, 255, 0.95);
+    stroke-width: 0.5;
+    stroke-dasharray: 1.6 1;
+}
+
+.azu-haemo-mark {
+    fill: rgba(255, 86, 86, 0.95);
+    stroke: #fff;
+    stroke-width: 0.25;
+}
+
+.azu-haemo-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+
+.azu-haemo-total {
+    font-size: 15px;
+}
+
+.azu-haemo-total b {
+    font-size: 20px;
+    margin-inline-start: 4px;
+}
+
+.azu-haemo-panel {
+    background: var(--azu-surface, #fff);
+    border: 1px solid var(--azu-line, #e3e7eb);
+    border-radius: 16px;
+    padding: 16px 16px 20px;
+}
+
+.azu-haemo-h {
+    margin: 18px 0 8px;
+    font-size: 15px;
+}
+
+.azu-haemo-panel > .azu-haemo-h:first-child {
+    margin-top: 0;
+}
+
+.azu-haemo-squares {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+}
+
+.azu-haemo-squares li {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--azu-surface-2, #f4f6f8);
+    font-size: 14px;
+}
+
+.azu-haemo-squares b {
+    font-size: 17px;
+    min-width: 22px;
+    text-align: center;
+}
+
+.azu-haemo-mini {
+    border: 0;
+    background: transparent;
+    color: var(--azu-text-2, #66707a);
+    font-size: 18px;
+    line-height: 1;
+    padding: 0 4px;
+    cursor: pointer;
+}
+
+.azu-haemo-mini:disabled {
+    opacity: 0.25;
+    cursor: default;
+}
+
+.azu-haemo-dil {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.azu-haemo-dil input {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--azu-line, #d6dbe0);
+    font-size: 16px;
+    background: var(--azu-input-bg, #fff);
+    color: inherit;
+}
+
+.azu-haemo-hint {
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--azu-text-2, #66707a);
+}
+
+.azu-haemo-work {
+    margin: 0;
+    padding-inline-start: 20px;
+    display: grid;
+    gap: 6px;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.azu-haemo-final {
+    margin-top: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: var(--azu-accent-soft, #eaf5ff);
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.azu-haemo-final b {
+    font-size: 22px;
+}
+
+.azu-haemo-final small {
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.azu-haemo-credit {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--azu-text-2, #66707a);
+}
+
+/* مدخل العدّ في صفحة الميكروسكوب */
+.azu-mic-haemo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 1px solid var(--azu-line, #e3e7eb);
+    background: var(--azu-surface-2, #f4f6f8);
+    margin: 0 0 14px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.azu-mic-haemo .azu-btn {
+    margin-inline-start: auto;
+    flex: 0 0 auto;
+}

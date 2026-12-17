@@ -82,6 +82,7 @@ const ResearchLibrary = lazyChunk(() => import('./Research').then(m => ({ defaul
 const ResearchTools = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchTools })));
 const SkyTool = lazyChunk(() => import('./sky/Sky').then(m => ({ default: m.SkyTool })));
 const MicroscopeTool = lazyChunk(() => import('./sky/Microscope').then(m => ({ default: m.MicroscopeTool })));
+const HaemoTool = lazyChunk(() => import('./sky/Haemo').then(m => ({ default: m.HaemoTool })));
 const ResearchJournals = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchJournals })));
 const ResearchDisciplineById = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchDisciplineById })));
 const ScholarshipsHub = lazyChunk(() => import('./Scholarships').then(m => ({ default: m.ScholarshipsHub })));
@@ -1764,6 +1765,7 @@ function MemberApp() {
                 <Route path="/tools/lab" element={<SectionGate k="lab"><LabPage /></SectionGate>} />
                 <Route path="/tools/sky" element={<SkyTool />} />
                 <Route path="/tools/microscope" element={<MicroscopeTool />} />
+                <Route path="/tools/blood-count" element={<HaemoTool />} />
                 <Route path="/tools/dictionary" element={<DictionaryPage />} />
                 <Route path="/tools/periodic" element={<PeriodicTablePage />} />
                 <Route path="/tools/models" element={<Models3DPage />} />

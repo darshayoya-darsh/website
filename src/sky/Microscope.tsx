@@ -3,6 +3,7 @@ import { readLang } from '../i18n';
 import { pickLang } from '../labels';
 import { Icon } from '../Icon';
 import { Crumb } from '../ui';
+import { Link } from '@app/router';
 import './microscope.css';
 import { CURRENT_NAMES } from './formerNames';
 
@@ -314,6 +315,13 @@ export function MicroscopeTool() {
             'Real slides under a real lens: pick a slide by course or search for it, change the objective, bring the image into focus by hand, and tap any part to read its name.',
             'شرائح حقيقية تحت عدسة حقيقية: اختار شريحة بالكورس أو دوّر عليها، غيّر العدسة، اضبط البؤرة بإيدك، ودوس على أي جزء تعرف اسمه.',
         )}</p>
+
+        <div className="azu-mic-haemo" dir="auto">
+            <Icon name="slide" size={20} />
+            <span>{L('Counting blood cells in the lab? Open the Neubauer counting grid: tap each cell inside the five squares and the platform works out the concentration.',
+                'بتعدّ خلايا دم في المعمل؟ افتح شبكة العدّ نيو باور: دوس على كل خلية جوه المربعات الخمسة والمنصة بتحسب التركيز.')}</span>
+            <Link to="/tools/blood-count" className="azu-btn azu-btn-primary">{L('Open the count', 'افتح العدّ')}</Link>
+        </div>
 
         <div className="azu-mic-picker">
             <div className="azu-mic-search">
