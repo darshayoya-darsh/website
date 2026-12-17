@@ -1818,12 +1818,12 @@ function MemberApp() {
                         <img src={aboutPhoto} alt={t('about.photo_alt')} loading="lazy" />
                         <figcaption dir="auto">
                             <div className="azu-about-founders">{t('about.founder')}</div>
-                            <div className="azu-about-names">مصطفى محمود<br /><span dir="auto">{pickLang('Department of Physics and Mathematics', 'قسم الفيزياء والرياضيات')}</span></div>
+                            <div className="azu-about-names">{t('about.founder_name')}<br /><span dir="auto">{pickLang('Department of Physics and Mathematics', 'قسم الفيزياء والرياضيات')}</span></div>
                             <FounderSocial />
                             <AboutHeart />
                         </figcaption>
                     </figure>
-                    <p className="azu-intro azu-about-blurb" dir="rtl" lang="ar">من قلب كليات العلوم بجامعة الأزهر خرجت فكرة هذه المنصة على يد طالب من طلابها آمن بأن زملاءه يستحقون محتوى أقرب إليهم وأسهل وصولًا، فحمل على عاتقه بناءها وجمع ما يحتاجه الطالب في مكان واحد، لتبقى مبادرة طلابية خالصة: من الطلاب، وإليهم.</p>
+                    <p className="azu-intro azu-about-blurb" dir="auto">{t('about.blurb')}</p>
                     <AboutComments />
                 </section>} />
                 <Route path="/signin" element={<AuthPage />} />

@@ -256,6 +256,9 @@ Object.assign(STRINGS, {
     'about.title': { en: 'Built by Students. For Students.', ar: 'عمل طلاب… لطلاب.' },
     'about.intro': { en: 'AZU Science is a student platform built to make academic life easier in the Faculties of Science at Al-Azhar University.', ar: 'AZU Science منصة طلابية هدفها تخلي الحياة الدراسية أسهل في كليات العلوم بجامعة الأزهر.' },
     'about.founder': { en: 'Founder of the platform', ar: 'مؤسس المنصة' },
+    /* اسم المؤسس ونبذته: كانوا عربي ثابت في الصفحة، فكانوا بيظهروا عربي في الواجهة الإنجليزية. */
+    'about.founder_name': { en: 'Mostafa Mahmoud', ar: 'مصطفى محمود' },
+    'about.blurb': { en: 'From the heart of the Faculty of Science at Al-Azhar University, the idea for this platform came from one of its own students, who believed his classmates deserve content closer to them and easier to reach. He took on building it and gathering what a student needs in one place, so it stays a purely student initiative: from the students, and for them.', ar: 'من قلب كليات العلوم بجامعة الأزهر خرجت فكرة هذه المنصة على يد طالب من طلابها آمن بأن زملاءه يستحقون محتوى أقرب إليهم وأسهل وصولًا، فحمل على عاتقه بناءها وجمع ما يحتاجه الطالب في مكان واحد، لتبقى مبادرة طلابية خالصة: من الطلاب، وإليهم.' },
     'about.fb': { en: 'Facebook', ar: 'فيسبوك' },
     'about.wa': { en: 'WhatsApp', ar: 'واتساب' },
     'about.photo_alt': { en: 'Mustafa Mahmoud, founder of AZU Science', ar: 'مصطفى محمود، مؤسس AZU Science' },
