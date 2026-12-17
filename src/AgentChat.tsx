@@ -196,6 +196,7 @@ export function AgentChat() {
             const profile = auth ? { faculty: auth.user.faculty, department: auth.user.department, year: auth.user.year, track: auth.user.track } : undefined;
             const reply = await agentProvider.send([...messages, userMsg], undefined, {
                 profile,
+                route: typeof window === 'undefined' ? '/' : window.location.hash,
                 onDelta: (t: string) => {
                     if (!started) { started = true; setBusy(false); setMessages((m: AgentMessage[]) => [...m, { id: aid, role: 'assistant', text: t }]); }
                     else setMessages((m: AgentMessage[]) => m.map(x => x.id === aid ? { ...x, text: t } : x));

@@ -3,6 +3,7 @@
    the model provider can be swapped later without touching the UI. */
 
 import { getAuth, LANE, WORKER_BASE } from './auth';
+import { helpContext } from './help/corpus';
 
 export type AgentSource = { title: string; url?: string };
 export type AgentMessage = { id: string; role: 'user' | 'assistant'; text: string; sources?: AgentSource[] };
@@ -13,7 +14,8 @@ export interface AgentProvider {
     send(history: AgentMessage[], signal?: AbortSignal, opts?: SendOpts): Promise<AgentReply>;
     feedback?(f: { rating: 'up' | 'down'; question: string; answer: string; comment?: string }): void;
 }
-export type SendOpts = { profile?: Record<string, unknown>; onDelta?: (t: string) => void };
+/* route: مسار الصفحة اللي الطالب واقف عليها، عشان الإجابة تبقى عن الصفحة دي */
+export type SendOpts = { profile?: Record<string, unknown>; onDelta?: (t: string) => void; route?: string };
 
 /* The chat UI needs to tell apart two very different failures: the session expired,
    or the service is down. The trial lane has its own Worker and answers like the live one. */
@@ -47,7 +49,17 @@ class HttpProvider implements AgentProvider {
         // mobile browsers/proxies mishandle; the Worker parses the body as JSON
         // regardless of content type. One automatic retry rides out transient
         // mobile network drops.
-        const body = JSON.stringify({ messages: history.map(({ role, text }) => ({ role, text })), profile: opts?.profile, stream: !!opts?.onDelta });
+        /* المساعد لازم يجاوب عن الصفحة اللي الطالب واقف عليها: بنحط دليل الصفحة
+           (وكمان أي صفحة قريبة من كلمات السؤال) جوه رسالة الطالب نفسها، لأن الـWorker
+           مش بيتنشر، والواجهة هي اللي بتبعت السياق. النص اللي الطالب شايفه في الشات
+           هو اللي كتبه بس — السياق بيتبعت للسيرفر ومش بيتعرض. */
+        const msgs = history.map(({ role, text }) => ({ role, text }));
+        const last = msgs.length - 1;
+        if (last >= 0 && msgs[last].role === 'user' && opts?.route) {
+            const ctx = helpContext(opts.route, msgs[last].text);
+            msgs[last] = { role: 'user', text: `${ctx}\n\n[سؤال الطالب]\n${msgs[last].text}` };
+        }
+        const body = JSON.stringify({ messages: msgs, profile: opts?.profile, stream: !!opts?.onDelta });
         let lastError: unknown;
         for (let attempt = 0; attempt < 2; attempt++) {
             try {
