@@ -3,7 +3,7 @@
    the model provider can be swapped later without touching the UI. */
 
 import { getAuth, LANE, WORKER_BASE } from './auth';
-import { helpContext } from './help/corpus';
+import { helpContext } from './help';
 
 export type AgentSource = { title: string; url?: string };
 export type AgentMessage = { id: string; role: 'user' | 'assistant'; text: string; sources?: AgentSource[] };

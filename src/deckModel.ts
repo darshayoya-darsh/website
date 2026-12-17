@@ -1,5 +1,5 @@
 /* Presentation builder model: the student's slides turn into a flat list of slides
-   (one point per press when "progressive" is on) and then into a .pptx file.
+   and then into a .pptx file.
    The file is built in the browser with PptxGenJS — no server, no upload, no account.
 
    Deliberate limits, learned the hard way on this project:
@@ -287,7 +287,6 @@ export type DeckSettings = {
     lang: DeckLang;
     template: TemplateId;
     font: FontId;
-    progressive: boolean;
     numbers: boolean;
     closing: boolean;
     logo: boolean;
@@ -669,46 +668,15 @@ export function buildPlan(s: DeckSettings, slides: DeckSlide[]): PlanSlide[] {
             }
             continue;
         }
-        /* Points that cannot fit on one slide at the smallest readable size move to a
-           "(cont.)" slide instead of running past the edge of the slide. */
-        const chunks: string[][] = [];
-        let rest = bs;
-        while (rest.length) {
-            let take = rest.length;
-            while (take > 1 && !bodyFits(rest.slice(0, take), css)) take--;
-            chunks.push(rest.slice(0, take));
-            rest = rest.slice(take);
-        }
+        /* نقط الشريحة كلها بتفضل على نفس الشريحة: مفيش تقسيم تلقائي على شرائح «(تابع)».
+           لو الشريحة مليانة، الصفحة بتحذّر الطالب قبل التصدير وهو بيقصّر النقط بنفسه. */
+        const chunks: string[][] = [bs];
         const tchunks2 = sl.table ? splitTable(sl.table, true) : [];
         for (let c = 0; c < chunks.length; c++) {
             const head = c === 0 ? title : `${title}${contFor(title)}`.trim();
             const chunk = chunks[c];
-            if (!s.progressive) {
-                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, srcId: sl.id, notes: c === 0 ? sl.notes : undefined, image: c === 0 ? sl.image : undefined, images: c === 0 ? slideImages(sl) : undefined, imgCrop: c === 0 ? cleanCrop(sl.imgCrop) : undefined, imgShape: c === 0 ? sl.imgShape : undefined, imgShadow: c === 0 ? sl.imgShadow : undefined, imgPos: c === 0 ? sl.imgPos : undefined, table: c === 0 ? tchunks2[0] : undefined, chart: c === 0 ? sl.chart : undefined, colors: c === 0 ? sl.colors : undefined, icons: c === 0 ? cleanIcons(sl.icons) : undefined, imgSide: c === 0 ? sl.imgSide : undefined, imgScale: c === 0 ? sl.imgScale : undefined });
-                continue;
-            }
-            for (let k = 0; k < chunk.length; k++) {
-                out.push({
-                    kind: 'body',
-                    title: head,
-                    bullets: chunk.slice(0, k + 1).map((b, i) => ({ text: b, hot: i === k })),
-                    page: page++,
-                    srcId: sl.id,
-                    notes: c === 0 && k === 0 ? sl.notes : undefined,
-                    image: c === 0 && k === 0 ? sl.image : undefined,
-                    images: c === 0 && k === 0 ? slideImages(sl) : undefined,
-                    imgCrop: c === 0 && k === 0 ? cleanCrop(sl.imgCrop) : undefined,
-                    imgShape: c === 0 && k === 0 ? sl.imgShape : undefined,
-                    imgShadow: c === 0 && k === 0 ? sl.imgShadow : undefined,
-                    imgPos: c === 0 && k === 0 ? sl.imgPos : undefined,
-                    icons: c === 0 && k === 0 ? cleanIcons(sl.icons) : undefined,
-                    imgSide: c === 0 && k === 0 ? sl.imgSide : undefined,
-                    imgScale: c === 0 && k === 0 ? sl.imgScale : undefined,
-                    table: c === 0 && k === 0 ? tchunks2[0] : undefined,
-                    chart: c === 0 && k === 0 ? sl.chart : undefined,
-                    colors: c === 0 && k === 0 ? sl.colors : undefined,
-                });
-            }
+            /* كل النقط على شريحة واحدة، من غير وضع «كل ضغطة تطلّع نقطة». */
+                out.push({ kind: 'body', title: head, bullets: chunk.map((b) => ({ text: b, hot: false })), page: page++, srcId: sl.id, notes: sl.notes, image: sl.image, images: slideImages(sl), imgCrop: cleanCrop(sl.imgCrop), imgShape: sl.imgShape, imgShadow: sl.imgShadow, imgPos: sl.imgPos, table: tchunks2[0], chart: sl.chart, colors: sl.colors, icons: cleanIcons(sl.icons), imgSide: sl.imgSide, imgScale: sl.imgScale });
         }
         for (let t = 1; t < tchunks2.length; t++) {
             out.push({ kind: 'body', title: `${title}${contFor(title)}`.trim(), bullets: [], page: page++, srcId: sl.id, table: tchunks2[t], colors: sl.colors });

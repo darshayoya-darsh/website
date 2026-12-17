@@ -597,7 +597,7 @@ function DeckMakerInner() {
         title: '', subtitle: '', author: '', date: today(readLang()),
         university: '', faculty: '', department: '', supervisor: '', refs: '',
         lang: readLang(), template: 'cream', font: 'office',
-        progressive: false, numbers: true, closing: true, logo: true, logoMode: 'all', logoSz: 'md',
+        numbers: true, closing: true, logo: true, logoMode: 'all', logoSz: 'md',
     });
     const [settings, setSettings] = React.useState<DeckSettings>(() => draft?.settings ?? blankSettings());
     const blank = React.useRef<DeckSettings>(blankSettings());
@@ -2110,21 +2110,6 @@ function DeckMakerInner() {
                                     {t('deck.point_len', { n: longestPoint(sl.bullets) })}
                                     {splitExtra(sl.bullets) > 0 ? ` ${t('deck.point_split', { k: splitExtra(sl.bullets) + 1 })}` : ''}
                                 </span>
-                                {(() => {
-                                    const pts = bulletLines(sl.bullets);
-                                    if (!pts.length) return null;
-                                    const css = FONTS[settings.font].css;
-                                    if (bodyFits(pts, css)) return null;
-                                    let k = 0;
-                                    let rest = pts;
-                                    while (rest.length) {
-                                        let take = rest.length;
-                                        while (take > 1 && !bodyFits(rest.slice(0, take), css)) take--;
-                                        rest = rest.slice(take);
-                                        k++;
-                                    }
-                                    return <span className="azu-dk-note-inline">{t('deck.will_split', { k })}</span>;
-                                })()}
                                 {extraBullets(sl.bullets) > 0 && <span className="azu-dk-warn">
                                     {t('deck.too_many', { n: MAX_BULLETS, extra: extraBullets(sl.bullets) })}
                                     <button type="button" className="azu-dk-split" onClick={() => autoSplit(sl.id)}>{t('deck.split')}</button>
@@ -2154,8 +2139,6 @@ function DeckMakerInner() {
 
                 <div className="azu-dk-card">
                     <h2 className="azu-dk-h"><span className="azu-dk-n">4</span>{t('deck.s4')}</h2>
-                    <label className="azu-dk-check"><input type="checkbox" checked={settings.progressive} onChange={(e) => set('progressive', e.target.checked)} />
-                        <span><b>{t('deck.opt_progressive')}</b><i>{t('deck.opt_progressive_note')}</i></span></label>
                     <label className="azu-dk-check"><input type="checkbox" checked={settings.numbers} onChange={(e) => set('numbers', e.target.checked)} />
                         <span><b>{t('deck.opt_numbers')}</b></span></label>
                     <label className="azu-dk-check"><input type="checkbox" checked={settings.closing} onChange={(e) => set('closing', e.target.checked)} />

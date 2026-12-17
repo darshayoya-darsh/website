@@ -1,0 +1,150 @@
+/* دليل المنصة — صفحات المنصة
+   النص هنا جنب الكود اللي بيخصه، وبيتجمّع في build/sync-help.mjs وبيترفع لجدول help. */
+
+import { e, type HelpEntry } from './types';
+
+export const PAGE_HELP: HelpEntry[] = [
+    e('/', ['الرئيسية', 'home', 'تسجيل الدخول', 'sign in'], {
+        title: 'الصفحة الرئيسية',
+        what: 'نقطة البداية: تسجيل الدخول أو إنشاء حساب، وبعدها الوصول لكل حاجة في المنصة.',
+        steps: ['اكتب إيميلك وكلمة السر واضغط «تسجيل الدخول»', 'لو حسابك جديد اختار تبويب «حساب جديد» واملأ كليتك وقسمك وسنتك', 'لو نسيت كلمة السر اضغط «نسيت كلمة السر؟» وهيوصلك كود على إيميلك'],
+        mistakes: ['تسجيل الدخول بإيميل مش متأكد منه', 'كتابة كلمة السر بمسافة في الآخر', 'محاولة الدخول قبل تأكيد الإيميل لو التأكيد مطلوب'],
+        fix: 'لو ظهرت رسالة «محاولات كتير» استنى دقيقة وجرّب تاني، ولو الحساب مش راضي يدخل استخدم «أبلغ عن مشكلة».',
+    }, {
+        title: 'Home page',
+        what: 'The starting point: sign in or create an account, then reach everything on the platform.',
+        steps: ['Type your email and password and press "Sign in"', 'If the account is new, open "New account" and fill in your faculty, department and year', 'If you forgot the password, press "Forgot password?" and a code is sent to your email'],
+        mistakes: ['Signing in with an unconfirmed email', 'A trailing space in the password', 'Trying to sign in before confirming the email when confirmation is required'],
+        fix: 'If you see "too many attempts", wait a minute and try again; if the account still will not sign in, use "Report a problem".',
+    }),
+    e('/signin', ['دخول', 'تسجيل', 'signin', 'login'], {
+        title: 'تسجيل الدخول',
+        what: 'صفحة الدخول وإنشاء الحساب واستعادة كلمة السر.',
+        steps: ['اختار التبويب الصح: تسجيل الدخول أو حساب جديد', 'اكتب الإيميل وكلمة السر', 'لو الموقع طلب صندوق «أنا مش روبوت» علّم عليه الأول'],
+        mistakes: ['الإيميل مكتوب بمسافة في آخره', 'كلمة سر فيها حروف كبيرة/صغيرة مختلفة عن اللي اتسجلت', 'صندوق التحقق مش متعلّم'],
+        fix: 'لو التنزيل أو الدخول مش مكمل، جرّب تحديث الصفحة أو افتحها في كروم بدل متصفح التطبيقات.',
+    }, {
+        title: 'Sign in',
+        what: 'Sign in, create an account, or recover a password.',
+        steps: ['Pick the right tab: sign in or new account', 'Enter the email and password', 'If the "I am human" box appears, complete it first'],
+        mistakes: ['A trailing space in the email', 'A password typed with different capitals than registered', 'The verification box not completed'],
+        fix: 'If nothing completes, refresh the page or open it in Chrome rather than an in-app browser.',
+    }),
+    e('/account', ['حسابي', 'بياناتي', 'account', 'profile'], {
+        title: 'حسابي',
+        what: 'بيانات حسابك: الاسم، الكلية، القسم، السنة، والشعبة، وكلمة السر.',
+        steps: ['افتح «حسابي» من القائمة', 'عدّل البيانات واضغط حفظ', 'لتغيير كلمة السر اكتب كلمة السر الحالية والجديدة'],
+        mistakes: ['تغيير السنة أو القسم من غير ما تعرف إن ده بيغيّر المقررات اللي بتظهرلك', 'نسيان كلمة السر الحالية قبل التغيير'],
+        fix: 'لو التغيير مش بيتحفظ، سجّل خروج ودخول تاني وجرّب، ولو المشكلة مستمرة استخدم «أبلغ عن مشكلة».',
+    }, {
+        title: 'My account',
+        what: 'Your account details: name, faculty, department, year, track and password.',
+        steps: ['Open "My account" from the menu', 'Edit the details and save', 'To change the password, enter the current one and the new one'],
+        mistakes: ['Changing year or department without knowing it changes which courses appear', 'Forgetting the current password before changing it'],
+        fix: 'If the change does not save, sign out and in again; if it persists, use "Report a problem".',
+    }),
+    e('/academic', ['الدراسة', 'المقررات', 'اللائحة', 'academic', 'courses'], {
+        title: 'الدراسة واللائحة',
+        what: 'شجرة الكليات والأقسام والسنين والترمات، وكل مقرر بصفحته وملفاته.',
+        steps: ['اختار الكلية ثم القسم', 'اختار السنة ثم الترم', 'اختار المقرر عشان تشوف ملفاته: محاضرات، سكاشن، امتحانات'],
+        mistakes: ['الدخول من غير تسجيل، فالصفحة بترجّعك للرئيسية', 'اختيار شعبة غلط فتظهر مقررات مش بتاعتك'],
+        fix: 'لو صفحة المقرر فاضية يبقى الملفات لسه متنزلتش، ولو ظهرت صفحة «غير موجود» ارجع خطوة واختار المقرر من الشبكة.',
+    }, {
+        title: 'Study and the bylaws',
+        what: 'The tree of faculties, departments, years and terms, with a page and files for every course.',
+        steps: ['Choose the faculty, then the department', 'Choose the year, then the term', 'Choose the course to see its files: lectures, sections, exams'],
+        mistakes: ['Browsing while signed out, which sends you back to the home page', 'Choosing the wrong track, so courses that are not yours appear'],
+        fix: 'An empty course page means its files are not uploaded yet; a "not found" page means going back a step and picking the course from the grid.',
+    }),
+    e('/research', ['البحث العلمي', 'أبحاث', 'research'], {
+        title: 'البحث العلمي',
+        what: 'أكاديمية البحث، مصادر، أدوات، ودوريات.',
+        steps: ['اختار القسم اللي محتاجه', 'اقرأ المصدر أو استخدم الأداة'],
+        mistakes: ['الاعتماد على مصدر من غير رابط'],
+        fix: 'لو مصدر مش بيفتح، جرّب تاني أو ابحث باسمه.',
+    }, {
+        title: 'Research',
+        what: 'The research academy, sources, tools and journals.',
+        steps: ['Pick the section you need', 'Read the source or use the tool'],
+        mistakes: ['Relying on a source without a link'],
+        fix: 'If a source does not open, try again or search for it by name.',
+    }),
+    e('/scholarships', ['منح', 'scholarships'], {
+        title: 'المنح',
+        what: 'المنح المتاحة وشروطها ومواعيدها.',
+        steps: ['اختار المنحة', 'اقرأ الشروط والمواعيد', 'قدّم من الرابط الرسمي'],
+        mistakes: ['تفويت ميعاد التقديم'],
+        fix: 'لو ميعاد مش واضح، راجع الموقع الرسمي للمنحة.',
+    }, {
+        title: 'Scholarships',
+        what: 'Available scholarships with their conditions and deadlines.',
+        steps: ['Pick a scholarship', 'Read the conditions and dates', 'Apply from the official link'],
+        mistakes: ['Missing the deadline'],
+        fix: 'If a date is unclear, check the scholarship official site.',
+    }),
+    e('/news', ['أخبار', 'news'], {
+        title: 'الأخبار',
+        what: 'أخبار المنصة والكلية والإعلانات.',
+        steps: ['افتح «الأخبار»', 'اضغط على الخبر لقراءته كامل'],
+        mistakes: ['توقّع أخبار من غير تسجيل دخول'],
+        fix: 'لو خبر مش ظاهر، حدّث الصفحة.',
+    }, {
+        title: 'News',
+        what: 'Platform, faculty and announcement news.',
+        steps: ['Open "News"', 'Tap a story to read it in full'],
+        mistakes: ['Expecting news without signing in'],
+        fix: 'If a story does not appear, refresh the page.',
+    }),
+    e('/notifications', ['إشعارات', 'notifications'], {
+        title: 'الإشعارات',
+        what: 'كل التنبيهات: ملفات جديدة، جداول، امتحانات، ورسائل الإدارة.',
+        steps: ['افتح الإشعارات', 'اضغط على الإشعار للانتقال لصفحته'],
+        mistakes: ['توقّع إشعار بملف لسه ما اتنزلش'],
+        fix: 'لو الإشعارات مش بتوصل على الموبايل، اتأكد إنك سمحت بالإشعارات من المتصفح.',
+    }, {
+        title: 'Notifications',
+        what: 'All alerts: new files, timetables, exams and admin messages.',
+        steps: ['Open notifications', 'Tap one to go to its page'],
+        mistakes: ['Expecting an alert for a file that is not published yet'],
+        fix: 'If phone notifications do not arrive, make sure you allowed them in the browser.',
+    }),
+    e('/contact', ['تواصل', 'contact'], {
+        title: 'تواصل معنا',
+        what: 'ترسل رسالة لفريق المنصة.',
+        steps: ['اكتب رسالتك', 'اكتب إيميلك', 'اضغط إرسال'],
+        mistakes: ['إيميل غلط فمش بنقدر نرد'],
+        fix: 'لو الرسالة مش اتبعتت، جرّب تاني بعد شوية.',
+    }, {
+        title: 'Contact us',
+        what: 'Send a message to the platform team.',
+        steps: ['Write your message', 'Enter your email', 'Press send'],
+        mistakes: ['A wrong email, so we cannot reply'],
+        fix: 'If the message does not send, try again shortly.',
+    }),
+    e('/report', ['أبلغ عن مشكلة', 'مشكلة', 'report', 'problem'], {
+        title: 'أبلغ عن مشكلة',
+        what: 'تبلّغ عن مشكلة أو ملف غلط، وبيوصل للفريق مع تفاصيل الصفحة.',
+        steps: ['اكتب المشكلة', 'حدد الصفحة أو الملف', 'اضغط إرسال'],
+        mistakes: ['وصف عام من غير تفاصيل'],
+        fix: 'لو الفورم مش بيتبعت، جرّب من كروم.',
+    }, {
+        title: 'Report a problem',
+        what: 'Report a problem or a wrong file, and it reaches the team with the page details.',
+        steps: ['Describe the problem', 'Point at the page or file', 'Press send'],
+        mistakes: ['A vague description with no details'],
+        fix: 'If the form does not send, try Chrome.',
+    }),
+    e('/faq', ['أسئلة', 'faq'], {
+        title: 'الأسئلة الشائعة',
+        what: 'أكثر الأسئلة تكرارًا وإجاباتها.',
+        steps: ['افتح الصفحة', 'ابحث عن سؤالك'],
+        mistakes: ['توقّع إجابة لكل حالة خاصة'],
+        fix: 'لو سؤالك مش موجود، استخدم «أبلغ عن مشكلة».',
+    }, {
+        title: 'FAQ',
+        what: 'The most common questions and their answers.',
+        steps: ['Open the page', 'Find your question'],
+        mistakes: ['Expecting an answer for every special case'],
+        fix: 'If your question is not there, use "Report a problem".',
+    }),
+];
