@@ -272,14 +272,39 @@ export function MicroscopeTool() {
         });
     }
 
+    /* الصور اللي ليها نفس العنوان في نفس الكورس بتظهر في صف واحد: دي صور مختلفة لنفس النسيج
+       من نفس المصدر، وكانت بتظهر كأنها مكررة بعلامة «نسخة ٢» و«نسخة ٣». مفيش شريحة بتتشال:
+       الطالب بيتنقل بين صور المجموعة من جوّه العارض. */
+    const cleanTitle = (t: string) => (t || '')
+        .replace(/\s*\((?:نسخة|copy)\s*[^)]*\)\s*$/i, '')
+        .replace(/\s*\(\d+\)\s*$/, '')
+        .trim();
+    const groups: { rep: Meta; members: Meta[]; titleEn: string; titleAr: string }[] = [];
+    const groupOf = new Map<string, Meta[]>();
+    for (const m of shown) {
+        const key = `${m.course}|${cleanTitle(m.titleEn)}`;
+        const hit = groupOf.get(key);
+        if (hit) {
+            hit.push(m);
+            const g = groups.find(x => x.members === hit);
+            if (g) g.members.push(m);
+        } else {
+            const arr = [m];
+            groupOf.set(key, arr);
+            groups.push({ rep: m, members: arr, titleEn: cleanTitle(m.titleEn), titleAr: cleanTitle(m.titleAr) });
+        }
+    }
+    const myGroup = picked ? (groupOf.get(`${picked.course}|${cleanTitle(picked.titleEn)}`) || []) : [];
+    const myIndex = myGroup.findIndex(m => m.id === picked?.id);
+
     /* Virtualised list: only the rows on screen are in the DOM, so a few thousand slides cost the same. */
     const ROW_H = 56;
     const MIN_COL = 210;
     const cols = Math.max(1, Math.floor((listBox.w || 320) / MIN_COL));
-    const rowCount = Math.ceil(shown.length / cols);
+    const rowCount = Math.ceil(groups.length / cols);
     const firstRow = Math.max(0, Math.floor(listBox.top / ROW_H) - 1);
     const lastRow = Math.min(rowCount, firstRow + Math.ceil((listBox.h || 196) / ROW_H) + 2);
-    const visible = shown.slice(firstRow * cols, lastRow * cols);
+    const visible = groups.slice(firstRow * cols, lastRow * cols);
 
     return <section className="azu-section azu-flow azu-mic">
         <Crumb items={[{ label: L('Home', 'الرئيسية'), to: '/' }, { label: L('Tools', 'الأدوات'), to: '/tools' }, { label: L('Microscope', 'الميكروسكوب') }]} />
@@ -323,7 +348,9 @@ export function MicroscopeTool() {
         {listErr && <p className="azu-admin-err" role="alert">{listErr}</p>}
 
         {all.length > 0 && <div className="azu-mic-list-wrap">
-            <div className="azu-mic-count">{L(`${shown.length} of ${all.length} slides`, `${shown.length} من ${all.length} شريحة`)}</div>
+            <div className="azu-mic-count">{groups.length < shown.length
+                ? L(`${groups.length} of ${all.length} entries (${shown.length} slides)`, `${groups.length} من ${all.length} مدخل (${shown.length} شريحة)`)
+                : L(`${shown.length} of ${all.length} slides`, `${shown.length} من ${all.length} شريحة`)}</div>
             <div
                 className="azu-mic-list"
                 role="list"
@@ -331,24 +358,30 @@ export function MicroscopeTool() {
                 onScroll={e => setListBox(b => ({ ...b, top: (e.target as HTMLDivElement).scrollTop }))}
             >
                 <div className="azu-mic-spacer" style={{ height: rowCount * ROW_H }}>
-                    {visible.map((m, i) => {
+                    {visible.map((g, i) => {
+                        const m = g.rep;
                         const pos = firstRow * cols + i;
                         const row = Math.floor(pos / cols);
                         const col = pos % cols;
+                        const inside = g.members.some(x => x.id === picked?.id);
                         return <button
-                            key={m.id}
+                            key={`${m.course}-${g.titleEn}`}
                             type="button"
                             role="listitem"
-                            className={`azu-mic-item${m.id === picked?.id ? ' on' : ''}`}
+                            className={`azu-mic-item${inside ? ' on' : ''}`}
                             style={{ top: row * ROW_H, insetInlineStart: `${(col * 100) / cols}%`, width: `calc(${100 / cols}% - 6px)`, height: ROW_H - 8 }}
-                            onClick={() => setPickedId(m.id)}
+                            onClick={() => setPickedId(inside && picked ? picked.id : m.id)}
                         >
-                            <b>{L(m.titleEn, m.titleAr)}</b>
+                            <b>{L(g.titleEn, g.titleAr)}</b>
                             {(() => {
                                 const stain = L(m.stainEn || '', m.stainAr || '');
-                                const title = bare(L(m.titleEn, m.titleAr));
+                                const title = bare(L(g.titleEn, g.titleAr));
                                 const repeat = stain && (title.includes(bare(stain)) || bare(stain).includes(title));
-                                const parts = [repeat ? '' : stain, m.hasSpots ? L('markers', 'علامات') : ''].filter(Boolean);
+                                const parts = [
+                                    repeat ? '' : stain,
+                                    g.members.length > 1 ? L(`${g.members.length} images`, `${g.members.length} صور`) : '',
+                                    m.hasSpots ? L('markers', 'علامات') : '',
+                                ].filter(Boolean);
                                 return parts.length ? <span>{parts.join(' · ')}</span> : null;
                             })()}
                         </button>;
@@ -389,6 +422,15 @@ export function MicroscopeTool() {
                     aria-label={L('Save this slide to favourites', 'احفظ الشريحة في المفضلة')}>
                     {favs.includes(slide.id) ? L('★ in favourites', '★ في المفضلة') : L('☆ add to favourites', '☆ ضيف للمفضلة')}
                 </button>}
+                {myGroup.length > 1 && <div className="azu-mic-frames" role="group" aria-label={L('Images of this slide', 'صور الشريحة دي')}>
+                    <button type="button" disabled={myIndex <= 0}
+                        onClick={() => setPickedId(myGroup[Math.max(0, myIndex - 1)].id)}
+                        aria-label={L('Previous image', 'الصورة السابقة')}>‹</button>
+                    <span dir="ltr">{myIndex + 1} / {myGroup.length}</span>
+                    <button type="button" disabled={myIndex >= myGroup.length - 1}
+                        onClick={() => setPickedId(myGroup[Math.min(myGroup.length - 1, myIndex + 1)].id)}
+                        aria-label={L('Next image', 'الصورة اللي بعدها')}>›</button>
+                </div>}
                 {slide && <button type="button" className="azu-mic-fitbtn" aria-pressed={fill}
                     onClick={() => { setFill(v => !v); setPan({ x: 0, y: 0 }); }}>
                     <Icon name={fill ? 'search' : 'target'} size={13} /> {fill ? L('whole slide', 'الشريحة كاملة') : L('fill the frame', 'املأ الإطار')}
