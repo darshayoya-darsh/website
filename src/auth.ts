@@ -213,6 +213,7 @@ function arError(code: string, msg: string, status = 0): string {
     const m = `${code} ${msg}`.toLowerCase();
     const has = (...k: string[]) => k.some((x) => m.includes(x));
     if (has('invalid login', 'invalid_credentials')) return t('auth.err.credentials');
+    if (has('captcha')) return t('auth.err.captcha');
     if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return t('auth.err.exists');
     if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return t('auth.err.email_invalid');
     if (has('pwned', 'breach')) return t('auth.err.pwned');
