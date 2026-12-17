@@ -1,3 +1,4 @@
+/* تحصين النشر: كوميت اختباري تافه للتأكد إن الدفع على gh-pages لسه شغال. */
 import React from 'react';
 import { pickLang } from '../labels';
 import { Icon } from '../Icon';
