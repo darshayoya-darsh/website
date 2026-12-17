@@ -56,6 +56,7 @@ export function Icon({ name, size = 24 }: { name: string; size?: number }) {
         case 'slide': return <svg {...p}><rect x="2" y="4" width="20" height="13" rx="2" /><path d="M12 17v4" /><path d="M8 21h8" /><path d="M7 9h6" /><path d="M7 12.5h4" /></svg>;
         case 'up': return <svg {...p}><path d="M12 19V5" /><path d="M6 11l6-6 6 6" /></svg>;
         case 'add': return <svg {...p}><path d="M12 5v14" /><path d="M5 12h14" /></svg>;
+        case 'cells': return <svg {...p}><circle cx="7" cy="7" r="2.4" /><circle cx="16.5" cy="9" r="2.4" /><circle cx="9.5" cy="16" r="2.4" /><circle cx="17" cy="17" r="2.4" /></svg>;
         default: return null;
     }
 }
