@@ -1621,7 +1621,7 @@ function DeckMakerInner() {
                     <h2 className="azu-dk-h"><span className="azu-dk-n">1</span>{t('deck.s1')}</h2>
                     <div className="azu-dk-field">
                         <label htmlFor="dk-title">{t('deck.f_title')}</label>
-                        <input id="dk-title" type="text" dir="auto" maxLength={90} value={settings.title}
+                        <input id="dk-title" type="text" dir="auto" value={settings.title}
                             placeholder={t('deck.f_title_ph')} onChange={(e) => set('title', e.target.value)} />
                     </div>
                     <div className="azu-dk-grid2">
@@ -1751,7 +1751,7 @@ function DeckMakerInner() {
                                     onChange={() => toggleSel(sl.id)} onClick={(e) => e.stopPropagation()}
                                     aria-label={t('deck.select_slide', { n: i + 1 })} title={t('deck.select_slide', { n: i + 1 })} />
                                 <span className="azu-dk-idx">{i + 1}</span>
-                                <input className="azu-dk-stitle" type="text" dir="auto" maxLength={90} value={sl.title}
+                                <input className="azu-dk-stitle" type="text" dir="auto" value={sl.title}
                                     placeholder={t('deck.slide_title_ph')} aria-label={t('deck.slide_n', { n: i + 1 })}
                                     onChange={(e) => patch(sl.id, { title: e.target.value })} />
                                 <button type="button" className="azu-dk-iconbtn" onClick={() => move(i, -1)} disabled={i === 0}
@@ -2144,19 +2144,10 @@ function DeckMakerInner() {
                     <label className="azu-dk-check"><input type="checkbox" checked={settings.closing} onChange={(e) => set('closing', e.target.checked)} />
                         <span><b>{t('deck.opt_closing')}</b></span></label>
                     <div className="azu-dk-logorow">
-                        <span><b>{t('deck.logo_mode')}</b></span>
-                        <div className="azu-dk-logobtns">
-                            {(['all', 'cover', 'none'] as const).map((k) => (
-                                <button key={k} type="button" className={logoModeOf(settings) === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
-                                    onClick={() => set('logoMode', k)}>{t(`deck.logo_m_${k}`)}</button>
-                            ))}
-                        </div>
-                    </div>
-                    <div className="azu-dk-logorow">
                         <span><b>{t('deck.opt_logo')}</b></span>
                         <div className="azu-dk-logobtns">
                             {(['sm', 'md', 'lg'] as const).map((k) => (
-                                <button key={k} type="button" disabled={logoModeOf(settings) === 'none'}
+                                <button key={k} type="button"
                                     className={logoSize(settings.logoSz) === k ? 'azu-dk-chip on' : 'azu-dk-chip'}
                                     onClick={() => set('logoSz', k)}>{t(`deck.logo_${k}`)}</button>
                             ))}

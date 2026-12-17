@@ -298,10 +298,9 @@ export type DeckSettings = {
 
 export type LogoSz = 'sm' | 'md' | 'lg';
 export type LogoMode = 'all' | 'cover' | 'none';
-export function logoModeOf(s: { logo?: boolean; logoMode?: LogoMode }): LogoMode {
-    const m = s.logoMode;
-    if (m === 'all' || m === 'cover' || m === 'none') return m;
-    return s.logo === false ? 'none' : 'all';
+export function logoModeOf(_s: { logo?: boolean; logoMode?: LogoMode }): LogoMode {
+    /* الشعار مش اختياري: بيتحط على كل عرض. أي عرض قديم كان مقفول فيه الشعار بيرجع شغّال. */
+    return 'all';
 }
 export const LOGO_PX: Record<LogoSz, number> = { sm: 46, md: 70, lg: 96 };
 export const LOGO_IN: Record<LogoSz, number> = { sm: 0.46, md: 0.7, lg: 0.96 };
@@ -738,7 +737,10 @@ export function fitTitle(text: string): number {
     if (n <= 26) return 40;
     if (n <= 44) return 34;
     if (n <= 70) return 28;
-    return 24;
+    if (n <= 110) return 22;
+    if (n <= 160) return 17;
+    if (n <= 240) return 13;
+    return 11;
 }
 
 /* A point that would run past the bottom of the slide shrinks instead of spilling.
@@ -934,9 +936,15 @@ export async function exportPptx(plan: PlanSlide[], s: DeckSettings): Promise<{ 
     rect(cover, rtl ? W - 0.2 : 0, 0, 0.2, H, tpl.accent);
     const coverLogo = logoRect(rtl, s.logoSz, 'cover');
     if (logo && logoModeOf(s) !== 'none') cover.addImage({ data: logo, x: coverLogo.x / 100, y: coverLogo.y / 100, w: coverLogo.w / 100, h: coverLogo.h / 100 });
-    cover.addText(s.title.trim() || '—', {
-        x: 0.9, y: 1.55, w: W - 1.8, h: 1.45, fontFace: font.head, fontSize: fitTitle(s.title.trim()),
+    /* عنوان طويل: الصندوق بيكبر لتحت والخط بيصغر، والنص بيلفّ على أكتر من سطر
+       بدل ما يتقص. مفيش حد لعدد الحروف في اسم العرض. */
+    const coverTitle = s.title.trim() || '—';
+    const titleSize = fitTitle(coverTitle);
+    const titleH = titleSize <= 17 ? 2.35 : 1.45;
+    cover.addText(coverTitle, {
+        x: 0.9, y: titleSize <= 17 ? 0.95 : 1.55, w: W - 1.8, h: titleH, fontFace: font.head, fontSize: titleSize,
         bold: true, color: tpl.ink, align, rtlMode: rtl, lang: langTag, valign: 'bottom', lineSpacingMultiple: 1.05,
+        fit: 'shrink', isTextBox: true, wrap: true,
     });
     rect(cover, rtl ? W - 2.6 : 0.9, 3.12, 1.7, 0.055, tpl.accent);
     if (s.subtitle.trim()) {
