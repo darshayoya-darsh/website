@@ -1,6 +1,6 @@
 import React from 'react';
 import { CopyButton } from '@app/router';
-import { useAuth } from './auth';
+import { LANE, useAuth } from './auth';
 import { agentProvider, AgentMessage, AgentSource } from './agent';
 
 /* An embedded full-height viewer renders the page in a full-height frame where
@@ -14,6 +14,13 @@ const isFileEnv = () => typeof window !== 'undefined' && (window as any).__AZU_F
    only (no innerHTML). Raw URLs show as a short label, emails as mailto. */
 const TOKEN = /(https?:\/\/[^\s)،]+|[\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g;
 const SITE_BASE = 'https://darshayoya-darsh.github.io/website/#';
+/* المساعد بيرجّع روابط الموقع كاملة، والـWorker مش عارف الطالب واقف على أنهي نسخة،
+   فبيبعتها على الحي دايمًا. في نسخة التجربة بنحوّل أي رابط للموقع لمسار نسخة التجربة
+   على نفس النطاق، فالطالب مايتنقلش للحي من غير ما يقصد. الحي زي ما هو. */
+const LANE_SITE = LANE === 'test' && typeof location !== 'undefined'
+    ? `${location.origin}/website/test/#`
+    : SITE_BASE;
+const laneUrl = (u: string) => (LANE === 'test' && u.startsWith(SITE_BASE) ? LANE_SITE + u.slice(SITE_BASE.length) : u);
 const SITE_LABELS: Record<string, string> = {
     '/tools/dictionary': 'القاموس العلمي', '/tools/calculator': 'حاسبة التقدير', '/tools/schedule': 'الجداول',
     '/tools/lab': 'المعمل الافتراضي', '/tools/software': 'مكتبة البرامج', '/academic': 'الأكاديمي',
@@ -34,10 +41,10 @@ function Inline({ text }: { text: string }) {
         const core = trail ? t.slice(0, -trail.length) : t;
         const isMail = !/^https?:/.test(core);
         if (core.startsWith(SITE_BASE)) return <React.Fragment key={i}>
-            <a className="azu-agent-link" href={core} onClick={() => window.dispatchEvent(new Event(AGENT_CLOSE_EVENT))}>{linkLabel(core)}</a>{trail}
+            <a className="azu-agent-link" href={laneUrl(core)} onClick={() => window.dispatchEvent(new Event(AGENT_CLOSE_EVENT))}>{linkLabel(core)}</a>{trail}
         </React.Fragment>;
         return <React.Fragment key={i}>
-            <a className="azu-agent-link" dir="ltr" href={isMail ? `mailto:${core}` : core} target={isMail ? undefined : '_blank'} rel="noreferrer">{isMail ? core : linkLabel(core)}</a>{trail}
+            <a className="azu-agent-link" dir="ltr" href={isMail ? `mailto:${core}` : laneUrl(core)} target={isMail ? undefined : '_blank'} rel="noreferrer">{isMail ? core : linkLabel(core)}</a>{trail}
         </React.Fragment>;
     })}</>;
 }
@@ -241,7 +248,7 @@ export function AgentChat() {
                         {m.role === 'assistant' && <>
                             {m.sources && m.sources.length > 0 && <div className="azu-agent-sources" dir="auto">
                                 {m.sources.map((s: AgentSource) => s.url
-                                    ? <a key={s.title} className="azu-agent-src" href={s.url} target="_blank" rel="noreferrer"><AgentIcon name="link" size={12} /> {s.title}</a>
+                                    ? <a key={s.title} className="azu-agent-src" href={laneUrl(s.url)} target="_blank" rel="noreferrer"><AgentIcon name="link" size={12} /> {s.title}</a>
                                     : <span key={s.title} className="azu-agent-src"><AgentIcon name="link" size={12} /> {s.title}</span>)}
                             </div>}
                             <div className="azu-agent-actions" dir="ltr">
