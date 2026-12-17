@@ -119,6 +119,14 @@ export function ActivitiesPage() {
             {msg && (msg.kind === 'ok' ? <Note>{msg.text}</Note> : <Err>{msg.text}</Err>)}
             {rows === null && <Note>{L('Loading…', 'بيحمّل…')}</Note>}
 
+            {rows !== null && rows.length === 0 && <div className="azu-comm-card is-quiet">
+                <h3 className="azu-comm-h">{L('No activity is announced in your faculty yet', 'لسه مفيش نشاط معلن في كليتك')}</h3>
+                <p className="azu-comm-p">{L(
+                    'Each of the six committees below announces its own events here: seminars, debates, theatre, sport, trips and scouting. As soon as a committee publishes one it shows on this page, and it reaches you in your notifications too.',
+                    'كل لجنة من الستة اللي تحت بتنشر أنشطتها هنا: ندوات، مناظرات، مسرح، رياضة، رحلات وجوالة. أول ما لجنة تنشر نشاط بيظهر في الصفحة دي، وبيوصلك في الإشعارات كمان.',
+                )}</p>
+            </div>}
+
             {rows !== null && <div className="azu-comm-grid">
                 {COMMITTEES.map((c) => {
                     const list = rows.filter((r) => !r.is_shared && r.committee === c.id);
@@ -126,7 +134,7 @@ export function ActivitiesPage() {
                         <h3 className="azu-comm-h">{L(c.en, c.ar)}</h3>
                         <p className="azu-comm-p">{L(c.blurbEn, c.blurbAr)}</p>
                         {list.length === 0
-                            ? <p className="azu-comm-fine">{L('Nothing announced yet.', 'لسه مفيش حاجة معلنة.')}</p>
+                            ? (rows.length > 0 ? <p className="azu-comm-fine">{L('Nothing announced yet.', 'لسه مفيش حاجة معلنة.')}</p> : null)
                             : <ul className="azu-ticks">{list.map((r) => <li key={r.id}>
                                 <button type="button" className="azu-linkbtn" onClick={() => { setOpen(open === r.id ? null : r.id); setNote(''); setMsg(null); }}>
                                     {L(r.title_en, r.title_ar || r.title_en)}
@@ -351,10 +359,10 @@ export function AlumniPage() {
         })()}
 
         {dir !== null && !dirOpen && <div className="azu-comm-card is-quiet">
-            <h3 className="azu-comm-h">{L('The directory opens with the first graduate', 'الدليل بيفتح بأول خريج')}</h3>
+            <h3 className="azu-comm-h">{L('No graduate is published yet', 'لسه مفيش خريج منشور')}</h3>
             <p className="azu-comm-p">{L(
-                'No published graduate yet. As soon as one profile is approved it shows here with its search and department filter — every name on it is a real one.',
-                'لسه مفيش خريج منشور. أول ما ملف يتوافق عليه بيظهر هنا بالبحث وفلتر القسم — وكل اسم فيه حقيقي.',
+                'The directory opens with the first graduate. Each published profile shows a real name, the field, the city and the employer, and you reach someone by sending a contact request that they accept or refuse. No phone numbers and no emails are shown. As soon as a profile is approved it appears here with the search and the department filter.',
+                'الدليل بيفتح بأول خريج. كل ملف بيتنشر بيوري اسم حقيقي، والمجال، والمدينة، وجهة العمل، والتواصل بيبقى بطلب بيوصله وهو اللي يقبله أو يرفضه. مفيش أرقام تليفونات ولا إيميلات بتتعرض. أول ما ملف يتوافق عليه بيظهر هنا بالبحث وفلتر القسم.',
             )}</p>
             <button type="button" className="azu-cbtn primary sm" onClick={() => { const el = document.getElementById('alumni-me'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
                 {L('Add yourself as a graduate', 'أضف نفسك كخريج')}

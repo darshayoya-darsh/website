@@ -5451,7 +5451,9 @@ body.azu-install-open .azu-agent-fab { bottom: 112px; }
   display:inline-block; margin-inline-end:8px; animation:azu-comm-spin .8s linear infinite; vertical-align:-2px; }
 @keyframes azu-comm-spin { to { transform:rotate(360deg); } }
 .azu-comm-notes { margin-top:18px; }
-.azu-comm-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; margin-top:14px; }
+.azu-comm-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:14px; }
+@media (max-width:900px) { .azu-comm-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px) { .azu-comm-grid { grid-template-columns:minmax(0,1fr); } }
 .azu-comm-facrow { display:flex; gap:8px; flex-wrap:wrap; margin:14px 0 4px; }
 .azu-cbtn { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; padding:9px 14px; border-radius:10px;
   border:1px solid var(--azu-line); background:var(--azu-card); color:var(--azu-ink); cursor:pointer; text-decoration:none; }
