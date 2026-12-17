@@ -1,0 +1,22 @@
+
+/* في متصفحات التطبيقات: التنزيل بيقف من غير رسالة، فبنشرح ونطلّع الطالب للمتصفح. */
+.azu-dk-inapp {
+    margin: 10px 0 0;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--azu-line, #e3e7eb);
+    background: var(--azu-warn-soft, #fff6e5);
+    display: grid;
+    gap: 10px;
+    justify-items: start;
+}
+
+.azu-dk-inapp p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.azu-dk-inapp-ios {
+    color: var(--azu-text-2, #66707a);
+}

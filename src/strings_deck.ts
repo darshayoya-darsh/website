@@ -248,6 +248,11 @@ registerStrings({
     'deck.too_dense': { en: 'This slide is full: the text is at its smallest readable size. Shorten the points or split the slide.', ar: 'الشريحة مليانة: الخط وصل لأصغر حجم مقروء. اختصر النقط أو قسّمها على شريحتين.' },
     'deck.download': { en: 'Download the file', ar: 'نزّل الملف' },
     'deck.share': { en: 'Share the file', ar: 'شارك الملف' },
+    /* في متصفحات التطبيقات (واتساب، فيسبوك، إنستجرام) التنزيل بيقف من غير أي رسالة،
+       فالطالب لازم يعرف إن المشكلة في المكان اللي فاتح منه الصفحة، ويطلع منه. */
+    'deck.inapp_note': { en: 'You opened this page inside another app, and a download from there usually does not start. Open the page in your browser and press the button again.', ar: 'انت فاتح الصفحة من جوه تطبيق تاني، والتنزيل من هناك غالبًا مش بيبدأ. افتح الصفحة في المتصفح واضغط الزر تاني.' },
+    'deck.open_browser': { en: 'Open in the browser', ar: 'افتح في المتصفح' },
+    'deck.ios_note': { en: 'Tap the menu (the three dots or the share arrow) at the top, choose "Open in Safari", then press the button again.', ar: 'دوس على القائمة (التلات نقط أو سهم المشاركة) فوق، واختار «فتح في Safari»، وبعدين اضغط الزر تاني.' },
     'deck.kb': { en: 'KB', ar: 'كيلوبايت' },
     'deck.dup': { en: 'Duplicate slide', ar: 'نسخ الشريحة' },
     'deck.undo': { en: 'Undo', ar: 'تراجع' },

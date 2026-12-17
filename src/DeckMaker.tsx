@@ -1088,6 +1088,20 @@ function DeckMakerInner() {
        التنزيل بالكود (a.click) بيتلغى على أندرويد ومتصفحات التطبيقات، وكمان كان
        بيتمسح بعد 5 ثواني والرابط بيتشال من الصفحة على طول — فالتنزيل كان بيفشل. */
     const [file, setFile] = React.useState<{ url: string; name: string; blob: Blob; size: number } | null>(null);
+    /* الملف بيتولّد في المتصفح، لكن في متصفحات التطبيقات (واتساب/فيسبوك/إنستجرام)
+       ضغطة التنزيل بتتبلع من غير أي رسالة، فالطالب بيشوف «الملف جاهز» ومفيش ملف.
+       بنقولها صريحة وبنطلّعه للمتصفح بدل ما نسيبها تخبط. */
+    const inApp = (() => {
+        const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent || '';
+        return /(FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|WhatsApp|; wv\))/i.test(ua);
+    })();
+    const isAndroid = typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent || '');
+    const readyRef = React.useRef<HTMLDivElement | null>(null);
+    React.useEffect(() => {
+        /* الملف بيظهر فوق شريط الأزرار، ولو الطالب واقف تحت في المحرر مش بيشوفه. */
+        if (!file || !readyRef.current) return;
+        try { readyRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch { /* متصفح قديم */ }
+    }, [file]);
     const oldUrl = React.useRef<string>('');
     const anchorRef = React.useRef<HTMLAnchorElement | null>(null);
 
@@ -1541,7 +1555,7 @@ function DeckMakerInner() {
                 <button type="button" className="azu-dk-msgx" aria-label={t('deck.close')} onClick={() => setMsg(null)}>×</button>
             </p>}
             {/* الملف القديم بيتشال وقت التنبيه: طالب شايف «نزّل الملف» جنب تنبيه بيمنع التصدير = لبس. */}
-            {file && !contrast && <div className="azu-dk-file" dir="auto">
+            {file && !contrast && <div className="azu-dk-file" dir="auto" ref={readyRef}>
                 <a ref={anchorRef} className="azu-dk-dl" href={file.url} download={file.name}>
                     <Icon name="download" size={16} />{t('deck.download')}
                 </a>
@@ -1549,6 +1563,16 @@ function DeckMakerInner() {
                     <Icon name="upload" size={16} />{t('deck.share')}
                 </button>}
                 <span className="azu-dk-filemeta">{file.name} · {Math.max(1, Math.round(file.size / 1024))} {t('deck.kb')}</span>
+            </div>}
+            {file && !contrast && inApp && <div className="azu-dk-inapp" role="status" dir="auto">
+                <p>{t('deck.inapp_note')}</p>
+                {isAndroid
+                    ? <a className="azu-btn azu-btn-primary" href={(() => {
+                        const here = window.location.href;
+                        const fallback = encodeURIComponent(here);
+                        return `intent://${here.replace(/^https?:\/\//, '').replace(/#/g, '%23')}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${fallback};end`;
+                    })()}>{t('deck.open_browser')}</a>
+                    : <p className="azu-dk-inapp-ios">{t('deck.ios_note')}</p>}
             </div>}
             {notice && <p className="azu-dk-msg note" role="status" dir="auto">
                 <span>{t('deck.fixed_draft')}</span>
