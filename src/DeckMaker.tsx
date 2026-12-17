@@ -2112,7 +2112,6 @@ function DeckMakerInner() {
                                 </span>
                                 {extraBullets(sl.bullets) > 0 && <span className="azu-dk-warn">
                                     {t('deck.too_many', { n: MAX_BULLETS, extra: extraBullets(sl.bullets) })}
-                                    <button type="button" className="azu-dk-split" onClick={() => autoSplit(sl.id)}>{t('deck.split')}</button>
                                 </span>}
                             </div>
                         </div>)}

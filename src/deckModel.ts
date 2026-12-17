@@ -548,7 +548,9 @@ export function pointLines(text: string): string[] {
 }
 
 export function bulletLines(text: string): string[] {
-    return pointLines(text).slice(0, MAX_BULLETS);
+    /* كل النقط بتفضل على الشريحة: مفيش نقط بتتشال ومفيش شريحة زيادة بتتعمل.
+       لو الشريحة بقت مليانة، الصفحة بتحذّر الطالب قبل التصدير. */
+    return pointLines(text);
 }
 
 /* Points past the limit are dropped when the file is built; the page offers to split them. */
