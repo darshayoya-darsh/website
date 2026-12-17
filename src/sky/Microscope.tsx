@@ -4,9 +4,26 @@ import { pickLang } from '../labels';
 import { Icon } from '../Icon';
 import { Crumb } from '../ui';
 import './microscope.css';
+import { CURRENT_NAMES } from './formerNames';
 
 declare const __AZU_BUILD__: string;
 const BUILD = typeof __AZU_BUILD__ === 'string' ? __AZU_BUILD__ : 'dev';
+
+/** The credit link has to name the site it actually opens. */
+function sourceLabel(url: string) {
+    const u = (url || '').toLowerCase();
+    if (u.includes('phil.cdc.gov')) return pickLang('source on CDC PHIL', 'المصدر على CDC PHIL');
+    if (u.includes('flickr.com')) return pickLang('source on Flickr', 'المصدر على فليكر');
+    if (u.includes('commons.wikimedia.org')) return pickLang('source on Wikimedia Commons', 'المصدر على ويكيميديا كومنز');
+    if (u.includes('bioslides') || u.includes('biolucida')) return pickLang('source page', 'صفحة المصدر');
+    return pickLang('source', 'المصدر');
+}
+
+/** The PHIL number inside a record URL, or '' when the source is not PHIL. */
+function philId(url: string) {
+    const m = /[?&]pid=(\d+)/.exec(url || '');
+    return m ? m[1] : '';
+}
 
 /* ================= slide data ================= */
 
@@ -28,6 +45,16 @@ type Slide = {
 type Meta = { id: string; course: string; titleEn: string; titleAr: string; stainEn: string; stainAr: string; hasSpots: boolean };
 type CourseRow = { id: string; en: string; ar: string; count: number; file: string };
 type Index = { version: number; total: number; courses: CourseRow[]; slides: Meta[] };
+
+/** A fungus slide is one whose title names a fungal genus or a fungal structure. "Spores"
+    alone is not enough, because bacteria and ferns form spores too; every genus below is one a
+    mycology course actually teaches. */
+const FUNGUS = /\b(Aspergillus|Aspergilloma|Aspergillosis|Penicillium|Talaromyces|Mucor|Rhizomucor|Rhizopus|Absidia|Cunninghamella|Candida|Cryptococcus|Histoplasma|Blastomyces|Paracoccidioides|Coccidioides|Sporothrix|Sporotrichum|Trichophyton|Microsporum|Epidermophyton|Nannizzia|Paraphyton|Arthroderma|Malassezia|Trichosporon|Cutaneotrichosporon|Saprochaete|Magnusiomyces|Blastoschizomyces|Fusarium|Alternaria|Cladosporium|Cladophialophora|Phialophora|Exophiala|Acremonium|Paecilomyces|Scopulariopsis|Nigrospora|Curvularia|Bipolaris|Drechslera|Syncephalastrum|Rhinosporidium|Pneumocystis|Saccharomyces|Schizosaccharomyces|Aureobasidium|Pseudallescheria|Scedosporium|Madurella|Falciformispora|Leptosphaeria|Arachniotus|Gymnascella|Emmonsia|Tritirachium|Oidium|Geotrichum|Trichothecium|Chaetomium|dermatophyte|fungal|fungus|fungi|mould|mold|mycelium|hyphae|hypha|conidia|conidiophore|sporangium|sporangiophore|ascospore|basidiospore|cleistothecium|yeast)\b/i;
+function isFungus(m: { titleEn: string; titleAr: string }) {
+    return FUNGUS.test(m.titleEn || '');
+}
+
+
 
 /* The library is split by course: public/slides/index.json holds only what the list, the search
    and the counter need, and each course's full records (credit, markers, size) load on demand.
@@ -72,6 +99,16 @@ export function MicroscopeTool() {
     const [index, setIndex] = React.useState<Index | null>(null);
     const [listErr, setListErr] = React.useState('');
     const [course, setCourse] = React.useState('all');
+    /* Favourites live in this browser only, so a visitor's own list never leaves their device. */
+    const [favs, setFavs] = React.useState<string[]>(() => {
+        try {
+            const raw = window.localStorage.getItem('azu-mic-favs');
+            return raw ? (JSON.parse(raw) as string[]) : [];
+        } catch { return []; }
+    });
+    React.useEffect(() => {
+        try { window.localStorage.setItem('azu-mic-favs', JSON.stringify(favs)); } catch { /* private mode */ }
+    }, [favs]);
     const [query, setQuery] = React.useState('');
     const [pickedId, setPickedId] = React.useState<string | null>(null);
     const [slide, setSlide] = React.useState<Slide | null>(null);
@@ -80,6 +117,9 @@ export function MicroscopeTool() {
     const [obj, setObj] = React.useState(10);
     const [focus, setFocus] = React.useState(45); /* 50 = sharp */
     const [pan, setPan] = React.useState({ x: 0, y: 0 });
+    /* The viewer fills its frame by default, cropping the overflow the way an eyepiece does;
+       one press shows the whole photo again, so nothing is ever out of reach. */
+    const [fill, setFill] = React.useState(true);
     const [spot, setSpot] = React.useState<Hotspot | null>(null);
     const [loaded, setLoaded] = React.useState(false);
     const [box, setBox] = React.useState({ w: 0, h: 0 });
@@ -108,8 +148,11 @@ export function MicroscopeTool() {
 
     const all = index?.slides || [];
     const q = query.trim().toLowerCase();
+    const fungiCount = React.useMemo(() => all.filter(isFungus).length, [all]);
     const shown = all.filter(m => {
-        if (course !== 'all' && m.course !== course) return false;
+        if (course === 'fav') { if (!favs.includes(m.id)) return false; }
+        else if (course === 'fungi') { if (!isFungus(m)) return false; }
+        else if (course !== 'all' && m.course !== course) return false;
         if (!q) return true;
         return `${m.titleEn} ${m.titleAr} ${m.stainEn} ${m.stainAr}`.toLowerCase().includes(q);
     });
@@ -171,11 +214,16 @@ export function MicroscopeTool() {
 
     /* The photo is fitted inside the stage (never cropped) and never blown up past its own
        resolution, so every marker stays on screen and no slide turns into big soft pixels. */
-    const fit = React.useMemo(() => {
-        if (!slide || !box.w || !box.h) return { w: 0, h: 0 };
-        const r = Math.min(box.w / slide.w, box.h / slide.h, 1);
-        return { w: Math.round(slide.w * r), h: Math.round(slide.h * r) };
+    const fits = React.useMemo(() => {
+        if (!slide || !box.w || !box.h) return { fit: { w: 0, h: 0 }, fill: { w: 0, h: 0 } };
+        const fitR = Math.min(box.w / slide.w, box.h / slide.h, 1);
+        const fillR = Math.max(box.w / slide.w, box.h / slide.h);
+        return {
+            fit: { w: Math.round(slide.w * fitR), h: Math.round(slide.h * fitR) },
+            fill: { w: Math.round(slide.w * fillR), h: Math.round(slide.h * fillR) },
+        };
     }, [slide, box]);
+    const fit = fill ? fits.fill : fits.fit;
 
     /* On a phone the stage takes the photo's own proportions instead of a tall fixed box, so a
        wide slide fills the width with next to no black above and below it. Tall photos get a
@@ -197,12 +245,13 @@ export function MicroscopeTool() {
        baked into the data: on a phone the same photo is drawn smaller and carries more lenses. */
     /* The owner's rule: a lens is usable while blowing the photo up to four times its own pixels
        is still acceptable. Beyond that the lens is shown, but marked as out of reach. */
-    const zoomCap = fit.w ? Math.max(1, Math.min(6, slide ? (4 * slide.w) / fit.w : 6)) : 6;
+    const zoomCap = fits.fit.w ? Math.max(1, Math.min(6, slide ? (4 * slide.w) / fits.fit.w : 6)) : 6;
     const zoom = Math.min(wanted, zoomCap);
     const zoomCapped = wanted > zoomCap + 0.01;
     const lenses = OBJECTIVES.map(o => ({ ...o, ok: o.z <= zoomCap + 0.01 }));
     /* A wide photo can be sharp and still have a short side, so judge the long side. */
     const lowRes = !!slide && Math.max(slide.w, slide.h) < 700;
+    const currentName = slide ? (CURRENT_NAMES[philId(slide.credit.page)] || '') : '';
     const blur = Math.abs(focus - 50) / 12; /* 0 when sharp */
     const sharp = blur < 0.35;
 
@@ -211,8 +260,10 @@ export function MicroscopeTool() {
         y: Math.max(0, (fit.h * zoom - box.h) / 2),
     };
 
+    const canPan = maxPan.x > 0 || maxPan.y > 0;
+
     function onDown(e: React.PointerEvent) {
-        if (zoom <= 1) return;
+        if (!canPan) return;
         drag.current = { x: e.clientX - pan.x, y: e.clientY - pan.y };
         (e.target as HTMLElement).setPointerCapture(e.pointerId);
     }
@@ -256,6 +307,12 @@ export function MicroscopeTool() {
             <div className="azu-mic-courses">
                 <button type="button" className={`azu-btn azu-mic-course${course === 'all' ? ' on' : ''}`} onClick={() => setCourse('all')}>
                     {L(`All (${all.length})`, `الكل (${all.length})`)}
+                </button>
+                <button type="button" className={`azu-btn azu-mic-course${course === 'fav' ? ' on' : ''}`} onClick={() => setCourse('fav')}>
+                    {L(`Favourites (${favs.length})`, `المفضلة (${favs.length})`)}
+                </button>
+                <button type="button" className={`azu-btn azu-mic-course${course === 'fungi' ? ' on' : ''}`} onClick={() => setCourse('fungi')}>
+                    {L(`Fungi (${fungiCount})`, `الفطريات (${fungiCount})`)}
                 </button>
                 {usedCourses.map(c => <button
                     key={c.id}
@@ -330,9 +387,18 @@ export function MicroscopeTool() {
 
             <div className="azu-mic-stage" ref={stage} style={stageH ? { height: stageH } : undefined}
                 onPointerDown={onDown} onPointerMove={onMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+                {slide && <button type="button" className="azu-mic-favbtn" aria-pressed={favs.includes(slide.id)}
+                    onClick={() => setFavs(list => list.includes(slide.id) ? list.filter(x => x !== slide.id) : [...list, slide.id])}
+                    aria-label={L('Save this slide to favourites', 'احفظ الشريحة في المفضلة')}>
+                    {favs.includes(slide.id) ? L('★ in favourites', '★ في المفضلة') : L('☆ add to favourites', '☆ ضيف للمفضلة')}
+                </button>}
+                {slide && <button type="button" className="azu-mic-fitbtn" aria-pressed={fill}
+                    onClick={() => { setFill(v => !v); setPan({ x: 0, y: 0 }); }}>
+                    <Icon name={fill ? 'search' : 'target'} size={13} /> {fill ? L('whole slide', 'الشريحة كاملة') : L('fill the frame', 'املأ الإطار')}
+                </button>}
                 {slide && <div
                     className="azu-mic-frame"
-                    style={{ width: fit.w, height: fit.h, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, filter: `blur(${blur.toFixed(2)}px)`, cursor: zoom > 1 ? 'grab' : 'default' }}
+                    style={{ width: fit.w, height: fit.h, transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`, filter: `blur(${blur.toFixed(2)}px)`, cursor: canPan ? 'grab' : 'default' }}
                 >
                     <img
                         key={slide.file}
@@ -366,7 +432,8 @@ export function MicroscopeTool() {
             {slide && <p className="azu-mic-credit">
                 {L('Slide', 'الشريحة')}: <b>{slide.credit.title}</b> · {L('by', 'بقلم')} {slide.credit.author} ·{' '}
                 <a href={slide.credit.licenceUrl} target="_blank" rel="noreferrer noopener">{slide.credit.licence}</a> ·{' '}
-                <a href={slide.credit.page} target="_blank" rel="noreferrer noopener">{L('source on Wikimedia Commons', 'المصدر على ويكيميديا كومنز')}</a>
+                <a href={slide.credit.page} target="_blank" rel="noreferrer noopener">{sourceLabel(slide.credit.page)}</a>
+                {currentName && <><br />{L('current name', 'الاسم الحالي')}: <b dir="ltr">{currentName}</b></>}
                 {slide.stainEn && !bare(L(slide.titleEn, slide.titleAr)).includes(bare(slide.stainEn)) && <><br />{L(slide.stainEn, slide.stainAr || '')}</>}
                 {lowRes && <><br />{L(`Image resolution is limited (${slide.w}×${slide.h} px).`, `دقة الصورة محدودة (${slide.w}×${slide.h} بكسل).`)}</>}
             </p>}

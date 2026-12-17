@@ -4,6 +4,13 @@ import { pickLang } from '../labels';
 import { Icon } from '../Icon';
 import { Crumb } from '../ui';
 import { STAR_B64, STAR_COUNT, LINE_B64, LINE_META, CONSTELLATIONS } from './skyData';
+import { PHOTOS, DEEP, BODY_PHOTO } from './skyPhotos';
+import { HRDiagram } from './HRDiagram';
+import { LightPollution, nelm } from './LightPollution';
+import { SizeComparison } from './SizeComparison';
+import { Quiz } from './Quiz';
+import { Tonight, type TonightRow } from './Tonight';
+import { Eyepiece } from './Eyepiece';
 import './sky.css';
 
 declare const __AZU_BUILD__: string;
@@ -51,78 +58,81 @@ function loadLines(): { ci: number; pts: [number, number][][] }[] {
     });
 }
 
-/* Bright named stars: [EN, AR, RA deg, Dec deg, distance ly, spectral colour hint] */
-const NAMED: [string, string, number, number, number][] = [
-    ['Sirius', 'الشعرى اليمانية', 101.29, -16.72, 8.6],
-    ['Canopus', 'سهيل', 95.99, -52.7, 310],
-    ['Arcturus', 'السماك الرامح', 213.92, 19.18, 37],
-    ['Vega', 'النسر الواقع', 279.23, 38.78, 25],
-    ['Capella', 'العيوق', 79.17, 46.0, 43],
-    ['Rigel', 'رجل الجبار', 78.63, -8.2, 860],
-    ['Procyon', 'الشعرى الشامية', 114.83, 5.22, 11.5],
-    ['Betelgeuse', 'يد الجوزاء', 88.79, 7.41, 640],
-    ['Achernar', 'آخر النهر', 24.43, -57.24, 139],
-    ['Hadar', 'رجل القنطور', 210.96, -60.37, 390],
-    ['Altair', 'النسر الطائر', 297.7, 8.87, 16.7],
-    ['Acrux', 'نير الصليب', 186.65, -63.1, 320],
-    ['Aldebaran', 'الدبران', 68.98, 16.51, 65],
-    ['Antares', 'قلب العقرب', 247.35, -26.43, 550],
-    ['Spica', 'السماك الأعزل', 201.3, -11.16, 250],
-    ['Pollux', 'رأس التوأم المؤخر', 116.33, 28.03, 34],
-    ['Fomalhaut', 'فم الحوت', 344.41, -29.62, 25],
-    ['Deneb', 'ذنب الدجاجة', 310.36, 45.28, 2600],
-    ['Mimosa', 'الميموزا', 191.93, -59.69, 280],
-    ['Regulus', 'قلب الأسد', 152.09, 11.97, 79],
-    ['Adhara', 'العذارى', 104.66, -28.97, 430],
-    ['Castor', 'رأس التوأم المقدم', 113.65, 31.89, 51],
-    ['Gacrux', 'غاما الصليب', 187.79, -57.11, 89],
-    ['Shaula', 'الشولة', 263.4, -37.1, 570],
-    ['Bellatrix', 'المرزم', 81.28, 6.35, 250],
-    ['Elnath', 'النطح', 81.57, 28.61, 134],
-    ['Miaplacidus', 'ميا بلاسيدوس', 138.3, -69.72, 111],
-    ['Alnilam', 'النظام', 84.05, -1.2, 2000],
-    ['Alnair', 'النائر', 332.06, -46.96, 101],
-    ['Alnitak', 'النطاق', 85.19, -1.94, 1260],
-    ['Alioth', 'المئزر', 193.51, 55.96, 83],
-    ['Dubhe', 'الدب', 165.93, 61.75, 123],
-    ['Mirfak', 'المرقب', 51.08, 49.86, 510],
-    ['Wezen', 'الوزن', 107.1, -26.39, 1600],
-    ['Sargas', 'سرجس', 264.33, -43.0, 270],
-    ['Kaus Australis', 'القوس الجنوبي', 276.04, -34.38, 143],
-    ['Avior', 'أفيور', 125.63, -59.51, 630],
-    ['Alkaid', 'القائد', 206.89, 49.31, 104],
-    ['Menkalinan', 'منكب ذي العنان', 89.88, 44.95, 81],
-    ['Atria', 'أتريا', 252.17, -69.03, 391],
-    ['Alhena', 'الهقعة', 99.43, 16.4, 109],
-    ['Peacock', 'الطاووس', 306.41, -56.74, 179],
-    ['Mirzam', 'المرزم', 95.67, -17.96, 500],
-    ['Alphard', 'قلب الشجاع', 141.9, -8.66, 177],
-    ['Polaris', 'النجم القطبي', 37.95, 89.26, 433],
-    ['Hamal', 'الحمل', 31.79, 23.46, 66],
-    ['Diphda', 'الضفدع الثاني', 10.9, -17.99, 96],
-    ['Nunki', 'النعيم', 283.82, -26.3, 228],
-    ['Mizar', 'العناق', 200.98, 54.93, 83],
-    ['Menkent', 'منكب القنطور', 211.67, -36.37, 59],
-    ['Alpheratz', 'المرأة المسلسلة', 2.1, 29.09, 97],
-    ['Rasalhague', 'رأس الحوّاء', 263.73, 12.56, 47],
-    ['Kochab', 'الكوكب', 222.68, 74.16, 131],
-    ['Saiph', 'سيف الجبار', 86.94, -9.67, 650],
-    ['Denebola', 'ذنب الأسد', 177.26, 14.57, 36],
-    ['Algol', 'الغول', 47.04, 40.96, 90],
-    ['Algieba', 'الزبانى', 154.99, 19.84, 130],
-    ['Sadr', 'الصدر', 305.56, 40.26, 1800],
-    ['Mintaka', 'المنطقة', 83.0, -0.3, 1200],
-    ['Schedar', 'صدر ذات الكرسي', 10.13, 56.54, 228],
-    ['Eltanin', 'رأس التنين', 269.15, 51.49, 154],
-    ['Alphecca', 'النعش', 233.67, 26.71, 75],
-    ['Rigil Kentaurus', 'رجل القنطور', 219.9, -60.83, 4.4],
+/* Bright named stars: [EN, AR, RA deg, Dec deg, distance ly, Bayer designation].
+   The Arabic names are the traditional ones the sky has carried for centuries, and the Latin
+   designation beside each is the Bayer letter the IAU list of the brightest stars gives for that
+   same star (checked against en.wikipedia.org/wiki/List_of_brightest_stars, 17 Dec 2026). */
+const NAMED: [string, string, number, number, number, string][] = [
+    ['Sirius', 'الشعرى اليمانية', 101.29, -16.72, 8.6, 'α Canis Majoris'],
+    ['Canopus', 'سهيل', 95.99, -52.7, 310, 'α Carinae'],
+    ['Arcturus', 'السماك الرامح', 213.92, 19.18, 37, 'α Boötis'],
+    ['Vega', 'النسر الواقع', 279.23, 38.78, 25, 'α Lyrae'],
+    ['Capella', 'العيوق', 79.17, 46.0, 43, 'α Aurigae'],
+    ['Rigel', 'رجل الجبار', 78.63, -8.2, 860, 'β Orionis'],
+    ['Procyon', 'الشعرى الشامية', 114.83, 5.22, 11.5, 'α Canis Minoris'],
+    ['Betelgeuse', 'يد الجوزاء', 88.79, 7.41, 640, 'α Orionis'],
+    ['Achernar', 'آخر النهر', 24.43, -57.24, 139, 'α Eridani'],
+    ['Hadar', 'رجل القنطور', 210.96, -60.37, 390, 'β Centauri'],
+    ['Altair', 'النسر الطائر', 297.7, 8.87, 16.7, 'α Aquilae'],
+    ['Acrux', 'نير الصليب', 186.65, -63.1, 320, 'α Crucis'],
+    ['Aldebaran', 'الدبران', 68.98, 16.51, 65, 'α Tauri'],
+    ['Antares', 'قلب العقرب', 247.35, -26.43, 550, 'α Scorpii'],
+    ['Spica', 'السماك الأعزل', 201.3, -11.16, 250, 'α Virginis'],
+    ['Pollux', 'رأس التوأم المؤخر', 116.33, 28.03, 34, 'β Geminorum'],
+    ['Fomalhaut', 'فم الحوت', 344.41, -29.62, 25, 'α Piscis Austrini'],
+    ['Deneb', 'ذنب الدجاجة', 310.36, 45.28, 2600, 'α Cygni'],
+    ['Mimosa', 'الميموزا', 191.93, -59.69, 280, 'β Crucis'],
+    ['Regulus', 'قلب الأسد', 152.09, 11.97, 79, 'α Leonis'],
+    ['Adhara', 'العذارى', 104.66, -28.97, 430, 'ε Canis Majoris'],
+    ['Castor', 'رأس التوأم المقدم', 113.65, 31.89, 51, 'α Geminorum'],
+    ['Gacrux', 'غاما الصليب', 187.79, -57.11, 89, 'γ Crucis'],
+    ['Shaula', 'الشولة', 263.4, -37.1, 570, 'λ Scorpii'],
+    ['Bellatrix', 'المرزم', 81.28, 6.35, 250, 'γ Orionis'],
+    ['Elnath', 'النطح', 81.57, 28.61, 134, 'β Tauri/γ Aurigae'],
+    ['Miaplacidus', 'ميا بلاسيدوس', 138.3, -69.72, 111, 'β Carinae'],
+    ['Alnilam', 'النظام', 84.05, -1.2, 2000, 'ε Orionis'],
+    ['Alnair', 'النائر', 332.06, -46.96, 101, 'α Gruis'],
+    ['Alnitak', 'النطاق', 85.19, -1.94, 1260, 'ζ Orionis'],
+    ['Alioth', 'المئزر', 193.51, 55.96, 83, 'ε Ursae Majoris'],
+    ['Dubhe', 'الدب', 165.93, 61.75, 123, 'α Ursae Majoris'],
+    ['Mirfak', 'المرقب', 51.08, 49.86, 510, 'α Persei'],
+    ['Wezen', 'الوزن', 107.1, -26.39, 1600, 'δ Canis Majoris'],
+    ['Sargas', 'سرجس', 264.33, -43.0, 270, 'θ Scorpii'],
+    ['Kaus Australis', 'القوس الجنوبي', 276.04, -34.38, 143, 'ε Sagittarii'],
+    ['Avior', 'أفيور', 125.63, -59.51, 630, 'ε Carinae'],
+    ['Alkaid', 'القائد', 206.89, 49.31, 104, 'η Ursae Majoris'],
+    ['Menkalinan', 'منكب ذي العنان', 89.88, 44.95, 81, 'β Aurigae'],
+    ['Atria', 'أتريا', 252.17, -69.03, 391, 'α Trianguli Australis'],
+    ['Alhena', 'الهقعة', 99.43, 16.4, 109, 'γ Geminorum'],
+    ['Peacock', 'الطاووس', 306.41, -56.74, 179, 'α Pavonis'],
+    ['Mirzam', 'المرزم', 95.67, -17.96, 500, 'β Canis Majoris'],
+    ['Alphard', 'قلب الشجاع', 141.9, -8.66, 177, 'α Hydrae'],
+    ['Polaris', 'النجم القطبي', 37.95, 89.26, 433, 'α Ursae Minoris'],
+    ['Hamal', 'الحمل', 31.79, 23.46, 66, 'α Arietis'],
+    ['Diphda', 'الضفدع الثاني', 10.9, -17.99, 96, 'β Ceti'],
+    ['Nunki', 'النعيم', 283.82, -26.3, 228, 'σ Sagittarii'],
+    ['Mizar', 'العناق', 200.98, 54.93, 83, 'ζ Ursae Majoris'],
+    ['Menkent', 'منكب القنطور', 211.67, -36.37, 59, 'θ Centauri'],
+    ['Alpheratz', 'المرأة المسلسلة', 2.1, 29.09, 97, 'α Andromedae'],
+    ['Rasalhague', 'رأس الحوّاء', 263.73, 12.56, 47, 'α Ophiuchi'],
+    ['Kochab', 'الكوكب', 222.68, 74.16, 131, 'β Ursae Minoris'],
+    ['Saiph', 'سيف الجبار', 86.94, -9.67, 650, 'κ Orionis'],
+    ['Denebola', 'ذنب الأسد', 177.26, 14.57, 36, 'β Leonis'],
+    ['Algol', 'الغول', 47.04, 40.96, 90, 'β Persei'],
+    ['Algieba', 'الزبانى', 154.99, 19.84, 130, 'γ Leonis'],
+    ['Sadr', 'الصدر', 305.56, 40.26, 1800, 'γ Cygni'],
+    ['Mintaka', 'المنطقة', 83.0, -0.3, 1200, 'δ Orionis'],
+    ['Schedar', 'صدر ذات الكرسي', 10.13, 56.54, 228, 'α Cassiopeiae'],
+    ['Eltanin', 'رأس التنين', 269.15, 51.49, 154, 'γ Draconis'],
+    ['Alphecca', 'النعش', 233.67, 26.71, 75, 'α Coronae Borealis'],
+    ['Rigil Kentaurus', 'رجل القنطور', 219.9, -60.83, 4.4, 'α Centauri'],
 ];
 
-function namedAt(ra: number, dec: number): [string, string, number] | null {
+function namedAt(ra: number, dec: number): [string, string, number, string] | null {
     for (const n of NAMED) {
         let dra = Math.abs(((n[2] - ra + 540) % 360) - 180);
         const ddec = Math.abs(n[3] - dec);
-        if (dra < 0.25 && ddec < 0.25) return [n[0], n[1], n[4]];
+        if (dra < 0.25 && ddec < 0.25) return [n[0], n[1], n[4], n[5]];
     }
     return null;
 }
@@ -192,7 +202,8 @@ function loadEngine(): Promise<Engine> {
 /* ================= component ================= */
 
 type Obj = {
-    kind: 'star' | 'body' | 'constellation';
+    kind: 'star' | 'body' | 'deep' | 'constellation';
+    photo?: string;
     key: string;
     nameEn: string;
     nameAr: string;
@@ -200,6 +211,7 @@ type Obj = {
     alt: number;
     mag: number | null;
     distLy?: number;
+    desig?: string;
     distKm?: number;
     diamKm?: number;
     color: string;
@@ -313,9 +325,12 @@ export function SkyTool() {
     const [geo, setGeo] = React.useState<{ lat: number; lon: number; label: string } | null>(null);
     const [labels, setLabels] = React.useState(true);
     const [night, setNight] = React.useState(false);
+    const [bortle, setBortle] = React.useState(7);
     const [play, setPlay] = React.useState(false);
     const [q, setQ] = React.useState('');
     const [clock, setClock] = React.useState(() => Date.now());
+    const [snapMsg, setSnapMsg] = React.useState('');
+    const [tonight, setTonight] = React.useState<{ rows: TonightRow[]; sunset: number | null; sunrise: number | null } | null>(null);
     const [sunPath, setSunPath] = React.useState<{ maxAlt: number; at: number; dec: number; lat: number } | null>(null);
     const [ecl, setEcl] = React.useState<{ solar?: { t: number; kind: string }; lunar?: { t: number; kind: string } } | null>(null);
     const [tourId, setTourId] = React.useState<string | null>(null);
@@ -395,8 +410,26 @@ export function SkyTool() {
                         size: name === 'Sun' ? 13 : name === 'Moon' ? 12 : name === 'Venus' || name === 'Jupiter' ? 7 : 5.5,
                         phase,
                         phaseAngle,
+                        photo: BODY_PHOTO[name],
                     };
                 });
+                /* Deep-sky objects: fixed on the sky, so the engine only turns
+                   their coordinates into a height and a bearing for this hour. */
+                for (const d of DEEP) {
+                    const hor = A.Horizon(when, obs, d.ra, d.dec, 'normal');
+                    out.push({
+                        kind: 'deep' as const,
+                        key: 'deep:' + d.key,
+                        nameEn: d.en,
+                        nameAr: d.ar,
+                        az: hor.azimuth,
+                        alt: hor.altitude,
+                        mag: d.mag,
+                        color: '#a9c4ff',
+                        size: 4.5,
+                        photo: d.photo,
+                    });
+                }
                 if (!dead) { setBodies(out); setReady(true); }
             } catch (e) {
                 if (!dead) setErr(String((e as Error).message || e));
@@ -587,15 +620,26 @@ export function SkyTool() {
             const nm0 = s.mag < nameLimit ? namedAt(s.ra, s.dec) : null;
             const nm = nm0 && bestForName.get(nm0[0]) === si ? nm0 : null;
             if (nm) {
-                visible.push({ kind: 'star', key: `star:${s.ra.toFixed(2)},${s.dec.toFixed(2)}`, nameEn: nm[0], nameAr: nm[1], az: aa.az, alt: aa.alt, mag: s.mag, distLy: nm[2], color: starColor(s.bv), size: r });
+                visible.push({ kind: 'star', key: `star:${s.ra.toFixed(2)},${s.dec.toFixed(2)}`, nameEn: nm[0], nameAr: nm[1], az: aa.az, alt: aa.alt, mag: s.mag, distLy: nm[2], desig: nm[3], color: starColor(s.bv), size: r });
                 if (labels) {
+                    /* The Arabic name stays the headline; the Latin designation sits beside it in
+                       smaller, dimmer type, so the sky reads the way the old star books wrote it. */
                     ctx.font = '500 10px system-ui, sans-serif';
-                    const txt = ar ? nm[1] : nm[0];
-                    const tw = ctx.measureText(txt).width;
-                    if (fits(p[0] + r + 2, p[1] - 9, tw, 12)) {
-                        ctx.fillStyle = 'rgba(190,215,235,0.78)';
+                    const main = ar ? nm[1] : nm[0];
+                    const mainW = ctx.measureText(main).width;
+                    ctx.font = '400 8.5px system-ui, sans-serif';
+                    const desig = nm[3];
+                    const desigW = desig ? ctx.measureText(' ' + desig).width : 0;
+                    if (fits(p[0] + r + 2, p[1] - 9, mainW + desigW, 12)) {
                         ctx.textAlign = 'left';
-                        ctx.fillText(txt, p[0] + r + 3, p[1] - 2);
+                        ctx.font = '500 10px system-ui, sans-serif';
+                        ctx.fillStyle = 'rgba(190,215,235,0.82)';
+                        ctx.fillText(main, p[0] + r + 3, p[1] - 2);
+                        if (desig) {
+                            ctx.font = '400 8.5px system-ui, sans-serif';
+                            ctx.fillStyle = 'rgba(160,185,210,0.62)';
+                            ctx.fillText(desig, p[0] + r + 3 + mainW + 3, p[1] - 2);
+                        }
                     }
                 }
             }
@@ -633,10 +677,10 @@ export function SkyTool() {
             }
         }
 
-        /* constellation names */
-        if (labels && zoom >= 1 && w >= 480) {
-            ctx.fillStyle = 'rgba(140,185,225,0.55)';
-            ctx.font = '500 11px system-ui, sans-serif';
+        /* Constellation names: the Arabic name, with the Latin name beside it the way the
+           old atlases printed both, drawn at the middle of the figure the lines make. */
+        if (labels && zoom >= 1) {
+            const size = w < 480 ? 10 : 11.5;
             ctx.textAlign = 'center';
             for (const ln of lines) {
                 const c = CONSTELLATIONS[ln.ci];
@@ -649,9 +693,23 @@ export function SkyTool() {
                 }
                 if (n < 4) continue;
                 const nmTxt = ar ? (c[2] || c[1]) : c[1];
-                const tw2 = ctx.measureText(nmTxt).width;
-                if (!fits(sx / n - tw2 / 2, sy / n - 7, tw2, 14)) continue;
-                ctx.fillText(nmTxt, sx / n, sy / n);
+                const latTxt = ar ? c[1] : '';
+                ctx.font = `500 ${size}px system-ui, sans-serif`;
+                const w1 = ctx.measureText(nmTxt).width;
+                ctx.font = `400 ${size - 1.5}px system-ui, sans-serif`;
+                const w2 = latTxt ? ctx.measureText('  ' + latTxt).width : 0;
+                const total = w1 + w2;
+                const x0 = sx / n - total / 2, y0 = sy / n - size;
+                if (!fits(x0, y0, total, size + 4)) continue;
+                ctx.font = `500 ${size}px system-ui, sans-serif`;
+                ctx.fillStyle = 'rgba(155,198,236,0.62)';
+                ctx.textAlign = 'left';
+                ctx.fillText(nmTxt, x0, sy / n);
+                if (latTxt) {
+                    ctx.font = `400 ${size - 1.5}px system-ui, sans-serif`;
+                    ctx.fillStyle = 'rgba(140,175,205,0.45)';
+                    ctx.fillText(latTxt, x0 + w1 + 6, sy / n);
+                }
             }
         }
 
@@ -714,7 +772,7 @@ export function SkyTool() {
             const p = project(o.az, o.alt, az0, alt0, focal, w, h);
             if (!p) continue;
             const d = Math.hypot(p[0] - x, p[1] - y);
-            const pri = o.kind === 'body' ? -6 : 0;
+            const pri = o.kind === 'body' ? -6 : o.kind === 'deep' ? 4 : 0;
             if (d + pri < bestD) { bestD = d + pri; best = o; }
         }
         if (measureOn) {
@@ -757,17 +815,57 @@ export function SkyTool() {
         setZoom(z => Math.max(0.6, Math.min(14, z * (ev.deltaY < 0 ? 1.12 : 0.89))));
     }
 
+    /* What the current sky lets you see, counted from the catalogue itself:
+       stars above the horizon, and how many of them survive a given limiting
+       magnitude. The limit comes from the Bortle class the student picks. */
+    const lp = React.useMemo(() => {
+        if (!stars) return { up: 0, seen: 0, catMax: null as number | null, faintest: null as number | null };
+        const lst = siderealHours(when, loc.lon);
+        const limit = nelm(bortle);
+        let up = 0, seen = 0, catMax = -99;
+        let faintest: number | null = null;
+        for (const s of stars) {
+            const aa = toAltAz(s.ra, s.dec, loc.lat, lst);
+            if (aa.alt <= 0) continue;
+            up++;
+            if (s.mag > catMax) catMax = s.mag;
+            if (s.mag < limit) { seen++; if (faintest === null || s.mag > faintest) faintest = s.mag; }
+        }
+        return { up, seen, catMax: catMax > -99 ? catMax : null, faintest };
+    }, [stars, when, loc.lat, loc.lon, bortle]);
+
+    /* The Hertzsprung–Russell points: temperature from the colour index of the
+       catalogue star that carries the same name, absolute magnitude from the
+       apparent magnitude and the measured distance. */
+    const hrStars = React.useMemo(() => {
+        if (!stars) return [] as { en: string; ar: string; t: number; m: number; bv: number }[];
+        const out: { en: string; ar: string; t: number; m: number; bv: number }[] = [];
+        for (const n of NAMED) {
+            let near: Star | null = null;
+            for (const s of stars) {
+                const dra = Math.abs(((n[2] - s.ra + 540) % 360) - 180);
+                if (dra < 0.25 && Math.abs(n[3] - s.dec) < 0.25) { near = s; break; }
+            }
+            if (!near) continue;
+            const t = 4600 * (1 / (0.92 * near.bv + 1.7) + 1 / (0.92 * near.bv + 0.62));
+            const m = near.mag - 5 * Math.log10(n[4] / 3.2616) + 5;
+            if (!isFinite(t) || !isFinite(m)) continue;
+            out.push({ en: n[0], ar: n[1], t, m, bv: near.bv });
+        }
+        return out;
+    }, [stars]);
+
     /* Search by name in either language: stars from the named list, the Sun,
        Moon and planets, and the constellations by their own names. */
     const searchHits = React.useMemo(() => {
         const term = q.trim().toLowerCase();
-        if (term.length < 2) return [] as { key: string; en: string; ar: string; az: number; alt: number; kind: string }[];
+        if (term.length < 2) return [] as { key: string; en: string; ar: string; az: number; alt: number; kind: string; desig?: string }[];
         const lst = siderealHours(when, loc.lon);
-        const out: { key: string; en: string; ar: string; az: number; alt: number; kind: string }[] = [];
-        for (const [en, ar, ra, dec] of NAMED) {
-            if (!en.toLowerCase().includes(term) && !ar.includes(term)) continue;
+        const out: { key: string; en: string; ar: string; az: number; alt: number; kind: string; desig?: string }[] = [];
+        for (const [en, ar, ra, dec, , desig] of NAMED) {
+            if (!en.toLowerCase().includes(term) && !ar.includes(term) && !(desig || '').toLowerCase().includes(term)) continue;
             const aa = toAltAz(ra, dec, loc.lat, lst);
-            out.push({ key: 'star:' + en, en, ar, az: aa.az, alt: aa.alt, kind: 'star' });
+            out.push({ key: 'star:' + en, en, ar, az: aa.az, alt: aa.alt, kind: 'star', desig });
         }
         for (const b of bodies) {
             if (!b.nameEn.toLowerCase().includes(term) && !b.nameAr.includes(term)) continue;
@@ -836,6 +934,136 @@ export function SkyTool() {
         );
     }
 
+    /* Tonight's list: rise, highest point and set for every body, the bright named stars and
+       the deep-sky objects, for the place the map is showing. Heights are sampled every five
+       minutes across the night and each crossing is bisected down to about a minute, so the
+       table and the drawn sky are the same calculation. */
+    React.useEffect(() => {
+        let dead = false;
+        (async () => {
+            try {
+                const A = await loadEngine();
+                if (dead) return;
+                const obs = new A.Observer(loc.lat, loc.lon, 20);
+                const noon = new Date(when);
+                noon.setHours(12, 0, 0, 0);
+                const bodyOf = (n: string) => (A.Body as unknown as Record<string, number>)[n] as unknown as Parameters<typeof A.Equator>[0];
+                const bodyAlt = (n: string) => (t: number) => {
+                    const d = new Date(t);
+                    const eq = A.Equator(bodyOf(n), d, obs, true, true);
+                    return A.Horizon(d, obs, eq.ra, eq.dec, 'normal').altitude;
+                };
+                const starAlt = (ra: number, dec: number) => (t: number) => {
+                    const lst = siderealHours(new Date(t), loc.lon);
+                    return toAltAz(ra, dec, loc.lat, lst).alt;
+                };
+                const STEP = 5 * 60000;
+                const cross = (f: (t: number) => number, a: number, b: number) => {
+                    let lo = a, hi = b;
+                    for (let i = 0; i < 12; i++) {
+                        const mid = (lo + hi) / 2;
+                        if (f(mid) >= 0) hi = mid; else lo = mid;
+                    }
+                    return (lo + hi) / 2;
+                };
+                const scan = (f: (t: number) => number, t0: number, t1: number) => {
+                    let rise: number | null = null, set: number | null = null, peakAt = t0, peakAlt = f(t0), prev = peakAlt;
+                    for (let t = t0 + STEP; t <= t1; t += STEP) {
+                        const a = f(t);
+                        if (prev < 0 && a >= 0 && rise === null) rise = cross(f, t - STEP, t);
+                        if (prev >= 0 && a < 0 && set === null) set = cross(f, t - STEP, t);
+                        if (a > peakAlt) { peakAlt = a; peakAt = t; }
+                        prev = a;
+                    }
+                    return { rise, set, peakAt, peakAlt };
+                };
+                /* the night: from sunset after local noon to the sunrise that follows it */
+                const sun = bodyAlt('Sun');
+                const t0 = noon.getTime(), t1 = t0 + 24 * 3600e3;
+                let sunset: number | null = null, sunrise: number | null = null, prev = sun(t0);
+                for (let t = t0 + STEP; t <= t1; t += STEP) {
+                    const a = sun(t);
+                    if (sunset === null && prev > 0 && a <= 0) sunset = cross(sun, t - STEP, t);
+                    else if (sunset !== null && sunrise === null && prev <= 0 && a > 0) sunrise = cross(sun, t - STEP, t);
+                    prev = a;
+                }
+                const nightStart = sunset ?? (t0 + 18 * 3600e3);
+                const nightEnd = sunrise ?? (nightStart + 10 * 3600e3);
+                const rows: TonightRow[] = [];
+                const tonightBodies: BodyName[] = ['Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune'];
+                for (const name of tonightBodies) {
+                    const r = scan(bodyAlt(name), nightStart, nightEnd);
+                    rows.push({ key: 'body:' + name, en: name, ar: BODY_AR[name], kind: 'body', mag: 0, ...r });
+                }
+                for (const n of NAMED) {
+                    const r = scan(starAlt(n[2], n[3]), nightStart, nightEnd);
+                    rows.push({ key: 'star:' + n[0], en: n[0], ar: n[1], desig: n[5], kind: 'star', mag: 0, ...r });
+                }
+                for (const d of DEEP) {
+                    const r = scan(starAlt(d.ra, d.dec), nightStart, nightEnd);
+                    rows.push({ key: 'deep:' + d.key, en: d.en, ar: d.ar, kind: 'deep', mag: d.mag, ...r });
+                }
+                if (!dead) setTonight({ rows, sunset, sunrise });
+            } catch {
+                if (!dead) setTonight(null);
+            }
+        })();
+        return () => { dead = true; };
+    }, [loc.lat, loc.lon, when]);
+
+    function snap() {
+        const c = cv.current;
+        if (!c) return;
+        try {
+            const W = c.width, H = c.height;
+            const bar = Math.round(Math.max(70, Math.min(110, H * 0.14)));
+            const out = document.createElement('canvas');
+            out.width = W;
+            out.height = H + bar;
+            const g = out.getContext('2d');
+            if (!g) throw new Error('no canvas context');
+            g.drawImage(c, 0, 0);
+            g.fillStyle = '#0d1526';
+            g.fillRect(0, H, W, bar);
+            const pad = Math.round(W * 0.022) + 8;
+            const big = Math.max(13, Math.round(bar * 0.23));
+            const small = Math.max(11, Math.round(big * 0.74));
+            const font = 'system-ui, -apple-system, "Segoe UI", Arial, sans-serif';
+            const dateText = when.toLocaleString(ar ? 'ar-EG' : 'en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            g.direction = ar ? 'rtl' : 'ltr';
+            g.textBaseline = 'top';
+            const y1 = H + Math.round(bar * 0.2);
+            const y2 = y1 + Math.round(big * 1.5);
+            g.textAlign = ar ? 'right' : 'left';
+            const xl = ar ? W - pad : pad;
+            g.fillStyle = '#eef3ff';
+            g.font = `600 ${big}px ${font}`;
+            g.fillText(ar ? 'خريطة السماء — AZU Science' : 'Sky map — AZU Science', xl, y1);
+            g.fillStyle = '#a8bcdd';
+            g.font = `${small}px ${font}`;
+            g.fillText(`${loc.label} · ${Math.abs(loc.lat).toFixed(2)}°${loc.lat >= 0 ? 'N' : 'S'} ${Math.abs(loc.lon).toFixed(2)}°${loc.lon >= 0 ? 'E' : 'W'}`,
+                xl, y2);
+            g.textAlign = ar ? 'left' : 'right';
+            const xr = ar ? pad : W - pad;
+            g.fillStyle = '#eef3ff';
+            g.font = `600 ${Math.round(big * 0.82)}px ${font}`;
+            g.fillText(dateText, xr, y1);
+            g.fillStyle = '#a8bcdd';
+            g.font = `${small}px ${font}`;
+            g.fillText(`${L('field of view', 'مجال الرؤية')} ${(100 / zoom).toFixed(0)}°`, xr, y2);
+            const stamp = `${when.getFullYear()}${String(when.getMonth() + 1).padStart(2, '0')}${String(when.getDate()).padStart(2, '0')}-${String(when.getHours()).padStart(2, '0')}${String(when.getMinutes()).padStart(2, '0')}`;
+            const a = document.createElement('a');
+            a.href = out.toDataURL('image/png');
+            a.download = `azu-sky-${stamp}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setSnapMsg(L('Snapshot saved as a PNG with the time, place and field of view on it.', 'اللقطة اتحفظت PNG ومعاها الوقت والمكان ومجال الرؤية.'));
+        } catch {
+            setSnapMsg(L('The snapshot could not be saved in this browser. Take a screenshot of the screen instead.', 'المتصفح ده مش قادر يحفظ اللقطة. خد لقطة شاشة بدالها.'));
+        }
+    }
+
     const fmt = (n: number, d = 1) => n.toLocaleString(ar ? 'ar-EG' : 'en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 });
 
     return <section className={`azu-section azu-flow azu-sky${night ? ' azu-sky-night' : ''}`}>
@@ -895,11 +1123,14 @@ export function SkyTool() {
             <button type="button" className={`azu-btn${night ? ' azu-btn-primary' : ''}`} onClick={() => setNight(v => !v)} aria-pressed={night}>
                 <Icon name="target" size={15} /> {night ? L('Night vision on', 'رؤية ليلية') : L('Night vision', 'الرؤية الليلية')}
             </button>
+            <button type="button" className="azu-btn" onClick={snap}><Icon name="camera" size={15} /> {L('Save snapshot', 'لقطة السما')}</button>
             <button type="button" className="azu-btn" onClick={locate}><Icon name="globe" size={15} /> {L('My location', 'موقعي')}</button>
             <select className="azu-input azu-sky-city" value={city} onChange={e => { setCity(Number(e.target.value)); setGeo(null); }} aria-label={L('City', 'المدينة')}>
                 {CITIES.map((c, i) => <option key={c.en} value={i}>{pickLang(c.en, c.ar)}</option>)}
             </select>
         </div>
+
+        {snapMsg && <p className="azu-sky-note" role="status">{snapMsg}</p>}
 
         {tourOpen && <div className="azu-sky-tours" role="group" aria-label={L('Guided tours', 'جولات مُرشدة')}>
             {TOURS.map(t => <button key={t.id} type="button" className={`azu-btn${tourId === t.id ? ' azu-btn-primary' : ''}`} onClick={() => { setTourId(t.id); setTourOpen(false); goStep(t, 0); }}>
@@ -988,6 +1219,31 @@ export function SkyTool() {
             <p className="azu-sky-ecl-note">{L('At local noon the Sun stands 90° − |latitude − declination| above the horizon, so its height alone gives the latitude. The two numbers above should match; a gap of about 0.02° is the air bending the light.', 'وقت الظهر الشمس بتبقى على ارتفاع ٩٠° − |خط العرض − الميل|، فالارتفاع لوحده بيدّي خط العرض. الرقمين فوق المفروض يتطابقوا، والفرق اللي حوالي ٠٫٠٢° سببه انكسار الضوء في الهوا.')}</p>
         </div>}
 
+        {hrStars.length > 0 && <div className="azu-sky-hr-card">
+            <b>{L('Hertzsprung–Russell diagram', 'مخطط هرتزبرونغ-راسل')}</b>
+            <HRDiagram stars={hrStars} ar={ar} />
+        </div>}
+
+        <div className="azu-sky-lp-card">
+            <LightPollution cls={bortle} setCls={setBortle} up={lp.up} seen={lp.seen} catMax={lp.catMax} faintest={lp.faintest} ar={ar} />
+        </div>
+
+        <div className="azu-sky-size-card">
+            <SizeComparison ar={ar} />
+        </div>
+
+        {tonight && <div className="azu-sky-tonight-card">
+            <Tonight rows={tonight.rows} ar={ar} sunset={tonight.sunset} sunrise={tonight.sunrise} place={loc.label} />
+        </div>}
+
+        <div className="azu-sky-ep-card">
+            <Eyepiece ar={ar} />
+        </div>
+
+        <div className="azu-sky-quiz-card">
+            <Quiz ar={ar} />
+        </div>
+
         {ecl && <div className="azu-sky-ecl">
             <b>{L('Next eclipses', 'الكسوف والخسوف الجايين')}</b>
             <ul>
@@ -1002,10 +1258,25 @@ export function SkyTool() {
                 <div className="azu-sky-info-head">
                     <span className="azu-sky-dot" style={{ background: sel.color }} />
                     <b>{ar ? sel.nameAr : sel.nameEn}</b>
-                    <span className="azu-tag">{sel.kind === 'star' ? L('Star', 'نجم') : L('Solar system', 'مجموعة شمسية')}</span>
+                    <span className="azu-tag">{sel.kind === 'star' ? L('Star', 'نجم') : sel.kind === 'deep' ? L('Deep sky', 'جسم عميق') : L('Solar system', 'مجموعة شمسية')}</span>
                 </div>
+                {(() => {
+                    const ph = sel.photo ? PHOTOS[sel.photo] : null;
+                    if (!ph) return null;
+                    const base = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
+                    return <figure className="azu-sky-photo">
+                        <img src={base.replace(/\/?$/, '/') + ph.src} alt={ar ? ph.captionAr : ph.captionEn} loading="lazy" decoding="async" width={900} height={600} />
+                        <figcaption>
+                            <span>{ar ? ph.captionAr : ph.captionEn}</span>
+                            <span className="azu-sky-photo-credit">
+                                {L('Photo', 'الصورة')}: {ph.credit} · <a href={ph.licenceUrl || ph.page} target="_blank" rel="noopener noreferrer">{ph.licence}</a> · <a href={ph.page} target="_blank" rel="noopener noreferrer">{L('source', 'المصدر')}</a>
+                            </span>
+                        </figcaption>
+                    </figure>;
+                })()}
                 <dl>
                     {sel.mag !== null && <><dt>{L('Apparent magnitude', 'القدر الظاهري')}</dt><dd dir="ltr">{fmt(sel.mag, 2)}</dd></>}
+                    {sel.desig && <><dt>{L('Designation', 'التسمية')}</dt><dd dir="ltr">{sel.desig}</dd></>}
                     {sel.distLy && <><dt>{L('Distance', 'المسافة')}</dt><dd dir="ltr">{fmt(sel.distLy)} {L('light years', 'سنة ضوئية')}</dd></>}
                     {sel.distKm && <><dt>{L('Distance from Earth', 'المسافة من الأرض')}</dt><dd dir="ltr">{fmt(sel.distKm / 1e6, 2)} {L('million km', 'مليون كم')}</dd></>}
                     {sel.diamKm && <><dt>{L('Diameter', 'القطر')}</dt><dd dir="ltr">{fmt(sel.diamKm)} {L('km', 'كم')}</dd></>}
