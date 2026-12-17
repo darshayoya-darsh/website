@@ -15,7 +15,7 @@ import { Reveal, Crumb } from './ui';
 import {
     RESEARCH_DISCIPLINES, RESOURCES, ACADEMY_STAGES, ACADEMY_FORMATS, TOOL_FUNCTIONS,
     JOURNAL_CHECKS, JOURNAL_TYPES, JOURNEY, FEATURED_IDS, ACCESS_LABEL, LEVEL_LABEL, KIND_LABEL,
-    discAr, resourceById, searchResearch, COURSES, COURSE_TOPIC, COURSE_LANG,
+    discAr, discById, resourceById, searchResearch, COURSES, COURSE_TOPIC, COURSE_LANG,
 } from './research';
 import type { Resource, ResKind, ResAccess, Discipline, CourseLang } from './research';
 import './strings_rh';
@@ -54,7 +54,7 @@ function ResCard({ r, withUses = false }: { r: Resource; withUses?: boolean }) {
         <p className="azu-rh-res-about" dir="auto">{pickLang(r.about, RES_AR[r.id]?.about)}</p>
         <div className="azu-rh-res-disc" dir="auto">
             <Icon name="target" size={13} />
-            {r.disc.length ? r.disc.map((x) => discName(x, discAr(x))).join(' · ') : t('sw.all_fields')}
+            {r.disc.length ? r.disc.map((x) => discName(x, discById(x)?.en || discAr(x))).join(' · ') : t('sw.all_fields')}
         </div>
         {withUses && r.uses.length > 0 && <ul className="azu-ticks azu-rh-uses" dir="auto">{(RES_AR[r.id]?.uses || r.uses).map(u => <li key={u}>{u}</li>)}</ul>}
         {r.note && <p className="azu-rh-res-note" dir="auto">{pickLang(r.note, NOTE_AR[r.note])}</p>}
@@ -143,7 +143,7 @@ export function ResearchHub() {
         <Reveal stagger className="azu-rh-discgrid">
             {RESEARCH_DISCIPLINES.map(d => <Link key={d.id} to={`/research/discipline/${d.id}`} className="azu-rh-disc">
                 <span className="azu-rh-disc-icon"><Icon name={d.icon} size={22} /></span>
-                <span className="azu-rh-disc-ar" dir="auto">{discName(d.id, d.ar)}</span>
+                <span className="azu-rh-disc-ar" dir="auto">{discName(d.id, d.en)}</span>
                 <span className="azu-rh-disc-en">{d.en}</span>
                 <span className="azu-rh-disc-text" dir="auto">{discBlurb(d.id, d.blurb)}</span>
                 <span className="azu-rh-disc-count">{t('rh.sources_n', { n: RESOURCES.filter(r => inDisc(r, d.id)).length })}</span>
@@ -320,7 +320,7 @@ export function ResearchLibrary() {
             <div className="azu-filters">
                 <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>{t('rh.all_fields')}</button>
                 {RESEARCH_DISCIPLINES.map(d => <button key={d.id} type="button" className={`azu-filter${disc === d.id ? ' is-on' : ''}`} onClick={() => setDisc(d.id)}>
-                    <Icon name={d.icon} size={14} /> {discName(d.id, d.ar)}
+                    <Icon name={d.icon} size={14} /> {discName(d.id, d.en)}
                 </button>)}
             </div>
         </div>
@@ -460,7 +460,7 @@ export function ResearchDisciplineById() {
 export function ResearchDiscipline({ disc }: { disc: Discipline }) {
     const mine = RESOURCES.filter(r => r.disc.includes(disc.id));
     return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('rh.crumb_research'), to: '/research' }, { label: t('rh.crumb_res'), to: '/research/resources' }, { label: discName(disc.id, disc.ar) }]} />
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('rh.crumb_research'), to: '/research' }, { label: t('rh.crumb_res'), to: '/research/resources' }, { label: discName(disc.id, disc.en) }]} />
         <div className="azu-rh-dishero">
             <span className="azu-rh-dishero-icon"><Icon name={disc.icon} size={30} /></span>
             <div>

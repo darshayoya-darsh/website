@@ -1,6 +1,6 @@
 import React from 'react';
 import { INTEREST_GROUPS, GROUP_AR, ITEM_AR } from './interests';
-import { pickLang } from './labels';
+import { pickLang, cityLabel } from './labels';
 import { Link } from '@app/router';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { Icon } from './Icon';
@@ -346,7 +346,7 @@ export function CvPage() {
     const progress = useProgress();
     const deptAr = DEPARTMENTS.find((d) => d.id === u?.department)?.ar || '';
     const fac = FACULTIES.find((f) => f.id === u?.faculty);
-    const facAr = fac ? `${fac.ar} — ${fac.city}` : '';
+    const facAr = fac ? `${fac.ar} — ${cityLabel(fac.city)}` : '';
 
     return <section className="azu-section azu-flow">
         <div className="azu-cv-tools" dir="auto">

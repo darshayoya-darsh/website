@@ -12,7 +12,7 @@ import { myGrants, listRequests } from './admin';
 import { Avatar, downscaleAvatar } from './Avatar';
 import { humanErr, humanErrPair } from './errs';
 import { useLang, t, readLang } from './i18n';
-import { pickLang } from './labels';
+import { pickLang, cityLabel } from './labels';
 import { plural } from './plural';
 import { MyAcademicChange } from './ProfileChange';
 import { ACC_AR } from './ar3';
@@ -154,7 +154,7 @@ function AdminLink() {
 }
 
 
-const facName = (id: string) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${f.ar} - ${f.city}` : id; };
+const facName = (id: string) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${f.ar} - ${cityLabel(f.city)}` : id; };
 const trackLabel = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || PROGRAMS.find((d) => d.id === id)?.ar || id;
 
 /* Name, academic data and password, each saved on its own. */
@@ -242,7 +242,7 @@ function AccountDetails() {
             <label className="azu-field">{pickLang('Faculty', ACC_AR.faculty)}
                 <select className={sel} value={faculty} onChange={(e) => { setFaculty(e.target.value); setDept(''); setTrack(''); }}>
                     <option value="">{pickLang('Choose…', ACC_AR.choose)}</option>
-                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} - {f.city}</option>)}
+                    {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} - {cityLabel(f.city)}</option>)}
                 </select>
             </label>
             <label className="azu-field">{pickLang('Type', ACC_AR.kind)}

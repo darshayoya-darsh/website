@@ -6,9 +6,6 @@ import { Crumb } from '../ui';
 import './microscope.css';
 import { CURRENT_NAMES } from './formerNames';
 
-declare const __AZU_BUILD__: string;
-const BUILD = typeof __AZU_BUILD__ === 'string' ? __AZU_BUILD__ : 'dev';
-
 /** The credit link has to name the site it actually opens. */
 function sourceLabel(url: string) {
     const u = (url || '').toLowerCase();
@@ -439,6 +436,5 @@ export function MicroscopeTool() {
             </p>}
         </>}
 
-        <p className="azu-mic-build">{L('Build', 'الإصدار')} <b dir="ltr">{BUILD}</b></p>
     </section>;
 }

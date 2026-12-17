@@ -13,9 +13,6 @@ import { Tonight, type TonightRow } from './Tonight';
 import { Eyepiece } from './Eyepiece';
 import './sky.css';
 
-declare const __AZU_BUILD__: string;
-const BUILD = typeof __AZU_BUILD__ === 'string' ? __AZU_BUILD__ : 'dev';
-
 /* ================= data ================= */
 
 type Star = { ra: number; dec: number; mag: number; bv: number };
@@ -1292,7 +1289,6 @@ export function SkyTool() {
             `موقع الرصد: ${loc.label} (${fmt(loc.lat, 2)}°، ${fmt(loc.lon, 2)}°) · النجوم من كتالوج هيبارخوس (d3-celestial، BSD-3) · المواضع بتتحسب في متصفحك بمكتبة astronomy-engine (MIT، VSOP87) ومقارنة بـJPL Horizons.`,
         )}</p>
 
-        <p className="azu-sky-build">{L('Build', 'الإصدار')} <b dir="ltr">{BUILD}</b></p>
     </section>;
 }
 
