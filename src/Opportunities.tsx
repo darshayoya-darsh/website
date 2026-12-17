@@ -163,7 +163,7 @@ export function OpportunitiesPage() {
         {error && <div className="azu-empty" role="alert"><p>{pickLang('Could not load opportunities right now. Try again in a moment.', OPP_AR.loadErr)}</p></div>}
         {!loading && !error && (!isCareer || inSection.length > 0) && (shown.length === 0
             ? <div className="azu-empty" dir="auto"><p>{inSection.length === 0
-                ? pickLang('No opportunities are published in this section yet. They are added once their official source is checked.', OPP_AR.emptySection)
+                ? pickLang('No opportunities are published in this section yet. Each one is added here after its official source is checked, and it names who offers it, when it runs and the application deadline.', OPP_AR.emptySection)
                  : view === 'closed' ? pickLang('No closed opportunities.', OPP_AR.emptyClosed) : pickLang('No results match. Try changing the search or the filters.', OPP_AR.emptyMatch)}</p></div>
             : <>
                 {isCareer && <h2 className="azu-opp-sub" dir="auto">{pickLang('Articles and links', OPP_AR.careerArticles)}</h2>}

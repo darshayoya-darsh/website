@@ -172,7 +172,7 @@ export function ExperiencesPage() {
             {places.map((x) => <button key={x} type="button" className={`azu-filter${place === x ? ' is-on' : ''}`} onClick={() => setPlace(x)}>{x}</button>)}
         </div>}
         {!rows && !err && <p className="azu-admin-note" dir="auto">{pickLang('One moment…', EXP_AR.loading)}</p>}
-        {rows && rows.length === 0 && <p className="azu-sched-empty" dir="auto">{pickLang('No published experiences yet. The first ones are coming soon, and you can share yours below.', EXP_AR.empty)}</p>}
+        {rows && rows.length === 0 && <p className="azu-sched-empty" dir="auto">{pickLang('No published experiences yet. Every experience here says what its writer learned, where, and what was hard about it. The first ones are coming soon, and you can share yours below - it is reviewed before it goes up.', EXP_AR.empty)}</p>}
         {rows && rows.length > 0 && shown.length === 0 && <p className="azu-sched-empty" dir="auto">{pickLang('No experiences match this choice.', EXP_AR.noMatch)}</p>}
         <div className="azu-exp-grid">{shown.map((e) => <ExpCard key={e.id} e={e} reaction={
             <HeartBtn n={hearts ? (hearts[e.id]?.n ?? 0) : null} mine={!!hearts?.[e.id]?.mine} busy={heartBusy === e.id} onToggle={() => toggleHeart(e.id)} />
