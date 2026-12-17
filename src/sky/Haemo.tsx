@@ -268,10 +268,10 @@ export function HaemoTool() {
                         : <ol className="azu-haemo-work" dir="auto">
                             <li>{L(`Cells counted = ${nf(total)}`, `الخلايا المعدودة = ${nf(total)}`)}</li>
                             <li>{L(`Volume counted = ${nf2(spec.volUl)} µL`, `الحجم المعدود = ${nf2(spec.volUl)} ميكرولتر`)}</li>
-                            <li>{L(`Before dilution = ${nf(total)} ÷ ${nf2(spec.volUl)} µL = ${nf(before)} cells/µL`,
-                                `قبل التخفيف = ${nf(total)} ÷ ${nf2(spec.volUl)} ميكرولتر = ${nf(before)} خلية/ميكرولتر`)}</li>
-                            <li>{L(`After dilution = ${nf(before)} × ${nf(dilution)} = ${nf(after)} cells/µL`,
-                                `بعد التخفيف = ${nf(before)} × ${nf(dilution)} = ${nf(after)} خلية/ميكرولتر`)}</li>
+                            <li>{L(`Before dilution = ${nf(total)} ÷ ${nf2(spec.volUl)} µL = ${nf2(before)} cells/µL`,
+                                `قبل التخفيف = ${nf(total)} ÷ ${nf2(spec.volUl)} ميكرولتر = ${nf2(before)} خلية/ميكرولتر`)}</li>
+                            <li>{L(`After dilution = ${nf2(before)} × ${nf(dilution)} = ${nf(after)} cells/µL`,
+                                `بعد التخفيف = ${nf2(before)} × ${nf(dilution)} = ${nf(after)} خلية/ميكرولتر`)}</li>
                         </ol>}
                 {total > 0 && dilOk && <div className="azu-haemo-final" dir="auto">
                     <span>{L('Concentration', 'التركيز')}</span>
