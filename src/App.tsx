@@ -25,6 +25,7 @@ const AboutComments = lazyChunk(() => import('./AboutComments').then(m => ({ def
 import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { useAcad } from './acadStore';
 import { acadLine } from './acadLine';
+import { normAr } from './search';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
@@ -979,18 +980,36 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
         <Flow404 backTo={yearBase(faculty, dept, year)} backLabel={`Back to ${YEAR_NAMES[year]}`} />
     </section>;
     const courses = term === 1 ? track.t1 : track.t2;
+    /* بحث في مقررات الترم: بالاسم أو الكود، وبيتجاهل التشكيل وصيغ الحروف العربية
+       (أ/ا، ى/ي، ة/ه) زي باقي البحث في المنصة. */
+    const [q, setQ] = React.useState('');
+    const nq = normAr(q.trim());
+    const shown = nq ? courses.filter((c) => normAr(c[1]).includes(nq) || normAr(c[0] || '').includes(nq)) : courses;
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: ti ?? 0, name: track.track } : undefined, term)} />
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
         <h1 className="azu-title">{readLang() === 'en' ? <>{YEAR_NAMES[year]} · {TERM_NAMES[term]}{tracks.length > 1 ? <bdi dir="rtl" style={{ display: 'block' }}>{track.track}</bdi> : null}</> : <>{tracks.length > 1 ? <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</>}</h1>
         {courses.length === 0
             ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
-            : <div className="azu-course-grid">
-                {courses.map((c, ci) => <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="auto">
-                    <span className="azu-coursebtn-name">{c[1]}</span>
-                    {c[0] && <span className="azu-coursebtn-code">{c[0]}</span>}
-                </Link>)}
-            </div>}
+            : <>
+                <div className="azu-course-search">
+                    <input className="azu-input" dir="auto" value={q} onChange={(e) => setQ(e.target.value)}
+                        placeholder={pickLang('Search this term’s courses by name or code', 'دوّر على مقرر في الترم ده بالاسم أو بالكود')}
+                        aria-label={pickLang('Search courses', 'بحث في المقررات')} />
+                    {nq && <p className="azu-admin-note" role="status">{pickLang(`${shown.length} of ${courses.length} courses`, `${shown.length} من ${courses.length} مقرر`)}</p>}
+                </div>
+                {shown.length === 0
+                    ? <div className="azu-empty"><Icon name="search" size={28} /><p>{pickLang('No course matches that. Try the code or part of the name.', 'مفيش مقرر مطابق. جرّب الكود أو جزء من الاسم.')}</p></div>
+                    : <div className="azu-course-grid">
+                        {shown.map((c) => {
+                            const ci = courses.indexOf(c);
+                            return <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="auto">
+                                <span className="azu-coursebtn-name">{c[1]}</span>
+                                {c[0] && <span className="azu-coursebtn-code">{c[0]}</span>}
+                            </Link>;
+                        })}
+                    </div>}
+            </>}
         <BrowseFaculties />
     </section>;
 }
