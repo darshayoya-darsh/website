@@ -308,7 +308,7 @@ export function AlumniPage() {
         if (!consent) { setMsg({ kind: 'err', text: L('Agree first, then we save the profile.', 'وافق الأول، وبعدها بنحفظ الملف.') }); return; }
         act('reg', async () => {
             const r = await alumniRegister({
-                full_name: reg.full_name.trim(), faculty: auth?.user.faculty || 'boys-cairo',
+                full_name: reg.full_name_ar.trim() || reg.full_name_en.trim(), faculty: auth?.user.faculty || 'boys-cairo',
                 department: reg.department || null, grad_year: reg.grad_year ? Number(reg.grad_year) : null,
                 job_title: reg.job_title || null, employer: reg.employer || null, city: reg.city || null,
                 country: reg.country || 'Egypt', linkedin_url: reg.linkedin_url || null,
@@ -502,9 +502,10 @@ export function AlumniPage() {
                     'سجّل مرة واحدة بالإيميل اللي تحب الخريجين والطلبة يكلّموك عليه. سنة التخرج والكلية بيتحققوا قبل ما الملف يظهر.',
                 )}</p>
                 <div className="azu-comm-formgrid">
-                    <label className="azu-field">{L('Full name', 'الاسم بالكامل')}<input className="azu-input" value={reg.full_name} onChange={(e) => setReg({ ...reg, full_name: e.target.value })} required maxLength={120} /></label>
-                    <label className="azu-field">{L('Name in Arabic (optional)', 'الاسم بالعربي (اختياري)')}<input className="azu-input" value={reg.full_name_ar} onChange={(e) => setReg({ ...reg, full_name_ar: e.target.value })} maxLength={120} /></label>
-                    <label className="azu-field">{L('Name in English (optional)', 'الاسم بالإنجليزي (اختياري)')}<input className="azu-input" dir="ltr" value={reg.full_name_en} onChange={(e) => setReg({ ...reg, full_name_en: e.target.value })} maxLength={120} /></label>
+                    {/* اسمين بس: عربي وإنجليزي، والاتنين إجباريين. الاسم اللي بيعرض في الدليل
+                        بيتاخد من الاتنين حسب لغة الصفحة، ومفيش خانة اسم تالتة. */}
+                    <label className="azu-field">{L('Name in Arabic', 'الاسم بالعربي')}<input className="azu-input" value={reg.full_name_ar} onChange={(e) => setReg({ ...reg, full_name_ar: e.target.value })} required maxLength={120} /></label>
+                    <label className="azu-field">{L('Name in English', 'الاسم بالإنجليزي')}<input className="azu-input" dir="ltr" value={reg.full_name_en} onChange={(e) => setReg({ ...reg, full_name_en: e.target.value })} required maxLength={120} /></label>
                     <label className="azu-field">{L('Department', 'القسم')}
                         <select className="azu-input" value={reg.dept_id} onChange={(e) => setReg({ ...reg, dept_id: e.target.value, department: DEPARTMENTS.find((d) => d.id === e.target.value)?.en || '' })}>
                             <option value="">{L('Choose…', 'اختار…')}</option>
@@ -529,7 +530,7 @@ export function AlumniPage() {
                     <span>{L('I agree to my profile showing to other graduates and to students, with my name, field and city.',
                         'أوافق إن ملفي يظهر للخريجين والطلبة، باسمي ومجالي ومدينتي.')}</span>
                 </label>
-                <button type="submit" className="azu-cbtn primary" disabled={busy === 'reg' || !reg.full_name.trim() || !reg.email.trim()}>
+                <button type="submit" className="azu-cbtn primary" disabled={busy === 'reg' || !reg.full_name_ar.trim() || !reg.full_name_en.trim() || !reg.email.trim()}>
                     {busy === 'reg' ? L('Saving…', 'بيحفظ…') : L('Save my profile', 'احفظ ملفي')}
                 </button>
             </form>}
