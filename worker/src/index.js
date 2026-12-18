@@ -5,7 +5,10 @@ import { healthTick } from './health.js';
    - /upload (POST multipart): scoped-admin course-file upload to Backblaze B2,
      metadata row in Supabase under the caller's own JWT so RLS enforces scope.
    - /delete (POST): removes the B2 object and the files row (RLS enforced).
-   - /file-url (GET): short-lived download URL for a live file, any signed-in
+   - /file (GET): streams a live file's bytes from the edge (Range supported), opened with the
+     short-lived ticket /file-url issues. Every download goes through Cloudflare, never straight
+     from B2, so the transfer stays inside the partner's free egress.
+   - /file-url (GET): short-lived download ticket for a live file, any signed-in
      student; admins can fetch URLs for anything in their scope.
    Secrets (wrangler secret put): GEMINI_API_KEY, GROQ_API_KEY, B2_KEY_ID, B2_APPLICATION_KEY.
    Everything else lives in wrangler.toml [vars]. */
@@ -660,14 +663,69 @@ async function handleFileUrl(request, env, url) {
         return json({ error: 'الملف غير متاح.' }, 403);
     }
 
-    const auth = await b2Call(env, 'b2_get_download_authorization', {
-        bucketId: env.B2_BUCKET_ID,
-        fileNamePrefix: row.b2_key,
-        validDurationInSeconds: Number(env.FILE_URL_TTL || 300),
-    });
-    const a = await b2Authorize(env);
-    const name = row.b2_key.split('/').map(encodeURIComponent).join('/');
-    return json({ url: `${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}?Authorization=${encodeURIComponent(auth.authorizationToken)}` });
+    /* تذكرة قصيرة العمر في KV بدل لينك B2 مباشر: البايتات بعد كده بتخرج من كلاودفلير،
+       فتحميلها من B2 لشبكة شريك مجاني. التذكرة بتتحفظ بعد فحص الجلسة وحالة الملف. */
+    const ttl = Number(env.FILE_URL_TTL || 300);
+    const ticket = await issueFileTicket(env, { id: row.id, key: row.b2_key }, ttl);
+    return json({ url: `${new URL(request.url).origin}/file?k=${ticket}` });
+}
+
+/* ---------- تنزيل الملف عبر الـWorker ----------
+   سبب وجوده: أي بايت بيخرج من B2 للطالب مباشرة بيتحاسب عليه (0.01 دولار/GB بعد 3× المخزَّن)،
+   لكن اللي بيخرج لشبكة Cloudflare مجاني. فكل فتح وتحميل بيعدّي من هنا: كاش حافة ساعة،
+   والمدى بيتقصّ من النسخة الكاملة، والتذكرة بتتفحص قبل أي حاجة. */
+const TICKET_RE = /^[a-f0-9]{32}$/;
+
+async function issueFileTicket(env, payload, ttl) {
+    const t = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    await env.AZU_CACHE.put(`dl:${t}`, JSON.stringify(payload), { expirationTtl: Math.max(60, ttl) });
+    return t;
+}
+
+const DL_MIME = {
+    pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp',
+    doc: 'application/msword', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    ppt: 'application/vnd.ms-powerpoint', pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+    xls: 'application/vnd.ms-excel', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    txt: 'text/plain; charset=utf-8', zip: 'application/zip', mp4: 'video/mp4', mp3: 'audio/mpeg',
+};
+
+async function handleFileDownload(request, env, url) {
+    const t = url.searchParams.get('k') || '';
+    if (!TICKET_RE.test(t)) return json({ error: 'رابط غير صالح.' }, 400);
+    const raw = await env.AZU_CACHE.get(`dl:${t}`);
+    if (!raw) return json({ error: 'انتهت صلاحية الرابط. افتح الملف من جديد.' }, 410);
+    let ticket;
+    try { ticket = JSON.parse(raw); } catch { return json({ error: 'رابط غير صالح.' }, 400); }
+    const id = Number(ticket.id);
+    if (!id || !ticket.key) return json({ error: 'رابط غير صالح.' }, 400);
+    const ext = (String(ticket.key).match(/\.([A-Za-z0-9]+)$/) || [])[1]?.toLowerCase() || '';
+    const mime = DL_MIME[ext] || 'application/octet-stream';
+    const range = request.headers.get('Range');
+    const cacheMax = Number(env.FILE_CACHE_MAX_BYTES || 26214400);
+    const key = fileCacheKey(id);
+    const cached = await caches.default.match(key);
+    if (cached) return sliceFile(await cached.arrayBuffer(), range, mime, 'hit');
+    let r = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const a = await b2Authorize(env);
+        const name = String(ticket.key).split('/').map(encodeURIComponent).join('/');
+        r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}`, { headers: { Authorization: a.token } });
+        if (r.status === 401) { b2auth = null; continue; }
+        break;
+    }
+    if (!r || r.status !== 200) return json({ error: 'تعذر تحميل الملف الآن.' }, 502);
+    const size = Number(r.headers.get('Content-Length') || 0);
+    if (size && size <= cacheMax) {
+        const buf = await r.arrayBuffer();
+        const store = new Response(buf.slice(0), { headers: { 'Content-Type': mime, 'Content-Length': String(buf.byteLength), 'Cache-Control': 'public, max-age=3600' } });
+        await caches.default.put(key, store).catch(() => undefined);
+        return sliceFile(buf, range, mime, 'miss');
+    }
+    const h = { 'Content-Type': mime, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
+    const cl = r.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
+    const cr = r.headers.get('Content-Range'); if (cr) h['Content-Range'] = cr;
+    return new Response(r.body, { status: r.status, headers: cors(h) });
 }
 
 
@@ -1901,6 +1959,7 @@ export default {
             if (url.pathname === '/upload' && request.method === 'POST') return await handleUpload(request, env);
             if (url.pathname === '/delete' && request.method === 'POST') return await handleDelete(request, env);
             if (url.pathname === '/file-url' && request.method === 'GET') return await handleFileUrl(request, env, url);
+            if (url.pathname === '/file' && request.method === 'GET') return await handleFileDownload(request, env, url);
             if (url.pathname === '/files-list' && request.method === 'GET') return await handleFilesList(request, url, env);
             if (url.pathname === '/file-view' && request.method === 'GET') return await handleFileView(request, env, url);
             if (url.pathname === '/news-image-upload' && request.method === 'POST') return await handleNewsImageUpload(request, env);
