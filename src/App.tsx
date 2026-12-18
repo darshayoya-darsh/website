@@ -344,7 +344,7 @@ function MyPanel() {
     const deptTxt = dept ? pickLang(dept.en, dept.ar) : (u.department || '');
     const rawTrack = (u.track || '').trim();
     /* المقارنة بعد شيل «ال» التعريف والمسافات: «الفيزياء والرياضيات» و«فيزياء ورياضيات» نفس الحاجة. */
-    const norm = (x: string) => x.replace(/^\s*ال/, '').replace(/\s+/g, ' ').trim();
+    const norm = (x: string) => x.replace(/[\u064B-\u0652]/g, '').replace(/ال/g, '').replace(/[\s\u00A0]+/g, '').toLowerCase();
     const track = rawTrack && norm(rawTrack) !== norm(deptTxt) && norm(rawTrack) !== norm(dept?.ar || '') && norm(rawTrack) !== norm(dept?.en || '') ? rawTrack : '';
     return <section className="azu-section azu-mypanel">
         <div className="azu-mypanel-card">
