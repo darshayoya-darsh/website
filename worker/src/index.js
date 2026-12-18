@@ -347,7 +347,7 @@ function cors(extra = {}) {
         'Vary': 'Origin',
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
-        'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length',
+        'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length, X-Cache',
         ...extra,
     };
 }
@@ -857,7 +857,7 @@ const DL_MIME = {
     txt: 'text/plain; charset=utf-8', zip: 'application/zip', mp4: 'video/mp4', mp3: 'audio/mpeg',
 };
 
-async function handleFileDownload(request, env, url) {
+async function handleFileDownload(request, env, url, ctx) {
     const t = url.searchParams.get('k') || '';
     if (!TICKET_RE.test(t)) return json({ error: 'رابط غير صالح.' }, 400);
     const raw = await env.AZU_CACHE.get(`dl:${t}`);
@@ -875,20 +875,40 @@ async function handleFileDownload(request, env, url) {
     const streamFrom = Number(env.FILE_STREAM_BYTES || 2097152);
     const size = Number(ticket.size) || 0;
     const key = fileCacheKey(id);
-    if (size > streamFrom) {
+    const fetchB2 = async (withRange) => {
         let r = null;
         for (let attempt = 0; attempt < 2; attempt++) {
             const a = await b2Authorize(env);
             const name = String(ticket.key).split('/').map(encodeURIComponent).join('/');
-            r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}`, { headers: { Authorization: a.token, ...(range ? { Range: range } : {}) } });
+            r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}`, { headers: { Authorization: a.token, ...(withRange ? { Range: withRange } : {}) } });
             if (r.status === 401) { b2auth = null; continue; }
             break;
         }
+        return r;
+    };
+    if (size > streamFrom) {
+        /* الطلب المدى بيتنقل زي ما هو من غير كاش (مفيش حجز للذاكرة).
+           التحميل الكامل بيتخزن في الكاش وهو بيتنقل: tee بيبعت نسخة للطالب ونسخة للكاش
+           من غير ما الملف يتحجز في الذاكرة. التحميل التاني بيجي من الكاش مباشرة. */
+        if (!range) {
+            const cached = await caches.default.match(key);
+            if (cached) {
+                const h = { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'hit' };
+                const cl = cached.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
+                return new Response(cached.body, { status: 200, headers: cors(h) });
+            }
+        }
+        const r = await fetchB2(range);
         if (!r || (r.status !== 200 && r.status !== 206)) return json({ error: 'تعذر تحميل الملف الآن.' }, 502);
-        const h = { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
+        const h = { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': range ? 'bypass' : 'miss' };
         const cl = r.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
         const cr = r.headers.get('Content-Range'); if (cr) h['Content-Range'] = cr;
-        return new Response(r.body, { status: r.status, headers: cors(h) });
+        if (range || !r.body) return new Response(r.body, { status: r.status, headers: cors(h) });
+        const [toClient, toCache] = r.body.tee();
+        const store = new Response(toCache, { headers: { 'Content-Type': mime, 'Cache-Control': 'public, max-age=3600' } });
+        if (ctx && ctx.waitUntil) ctx.waitUntil(caches.default.put(key, store).catch(() => undefined));
+        else await caches.default.put(key, store).catch(() => undefined);
+        return new Response(toClient, { status: 200, headers: cors(h) });
     }
     const cached = await caches.default.match(key);
     if (cached) return sliceFile(await cached.arrayBuffer(), range, mime, 'hit', 'private, no-store');
@@ -2141,7 +2161,7 @@ export default {
             if (url.pathname === '/upload-raw' && request.method === 'POST') return await handleUploadRaw(request, env, url);
             if (url.pathname === '/delete' && request.method === 'POST') return await handleDelete(request, env);
             if (url.pathname === '/file-url' && request.method === 'GET') return await handleFileUrl(request, env, url);
-            if (url.pathname === '/file' && request.method === 'GET') return await handleFileDownload(request, env, url);
+            if (url.pathname === '/file' && request.method === 'GET') return await handleFileDownload(request, env, url, ctx);
             if (url.pathname === '/files-list' && request.method === 'GET') return await handleFilesList(request, url, env);
             if (url.pathname === '/file-view' && request.method === 'GET') return await handleFileView(request, env, url);
             if (url.pathname === '/news-image-upload' && request.method === 'POST') return await handleNewsImageUpload(request, env);
