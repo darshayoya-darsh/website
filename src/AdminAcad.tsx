@@ -122,7 +122,7 @@ export function AcadAdmin() {
         <datalist id="acad-course-names">{officialNames.map((n) => <option key={n} value={n} />)}</datalist>
         <datalist id="acad-track-names">{officialTracks.map((n) => <option key={n} value={n} />)}</datalist>
         <div className="azu-admin-row-actions">
-            {sel(fac, (v) => { setFac(v); if (dept === 'geology' && v.startsWith('girls')) setDept(DEPTS[0].id); }, FACULTIES.map((f) => [f.id, `${f.ar} - ${cityLabel(f.city)}`]))}
+            {sel(fac, (v) => { setFac(v); if (dept === 'geology' && v.startsWith('girls')) setDept(DEPTS[0].id); }, FACULTIES.map((f) => [f.id, `${pickLang(f.en, f.ar)} - ${cityLabel(f.city)}`]))}
             {sel(dept, setDept, DEPTS.filter((d) => !(d.id === 'geology' && fac.startsWith('girls'))).map((d) => [d.id, deptLabel(d.id)]))}
             {sel(year, (v) => setYear(Number(v)), [1, 2, 3, 4].map((y) => [y, YEAR_NAMES[y]]))}
         </div>

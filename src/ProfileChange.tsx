@@ -38,7 +38,7 @@ export type AdminChangeRow = ReqRow & {
     track: string | null;
 };
 
-const facName = (id?: string | null) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${f.ar} - ${cityLabel(f.city)}` : (id || '—'); };
+const facName = (id?: string | null) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${pickLang(f.en, f.ar)} - ${cityLabel(f.city)}` : (id || '—'); };
 const deptName = (id?: string | null) => DEPARTMENTS.find((d) => d.id === id)?.ar || PROGRAMS.find((d) => d.id === id)?.ar || id || '—';
 const yearName = (y?: number | null) => (y ? YEAR_NAMES[y] : '—');
 const trackTxt = (t?: string | null) => t || '—';
