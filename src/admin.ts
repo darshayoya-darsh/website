@@ -281,24 +281,14 @@ export async function uploadCourseFile(meta: UploadMeta, file: File): Promise<Fi
     });
     const t = await tk.json().catch(() => ({}));
     if (!tk.ok) throw new Error(t.error || 'Could not start the upload. Try again.');
-    const up = await fetch(t.uploadUrl, {
+    /* البايتات بتعدّي من الـWorker كـstream لحد B2، فمفيش حجز للملف في ذاكرته ومفيش CORS. */
+    const up = await fetch(`${WORKER}/upload-raw?ticket=${encodeURIComponent(t.ticket)}`, {
         method: 'POST',
-        headers: {
-            Authorization: t.token,
-            'X-Bz-File-Name': encodeURIComponent(t.key),
-            'Content-Type': file.type || 'b2/x-auto',
-            'X-Bz-Content-Sha1': 'do_not_verify',
-        },
+        headers: { Authorization: `Bearer ${at}`, 'Content-Type': file.type || 'application/octet-stream' },
         body: file,
     });
-    if (!up.ok) throw new Error('الرفع اتقطع قبل ما يخلص. جرّب تاني.');
-    const cm = await fetch(`${WORKER}/upload-commit`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ticket: t.ticket }),
-    });
-    const data = await cm.json().catch(() => ({}));
-    if (!cm.ok) throw new Error(data.error || 'Could not finish the upload. Try again.');
+    const data = await up.json().catch(() => ({}));
+    if (!up.ok) throw new Error(data.error || 'الرفع اتقطع قبل ما يخلص. جرّب تاني.');
     return data.file;
 }
 

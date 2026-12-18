@@ -734,13 +734,51 @@ async function handleUploadTicket(request, env) {
     }
     const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
     const key = `${faculty}/${category}/${department}/y${year}/${course}/${kind}/${Date.now()}-${rnd}.${ext}`;
-    const up = await b2Call(env, 'b2_get_upload_url', { bucketId: env.B2_BUCKET_ID });
     const ticket = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
     await env.AZU_CACHE.put(`up:${ticket}`, JSON.stringify({
         key, uid: user.id, exp: Date.now() + UPLOAD_TICKET_TTL * 1000, size, mime,
         meta: { faculty, category, department, year, course_code: course, title, kind, ext },
     }), { expirationTtl: UPLOAD_TICKET_TTL });
-    return json({ uploadUrl: up.uploadUrl, token: up.authorizationToken, key, ticket, expiresIn: UPLOAD_TICKET_TTL });
+    return json({ ticket, key, expiresIn: UPLOAD_TICKET_TTL });
+}
+
+/* فحص التذكرة: واحدة، لمستخدم واحد، وبتنتهي. */
+async function readUploadTicket(env, user, ticket) {
+    if (!/^[a-f0-9]{32}$/.test(ticket)) return { res: json({ error: 'طلب غير صالح.' }, 400) };
+    const raw = await env.AZU_CACHE.get(`up:${ticket}`);
+    if (!raw) return { res: json({ error: 'انتهت صلاحية الرفع. ابدأ الرفع من جديد.' }, 410) };
+    let t;
+    try { t = JSON.parse(raw); } catch { return { res: json({ error: 'طلب غير صالح.' }, 400) }; }
+    if (t.uid !== user.id) return { res: json({ error: 'طلب غير صالح.' }, 403) };
+    if (!t.exp || Date.now() > Number(t.exp)) return { res: json({ error: 'انتهت صلاحية الرفع. ابدأ الرفع من جديد.' }, 410) };
+    return { ticket, t };
+}
+
+/* الرفع نفسه بيعدّي من الـWorker كـstream: مفيش حجز للملف في الذاكرة، ومفيش CORS على الباكِت. */
+async function handleUploadRaw(request, env, url) {
+    const token = bearer(request);
+    if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
+    const user = await verifyUser(env, token);
+    if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
+    const got = await readUploadTicket(env, user, String(url.searchParams.get('ticket') || ''));
+    if (got.res) return got.res;
+    const t = got.t;
+    const len = Number(request.headers.get('Content-Length') || 0);
+    if (!len || len !== Number(t.size)) return json({ error: 'حجم الملف مش مطابق. أعد المحاولة.' }, 400);
+    const up = await b2Call(env, 'b2_get_upload_url', { bucketId: env.B2_BUCKET_ID });
+    const r = await fetch(up.uploadUrl, {
+        method: 'POST',
+        headers: {
+            Authorization: up.authorizationToken,
+            'X-Bz-File-Name': encodeURIComponent(t.key),
+            'Content-Type': t.mime || 'b2/x-auto',
+            'X-Bz-Content-Sha1': 'do_not_verify',
+            'Content-Length': String(len),
+        },
+        body: request.body,
+    });
+    if (!r.ok) return json({ error: 'الرفع اتقطع قبل ما يخلص. جرّب تاني.' }, 502);
+    return await finishUploadedObject(env, token, user, got.ticket, t);
 }
 
 async function handleUploadCommit(request, env) {
@@ -750,14 +788,12 @@ async function handleUploadCommit(request, env) {
     if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
     let body;
     try { body = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
-    const ticket = String(body?.ticket || '');
-    if (!/^[a-f0-9]{32}$/.test(ticket)) return json({ error: 'طلب غير صالح.' }, 400);
-    const raw = await env.AZU_CACHE.get(`up:${ticket}`);
-    if (!raw) return json({ error: 'انتهت صلاحية الرفع. ابدأ الرفع من جديد.' }, 410);
-    let t;
-    try { t = JSON.parse(raw); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
-    if (t.uid !== user.id) return json({ error: 'طلب غير صالح.' }, 403);
-    if (!t.exp || Date.now() > Number(t.exp)) return json({ error: 'انتهت صلاحية الرفع. ابدأ الرفع من جديد.' }, 410);
+    const got = await readUploadTicket(env, user, String(body?.ticket || ''));
+    if (got.res) return got.res;
+    return await finishUploadedObject(env, token, user, got.ticket, got.t);
+}
+
+async function finishUploadedObject(env, token, user, ticket, t) {
     /* الملف لازم يكون موجود فعلاً في B2 بنفس الحجم، وإلا مفيش صف في القاعدة. */
     let listed = null;
     try {
@@ -2102,6 +2138,7 @@ export default {
             if (url.pathname === '/upload' && request.method === 'POST') return await handleUpload(request, env);
             if (url.pathname === '/upload-ticket' && request.method === 'POST') return await handleUploadTicket(request, env);
             if (url.pathname === '/upload-commit' && request.method === 'POST') return await handleUploadCommit(request, env);
+            if (url.pathname === '/upload-raw' && request.method === 'POST') return await handleUploadRaw(request, env, url);
             if (url.pathname === '/delete' && request.method === 'POST') return await handleDelete(request, env);
             if (url.pathname === '/file-url' && request.method === 'GET') return await handleFileUrl(request, env, url);
             if (url.pathname === '/file' && request.method === 'GET') return await handleFileDownload(request, env, url);
