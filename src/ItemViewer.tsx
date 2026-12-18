@@ -86,6 +86,13 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
     const [width, setWidth] = React.useState(320);
     const [zoom, setZoom] = React.useState(1);
     const [cur, setCur] = React.useState(1);
+    /* موضع القراءة: آخر صفحة وقف عليها الطالب في كل ملف، عشان لما يرجع للملف يكمّل
+       من مكانه. بنقرا القيمة وقت الفتح بس (useState بادئ) قبل أي تسجيل، لأن أول
+       صفحة بتتسجل أول ما الملف يفتح وكانت هتمسح الموضع المحفوظ. */
+    const [saved] = React.useState<number>(() => {
+        try { return parseInt(localStorage.getItem(`azu.pdfpos.${item.id}`) || '0', 10) || 0; } catch { return 0; }
+    });
+    const canSave = React.useRef(false);
     const body = React.useRef<HTMLDivElement>(null);
 
     const fit = React.useCallback(() => {
@@ -140,10 +147,27 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
         return () => { dead = true; if (pdf) { try { pdf.destroy(); } catch { /* ignore */ } } if (obj) URL.revokeObjectURL(obj); };
     }, [item.id, isPdf]);
 
+    /* الرجوع للموضع: أول ما الـPDF يجهز بنروح لآخر صفحة محفوظة مرة واحدة. */
+    React.useEffect(() => {
+        if (!isPdf || !doc) return;
+        if (!saved || saved < 2 || saved > doc.numPages) { canSave.current = true; return; }
+        setCur(saved);
+        const t = setTimeout(() => {
+            const el = body.current?.querySelector(`[data-pg="${saved}"]`) as HTMLElement | null;
+            if (el) el.scrollIntoView({ block: 'start' });
+            canSave.current = true;
+        }, 450);
+        return () => { clearTimeout(t); canSave.current = true; };
+    }, [doc, isPdf, saved]);
+
     const download = async () => {
         try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(humanErr(e, pickLang('Could not download.','مش قادرين نحمّل الملف.'))); }
     };
-    const onVisible = React.useCallback((n: number) => setCur(n), []);
+    const onVisible = React.useCallback((n: number) => {
+        setCur(n);
+        if (!canSave.current) return;
+        try { localStorage.setItem(`azu.pdfpos.${item.id}`, String(n)); } catch { /* ignore */ }
+    }, [item.id]);
     const total = doc ? doc.numPages : 0;
     const zoomBy = (d: number) => setZoom(z => Math.min(3, Math.max(0.6, Math.round((z + d) * 100) / 100)));
 
@@ -152,6 +176,11 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
             <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>{pickLang('Close','إغلاق')}</button>
             <span className="azu-viewer-title">{item.title}</span>
             <div className="azu-viewer-tools">
+                {isPdf && state === 'ready' && !embed && total > 0 && saved > 1 && cur !== saved && <button type="button" className="azu-btn azu-btn-outline azu-viewer-resume" onClick={() => {
+                    const el = body.current?.querySelector(`[data-pg="${saved}"]`) as HTMLElement | null;
+                    if (el) el.scrollIntoView({ block: 'start' });
+                    setCur(saved);
+                }}>{pickLang(`Resume page ${saved}`, `كمّل من صفحة ${saved}`)}</button>}
                 {isPdf && state === 'ready' && !embed && total > 0 && <span className="azu-viewer-pg" dir="ltr">{cur} / {total}</span>}
                 {state === 'ready' && !embed && <>
                     <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label={pickLang('Zoom out','تصغير')} onClick={() => zoomBy(-0.2)}>-</button>
