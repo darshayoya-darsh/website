@@ -1,4 +1,4 @@
-import { pushTick, digestTick } from './push.js';
+import { pushTick, digestTick, termTick } from './push.js';
 import { healthTick } from './health.js';
 /* AZU Science Worker.
    - / (POST, GET ?m=): AI agent proxy, owns the Groq key server-side.
@@ -2147,6 +2147,10 @@ export default {
         /* كل دقيقتين: إرسال إشعارات الموبايل. الأحد 5ص UTC: الملخص الأسبوعي. */
         if (event.cron === '0 5 * * 0') { ctx.waitUntil(digestTick(env)); return; }
         ctx.waitUntil(healthTick(env).catch(() => {}));
+        /* إشعار المصطلح: الكرون كل دقيقتين، فبينده مرة واحدة بس في اليوم — أول
+           دقيقتين من الساعة ٣ عصرًا UTC، يعني ٥ مساءً بتوقيت القاهرة. */
+        const fired = new Date(event.scheduledTime || Date.now());
+        if (fired.getUTCHours() === 15 && fired.getUTCMinutes() < 2) ctx.waitUntil(termTick(env));
         ctx.waitUntil(pushTick(env));
     },
     async fetch(request, env, ctx) {
@@ -2172,7 +2176,7 @@ export default {
             if (url.pathname === '/push-tick' && request.method === 'POST') {
                 const b = await request.json().catch(() => ({}));
                 if (!env.PUSH_SECRET || b.secret !== env.PUSH_SECRET) return json({ error: 'forbidden' }, 403);
-                try { return json(b.digest ? await digestTick(env) : await pushTick(env), 200); }
+                try { return json(b.term ? await termTick(env) : b.digest ? await digestTick(env) : await pushTick(env), 200); }
                 catch (e) { await logError(env, request, e, 500, '/push-tick'); return json({ error: 'خطأ داخلي.' }, 500); }
             }
             if (url.pathname === '/feedback') return await handleFeedback(request, env);

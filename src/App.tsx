@@ -48,6 +48,8 @@ const ScheduleTool = lazyChunk(() => import('./ScheduleTool').then(m => ({ defau
 const DeckMakerPage = lazyChunk(() => import('./DeckMaker').then(m => ({ default: m.DeckMakerPage })));
 const LabPage = lazyChunk(() => import('./Lab').then(m => ({ default: m.LabPage })));
 const DictionaryPage = lazyChunk(() => import('./Dictionary').then(m => ({ default: m.DictionaryPage })));
+const TermReviewPage = lazyChunk(() => import('./TermReview').then(m => ({ default: m.TermReviewPage })));
+const TermBoardPage = lazyChunk(() => import('./TermReview').then(m => ({ default: m.TermBoardPage })));
 import { Icon, BrandIcon } from './Icon';
 
 /* The official Facebook page has no username; this numeric id is its canonical address. */
@@ -1701,6 +1703,9 @@ export function MemberApp() {
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
+                {/* تدريب المصطلحات: /review هو لينك إشعار المصطلح، فبيفتح على السؤال مباشرة. */}
+                <Route path="/review" element={<TermReviewPage />} />
+                <Route path="/review/board" element={<TermBoardPage />} />
                 <Route path="/year-status" element={<YearStatusPage />} />
                 <Route path="*" element={<SimplePage kicker="404" title={t('p404.title')} icon="search"><p>{t('p404.text')}</p><p><Link to="/" className="azu-btn azu-btn-outline">{t('p404.back')}</Link></p></SimplePage>} />
             </Routes>

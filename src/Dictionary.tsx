@@ -350,6 +350,8 @@ export function DictionaryPage() {
         <p className="azu-lead" dir="auto">{t('dict.lead')}</p>
         {/* التعريفات مكتوبة بالعربي في المحتوى، فبنقولها للقارئ الإنجليزي بدل ما يتفاجئ. */}
         {readLang() !== 'ar' && <p className="azu-admin-note" dir="auto">{pickLang('The definitions are written in Arabic.', 'التعريفات مكتوبة بالعربي.')}</p>}
+        {/* مدخل تدريب المصطلحات: نفس المعجم، بس سؤال ونقط. */}
+        <p className="azu-tq-entry" dir="auto"><Link to="/review" className="azu-btn azu-btn-outline">{t('tq.entry')}</Link></p>
 
         <div dir="auto">
             <label className="azu-field">{t('dict.search_label')}

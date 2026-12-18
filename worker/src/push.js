@@ -152,6 +152,22 @@ export async function pushTick(env, deps = {}) {
     return { pending: pending.length, sent, dead, gone, failed };
 }
 
+/* إشعار المصطلح: الاختيار والحدود كلها في الدالة term_notify_run على السيرفر
+   (٣ إشعارات في الأسبوع بالكتير، فاصل ٤٨ ساعة، وجوه حد الخمسة في اليوم).
+   الـWorker بيناديها مرة واحدة في اليوم، فالتكرار مش ممكن يعمل إشعار زيادة. */
+export async function termTick(env, deps = {}) {
+    const secret = env.PUSH_SECRET;
+    const fetchImpl = deps.fetch || fetch;
+    if (!secret) return { skipped: 'not-configured' };
+    try {
+        const n = await rpc(env, 'term_notify_run', { p_secret: secret, p_max: 500 }, fetchImpl);
+        return { term: n };
+    } catch (e) {
+        await logPushError(env, e, fetchImpl);
+        return { error: String((e && e.message) || e) };
+    }
+}
+
 export async function digestTick(env) {
     const secret = env.PUSH_SECRET;
     if (!secret) return { skipped: 'not-configured' };

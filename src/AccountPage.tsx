@@ -13,6 +13,7 @@ import { useLang, t, readLang } from './i18n';
 import { pickLang, cityLabel } from './labels';
 import { plural } from './plural';
 import { MyAcademicChange } from './ProfileChange';
+import { TermPointsCard } from './TermReview';
 import { ACC_AR } from './ar3';
 import { PW_MIN, pwOk, PasswordMeter } from './PasswordRules';
 
@@ -295,6 +296,7 @@ export function AccountPage() {
                 {session.user.role === 'admin' && <span className="azu-tag">{t('adm.role.super')}</span>}
             </div>
             <AdminLink />
+            <TermPointsCard />
             <AccountDetails />
             <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>{pickLang('Sign out', ACC_AR.signOut)}</button>
         </div>
