@@ -198,3 +198,8 @@
 .azu-sky-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .azu-sky-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px solid var(--azu-line); border-radius: 14px; padding: 6px 10px; background: var(--azu-soft); }
 .azu-sky-groupname { font-size: 12px; letter-spacing: .04em; opacity: .7; margin-inline-end: 4px; }
+
+
+/* بانلات السكاي تحت السما: قسم واحد بعنوان وشبكة، مش كومة كروت ورا بعض. */
+.azu-sky-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 18px; align-items: start; }
+.azu-sky-panels-title { grid-column: 1 / -1; font-size: 18px; margin: 0 0 2px; }

@@ -1219,6 +1219,9 @@ export function SkyTool() {
             </div>
         </div>}
 
+        {/* البانلات تحت السما كانت بتتكوم ورا بعض؛ بقت قسم واحد بعنوان وشبكة عمودين. */}
+        <section className="azu-sky-panels" aria-label={L('More about the sky tonight', 'حاجات تانية عن سما الليلة')}>
+            <h2 className="azu-sky-panels-title">{L('More about the sky tonight', 'حاجات تانية عن سما الليلة')}</h2>
         {sunPath && <div className="azu-sky-sun">
             <b>{L('Your latitude from the Sun', 'خط عرضك من مسار الشمس')}</b>
             <ul>
@@ -1262,6 +1265,8 @@ export function SkyTool() {
             </ul>
             <p className="azu-sky-ecl-note">{L('These are worldwide dates. Whether you can see it from your own city needs a local check.', 'التواريخ دي عالمية. إنك تشوفه من مدينتك محتاج حساب محلي.')}</p>
         </div>}
+
+        </section>
 
         <div className="azu-sky-info" role="status">
             {sel ? <>
