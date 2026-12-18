@@ -372,6 +372,12 @@ export function AuthPage() {
     const session = useAuth();
     // The page opens on "Sign in" for everyone; "New account" is one tap away.
     const [mode, setMode] = React.useState<'in' | 'up'>('in');
+    /* بعد الدخول، /account هو العنوان الرسمي — بنستبدل /signin من غير ما نضيف خطوة في التاريخ. */
+    React.useEffect(() => {
+        if (session && window.location.hash.replace(/^#/, '').split('?')[0] === '/signin') {
+            window.history.replaceState(null, '', '#/account');
+        }
+    }, [session]);
     const [name, setName] = React.useState('');
     const [email, setEmail] = React.useState('');
     const [pw, setPw] = React.useState('');
