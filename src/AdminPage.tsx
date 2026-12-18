@@ -14,7 +14,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, moveFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -369,6 +369,26 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     const [bulkAsk, setBulkAsk] = React.useState(false);
     const [bulkBusy, setBulkBusy] = React.useState(false);
     const [editId, setEditId] = React.useState(0);
+
+    /* نقل ملف لدفعة تانية (كلية/قسم/سنة) — القاعدة بتتحقق من النطاق القديم والجديد. */
+    const [moveId, setMoveId] = React.useState(0);
+    const [moveFac, setMoveFac] = React.useState('');
+    const [moveDep, setMoveDep] = React.useState('');
+    const [moveYr, setMoveYr] = React.useState('');
+    const startMove = (f: { id: number; faculty: string; department: string | null; year: number | null }) => {
+        setMoveId(f.id); setMoveFac(f.faculty); setMoveDep(f.department || ''); setMoveYr(f.year ? String(f.year) : '');
+    };
+    const saveMove = async (id: number) => {
+        if (!moveFac || !moveDep || !moveYr) { setErr(pickLang('Choose the faculty, the department and the year.', 'اختار الكلية والقسم والسنة.')); return; }
+        setBusyId(id); setErr(''); setOk('');
+        try {
+            await moveFile(id, moveFac, moveDep, Number(moveYr));
+            setFiles(files.map((x) => x.id === id ? { ...x, faculty: moveFac, department: moveDep, year: Number(moveYr) } : x));
+            setMoveId(0);
+            setOk(pickLang('The file was moved.', 'الملف اتنقل.'));
+        } catch (ex) { setErr(humanErr(ex, 'Could not move the file.')); }
+        finally { setBusyId(0); }
+    };
     const [editVal, setEditVal] = React.useState('');
     const mine = React.useMemo(() => files.filter((f) => canManage(grants, isSuper, f.faculty, f.department, f.year)), [files, grants, isSuper]);
     const facs = [...new Set(mine.map((f) => f.faculty))];
@@ -505,6 +525,22 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setEditId(0)}>{tr('adm.t.cancel')}</button>
                     </span>
                     : <span className="azu-admin-row-title">{f.title}</span>}
+                {moveId === f.id && <span className="azu-admin-edit" style={{ flexWrap: 'wrap', gap: 6 }}>
+                    <select className="azu-input" value={moveFac} onChange={(e) => { setMoveFac(e.target.value); setMoveDep(''); }} aria-label={pickLang('Faculty', 'الكلية')}>
+                        {FACULTIES.map((x) => <option key={x.id} value={x.id}>{pickLang(x.en, x.ar)} — {cityLabel(x.city)}</option>)}
+                    </select>
+                    <select className="azu-input" value={moveDep} onChange={(e) => setMoveDep(e.target.value)} aria-label={pickLang('Department', 'القسم')}>
+                        <option value="">{pickLang('Choose the department…', 'اختار القسم…')}</option>
+                        {DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(moveFac)).map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
+                        {programsFor(moveFac).map((pr) => <option key={pr.id} value={pr.id}>{pickLang(pr.en, pr.ar)}</option>)}
+                    </select>
+                    <select className="azu-input" value={moveYr} onChange={(e) => setMoveYr(e.target.value)} aria-label={pickLang('Year', 'السنة')}>
+                        <option value="">{tr('adm.t.choose_the_year')}</option>
+                        {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
+                    </select>
+                    <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busyId === f.id} onClick={() => void saveMove(f.id)}>{tr('adm.t.save')}</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setMoveId(0)}>{tr('adm.t.cancel')}</button>
+                </span>}
                 <span className="azu-admin-row-meta">
                     {kindName(f.kind)} · {pickLang('order', 'ترتيب')} {f.sort_order ?? 0} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
                 </span>
@@ -512,6 +548,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)} disabled={busyId === f.id}>{tr('adm.t.open')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setEditId(f.id); setEditVal(f.title); }} disabled={busyId === f.id}>{tr('adm.t.rename')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => startMove(f)} disabled={busyId === f.id}>{pickLang('Move', 'نقل')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, -1)} disabled={busyId === f.id} aria-label={pickLang(`Move ${f.title} up in the order`, `تحريك ${f.title} لأعلى في الترتيب`)}>↑</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, 1)} disabled={busyId === f.id} aria-label={pickLang(`Move ${f.title} down in the order`, `تحريك ${f.title} لأسفل في الترتيب`)}>↓</button>
                 {deletable(f) &&
