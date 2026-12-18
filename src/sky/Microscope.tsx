@@ -363,9 +363,8 @@ export function MicroscopeTool() {
         {listErr && <p className="azu-admin-err" role="alert">{listErr}</p>}
 
         {all.length > 0 && <div className="azu-mic-list-wrap">
-            <div className="azu-mic-count">{groups.length < shown.length
-                ? L(`${groups.length} of ${all.length} entries (${shown.length} slides)`, `${groups.length} من ${all.length} مدخل (${shown.length} شريحة)`)
-                : L(`${shown.length} of ${all.length} slides`, `${shown.length} من ${all.length} شريحة`)}</div>
+            {/* رقمين مختلفين من غير شرح بيوّروا المنصة ضعيفة: بنقول العينات والشرائح بالاسم. */}
+            <div className="azu-mic-count">{L(`${groups.length} samples · ${shown.length} slides`, `${groups.length} عينة · ${shown.length} شريحة`)}</div>
             <div
                 className="azu-mic-list"
                 role="list"
