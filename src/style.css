@@ -5848,3 +5848,10 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 
 /* مولّد الاقتباسات: نص الاقتباس في سطر واضح. */
 .azu-cite-out { background: var(--azu-soft); border: 1px solid var(--azu-line); border-radius: 12px; padding: 12px 14px; margin: 8px 0; line-height: 1.7; }
+
+
+/* إظهار/إخفاء كلمة السر في صفحة الدخول. */
+.azu-pw-wrap { position: relative; display: block; }
+.azu-pw-wrap .azu-input { padding-inline-end: 64px; }
+.azu-pw-eye { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 12px; cursor: pointer; opacity: .75; padding: 6px 8px; }
+.azu-pw-eye:hover { opacity: 1; }

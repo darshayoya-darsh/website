@@ -372,6 +372,8 @@ export function AuthPage() {
     const session = useAuth();
     // The page opens on "Sign in" for everyone; "New account" is one tap away.
     const [mode, setMode] = React.useState<'in' | 'up'>('in');
+    /* زرار إظهار/إخفاء كلمة السر — الطالب بيكتب كلمة طويلة ومحتاج يتأكد منها. */
+    const [showPw, setShowPw] = React.useState(false);
     /* بعد الدخول، /account هو العنوان الرسمي — بنستبدل /signin من غير ما نضيف خطوة في التاريخ. */
     React.useEffect(() => {
         if (session && window.location.hash.replace(/^#/, '').split('?')[0] === '/signin') {
@@ -713,7 +715,12 @@ export function AuthPage() {
                     <input className="azu-input" type="email" autoComplete="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={onEnter} placeholder={pickLang('name@example.com', ACC_AR.emailPh)} required />
                 </label>
                 <label className="azu-field">{pickLang('Password', ACC_AR.pwHead)}
-                    <input className="azu-input" type="password" autoComplete={mode === 'in' ? 'current-password' : 'new-password'} dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={onEnter} required minLength={mode === 'up' ? PW_MIN : undefined} />
+                    <span className="azu-pw-wrap">
+                        <input className="azu-input" type={showPw ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={onEnter} required minLength={mode === 'up' ? PW_MIN : undefined} />
+                        <button type="button" className="azu-pw-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? pickLang('Hide the password', 'اخفي كلمة السر') : pickLang('Show the password', 'اظهر كلمة السر')} aria-pressed={showPw}>
+                            {showPw ? pickLang('Hide', 'اخفي') : pickLang('Show', 'اظهر')}
+                        </button>
+                    </span>
                 </label>
                 {mode === 'up' && pw && <PasswordMeter pw={pw} />}
                 {mode === 'up' && <label className="azu-field">{pickLang('Confirm password', ACC_AR.confirmPassword)}
