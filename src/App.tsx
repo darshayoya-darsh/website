@@ -811,7 +811,7 @@ function DeptMapPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
         {needle && <p className="azu-admin-note" dir="auto">{(() => {
             let n = 0;
             for (const { tracks } of years) for (const tr of tracks) n += tr.t1.filter(keep).length + tr.t2.filter(keep).length;
-            return pickLang(`${n} matching courses`, `${n} مقرر مطابق`);
+            return n === 1 ? pickLang('1 matching course', 'مقرر واحد مطابق') : pickLang(`${n} matching courses`, `${n} مقرر مطابق`);
         })()}</p>}
         <div className="azu-map" dir="auto">
             {years.map(({ y, tracks }) => <div key={y} className="azu-map-year">
