@@ -2,6 +2,7 @@ import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { uploadCourseFile, fileUrl } from './admin';
 import type { FileRow } from './admin';
 import { call } from './api';
+import { readCache, writeCache } from './cache';
 
 /* "جدولي": cohort timetables. Students read them publicly; admins write them
    under the same scope rules as files (enforced by the database). */
@@ -39,8 +40,13 @@ export interface CalRow {
     is_approximate: boolean; note_ar: string | null; note_en: string | null;
 }
 export async function loadCalendar(faculty: string): Promise<CalRow[]> {
+    /* التقويم بيتغيّر مرة في الترم، فبيتكاش ١٠ دقايق في المتصفح بدل ما يتطلب مع كل صفحة. */
+    const saved = readCache<CalRow[]>(`cal_${faculty}`);
+    if (saved) return saved.v;
     const r = await call(`/academic_calendar?select=id,faculty,kind,title_ar,title_en,starts_on,ends_on,is_approximate,note_ar,note_en&faculty=eq.${encodeURIComponent(faculty)}&order=starts_on.asc&limit=50`);
-    return r.json();
+    const rows = await r.json();
+    if (Array.isArray(rows)) writeCache(`cal_${faculty}`, rows);
+    return rows;
 }
 /* فترات الامتحانات بقت صفوف امتحان لفرقة الطالب، عشان «يومي» يعرضها زي أي امتحان. */
 export async function loadCalendarExams(c: Cohort, lang: 'ar' | 'en' = 'ar'): Promise<SlotRow[]> {

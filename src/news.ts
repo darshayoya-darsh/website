@@ -1,6 +1,7 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY, WORKER_BASE, LS_KEY } from './auth';
 import { useLang } from './i18n';
+import { readCache, writeCache } from './cache';
 
 /* Public news: items published from the admin panel (table `news`, public read of live rows).
    Built-in items live in App.tsx and are merged with these by date. */
@@ -54,6 +55,10 @@ function newsToken(): string | null {
 }
 
 function load(lang: string): Promise<NewsItem[] | null> {
+    /* كاش المتصفح: لو الأخبار اتقرت في آخر ١٠ دقايق، بنرجّعها فورًا من غير طلب.
+       الكاش في الذاكرة بيتفضّل دايمًا، والمخزّن بيغطي إعادة تحميل الصفحة. */
+    const saved = readCache<NewsItem[]>(`news_${lang}`);
+    if (saved) { cache[lang] = saved.v; return Promise.resolve(saved.v); }
     if (!inflight[lang]) {
         inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&news_date=lte.${(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}&order=news_date.desc,id.desc&limit=30`,
             { headers: { apikey: SUPA_KEY, ...(newsToken() ? { Authorization: `Bearer ${newsToken()}` } : {}) } })
@@ -61,6 +66,7 @@ function load(lang: string): Promise<NewsItem[] | null> {
             .then((rows: NewsRow[] | null) => {
                 if (!Array.isArray(rows)) { inflight[lang] = null; cache[lang] = null; return null; }
                 cache[lang] = rows.map(rowToItem);
+                writeCache(`news_${lang}`, cache[lang]);
                 return cache[lang];
             })
             .catch(() => { inflight[lang] = null; cache[lang] = null; return null; });
@@ -74,7 +80,11 @@ export type LiveNews = { items: NewsItem[]; state: 'loading' | 'ok' | 'failed' }
    apart: a failed read is reported as failed, never as an empty list. */
 export function useLiveNews(): LiveNews {
     const lang = useLang();
-    const start = (l: string): LiveNews => (cache[l] ? { items: cache[l]!, state: 'ok' } : { items: [], state: 'loading' });
+    const start = (l: string): LiveNews => {
+        if (cache[l]) return { items: cache[l]!, state: 'ok' };
+        const saved = readCache<NewsItem[]>(`news_${l}`, Number.MAX_SAFE_INTEGER);
+        return saved ? { items: saved.v, state: 'ok' } : { items: [], state: 'loading' };
+    };
     const [live, setLive] = React.useState<LiveNews>(() => start(lang));
     React.useEffect(() => {
         let alive = true;
