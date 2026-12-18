@@ -343,7 +343,9 @@ function MyPanel() {
        والرياضيات)، فبنعرضه بس لما يضيف حاجة. */
     const deptTxt = dept ? pickLang(dept.en, dept.ar) : (u.department || '');
     const rawTrack = (u.track || '').trim();
-    const track = rawTrack && rawTrack !== deptTxt && rawTrack !== (dept?.ar || '') && rawTrack !== (dept?.en || '') ? rawTrack : '';
+    /* المقارنة بعد شيل «ال» التعريف والمسافات: «الفيزياء والرياضيات» و«فيزياء ورياضيات» نفس الحاجة. */
+    const norm = (x: string) => x.replace(/^\s*ال/, '').replace(/\s+/g, ' ').trim();
+    const track = rawTrack && norm(rawTrack) !== norm(deptTxt) && norm(rawTrack) !== norm(dept?.ar || '') && norm(rawTrack) !== norm(dept?.en || '') ? rawTrack : '';
     return <section className="azu-section azu-mypanel">
         <div className="azu-mypanel-card">
             <div className="azu-kicker">{pickLang('My dashboard', 'لوحتي')}</div>
