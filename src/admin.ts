@@ -74,6 +74,13 @@ export async function saveGradeScale(rows: { letter: string; pts: number; min_pc
     }
 }
 
+/* تقرير البحث من غير نتيجة: آخر 500 تسجيل، والتجميع في المتصفح. */
+export type SearchMissRow = { term: string; lang: string | null; faculty: string | null; created_at: string };
+export async function listSearchMisses(): Promise<SearchMissRow[]> {
+    const r = await rest('/search_misses?select=term,lang,faculty,created_at&order=created_at.desc&limit=500');
+    return (await r.json()) as SearchMissRow[];
+}
+
 export async function adminOverview(): Promise<OverviewCounts> {
     const r = await rest('/rpc/admin_overview', { method: 'POST', body: '{}' });
     if (!r.ok) throw new Error('overview');

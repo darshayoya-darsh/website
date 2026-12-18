@@ -1,4 +1,5 @@
 import { DEPARTMENTS, PROGRAMS, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
+import { rest } from './api';
 import { bylawTracksFor } from './bylaw';
 import { RESEARCH_DISCIPLINES, RESOURCES, KIND_LABEL, discAr } from './research';
 /* أسماء المدن بالعربي دايمًا: قايمة البحث بتتبني مرة واحدة عند التحميل، فلو استخدمنا
@@ -108,4 +109,17 @@ export function searchAll(query: string, ver = 0, faculty?: string | null): Sear
         return m && [1, 2, 3, 4].some(y => bylawTracksFor(faculty!, m[1], y).length) ? { ...i, to: `/academic/${faculty}/basic/${m[1]}` } : i;
     });
     return [...courses, ...rest];
+}
+
+
+/* بحث من غير نتيجة: بنسجّل الكلمة عشان الإدارة تعرف إيه اللي الطلبة بيدوّروا عليه ومش لاقيينه.
+   التسجيل مش بيوقف البحث ولا بيظهر أي خطأ لو الجدول مش موجود. */
+export function logSearchMiss(term: string, lang: string, faculty?: string | null): void {
+    const clean = term.trim().toLowerCase().slice(0, 80);
+    if (clean.length < 3) return;
+    void rest('/search_misses', {
+        method: 'POST',
+        body: JSON.stringify({ term: clean, lang, faculty: faculty || null }),
+        headers: { Prefer: 'return=minimal' },
+    }).catch(() => { /* الجدول مش موجود على القاعدة دي، أو الشبكة وقعت */ });
 }

@@ -14,7 +14,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -1567,6 +1567,42 @@ function GradeScaleAdmin() {
     </div>;
 }
 
+
+/* تقرير البحث من غير نتيجة: أكتر الكلمات اللي الطلبة دوّروا عليها ومالقوش حاجة. */
+function SearchMissAdmin() {
+    useLang();
+    const L = pickLang;
+    const [rows, setRows] = React.useState<SearchMissRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    React.useEffect(() => { listSearchMisses().then(setRows).catch(() => setErr(L('The report could not be loaded.', 'مش قادر أحمّل التقرير.'))); }, []);
+    if (err) return <p className="azu-admin-err" role="alert">{err}</p>;
+    if (!rows) return <p className="azu-admin-note">{L('Loading…', 'بيحمّل…')}</p>;
+    const groups = new Map<string, { term: string; n: number; last: string; langs: Set<string> }>();
+    for (const r of rows) {
+        const g = groups.get(r.term) || { term: r.term, n: 0, last: r.created_at, langs: new Set<string>() };
+        g.n += 1;
+        if (r.lang) g.langs.add(r.lang);
+        if (r.created_at > g.last) g.last = r.created_at;
+        groups.set(r.term, g);
+    }
+    const top = [...groups.values()].sort((a, b) => b.n - a.n).slice(0, 50);
+    return <div className="azu-admin-card">
+        <h3 className="azu-admin-h">{L('Searches with no result', 'بحث بلا نتيجة')}</h3>
+        <p className="azu-admin-note">{L(`${rows.length} misses recorded, ${groups.size} different words. Showing the ${top.length} most frequent.`, `${rows.length} تسجيل، ${groups.size} كلمة مختلفة. بنعرض أكتر ${top.length} كلمة.`)}</p>
+        {top.length === 0 && <p className="azu-admin-note">{L('Nothing yet. A word is recorded when a student searches and gets no result.', 'لسه مفيش. الكلمة بتتسجل لما الطالب يدوّر ومالقاش نتيجة.')}</p>}
+        <div className="azu-admin-bars">
+            {top.map((g) => {
+                const pct = top[0] ? Math.round((g.n / top[0].n) * 100) : 0;
+                return <div className="azu-admin-bar-row" key={g.term}>
+                    <span className="azu-admin-bar-label" dir="auto">{g.term}</span>
+                    <span className="azu-admin-bar-track"><span className="azu-admin-bar-fill" style={{ width: `${pct}%` }} /></span>
+                    <b className="azu-admin-badge">{g.n}</b>
+                </div>;
+            })}
+        </div>
+    </div>;
+}
+
 function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, facultyIds, requests, reload, go }: {
     role: string; g: Grant[]; files: FileRow[]; mineFiles: FileRow[]; isSuper: boolean; isFacultyAdmin: boolean; facultyIds: string[];
     requests: AdminRequest[]; reload: () => Promise<void>; go: (t: Tab) => void;
@@ -1928,7 +1964,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
+type Tab = 'misses' | 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
 
 export function AdminPage() {
     useLang();
@@ -2050,6 +2086,7 @@ export function AdminPage() {
         ] }] : []),
         ...(isSuper ? [{ ar: tr('adm.group.system'), tabs: [
             { id: 'grades' as Tab, ar: pickLang('Grade scale', 'مقياس التقديرات'), icon: 'target' },
+            { id: 'misses' as Tab, ar: pickLang('Searches with no result', 'بحث بلا نتيجة'), icon: 'search' },
             { id: 'content' as Tab, ar: tr('adm.tab.content'), icon: 'journal' },
             { id: 'news' as Tab, ar: tr('adm.tab.news'), icon: 'spark' },
             { id: 'opps' as Tab, ar: tr('adm.tab.opps'), icon: 'briefcase' },
@@ -2122,6 +2159,7 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
                 {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} />}
                 {cur === 'stats' && !!isSuper && <StatsBoard />}
                 {cur === 'grades' && !!isSuper && <GradeScaleAdmin />}
+                {cur === 'misses' && !!isSuper && <SearchMissAdmin />}
                 {cur === 'overview' && !!isSuper && <YearTransfer />}
                 {cur === 'overview' && !!isSuper && <AboutCommentsAdmin />}
                 {cur === 'overview' && !isSuper && <TwoFactorCard />}

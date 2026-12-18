@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link, NavLink } from '@app/router';
 import { Icon } from './Icon';
-import { searchAll, SEARCH_GROUP_ORDER } from './search';
+import { searchAll, SEARCH_GROUP_ORDER, logSearchMiss } from './search';
 import { useAuth } from './auth';
 import { useAcad } from './acadStore';
 import { Avatar } from './Avatar';
@@ -133,6 +133,13 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
     /* نتيجة البحث بتختفي مع القسم المقفول، زي رابطه في الهيدر والفوتر. */
     const results = searchAll(q, acadVer, me?.user.faculty)
         .filter((r) => { const k = SWITCH_OF[r.to]; return !k || switchOn(site, k); });
+    /* كلمة مفيش عليها نتيجة بتتسجل بعد وقفة قصيرة، عشان مانسجّلش كل حرف بيكتبه الطالب. */
+    const missTerm = q.trim().toLowerCase();
+    React.useEffect(() => {
+        if (missTerm.length < 3 || results.length > 0) return;
+        const id = window.setTimeout(() => logSearchMiss(missTerm, document.documentElement.lang || 'ar', me?.user.faculty), 1500);
+        return () => window.clearTimeout(id);
+    }, [missTerm, results.length, me?.user.faculty]);
     const byGroup: Record<string, typeof results> = {};
     for (const r of results) (byGroup[r.g] ??= []).push(r);
     return <dialog ref={ref} className="azu-searchdlg" aria-label={t('header.search')} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
