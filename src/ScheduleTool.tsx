@@ -76,7 +76,8 @@ const blank = { faculty: '', category: 'basic' as 'basic' | 'special', departmen
 function cohortTitle(c: { faculty: string; category: string; department: string; year: string | number; track: string | null }) {
     const f = FACULTIES.find((x) => x.id === c.faculty);
     const d = [...DEPARTMENTS, ...PROGRAMS].find((x) => x.id === c.department);
-    return [d?.ar, YEAR_NAMES[Number(c.year)], f ? `${f.ar} ${cityLabel(f.city)}` : '', c.track || ''].filter(Boolean).join(' - ');
+    /* العنوان بيتبع لغة الواجهة، زي باقي الصفحة. */
+    return [pickLang(d?.en || '', d?.ar || ''), YEAR_NAMES[Number(c.year)], f ? `${pickLang(f.en, f.ar)} ${cityLabel(f.city)}` : '', c.track || ''].filter(Boolean).join(' - ');
 }
 
 export function ScheduleTool() {
