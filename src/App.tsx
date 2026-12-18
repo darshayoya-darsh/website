@@ -1630,6 +1630,70 @@ function FaqPage() {
     </section>;
 }
 
+
+/* ملاحظة لزميل: بتوصل لزمايل نفس الدفعة بس، ومفيش إيميلات ولا أرقام بتظهر. */
+function NotesPage() {
+    useLang();
+    const auth = useAuth();
+    const [rows, setRows] = React.useState<{ id: number; body: string; created_at: string }[] | null>(null);
+    const [mates, setMates] = React.useState<{ id: string; name: string }[]>([]);
+    const [to, setTo] = React.useState('');
+    const [body, setBody] = React.useState('');
+    const [msg, setMsg] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const load = React.useCallback(async () => {
+        const r = await call('/classmate_notes?select=id,body,created_at&order=created_at.desc&limit=50', {}, true);
+        setRows(r.ok ? await r.json() : []);
+    }, []);
+    React.useEffect(() => {
+        if (!auth) { setRows([]); return; }
+        void load();
+        rpc<{ id: string; name: string }[]>('classmates').then(setMates).catch(() => setMates([]));
+    }, [auth, load]);
+    const send = async () => {
+        if (!auth) return;
+        if (!to || body.trim().length < 2) { setMsg(pickLang('Pick a classmate and write a few words.', 'اختار زميل واكتب كلمتين.')); return; }
+        setBusy(true); setMsg('');
+        try {
+            const r = await call('/classmate_notes', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ from_user: auth.user.id, to_user: to, body: body.trim() }) }, true);
+            if (!r.ok) throw new Error('send');
+            setBody(''); setMsg(pickLang('Sent.', 'اتبعتت.')); await load();
+        } catch { setMsg(pickLang('Could not send it. Try again.', 'مش قادر أبعت. جرّب تاني.')); }
+        setBusy(false);
+    };
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: pickLang('Notes to a classmate', 'ملاحظة لزميل') }]} />
+        <h1 className="azu-title">{pickLang('Notes to a classmate', 'ملاحظة لزميل')}</h1>
+        <p className="azu-lead">{pickLang('A short note to someone in your own cohort. Nothing else is shared.', 'كلمتين لزميل في دفعتك. مفيش أي حاجة تانية بتظهر.')}</p>
+        {!auth && <p className="azu-admin-note">{pickLang('Sign in first.', 'سجّل دخول الأول.')}</p>}
+        {auth && <>
+            <div className="azu-admin-card">
+                <label className="azu-field">{pickLang('To', 'لـ')}
+                    <select className="azu-input" value={to} onChange={(e) => setTo(e.target.value)}>
+                        <option value="">{pickLang('Choose a classmate…', 'اختار زميل…')}</option>
+                        {mates.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+                    </select>
+                </label>
+                <label className="azu-field">{pickLang('Your note', 'ملاحظتك')}
+                    <textarea className="azu-input" rows={3} maxLength={500} value={body} onChange={(e) => setBody(e.target.value)} />
+                </label>
+                <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={() => void send()}>{pickLang('Send', 'ابعت')}</button>
+                {msg && <p className="azu-admin-note" role="status">{msg}</p>}
+                {mates.length === 0 && <p className="azu-admin-note">{pickLang('No classmates are registered in your cohort yet.', 'مفيش زمايل متسجلين في دفعتك لسه.')}</p>}
+            </div>
+            <div className="azu-admin-card">
+                <h3 className="azu-admin-h">{pickLang('Notes you received', 'الملاحظات اللي وصلتك')}</h3>
+                {rows === null && <p className="azu-admin-note">{pickLang('One moment…', 'لحظة…')}</p>}
+                {rows && rows.length === 0 && <p className="azu-admin-note">{pickLang('Nothing yet.', 'مفيش حاجة لسه.')}</p>}
+                {rows && rows.map((n) => <div key={n.id} className="azu-admin-row"><div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title" dir="auto">{n.body}</span>
+                    <span className="azu-admin-row-meta">{new Date(n.created_at).toLocaleString()}</span>
+                </div></div>)}
+            </div>
+        </>}
+    </section>;
+}
+
 function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     useLang();
     const isReport = kind === 'report';
@@ -2018,6 +2082,7 @@ function MemberApp() {
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
                 <Route path="/report" element={<MessagePage kind="report" />} />
+                <Route path="/notes" element={<NotesPage />} />
                 <Route path="/suggestions" element={<SuggestionsPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
