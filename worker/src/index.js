@@ -678,7 +678,10 @@ const TICKET_RE = /^[a-f0-9]{32}$/;
 
 async function issueFileTicket(env, payload, ttl) {
     const t = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
-    await env.AZU_CACHE.put(`dl:${t}`, JSON.stringify(payload), { expirationTtl: Math.max(60, ttl) });
+    /* الصلاحية محفوظة جوه التذكرة كمان، مش على TTL بتاع KV بس: KV بيأخر التحديث لحد دقيقة،
+       فمن غير الفحص ده التذكرة المنتهية تفضل شغالة بعد وقتها. */
+    const box = { ...payload, exp: Date.now() + Math.max(60, ttl) * 1000 };
+    await env.AZU_CACHE.put(`dl:${t}`, JSON.stringify(box), { expirationTtl: Math.max(60, ttl) });
     return t;
 }
 
@@ -697,6 +700,7 @@ async function handleFileDownload(request, env, url) {
     if (!raw) return json({ error: 'انتهت صلاحية الرابط. افتح الملف من جديد.' }, 410);
     let ticket;
     try { ticket = JSON.parse(raw); } catch { return json({ error: 'رابط غير صالح.' }, 400); }
+    if (!ticket.exp || Date.now() > Number(ticket.exp)) return json({ error: 'انتهت صلاحية الرابط. افتح الملف من جديد.' }, 410);
     const id = Number(ticket.id);
     if (!id || !ticket.key) return json({ error: 'رابط غير صالح.' }, 400);
     const ext = (String(ticket.key).match(/\.([A-Za-z0-9]+)$/) || [])[1]?.toLowerCase() || '';
@@ -705,7 +709,7 @@ async function handleFileDownload(request, env, url) {
     const cacheMax = Number(env.FILE_CACHE_MAX_BYTES || 26214400);
     const key = fileCacheKey(id);
     const cached = await caches.default.match(key);
-    if (cached) return sliceFile(await cached.arrayBuffer(), range, mime, 'hit');
+    if (cached) return sliceFile(await cached.arrayBuffer(), range, mime, 'hit', 'private, no-store');
     let r = null;
     for (let attempt = 0; attempt < 2; attempt++) {
         const a = await b2Authorize(env);
@@ -720,9 +724,9 @@ async function handleFileDownload(request, env, url) {
         const buf = await r.arrayBuffer();
         const store = new Response(buf.slice(0), { headers: { 'Content-Type': mime, 'Content-Length': String(buf.byteLength), 'Cache-Control': 'public, max-age=3600' } });
         await caches.default.put(key, store).catch(() => undefined);
-        return sliceFile(buf, range, mime, 'miss');
+        return sliceFile(buf, range, mime, 'miss', 'private, no-store');
     }
-    const h = { 'Content-Type': mime, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
+    const h = { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
     const cl = r.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
     const cr = r.headers.get('Content-Range'); if (cr) h['Content-Range'] = cr;
     return new Response(r.body, { status: r.status, headers: cors(h) });
@@ -737,10 +741,10 @@ async function handleFileDownload(request, env, url) {
 const FILE_CACHE_HOST = 'https://azu-file-cache.internal';
 const fileCacheKey = (id) => new Request(`${FILE_CACHE_HOST}/${id}`, { method: 'GET' });
 
-function sliceFile(buf, rangeHeader, mime, state) {
+function sliceFile(buf, rangeHeader, mime, state, clientCache = 'public, max-age=3600') {
     const total = buf.byteLength;
     const h = {
-        'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=3600',
+        'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Cache-Control': clientCache,
         'X-Cache': state, 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline',
     };
     const m = /^bytes=(\d*)-(\d*)$/.exec((rangeHeader || '').trim());
@@ -803,9 +807,9 @@ async function handleFileView(request, env, url) {
         const buf = await r.arrayBuffer();
         const store = new Response(buf.slice(0), { headers: { 'Content-Type': mime, 'Content-Length': String(buf.byteLength), 'Cache-Control': 'public, max-age=3600' } });
         await caches.default.put(key, store).catch(() => undefined);
-        return sliceFile(buf, range, mime, 'miss');
+        return sliceFile(buf, range, mime, 'miss', 'private, no-store');
     }
-    const h = { 'Content-Type': mime, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
+    const h = { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
     const cl = r.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
     const cr = r.headers.get('Content-Range'); if (cr) h['Content-Range'] = cr;
     return new Response(r.body, { status: r.status, headers: cors(h) });
