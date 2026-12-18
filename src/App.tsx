@@ -4,7 +4,7 @@ const SoftwarePage = lazyChunk(() => import('./SoftwarePages').then(m => ({ defa
 const FaqPage = lazyChunk(() => import('./FaqPage').then(m => ({ default: m.FaqPage })));
 const CitePage = lazyChunk(() => import('./CitePage').then(m => ({ default: m.CitePage })));
 import './style.css';
-import { RightsLine, ScrollToTop, useRouteTitle } from './ShellShared';
+import { ScrollToTop, useRouteTitle } from './ShellShared';
 import React from 'react';
 import { FileCard, Link, NavLink, Navigate, Route, Routes, useLocation } from '@app/router';
 import { STATIC_NEWS } from './newsStatic';
@@ -260,6 +260,8 @@ function TopBar() {
         {searchOpen && <SearchOverlay initial={qs.get('search') ?? ''} onClose={() => setSearchOpen(false)} />}
     </>;
 }
+
+function RightsLine() { return <span>{siteText(useSite(), 'footer.rights')}</span>; }
 
 function Footer() {
     useLang();

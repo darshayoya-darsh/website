@@ -5,7 +5,6 @@ import { useAuth, updateProfile, signOut } from './auth';
 import { AcademicFields, Acad, EMPTY_ACAD, acadCoreError, acadTracks, takePending, clearPending } from './AcademicFields';
 import { programsFor, CONTACT_EMAIL } from './data';
 import { useSite, siteText } from './siteStore';
-import { AuthPage } from './AuthPage';
 import { humanErr } from './errs';
 import { t, useLang } from './i18n';
 import { pickLang } from './labels';
@@ -13,18 +12,6 @@ import { ACC_AR } from './ar3';
 
 /* No guests: before sign-in only the welcome/sign-in page plus Contact and Report exist.
    After sign-in, a profile without full academic data sees only the complete-your-data page. */
-
-export function Welcome() {
-    return <>
-        <section className="azu-section azu-flow azu-welcome" dir="auto">
-            <div className="azu-kicker">{t('gate.welcome_kicker')}</div>
-            <h1 className="azu-title">{t('gate.welcome_title')}</h1>
-            <p className="azu-intro">{t('gate.welcome_text')}</p>
-        </section>
-        <AuthPage />
-        <p className="azu-welcome-links" dir="auto"><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link></p>
-    </>;
-}
 
 export function CompleteProfile() {
     const s = useAuth();

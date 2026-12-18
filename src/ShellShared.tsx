@@ -1,12 +1,5 @@
 import React from 'react';
 import { useLocation } from '@app/router';
-import { useSite, siteText } from './siteStore';
-
-export function RightsLine() {
-    const site = useSite();
-    return <span>{siteText(site, 'footer.rights')}</span>;
-}
-
 /* Each page gets its own tab title, taken from the page's h1 (R6). */
 const SITE_TITLE = 'AZU Science';
 export function useRouteTitle() {
