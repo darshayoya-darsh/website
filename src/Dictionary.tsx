@@ -10,6 +10,7 @@ import { useAcad } from './acadStore';
 import { areasForCourses } from './dictCourses';
 import type { Term, Subject } from './dictData';
 import { humanErr } from './errs';
+import { GlossText } from './gloss';
 import { t } from './i18n';
 import { pickLang } from './labels';
 import { call } from './api';
@@ -105,8 +106,8 @@ function Card({ term, all, onRel, tag, signedIn }: { term: Term; all: Term[]; on
             </span>
         </div>
         {term.lat && <div className="azu-dict-lat"><span>{t('dict.sci_name')} </span><bdi dir="ltr"><i>{term.lat}</i></bdi></div>}
-        <p className="azu-dict-def">{term.def}</p>
-        {term.ex && <p className="azu-dict-ex"><strong>{t('dict.example')} </strong>{term.ex}</p>}
+        <p className="azu-dict-def"><GlossText text={term.def} all={all} onTerm={onRel} title={t('dict.search_this')} /></p>
+        {term.ex && <p className="azu-dict-ex"><strong>{t('dict.example')} </strong><GlossText text={term.ex} all={all} onTerm={onRel} title={t('dict.search_this')} /></p>}
         <div className="azu-dict-meta">
             <span className="azu-tag">{subName(term.subject, SUBJECTS.find((s) => s.id === term.subject)?.ar)}</span>
             <span className="azu-tag">{term.area}</span>
