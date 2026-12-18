@@ -352,3 +352,108 @@
     font-weight: 700;
     font-family: inherit;
 }
+
+/* ---------- الشريحة التانية والمقارنة ---------- */
+.azu-haemo-slide1 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid var(--line, #cdd3c4);
+    border-radius: 12px;
+    background: var(--azu-soft);
+    font-size: 14px;
+    margin: 8px 0;
+}
+.azu-haemo-badge {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--azu-ink);
+    color: var(--azu-soft);
+}
+.azu-haemo-slide2note {
+    margin: 8px 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #286064;
+}
+.azu-haemo-compare {
+    border: 1px solid var(--line, #cdd3c4);
+    border-radius: 14px;
+    padding: 12px;
+    background: var(--azu-soft);
+    margin: 10px 0;
+}
+.azu-haemo-compare.is-warn { border-color: #a94438; background: rgba(169, 68, 56, .06); }
+.azu-haemo-compare-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; text-align: center; }
+.azu-haemo-compare-row span { display: block; font-size: 12.5px; color: #4c7a7a; }
+.azu-haemo-compare-row b { font-size: 20px; font-variant-numeric: tabular-nums; }
+.azu-haemo-diff { margin: 10px 0 0; font-size: 14px; text-align: center; color: #286064; }
+.azu-haemo-save { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 4px; }
+.azu-haemo-save p { flex: 1 1 100%; margin: 4px 0 0; font-size: 13.5px; }
+
+/* ---------- المحفوظات ---------- */
+.azu-haemo-saved { list-style: none; padding: 0; margin: 14px 0; display: grid; gap: 12px; }
+.azu-haemo-saved li {
+    border: 1px solid var(--line, #d9dbcb);
+    border-radius: 14px;
+    padding: 12px 14px;
+    background: var(--azu-soft);
+    display: grid;
+    gap: 8px;
+}
+.azu-haemo-saved-head { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; justify-content: space-between; }
+.azu-haemo-saved-date { font-size: 12.5px; color: #4c7a7a; }
+.azu-haemo-saved-body { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+.azu-haemo-saved-body b { font-variant-numeric: tabular-nums; }
+.azu-haemo-saved-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+@media (max-width: 620px) {
+    .azu-haemo-compare-row { grid-template-columns: 1fr; }
+    .azu-haemo-compare-row b { font-size: 18px; }
+    .azu-haemo-save .azu-btn, .azu-haemo-saved-actions .azu-btn { flex: 1 1 100%; justify-content: center; }
+}
+
+/* ---------- سطح العدّ المرسوم للمربع الأوسط ---------- */
+.azu-haemo-mline {
+    stroke: #1f6f9e;
+    stroke-width: 0.55;
+}
+
+.azu-haemo-sline {
+    stroke: rgba(31, 111, 158, 0.38);
+    stroke-width: 0.2;
+}
+
+.azu-haemo-outer {
+    fill: none;
+    stroke: #16455f;
+    stroke-width: 0.9;
+}
+
+.azu-haemo-drawn .azu-haemo-counted {
+    fill: rgba(64, 196, 255, 0.16);
+    stroke: #1f6f9e;
+    stroke-width: 0.5;
+    stroke-dasharray: none;
+}
+
+.azu-haemo-band {
+    fill: rgba(200, 60, 50, 0.20);
+}
+
+.azu-haemo-photo {
+    margin: 10px 0 0;
+}
+
+.azu-haemo-photo img {
+    display: block;
+    width: 100%;
+    max-width: 560px;
+    border-radius: 14px;
+    border: 1px solid var(--line, #d9dbcb);
+}

@@ -5,6 +5,10 @@ import { Icon } from '../Icon';
 import { Crumb } from '../ui';
 import './haemo.css';
 import { MEDIA_BASE } from '../media';
+import { Link } from '@app/router';
+import { useAuth } from '../auth';
+import { humanErr } from '../errs';
+import { saveHaemo } from './haemoStore';
 
 /* شريحة العد (هيموسيتوميتر) — نيو باور.
    الشريحة الكاملة ٣ × ٣ مم: أربع مربعات كبيرة (١ مم² لكل واحد) في الأركان، ومربع أوسط ١ مم²
@@ -22,10 +26,14 @@ const CREDIT = {
     page: 'https://commons.wikimedia.org/wiki/File:Neubauer_improved_with_cells.jpg',
 };
 
-/* حدود الشبكة المحفورة في صورة المربع الأوسط، مقاسة من خطوطها التلاتية (نسبة من عرض/طول الصورة). */
-const GX0 = 15.4, GX1 = 87.5;
-const GY0 = 15.3, GY1 = 93.1;
+/* سطح العدّ للمربع الأوسط مرسوم، مش صورة فوقها شبكة: المربع ١ مم² كامل، مقسوم ٥ × ٥ مربع
+   متوسط (٠.٢ مم لكل واحد)، وكل مربع متوسط مقسوم ٤ × ٤ = ١٦ مربع صغير (٠.٠٥ مم).
+   السبب: الصورة المتاحة بتظهر ٤ صفوف بس من الخمسة (الصف الخامس مقصوص عند حد الصورة)، فأي شبكة
+   مرسومة فوقها بتخرج منحرفة رأسيًا — والمربع الواحد كان بيبان ٤ أفقي × ٣ رأسي. */
+const GX0 = 0, GX1 = 100;
+const GY0 = 0, GY1 = 100;
 const COLS = 5, ROWS = 5;
+const MED_SUB = 4;              /* ٤ × ٤ مربعات صغيرة جوّه كل مربع متوسط */
 
 /* أربع مربعات الأركان في السطح المرسوم: ١ مم² لكل واحد، ومقسوم ٤ × ٤ زي المحفور في الشريحة. */
 const CORNERS = [{ x: 4, y: 4 }, { x: 52, y: 4 }, { x: 4, y: 52 }, { x: 52, y: 52 }];
@@ -36,7 +44,7 @@ type Region = 'centre' | 'corners';
 
 /* كل وضع: المنطقة اللي بيتعدّ فيها، ومربعات العدّ، وحجم السائل المعدود، والطريقة القياسية للتخفيف.
    الحجم = عدد المربعات × مساحة المربع (مم²) × عمق الحجرة (0.1 مم) = ميكرولتر. */
-const MODES: Record<Mode, {
+export const HAEMO_MODES: Record<Mode, {
     region: Region;
     sq: { r: number; c: number }[];
     volUl: number;
@@ -110,9 +118,16 @@ export function HaemoTool() {
        لما الطالب يدوس على خلية في الناحية المستبعدة بنقولّه السبب ومش بنعدّها. */
     const [edgeWarn, setEdgeWarn] = React.useState<{ mode: Mode; side: 'bottom' | 'right' } | null>(null);
     const [excluded, setExcluded] = React.useState<Record<Mode, number>>({ rbc: 0, wbc: 0, plt: 0 });
+    /* الشريحة التانية: عدّ مستقل تمامًا. بنحفظ نتيجة الشريحة الأولى هنا، وبنمسح العدّ
+       الحالي عشان الطالب يعدّ من جديد — مفيش نسخ ولا تكرار. */
+    const [slide, setSlide] = React.useState<1 | 2>(1);
+    const [first, setFirst] = React.useState<{ cells: number; before: number; mode: Mode; dilution: number } | null>(null);
+    const [saving, setSaving] = React.useState(false);
+    const [saved, setSaved] = React.useState<{ ok: boolean; text: string } | null>(null);
+    const session = useAuth();
     const box = React.useRef<HTMLDivElement>(null);
 
-    const spec = MODES[mode];
+    const spec = HAEMO_MODES[mode];
     const mine = marks[mode];
     const dilRaw = dil[mode];
     const dilution = Number(dilRaw.replace(',', '.'));
@@ -121,6 +136,12 @@ export function HaemoTool() {
     const total = mine.length;
     const before = total * perUl;
     const after = before * (dilOk ? dilution : 0);
+    const complete = total > 0 && dilOk;
+    const firstAfter = first ? first.before * first.dilution : null;
+    const finalAfter = first ? ((first.before + before) / 2) * dilution : after;
+    const diffPct = first && first.before > 0 && before > 0
+        ? Math.abs(first.before - before) / ((first.before + before) / 2) * 100
+        : null;
 
     const cw = (GX1 - GX0) / COLS, ch = (GY1 - GY0) / ROWS;
     const cellRect = (r: number, c: number) => ({ x: GX0 + c * cw, y: GY0 + r * ch, w: cw, h: ch });
@@ -167,7 +188,47 @@ export function HaemoTool() {
         });
     };
 
-    const setModeSafe = (m: Mode) => { setMode(m); setAskDil(false); };
+    const setModeSafe = (m: Mode) => {
+        setMode(m); setAskDil(false);
+        /* تغيير الوضع بيلغي مقارنة الشريحتين: العدّتين لازم يكونوا نفس الوضع. */
+        if (m !== mode) { setFirst(null); setSlide(1); setSaved(null); }
+    };
+
+    const startSecondSlide = () => {
+        if (!complete) return;
+        setFirst({ cells: total, before, mode, dilution });
+        setMarks((p) => ({ ...p, [mode]: [] }));
+        setExcluded((p) => ({ ...p, [mode]: 0 }));
+        setEdgeWarn(null);
+        setSlide(2);
+        setSaved(null);
+    };
+
+    const restart = () => {
+        setFirst(null); setSlide(1); setSaved(null);
+        setMarks((p) => ({ ...p, [mode]: [] }));
+        setExcluded((p) => ({ ...p, [mode]: 0 }));
+        setEdgeWarn(null);
+    };
+
+    const doSave = async () => {
+        if (!session) { setSaved({ ok: false, text: L('Sign in to save the result on your account.', 'سجل دخولك عشان تحفظ النتيجة على حسابك.') }); return; }
+        if (!complete) { setSaved({ ok: false, text: L('A count and a dilution factor are required before saving.', 'لازم عدّ ومعامل تخفيف قبل الحفظ.') }); return; }
+        setSaving(true); setSaved(null);
+        try {
+            await saveHaemo({
+                mode, dilution,
+                cells1: first ? first.cells : total,
+                result1: first ? first.before : before,
+                cells2: first ? total : null,
+                result2: first ? before : null,
+                resultFinal: finalAfter,
+            });
+            setSaved({ ok: true, text: L('Saved on your account. Open the saved results to download the lab report.', 'اتحفظت على حسابك. افتح النتائج المحفوظة عشان تنزّل تقرير المعمل.') });
+        } catch (e) {
+            setSaved({ ok: false, text: humanErr(e, L('The result was not saved. Try again.', 'النتيجة ماتحفظتش. جرّب تاني.')) });
+        } finally { setSaving(false); }
+    };
 
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: L('Tools', 'الأدوات'), to: '/tools' }, { label: L('Blood cell count', 'عدّ خلايا الدم') }]} />
@@ -201,8 +262,8 @@ export function HaemoTool() {
             {spec.region === 'corners'
                 ? L('White cells are counted in the four 1 mm² corner squares: 4 × 1 mm² × 0.1 mm = 0.4 µL. There is no free-licence photograph of a corner square with countable white cells, so the surface below is the corner grid drawn to the chamber’s real dimensions — a grid, not a faked photograph. Count at your own eyepiece and tap where you count.',
                     'الكرات البيضاء بتتعدّ في أربع مربعات كبيرة في الأركان، ١ مم² لكل واحد: ٤ × ١ مم² × ٠.١ مم = ٠.٤ ميكرولتر. مفيش صورة حرة الترخيص لركن من الأركان فيها كرات بيضاء قابلة للعدّ، فالسطح اللي تحت هو شبكة الركن مرسومة على أبعاد الشَريحة الحقيقية — شبكة، مش صورة مزوّرة. عُدّ من عين الميكروسكوب بتاعك ودوس في المكان اللي بتعدّه.')
-                : L('The photograph is a real Neubauer chamber with its etched grid. The coloured squares are the counting grid the app uses, drawn over the chamber photo; the five squares are the four corners and the centre of the central 1 mm².',
-                    'الصورة شريحة نيو باور حقيقية بشبكتها المحفورة. المربعات الملوّنة هي شبكة العدّ بتاعة المنصة مرسومة فوق صورة الشريحة؛ المربعات الخمسة هي الأربع أركان ووسط المربع الأوسط (١ مم²).')}
+                : L('The surface below is the central 1 mm² drawn to the chamber’s real ruling: 25 squares of 0.2 mm, each split 4 × 4 into 16 small squares of 0.05 mm. The five counting squares are the four corners and the middle one — 80 small squares in all, 0.02 µL. The shaded strip on the lower and right edge of each counting square is the no-count strip: a cell touching the upper or left line counts, one touching the lower or right line does not.',
+                    'السطح اللي تحت هو المربع الأوسط ١ مم² مرسوم بحفره الحقيقي: ٢٥ مربع ٠.٢ مم، وكل واحد مقسوم ٤ × ٤ = ١٦ مربع صغير ٠.٠٥ مم. المربعات الخمسة هي الأربع أركان والوسط — ٨٠ مربع صغير، ٠.٠٢ ميكرولتر. الشريط المظلّل على الحد السفلي واليمين في كل مربع عدّ هو شريط الاستبعاد: الخلية اللامسة للخط العلوي أو الشمال بتتعدّ، واللامسة للسفلي أو اليمين لأ.')}
         </p>
 
         <div className="azu-haemo-wrap" dir="auto">
@@ -225,22 +286,33 @@ export function HaemoTool() {
                             {mine.map((m, i) => <circle key={i} cx={m.x} cy={m.y} r={0.9} className="azu-haemo-mark" />)}
                         </svg>
                     </div>
-                    : <div className="azu-haemo-img" ref={box} onClick={onTap} role="button" tabIndex={0}
-                        aria-label={L('Counting grid over a real Neubauer chamber', 'شبكة العدّ فوق شريحة نيو باور حقيقية')}>
-                        <img src={IMG} alt={L('Neubauer improved counting chamber with cells', 'شريحة نيو باور محسّنة عليها خلايا')} draggable={false} />
-                        <svg className="azu-haemo-grid" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-                            <rect x={GX0} y={GY0} width={GX1 - GX0} height={GY1 - GY0} className="azu-haemo-area" />
-                            {Array.from({ length: COLS - 1 }, (_, i) => (
-                                <line key={`v${i}`} x1={GX0 + (i + 1) * cw} y1={GY0} x2={GX0 + (i + 1) * cw} y2={GY1} className="azu-haemo-line" />
-                            ))}
-                            {Array.from({ length: ROWS - 1 }, (_, i) => (
-                                <line key={`h${i}`} x1={GX0} y1={GY0 + (i + 1) * ch} x2={GX1} y2={GY0 + (i + 1) * ch} className="azu-haemo-line" />
-                            ))}
+                    : <div className="azu-haemo-img azu-haemo-drawn" ref={box} onClick={onTap} role="button" tabIndex={0}
+                        aria-label={L('The central 1 mm² of the Neubauer chamber drawn to scale: 25 squares of 0.2 mm, each split four by four',
+                            'المربع الأوسط ١ مم² في شَريحة نيو باور مرسوم بمقياسه: ٢٥ مربع ٠.٢ مم، وكل واحد مقسوم ٤ × ٤')}>
+                        <svg className="azu-haemo-drawsvg" viewBox="0 0 100 100" aria-hidden="true">
+                            {Array.from({ length: COLS * MED_SUB - 1 }, (_, i) => {
+                                const px = GX0 + (i + 1) * (GX1 - GX0) / (COLS * MED_SUB);
+                                const medium = (i + 1) % MED_SUB === 0;
+                                return <line key={`sv${i}`} x1={px} y1={GY0} x2={px} y2={GY1}
+                                    className={medium ? 'azu-haemo-mline' : 'azu-haemo-sline'} />;
+                            })}
+                            {Array.from({ length: ROWS * MED_SUB - 1 }, (_, i) => {
+                                const py = GY0 + (i + 1) * (GY1 - GY0) / (ROWS * MED_SUB);
+                                const medium = (i + 1) % MED_SUB === 0;
+                                return <line key={`sh${i}`} x1={GX0} y1={py} x2={GX1} y2={py}
+                                    className={medium ? 'azu-haemo-mline' : 'azu-haemo-sline'} />;
+                            })}
+                            <rect x={GX0} y={GY0} width={GX1 - GX0} height={GY1 - GY0} className="azu-haemo-outer" />
                             {spec.sq.map((s, i) => {
                                 const rc = cellRect(s.r, s.c);
-                                return <rect key={i} x={rc.x} y={rc.y} width={rc.w} height={rc.h} className="azu-haemo-counted" />;
+                                const bw = rc.w * 0.12, bh = rc.h * 0.12;
+                                return <g key={i}>
+                                    <rect x={rc.x} y={rc.y} width={rc.w} height={rc.h} className="azu-haemo-counted" />
+                                    <rect x={rc.x} y={rc.y + rc.h - bh} width={rc.w} height={bh} className="azu-haemo-band" />
+                                    <rect x={rc.x + rc.w - bw} y={rc.y} width={bw} height={rc.h} className="azu-haemo-band" />
+                                </g>;
                             })}
-                            {mine.map((m, i) => <circle key={i} cx={m.x} cy={m.y} r={0.8} className="azu-haemo-mark" />)}
+                            {mine.map((m, i) => <circle key={i} cx={m.x} cy={m.y} r={0.9} className="azu-haemo-mark" />)}
                         </svg>
                     </div>}
                 {edgeWarn && edgeWarn.mode === mode && <p className="azu-admin-err azu-haemo-edge" role="alert" dir="auto">
@@ -302,16 +374,68 @@ export function HaemoTool() {
                             <li>{L(`After dilution = ${nf2(before)} × ${nf(dilution)} = ${nf(after)} cells/µL`,
                                 `بعد التخفيف = ${nf2(before)} × ${nf(dilution)} = ${nf(after)} خلية/ميكرولتر`)}</li>
                         </ol>}
-                {total > 0 && dilOk && <div className="azu-haemo-final" dir="auto">
-                    <span>{L('Concentration', 'التركيز')}</span>
-                    <b>{nf(after)} <small>{L('cells/µL', 'خلية/ميكرولتر')}</small></b>
+                {complete && <div className="azu-haemo-final" dir="auto">
+                    <span>{first ? L('Concentration (mean of the two slides)', 'التركيز (متوسط الشريحتين)') : L('Concentration', 'التركيز')}</span>
+                    <b>{nf(finalAfter)} <small>{L('cells/µL', 'خلية/ميكرولتر')}</small></b>
                 </div>}
 
+                <h2 className="azu-haemo-h">{L('Two slides', 'شريحتين')}</h2>
+                {slide === 1 && !first && <>
+                    <p className="azu-haemo-hint" dir="auto">
+                        {L('A second, independent count in another slide makes the result more reliable. Finish this slide, then start the second one.',
+                            'عدّ تاني مستقل في شريحة تانية بيخلي النتيجة أدق. خلّص الشريحة دي، وبعدين ابدأ التانية.')}
+                    </p>
+                    <button type="button" className="azu-btn azu-btn-outline" disabled={!complete} onClick={startSecondSlide}>
+                        {L('Save slide 1 and start a second slide', 'احفظ الشريحة ١ وابدأ شريحة تانية')}
+                    </button>
+                </>}
+
+                {first && <div className="azu-haemo-slide1" dir="auto">
+                    <span className="azu-haemo-badge">{L('Slide 1', 'الشريحة ١')}</span>
+                    <span>{L('Cells', 'الخلايا')}: <b>{nf(first.cells)}</b></span>
+                    <span>{L('Result', 'النتيجة')}: <b>{nf(firstAfter ?? 0)}</b> {L('cells/µL', 'خلية/ميكرولتر')}</span>
+                </div>}
+
+                {slide === 2 && <p className="azu-haemo-slide2note" dir="auto">
+                    <b>{L('Slide 2', 'الشريحة ٢')}</b> — {L('an independent count, not a copy of the first. Count from scratch.', 'عدّ مستقل، مش نسخة من الأول. عُدّ من الأول خالص.')}
+                </p>}
+
+                {first && complete && <div className={diffPct != null && diffPct > 20 ? 'azu-haemo-compare is-warn' : 'azu-haemo-compare'} dir="auto">
+                    <div className="azu-haemo-compare-row">
+                        <div><span>{L('Slide 1', 'الشريحة ١')}</span><b>{nf(firstAfter ?? 0)}</b></div>
+                        <div><span>{L('Slide 2', 'الشريحة ٢')}</span><b>{nf(after)}</b></div>
+                        <div><span>{L('Mean', 'المتوسط')}</span><b>{nf(finalAfter)}</b></div>
+                    </div>
+                    {diffPct != null && <p className="azu-haemo-diff">
+                        {L(`Difference between the two slides: ${nf2(diffPct)}%`, `الفرق بين الشريحتين: ${nf2(diffPct)}%`)}
+                    </p>}
+                    {diffPct != null && diffPct > 20 && <p className="azu-admin-err" role="alert">
+                        {L('The difference is over 20%, too wide for a reliable count. Repeat the count in a fresh slide before you use this result.',
+                            'الفرق أكبر من ٢٠٪، وده كبير على نتيجة موثوقة. أعد العدّ في شريحة جديدة قبل ما تستخدم النتيجة دي.')}
+                    </p>}
+                </div>}
+
+                <div className="azu-haemo-save">
+                    <button type="button" className="azu-btn azu-btn-primary" disabled={!complete || saving} onClick={() => { void doSave(); }}>
+                        <Icon name="check" size={15} /> {saving ? L('Saving…', 'بيتحفظ…') : L('Save the result', 'احفظ النتيجة')}
+                    </button>
+                    <Link to="/tools/blood-count/saved" className="azu-btn azu-btn-outline">{L('Saved results', 'النتائج المحفوظة')}</Link>
+                    {first && <button type="button" className="azu-btn azu-btn-outline" onClick={restart}>{L('Start over', 'ابدأ من الأول')}</button>}
+                    {saved && <p className={saved.ok ? 'azu-admin-ok' : 'azu-admin-err'} role={saved.ok ? 'status' : 'alert'} dir="auto">{saved.text}</p>}
+                </div>
+
                 <h2 className="azu-haemo-h">{L('The photograph', 'الصورة')}</h2>
-                <p className="azu-haemo-credit" dir="auto">
-                    {L('Neubauer improved counting chamber with cells', 'شريحة نيو باور محسّنة عليها خلايا')} — {CREDIT.author},{' '}
-                    <a href={CREDIT.page} target="_blank" rel="noreferrer">{CREDIT.title}</a>, {CREDIT.licence}
-                </p>
+                <figure className="azu-haemo-photo">
+                    <img src={IMG} alt={L('Neubauer improved counting chamber with cells', 'شريحة نيو باور محسّنة عليها خلايا')} loading="lazy" draggable={false} />
+                    <figcaption className="azu-haemo-credit" dir="auto">
+                        {L('Neubauer improved counting chamber with cells', 'شريحة نيو باور محسّنة عليها خلايا')} — {CREDIT.author},{' '}
+                        <a href={CREDIT.page} target="_blank" rel="noreferrer">{CREDIT.title}</a>, {CREDIT.licence}
+                    </figcaption>
+                </figure>
+                {spec.region === 'centre' && <p className="azu-haemo-credit" dir="auto">
+                    {L('Reference only: this frame shows four of the five rows of the central square, so the counting surface above is drawn to the real ruling instead of laid over the photo.',
+                        'للمرجع بس: الإطار ده بيظهر أربع صفوف من خمسة في المربع الأوسط، عشان كده سطح العدّ فوق مرسوم على الحفر الحقيقي بدل ما يكون شبكة فوق الصورة.')}
+                </p>}
                 {spec.region === 'corners' && <p className="azu-haemo-credit" dir="auto">
                     {L('The corner grid above is drawn, not photographed: it carries the chamber’s real dimensions (4 × 1 mm² × 0.1 mm) so the maths stays right.',
                         'شبكة الأركان اللي فوق مرسومة، مش صورة: مبنية على أبعاد الشَريحة الحقيقية (٤ × ١ مم² × ٠.١ مم) عشان الحساب يفضل صح.')}
