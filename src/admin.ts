@@ -704,6 +704,11 @@ export async function dictList(): Promise<DictRowA[]> {
 export async function dictAdd(row: Omit<DictRowA, 'id' | 'status'> & { status?: 'live' | 'hidden' }): Promise<void> {
     await adminWrite('dict.save', { ...row });
 }
+/* ربط المصطلح: دالة مخصّصة لأن حفظ المعجم العام (admin_write) مابيلمسش عمود linkable. */
+export async function dictSetLinkable(id: number, linkable: boolean): Promise<void> {
+    await rest('/rpc/dict_set_linkable', { method: 'POST', body: JSON.stringify({ p_id: id, p_linkable: linkable }) });
+}
+
 export async function dictUpdate(id: number, patch: Partial<Omit<DictRowA, 'id'>>): Promise<void> {
     await adminWrite('dict.save', { ...patch, id });
 }

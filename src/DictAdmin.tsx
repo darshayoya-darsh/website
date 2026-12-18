@@ -1,6 +1,6 @@
 import React from 'react';
 import { Icon } from './Icon';
-import { dictList, dictAdd, dictUpdate, dictDelete, elList, elSave, type DictRowA, type ElNameRow } from './admin';
+import { dictList, dictAdd, dictUpdate, dictSetLinkable, dictDelete, elList, elSave, type DictRowA, type ElNameRow } from './admin';
 import { SUBJECTS } from './dictData';
 import { humanErr } from './errs';
 import { pickLang } from './labels';
@@ -82,6 +82,11 @@ export function DictAdmin() {
                             <span className="azu-admin-row-meta" dir="auto">{subjAr(r.subject)} · {r.area} · {r.status === 'live' ? pickLang('Visible', 'ظاهر') : pickLang('Hidden', 'مخفي')}</span>
                         </div>
                         <div className="azu-admin-row-actions">
+                            <label className="azu-check" style={{ fontSize: 12, marginInlineEnd: 6 }}>
+                                <input type="checkbox" checked={!!r.linkable} disabled={busy}
+                                    onChange={(e) => void run(() => dictSetLinkable(r.id, e.target.checked), e.target.checked ? pickLang('The term is linkable now.', 'المصطلح بقى قابل للربط.') : pickLang('The term is no longer linkable.', 'المصطلح مش قابل للربط خلاص.'))} />
+                                {pickLang('Linkable', 'قابل للربط')}
+                            </label>
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit(r)}>{pickLang('Edit', 'تعديل')}</button>
                             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                                 onClick={() => void run(() => dictUpdate(r.id, { status: r.status === 'live' ? 'hidden' : 'live' }), r.status === 'live' ? pickLang('The term was hidden.', 'المصطلح اتخفي.') : pickLang('The term is visible again.', 'المصطلح ظاهر تاني.'))}>
