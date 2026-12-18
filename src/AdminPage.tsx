@@ -2131,12 +2131,13 @@ export function AdminPage() {
     type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
     const groups: { ar: string; tabs: TabDef[] }[] = [
         { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }, ...(isSuper ? [{ id: 'stats' as Tab, ar: pickLang('Numbers board', 'لوحة الأرقام'), icon: 'target' }] : [])] },
-        { ar: tr('adm.group.content'), tabs: [
-            { id: 'upload', ar: tr('adm.tab.upload'), icon: 'upload' },
-            { id: 'files', ar: tr('adm.tab.files'), icon: 'books' },
-            { id: 'schedule', ar: tr('adm.tab.schedule'), icon: 'clock' },
-            { id: 'batch', ar: tr('adm.tab.batch'), icon: 'users' },
-        ] },
+        /* مشرف القسم مالوش دعوة بالملفات والجداول: تاباته بتوهمه بصلاحيات مش عنده. */
+        ...((mgr || sections.size === 0) ? [{ ar: tr('adm.group.content'), tabs: [
+            { id: 'upload' as Tab, ar: tr('adm.tab.upload'), icon: 'upload' },
+            { id: 'files' as Tab, ar: tr('adm.tab.files'), icon: 'books' },
+            { id: 'schedule' as Tab, ar: tr('adm.tab.schedule'), icon: 'clock' },
+            { id: 'batch' as Tab, ar: tr('adm.tab.batch'), icon: 'users' },
+        ] }] : []),
         ...((mgr || sections.has('community') || sections.has('activities') || sections.has('alumni')) ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
             ...((mgr || sections.has('community')) ? [{ id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' }] : []),
             ...((mgr || sections.has('activities')) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
