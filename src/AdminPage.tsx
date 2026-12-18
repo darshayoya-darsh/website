@@ -574,7 +574,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                 {shareFor === f.id && shareUrl && <span className="azu-admin-note" dir="ltr" style={{ wordBreak: 'break-all' }}>
                     {shareUrl}{' '}
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { void navigator.clipboard?.writeText(shareUrl); }}>Copy</button>{' '}
-                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void killShare(shareUrl.split('/share/')[1] || '')}>Cancel link</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void killShare(shareUrl.split('/share/')[1] || '')}>{pickLang('Cancel link', 'إلغاء الرابط')}</button>
                 </span>}
                     {kindName(f.kind)} · {pickLang('order', 'ترتيب')} {f.sort_order ?? 0} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
                 </span>
@@ -952,7 +952,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                 </div>
                 <div className="azu-admin-row-actions">
                     {pending.has(g.email + g.scope + g.track + g.year) ? <span className="azu-tag">{tr('adm.t.waiting_for_approval')}</span> : canAct && <>
-                        {canPromote && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'promote', g })}>Promote to {nextTier === 'super' ? 'super admin' : nextTier === 'faculty' ? 'a faculty admin' : 'a department admin'}</button>}
+                        {canPromote && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'promote', g })}>{pickLang(`Promote to ${nextTier === 'super' ? 'super admin' : nextTier === 'faculty' ? 'a faculty admin' : 'a department admin'}`, `ترقية لـ${nextTier === 'super' ? 'سوبر أدمن' : nextTier === 'faculty' ? 'مشرف كلية' : 'مشرف قسم'}`)}</button>}
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setAsk({ kind: 'remove', g })}>{direct ? 'Remove' : 'Request removal'}</button>
                     </>}
                 </div>
