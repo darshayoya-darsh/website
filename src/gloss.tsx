@@ -5,7 +5,7 @@ import type { Term } from './dictData';
    لزرار، والضغط عليه بيفتحه. المطابقة بأطول مصطلح الأول وبحدود كلمة، وبنستثني
    الكلمات القصيرة (أقل من ٤ حروف) عشان النص ميبقاش كله لينكات. */
 
-const MIN_LEN = 4;
+const MIN_LEN = 3;
 const MAX_MATCHES = 8;
 
 type Index = { re: RegExp; by: Map<string, Term> };
