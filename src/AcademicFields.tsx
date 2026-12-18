@@ -7,8 +7,14 @@ import { pickLang, yearLabel, cityLabel } from './labels';
 /* Shared academic-data picker: faculty, type, department/program, year, track.
    Used by sign-up and by the complete-your-data gate. Tracks come only from the bylaw. */
 
-export interface Acad { faculty: string; category: 'basic' | 'special'; dept: string; year: string; track: string; }
-export const EMPTY_ACAD: Acad = { faculty: '', category: 'basic', dept: '', year: '', track: '' };
+export interface Acad { faculty: string; category: 'basic' | 'special'; dept: string; year: string; track: string;
+    /* A graduate is asked for the year they finished, not the year they are in. The study
+       year stays 4 for them so the bylaw gives the track they graduated from. */
+    gradYear?: string; }
+export const EMPTY_ACAD: Acad = { faculty: '', category: 'basic', dept: '', year: '', track: '', gradYear: '' };
+
+/* Graduation years offered to a graduate: this year back to 1950. */
+const GRAD_YEARS: number[] = Array.from({ length: new Date().getFullYear() - 1949 }, (_, i) => new Date().getFullYear() - i);
 
 export function acadTracks(a: Acad) {
     return a.category === 'basic' && a.dept && a.year ? bylawTracksFor(a.faculty, a.dept, Number(a.year)) : [];
@@ -31,8 +37,9 @@ export function acadError(a: Acad): string {
     return '';
 }
 
-export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) {
+export function AcademicFields({ v, set, kind = 'student' }: { v: Acad; set: (a: Acad) => void; kind?: 'student' | 'alumni' }) {
     useLang();
+    const alumni = kind === 'alumni';
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(v.faculty));
     const list = v.category === 'special' ? programsFor(v.faculty) : depts;
     const tr = acadTracks(v);
@@ -55,13 +62,20 @@ export function AcademicFields({ v, set }: { v: Acad; set: (a: Acad) => void }) 
                 {list.map((d) => <option key={d.id} value={d.id}>{pickLang(d.en, d.ar)}</option>)}
             </select>
         </label>
-        <label className="azu-field">{t('gate.field.year')}
-            <select className="azu-input" value={v.year} onChange={(e) => set({ ...v, year: e.target.value, track: '' })}>
-                <option value="">{t('gate.choose')}</option>
-                {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}
-            </select>
-        </label>
-        {tr.length > 0 && <label className="azu-field">{t('gate.field.track')}
+        {alumni
+            ? <label className="azu-field">{t('gate.field.grad_year')}
+                <select className="azu-input" value={v.gradYear || ''} onChange={(e) => set({ ...v, gradYear: e.target.value })}>
+                    <option value="">{t('gate.choose')}</option>
+                    {GRAD_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+                </select>
+            </label>
+            : <label className="azu-field">{t('gate.field.year')}
+                <select className="azu-input" value={v.year} onChange={(e) => set({ ...v, year: e.target.value, track: '' })}>
+                    <option value="">{t('gate.choose')}</option>
+                    {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{yearLabel(y)}</option>)}
+                </select>
+            </label>}
+        {tr.length > 0 && <label className="azu-field">{alumni ? t('gate.field.grad_track') : t('gate.field.track')}
             <select className="azu-input" value={v.track} onChange={(e) => set({ ...v, track: e.target.value })}>
                 <option value="">{t('gate.choose')}</option>
                 {tr.map((t) => <option key={t.track} value={t.track}>{t.track}</option>)}

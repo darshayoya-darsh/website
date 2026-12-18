@@ -606,6 +606,13 @@ export function AuthPage() {
     /* NOTE: the File viewer iframe sandbox blocks form submit events
        (no allow-forms), so the button is type=button + onClick and Enter
        is handled via onKeyDown — never rely on <form> submission. */
+    /* A graduate is asked for the year they finished, so the study year is fixed at four and
+       the track list is the one for the final year. Going back to a student clears both. */
+    const chooseType = (id: AcctType) => {
+        setAcctType(id);
+        const alumni = id === 'alumni_azhar' || id === 'alumni_other';
+        setAcad((a) => ({ ...a, year: alumni ? '4' : (a.year === '4' ? '' : a.year), track: '', gradYear: alumni ? (a.gradYear || '') : '' }));
+    };
     const submit = async () => {
         setErr('');
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
@@ -622,6 +629,7 @@ export function AuthPage() {
             if (pw !== pw2) { setErr(pickLang('The two passwords do not match.', ACC_AR.errPwMatch)); return; }
             const ae = acadNeeded ? acadCoreError(acad) : '';
             if (ae) { setErr(ae); return; }
+            if (acadNeeded && kind === 'alumni' && !acad.gradYear) { setErr(pickLang('Choose your graduation year.', 'اختار سنة التخرج.')); return; }
         }
         if (captchaOn() && !capTok) { setErr(''); setErrPair({ en: 'Please complete the verification box first.', ar: 'كمّل صندوق التحقق الأول.' }); return; }
         setBusy(true);
@@ -635,7 +643,7 @@ export function AuthPage() {
             if (mode === 'in') { await signIn(email.trim(), pw, capTok); clearSigninTries(); }
             else {
                 savePending(email.trim(), acad);
-                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acadNeeded ? acad.faculty : '', dept: acadNeeded ? acad.dept : '', year: acadNeeded ? acad.year : '', track: acadNeeded ? acad.track : '', kind, type: acctType }, capTok);
+                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acadNeeded ? acad.faculty : '', dept: acadNeeded ? acad.dept : '', year: acadNeeded ? acad.year : '', track: acadNeeded ? acad.track : '', gradYear: acadNeeded && kind === 'alumni' ? (acad.gradYear || '') : '', kind, type: acctType }, capTok);
                 if (r === 'in') { try { sessionStorage.setItem('azu_signed_up_v1', '1'); } catch { /* private mode */ } }
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') {
@@ -673,6 +681,23 @@ export function AuthPage() {
                 <button type="button" role="tab" aria-selected={mode === 'up'} className={`azu-auth-tab${mode === 'up' ? ' is-on' : ''}`} onClick={() => { setMode('up'); setErr(''); }}>{pickLang('New account', ACC_AR.signUpTitle)}</button>
             </div>
             <form className="azu-form" onSubmit={(e) => e.preventDefault()}>
+                {mode === 'up' && <div className="azu-field">
+                    <span>{pickLang('This account is for', 'الحساب ده لـ')}</span>
+                    <div className="azu-acct-grid" role="radiogroup" aria-label={pickLang('This account is for', 'الحساب ده لـ')}>
+                        {ACCT_OPTS.map((o) => <button key={o.id} type="button" role="radio" aria-checked={acctType === o.id}
+                            className={`azu-acct-opt${acctType === o.id ? ' is-on' : ''}`} onClick={() => chooseType(o.id)}>
+                            {pickLang(o.en, o.ar)}
+                        </button>)}
+                    </div>
+                    {kind === 'alumni' && <p className="azu-hint">{pickLang(
+                        'The same menu and the same content as a student. Pick the year you graduated and the track you graduated from — your graduate profile starts here and reaches the graduate directory once an admin approves it.',
+                        'نفس القائمة ونفس المحتوى اللي الطالب بيشوفه. اختار سنة تخرجك والشعبة اللي اتخرجت منها — وملف الخريجين بيبدأ من هنا وبيوصل دليل الخريجين بعد موافقة الإدارة.',
+                    )}</p>}
+                    {!acadNeeded && <p className="azu-hint">{pickLang(
+                        'You see everything a student sees — the whole platform, with no difference in what you can open.',
+                        'هتشوف كل حاجة الطالب بيشوفها — المنصة كلها، من غير أي فرق في اللي تقدر تفتحه.',
+                    )}</p>}
+                </div>}
                 {mode === 'up' && <label className="azu-field">{pickLang('Full name', ACC_AR.fullName)}
                     <input className="azu-input" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} onKeyDown={onEnter} placeholder={pickLang('e.g. Mostafa Mahmoud Nassar', ACC_AR.namePh)} required />
                 </label>}
@@ -686,24 +711,7 @@ export function AuthPage() {
                 {mode === 'up' && <label className="azu-field">{pickLang('Confirm password', ACC_AR.confirmPassword)}
                     <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={onEnter} required minLength={8} />
                 </label>}
-                {mode === 'up' && <div className="azu-field">
-                    <span>{pickLang('This account is for', 'الحساب ده لـ')}</span>
-                    <div className="azu-acct-grid" role="radiogroup" aria-label={pickLang('This account is for', 'الحساب ده لـ')}>
-                        {ACCT_OPTS.map((o) => <button key={o.id} type="button" role="radio" aria-checked={acctType === o.id}
-                            className={`azu-acct-opt${acctType === o.id ? ' is-on' : ''}`} onClick={() => setAcctType(o.id)}>
-                            {pickLang(o.en, o.ar)}
-                        </button>)}
-                    </div>
-                    {kind === 'alumni' && <p className="azu-hint">{pickLang(
-                        'The same menu and the same content as a student. The year below means your graduation year, and your graduate profile starts here — it reaches the graduate directory once an admin approves it.',
-                        'نفس القائمة ونفس المحتوى اللي الطالب بيشوفه. السنة تحت معناها سنة تخرجك، وملف الخريجين بيبدأ من هنا — وبيوصل دليل الخريجين بعد موافقة الإدارة.',
-                    )}</p>}
-                    {!acadNeeded && <p className="azu-hint">{pickLang(
-                        'You see everything a student sees — the whole platform, with no difference in what you can open.',
-                        'هتشوف كل حاجة الطالب بيشوفها — المنصة كلها، من غير أي فرق في اللي تقدر تفتحه.',
-                    )}</p>}
-                </div>}
-                {mode === 'up' && acadNeeded && <AcademicFields v={acad} set={setAcad} />}
+                {mode === 'up' && acadNeeded && <AcademicFields v={acad} set={setAcad} kind={kind} />}
                 {(err || errPair) && <div className="azu-auth-err" role="alert" dir="auto">{err || (errPair ? pickLang(errPair.en, errPair.ar) : "")}</div>}
                 {unconfirmed && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
                     onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); } finally { setBusy(false); } }}>

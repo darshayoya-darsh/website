@@ -29,7 +29,7 @@ const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
 export const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
 
-export interface SignupAcad { faculty: string; dept: string; year: string; track: string; kind?: 'student' | 'alumni'; type?: string; }
+export interface SignupAcad { faculty: string; dept: string; year: string; track: string; gradYear?: string; kind?: 'student' | 'alumni'; type?: string; }
 export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
     /* What the student picked at sign-up, carried on the account itself so it is still there
        when the email is confirmed on another device. */
@@ -447,6 +447,9 @@ export async function signUp(fullName: string, email: string, password: string, 
         account_kind: acad?.kind === 'alumni' ? 'alumni' : 'student',
         account_type: acad?.type || (acad?.kind === 'alumni' ? 'alumni_azhar' : 'student_azhar'),
         ...(acad && acad.faculty ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
+        /* The year a graduate finished, kept beside the study year (fixed at 4) rather than
+           replacing it: the study year is what the bylaw and the level rules read. */
+        ...(acad?.gradYear ? { acad_grad_year: acad.gradYear } : {}),
     };
     const data = await authPost(
         `/auth/signup${REDIRECT_Q}`,

@@ -125,6 +125,8 @@ export const STRINGS: Record<string, Row> = {
     'gate.field.programme': { en: 'Programme', ar: 'البرنامج' },
     'gate.field.year': { en: 'Academic year', ar: 'السنة الدراسية' },
     'gate.field.track': { en: 'Track', ar: 'الشعبة' },
+    'gate.field.grad_year': { en: 'Graduation year', ar: 'سنة التخرج' },
+    'gate.field.grad_track': { en: 'The track you graduated from', ar: 'الشعبة اللي اتخرجت منها' },
     'gate.choose': { en: 'Choose…', ar: 'اختر…' },
     'gate.choose_faculty_first': { en: 'Choose the faculty first', ar: 'اختر الكلية أولًا' },
     'gate.core_department': { en: 'Core department', ar: 'قسم أساسي' },
