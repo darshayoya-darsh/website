@@ -2120,6 +2120,8 @@ export function AdminPage() {
     const role = isSuper ? tr('adm.role.super') : isDeptAdmin ? tr('adm.role.dept') : isFacultyAdmin ? tr('adm.role.faculty') : g.some((x) => x.scope === 'cohort') ? tr('adm.role.cohort') : g.some((x) => x.scope === 'track') ? tr('adm.role.dept') : tr('adm.role.supervisor');
     const pending = requests.filter((r) => r.status === 'pending').length;
     const mineFiles = files.filter((f) => canManage(g, !!isSuper, f.faculty, f.department, f.year));
+    /* مشرف القسم بيشوف تاب قسمه بس — من غير ما ياخد صلاحيات نطاق كاملة. */
+    const sections = new Set(g.filter((x) => x.scope === 'section').map((x) => x.section || ''));
     const mgr = isSuper || isFacultyAdmin || isDeptAdmin;
     const teamTiers: Tier[] = [
         ...(isSuper ? ['super' as Tier, 'faculty' as Tier] : []),
@@ -2135,10 +2137,10 @@ export function AdminPage() {
             { id: 'schedule', ar: tr('adm.tab.schedule'), icon: 'clock' },
             { id: 'batch', ar: tr('adm.tab.batch'), icon: 'users' },
         ] },
-        ...(mgr ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
-            { id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' },
-            { id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' },
-            { id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap', badge: alumQueue },
+        ...((mgr || sections.has('community') || sections.has('activities') || sections.has('alumni')) ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
+            ...((mgr || sections.has('community')) ? [{ id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' }] : []),
+            ...((mgr || sections.has('activities')) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
+            ...((mgr || sections.has('alumni')) ? [{ id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap', badge: alumQueue }] : []),
         ] }] : []),
         ...(mgr ? [{ ar: tr('adm.group.team'), tabs: [
             { id: 'admins' as Tab, ar: tr('adm.tab.admins'), icon: 'user' },
