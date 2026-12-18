@@ -1,6 +1,7 @@
 import React from 'react';
 import { readLang } from '../i18n';
 import { pickLang } from '../labels';
+import { SampleSuggest } from './SampleSuggest';
 import { Icon } from '../Icon';
 import { Crumb } from '../ui';
 import { Link } from '@app/router';
@@ -111,6 +112,8 @@ export function MicroscopeTool() {
     const [pickedId, setPickedId] = React.useState<string | null>(null);
     const [slide, setSlide] = React.useState<Slide | null>(null);
     const [slideErr, setSlideErr] = React.useState('');
+    /* «مش لاقي عينتك؟ اقترحها» — فورم بيبعت الاقتراح للمراجعة. */
+    const [suggest, setSuggest] = React.useState(false);
 
     const [obj, setObj] = React.useState(10);
     const [focus, setFocus] = React.useState(45); /* 50 = sharp */
@@ -351,7 +354,11 @@ export function MicroscopeTool() {
                     onClick={() => setCourse(c.id)}
                 >{L(`${c.en} (${c.count})`, `${c.ar} (${c.count})`)}</button>)}
             </div>
+            <button type="button" className="azu-btn azu-btn-outline azu-mic-suggest" onClick={() => setSuggest(true)}>
+                {L('Cannot find your sample? Suggest it', 'مش لاقي عينتك؟ اقترحها')}
+            </button>
         </div>
+        {suggest && <SampleSuggest onClose={() => setSuggest(false)} />}
 
         {listErr && <p className="azu-admin-err" role="alert">{listErr}</p>}
 

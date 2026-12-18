@@ -5775,3 +5775,15 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 /* بحث مقررات الترم */
 .azu-course-search { margin: 0 0 18px; display: grid; gap: 8px; max-width: 520px; }
 .azu-course-search .azu-admin-note { margin: 0; }
+
+/* اقتراح عينة من الطالب */
+.azu-mic-suggest { margin-top: 10px; }
+.azu-suggest { max-width: 640px; margin: 0 auto; padding: 22px 20px 40px; display: grid; gap: 14px; }
+.azu-suggest-lead { margin: 0; color: var(--azu-muted); }
+.azu-suggest-imgs { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.azu-suggest-img input[type="file"] { padding: 8px; font-size: 13px; }
+.azu-suggest-img small { color: var(--azu-muted); word-break: break-all; }
+.azu-suggest-ok { color: #1c7c54; }
+.azu-suggest-req { color: #b23b3b; }
+.azu-suggest-actions { display: flex; justify-content: flex-end; }
+.azu-suggest-done { display: grid; gap: 12px; justify-items: start; }
