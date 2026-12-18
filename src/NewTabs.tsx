@@ -208,7 +208,7 @@ export function ActivitiesPage() {
 
 interface AlumniOpp { id: number; title: string; org: string; kind: string | null; section: string; description: string; closes_at: string | null; apply_url: string | null; source_url: string; status: string; alumni_id: number | null; posted_by: string | null }
 
-const emptyReg = { full_name: '', full_name_ar: '', full_name_en: '', department: '', dept_id: '', program_id: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
+const emptyReg = { full_name: '', full_name_ar: '', full_name_en: '', faculty: '', department: '', dept_id: '', program_id: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
 const emptyOpp = { title: '', org: '', kind: '', description: '', closes_at: '', apply_url: '', section: 'jobs' };
 
 /* عدد الخريجين المؤكدين اللي بعده الدليل بيفتح. أقل من كده الدليل مقفول
@@ -312,9 +312,15 @@ export function AlumniPage() {
     const submitReg = (e: React.FormEvent) => {
         e.preventDefault();
         if (!consent) { setMsg({ kind: 'err', text: L('Agree first, then we save the profile.', 'وافق الأول، وبعدها بنحفظ الملف.') }); return; }
+        /* الكلية لازم تكون من اللي اختارها الخريج: السكوت عنها كان بيحطّه في علوم بنين - القاهرة. */
+        const faculty = reg.faculty || auth?.user.faculty || '';
+        if (!faculty) { setMsg({ kind: 'err', text: L('Choose your faculty first.', 'اختار كليتك الأول.') }); return; }
+        if (reg.grad_year && (Number(reg.grad_year) < 1950 || Number(reg.grad_year) > new Date().getFullYear())) {
+            setMsg({ kind: 'err', text: L('Write the graduation year as four digits, such as 2021.', 'اكتب سنة التخرج أربع أرقام، زي 2021.') }); return;
+        }
         act('reg', async () => {
             const r = await alumniRegister({
-                full_name: reg.full_name_ar.trim() || reg.full_name_en.trim(), faculty: auth?.user.faculty || 'boys-cairo',
+                full_name: reg.full_name_ar.trim() || reg.full_name_en.trim(), faculty,
                 department: reg.department || null, grad_year: reg.grad_year ? Number(reg.grad_year) : null,
                 job_title: reg.job_title || null, employer: reg.employer || null, city: reg.city || null,
                 country: reg.country || 'Egypt', linkedin_url: reg.linkedin_url || null,
@@ -512,10 +518,16 @@ export function AlumniPage() {
                         بيتاخد من الاتنين حسب لغة الصفحة، ومفيش خانة اسم تالتة. */}
                     <label className="azu-field">{L('Name in Arabic', 'الاسم بالعربي')}<input className="azu-input" value={reg.full_name_ar} onChange={(e) => setReg({ ...reg, full_name_ar: e.target.value })} required maxLength={120} /></label>
                     <label className="azu-field">{L('Name in English', 'الاسم بالإنجليزي')}<input className="azu-input" dir="ltr" value={reg.full_name_en} onChange={(e) => setReg({ ...reg, full_name_en: e.target.value })} required maxLength={120} /></label>
-                    <label className="azu-field">{L('Department', 'القسم')}
-                        <select className="azu-input" value={reg.dept_id} onChange={(e) => setReg({ ...reg, dept_id: e.target.value, department: DEPARTMENTS.find((d) => d.id === e.target.value)?.en || '' })}>
+                    <label className="azu-field">{L('Faculty', 'الكلية')}
+                        <select className="azu-input" value={reg.faculty} onChange={(e) => setReg({ ...reg, faculty: e.target.value, dept_id: '', department: '', program_id: '' })}>
                             <option value="">{L('Choose…', 'اختار…')}</option>
-                            {DEPARTMENTS.map((d) => <option key={d.id} value={d.id}>{L(d.en, d.ar)}</option>)}
+                            {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} - {cityLabel(f.city)}</option>)}
+                        </select>
+                    </label>
+                    <label className="azu-field">{L('Department', 'القسم')}
+                        <select className="azu-input" value={reg.dept_id} disabled={!reg.faculty} onChange={(e) => setReg({ ...reg, dept_id: e.target.value, department: DEPARTMENTS.find((d) => d.id === e.target.value)?.en || '' })}>
+                            <option value="">{reg.faculty ? L('Choose…', 'اختار…') : L('Choose the faculty first', 'اختار الكلية أولًا')}</option>
+                            {DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(reg.faculty)).map((d) => <option key={d.id} value={d.id}>{L(d.en, d.ar)}</option>)}
                         </select>
                     </label>
                     <label className="azu-field">{L('Programme', 'البرنامج')}
@@ -536,7 +548,7 @@ export function AlumniPage() {
                     <span>{L('I agree to my profile showing to other graduates and to students, with my name, field and city.',
                         'أوافق إن ملفي يظهر للخريجين والطلبة، باسمي ومجالي ومدينتي.')}</span>
                 </label>
-                <button type="submit" className="azu-cbtn primary" disabled={busy === 'reg' || !reg.full_name_ar.trim() || !reg.full_name_en.trim() || !reg.email.trim()}>
+                <button type="submit" className="azu-cbtn primary" disabled={busy === 'reg' || !reg.full_name_ar.trim() || !reg.full_name_en.trim() || !reg.email.trim() || !(reg.faculty || auth?.user.faculty)}>
                     {busy === 'reg' ? L('Saving…', 'بيحفظ…') : L('Save my profile', 'احفظ ملفي')}
                 </button>
             </form>}
