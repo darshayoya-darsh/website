@@ -1,11 +1,11 @@
 /* Service worker — AZU Science
-   نسخة الكاش بتتغيّر مع كل نشر (CbLOcDlT بيستبدلها سكربت البناء)،
+   نسخة الكاش بتتغيّر مع كل نشر (nBfAP3js بيستبدلها سكربت البناء)،
    و index.html بيتجاب من الشبكة الأول عشان أي رفعة جديدة توصل فورًا.
    نفس الملف فيه كمان استقبال إشعارات الويب. */
-const VERSION = 'CbLOcDlT';
+const VERSION = 'nBfAP3js';
 const SHELL = 'azu-shell-' + VERSION;
 const ASSETS = 'azu-assets-' + VERSION;
-const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.jpg", "./assets/index-CbLOcDlT.js", "./assets/index-BKlyfC4j.css"];
+const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.jpg", "./assets/index-nBfAP3js.js", "./assets/index-BKlyfC4j.css"];
 
 self.addEventListener('install', (e) => {
     e.waitUntil((async () => {
