@@ -58,6 +58,22 @@ export async function adminStats(): Promise<StatRow[]> {
     return r.json();
 }
 
+/* مقياس التقديرات: القراءة للكل، والحفظ للسوبر أدمن (RLS). */
+export type GradeRow = { letter: string; label_en: string | null; label_ar: string | null; pts: number; min_pct: number; pos: number };
+export async function listGradeScale(): Promise<GradeRow[]> {
+    const r = await rest('/grade_scale?select=letter,label_en,label_ar,pts,min_pct,pos&order=pos.asc');
+    return (await r.json()) as GradeRow[];
+}
+export async function saveGradeScale(rows: { letter: string; pts: number; min_pct: number }[]): Promise<void> {
+    for (const row of rows) {
+        await rest(`/grade_scale?letter=eq.${encodeURIComponent(row.letter)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ pts: row.pts, min_pct: row.min_pct, updated_at: new Date().toISOString() }),
+            headers: { Prefer: 'return=minimal' },
+        });
+    }
+}
+
 export async function adminOverview(): Promise<OverviewCounts> {
     const r = await rest('/rpc/admin_overview', { method: 'POST', body: '{}' });
     if (!r.ok) throw new Error('overview');

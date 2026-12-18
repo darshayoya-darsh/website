@@ -277,9 +277,17 @@ export const GRADES: Grade[] = [
     { en: 'Fail', letter: 'F', pts: 0.0, min: 0 },
 ];
 
+/* المقياس النشط: بيتبدّل من جدول grade_scale على القاعدة (لو موجود)، وبيرجع
+   للقائمة المثبتة فوق لو الجدول مش موجود — فالصفحة بتشتغل في الحالتين. */
+export let ACTIVE_GRADES: Grade[] = GRADES;
+export function setActiveGrades(list: Grade[] | null): void {
+    ACTIVE_GRADES = list && list.length ? [...list].sort((a, b) => b.min - a.min) : GRADES;
+}
+
 export function gradeFromPercent(pct: number): Grade {
-    for (const g of GRADES) if (pct >= g.min) return g;
-    return GRADES[GRADES.length - 1];
+    const scale = ACTIVE_GRADES;
+    for (const g of scale) if (pct >= g.min) return g;
+    return scale[scale.length - 1];
 }
 
 export function gradeFromGPA(gpa: number): string {

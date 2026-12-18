@@ -14,7 +14,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -1520,6 +1520,53 @@ function StatsBoard() {
     </>;
 }
 
+
+/* مقياس التقديرات: السوبر أدمن بيعدّل النسبة الدنيا ونقاط كل تقدير، والحاسبة بتقرا
+   من الجدول على طول. الترتيب من الأعلى للأقل، والحفظ بيتم صف صف. */
+function GradeScaleAdmin() {
+    useLang();
+    const L = pickLang;
+    const [rows, setRows] = React.useState<GradeRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    const [ok, setOk] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const load = React.useCallback(() => { listGradeScale().then(setRows).catch(() => setErr(L('The grade scale could not be loaded.', 'مش قادر أحمّل مقياس التقديرات.'))); }, []);
+    React.useEffect(() => { load(); }, [load]);
+    const setRow = (letter: string, patch: Partial<GradeRow>) => setRows((rs) => (rs || []).map((r) => (r.letter === letter ? { ...r, ...patch } : r)));
+    const save = async () => {
+        if (!rows || busy) return;
+        const bad = rows.find((r) => !Number.isFinite(Number(r.pts)) || Number(r.pts) < 0 || Number(r.pts) > 4 || !Number.isFinite(Number(r.min_pct)) || Number(r.min_pct) < 0 || Number(r.min_pct) > 100);
+        if (bad) { setOk(''); setErr(L('Every grade needs points between 0 and 4 and a percentage between 0 and 100.', 'كل تقدير محتاج نقاط بين 0 و4 ونسبة بين 0 و100.')); return; }
+        setBusy(true); setErr(''); setOk('');
+        try {
+            await saveGradeScale(rows.map((r) => ({ letter: r.letter, pts: Number(r.pts), min_pct: Number(r.min_pct) })));
+            setOk(L('Saved. The calculator now reads these numbers.', 'اتحفظ. الحاسبة بقت بتقرا الأرقام دي.'));
+            load();
+        } catch { setErr(L('Could not save. Try again.', 'مش قادر أحفظ. جرّب تاني.')); }
+        finally { setBusy(false); }
+    };
+    if (err && !rows) return <p className="azu-admin-err" role="alert">{err}</p>;
+    if (!rows) return <p className="azu-admin-note">{L('Loading…', 'بيحمّل…')}</p>;
+    return <div className="azu-admin-card">
+        <h3 className="azu-admin-h">{L('Grade scale', 'مقياس التقديرات')}</h3>
+        <p className="azu-admin-note">{L('The lowest percentage for each grade and its points. The academic calculator reads this table; saving here changes it for every student.', 'أقل نسبة لكل تقدير ونقاطه. الحاسبة الأكاديمية بتقرا الجدول ده، والحفظ هنا بيغيّره لكل الطلبة.')}</p>
+        <div className="azu-admin-grid">
+            {rows.map((r) => <div key={r.letter} style={{ display: 'grid', gridTemplateColumns: '56px 1fr 1fr', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+                <b>{r.letter}</b>
+                <label className="azu-field" style={{ margin: 0 }}>{L('Points', 'النقاط')}
+                    <input className="azu-input" type="number" min="0" max="4" step="0.1" value={r.pts} onChange={(e) => setRow(r.letter, { pts: e.target.value as unknown as number })} />
+                </label>
+                <label className="azu-field" style={{ margin: 0 }}>{L('From %', 'من %')}
+                    <input className="azu-input" type="number" min="0" max="100" step="1" value={r.min_pct} onChange={(e) => setRow(r.letter, { min_pct: e.target.value as unknown as number })} />
+                </label>
+            </div>)}
+        </div>
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>{busy ? L('Saving…', 'بيحفظ…') : L('Save the scale', 'احفظ المقياس')}</button>
+    </div>;
+}
+
 function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, facultyIds, requests, reload, go }: {
     role: string; g: Grant[]; files: FileRow[]; mineFiles: FileRow[]; isSuper: boolean; isFacultyAdmin: boolean; facultyIds: string[];
     requests: AdminRequest[]; reload: () => Promise<void>; go: (t: Tab) => void;
@@ -1881,7 +1928,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
+type Tab = 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
 
 export function AdminPage() {
     useLang();
@@ -2002,6 +2049,7 @@ export function AdminPage() {
             { id: 'changes' as Tab, ar: pickLang('Academic change requests', 'طلبات تغيير البيانات'), icon: 'cap' },
         ] }] : []),
         ...(isSuper ? [{ ar: tr('adm.group.system'), tabs: [
+            { id: 'grades' as Tab, ar: pickLang('Grade scale', 'مقياس التقديرات'), icon: 'target' },
             { id: 'content' as Tab, ar: tr('adm.tab.content'), icon: 'journal' },
             { id: 'news' as Tab, ar: tr('adm.tab.news'), icon: 'spark' },
             { id: 'opps' as Tab, ar: tr('adm.tab.opps'), icon: 'briefcase' },
@@ -2073,6 +2121,7 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
             <div className="azu-admin-main">
                 {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} />}
                 {cur === 'stats' && !!isSuper && <StatsBoard />}
+                {cur === 'grades' && !!isSuper && <GradeScaleAdmin />}
                 {cur === 'overview' && !!isSuper && <YearTransfer />}
                 {cur === 'overview' && !!isSuper && <AboutCommentsAdmin />}
                 {cur === 'overview' && !isSuper && <TwoFactorCard />}
