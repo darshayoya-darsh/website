@@ -1,11 +1,11 @@
 /* Service worker — AZU Science
-   نسخة الكاش بتتغيّر مع كل نشر (BOcj6p-G بيستبدلها سكربت البناء)،
+   نسخة الكاش بتتغيّر مع كل نشر (BFgnHi7m بيستبدلها سكربت البناء)،
    و index.html بيتجاب من الشبكة الأول عشان أي رفعة جديدة توصل فورًا.
    نفس الملف فيه كمان استقبال إشعارات الويب. */
-const VERSION = 'BOcj6p-G';
+const VERSION = 'BFgnHi7m';
 const SHELL = 'azu-shell-' + VERSION;
 const ASSETS = 'azu-assets-' + VERSION;
-const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.jpg", "./assets/index-BOcj6p-G.js", "./assets/index-BKlyfC4j.css"];
+const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.jpg", "./assets/index-BFgnHi7m.js", "./assets/index-BKlyfC4j.css"];
 
 self.addEventListener('install', (e) => {
     e.waitUntil((async () => {
@@ -35,7 +35,9 @@ self.addEventListener('fetch', (e) => {
     if (req.mode === 'navigate') {
         e.respondWith((async () => {
             try {
-                const r = await fetch(req);
+                /* cache: 'reload' so GitHub Pages' ten-minute HTML cache cannot hand back
+                   the shell we just replaced. */
+                const r = await fetch(new Request(req, { cache: 'reload' }));
                 const c = await caches.open(SHELL);
                 c.put(new Request(self.registration.scope + 'index.html'), r.clone());
                 return r;
