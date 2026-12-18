@@ -520,6 +520,10 @@ function cleanText(v, max) {
 }
 
 async function handleUpload(request, env) {
+    /* قياس المراحل: بيطلع في الرد وفي اللوج، عشان نعرف مين اللي بياخد الأربعين ثانية. */
+    const T = {};
+    const mark = (k, t0) => { T[k] = Math.round(performance.now() - t0); };
+    const t0 = performance.now();
     const token = bearer(request);
     if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
     const user = await verifyUser(env, token);
@@ -531,7 +535,9 @@ async function handleUpload(request, env) {
     }
 
     let form;
+    const tForm = performance.now();
     try { form = await request.formData(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    mark('form', tForm);
     const file = form.get('file');
     if (!file || typeof file === 'string') return json({ error: 'لا يوجد ملف.' }, 400);
     if (file.size > COURSE_FILE_MAX) return json({ error: 'الملف أكبر من 25 ميجابايت. صغّره أو قسّمه وأعد المحاولة.' }, 400);
@@ -552,16 +558,22 @@ async function handleUpload(request, env) {
     const title = cleanText(form.get('title'), 200);
     if (!title) return json({ error: 'سمّي الملف الأول — الاسم إجباري.' }, 400);
     const kind = cleanText(form.get('kind'), 40);
+    const tKind = performance.now();
     const kinds = await kindMap(env);
+    mark('kinds', tKind);
     /* `kind in kinds` also matches inherited names such as toString, so check own keys only. */
     const kindOk = Object.prototype.hasOwnProperty.call(kinds, kind) || KIND_ALWAYS.has(kind);
     if (!faculty || !department || !['basic', 'special'].includes(category) || !(year >= 1 && year <= 4) || !course || !kindOk) {
         return json({ error: 'أكمل كل الحقول المطلوبة.' }, 400);
     }
 
+    const tCan = performance.now();
     if (!(await canManage(env, token, faculty, department, year, 'can_manage_cat', category))) {
+        mark('canManage', tCan);
+        console.log('upload-stages', JSON.stringify({ ...T, total: Math.round(performance.now() - t0) }));
         return json({ error: 'ليس لديك صلاحية على هذا النطاق.' }, 403);
     }
+    mark('canManage', tCan);
 
     // Content check: the first bytes must match the claimed type, so a renamed file is refused.
     if (!(await magicOk(file))) {
@@ -574,7 +586,9 @@ async function handleUpload(request, env) {
     const key = `${seg(faculty)}/${seg(category)}/${seg(department)}/y${year}/${seg(course)}/${seg(kind)}/${Date.now()}-${safeName}`;
     let uploaded;
     try {
+        const tUp = performance.now();
         uploaded = await b2Upload(env, key, file);
+        mark('b2upload', tUp);
     } catch {
         return json({ error: 'تعذر رفع الملف إلى التخزين. أعد المحاولة.' }, 502);
     }
@@ -606,7 +620,9 @@ async function handleUpload(request, env) {
         return json({ error: 'رفضت قاعدة البيانات الحفظ؛ تأكد من نطاق صلاحيتك.' }, 403);
     }
     const rows = await ins.json();
-    return json({ ok: true, file: rows[0], b2FileId: uploaded.fileId });
+    T.total = Math.round(performance.now() - t0);
+    console.log('upload-stages', JSON.stringify(T));
+    return json({ ok: true, file: rows[0], b2FileId: uploaded.fileId, timing: T });
 }
 
 async function handleDelete(request, env) {
@@ -655,7 +671,7 @@ async function handleFileUrl(request, env, url) {
 
     const id = Number(url.searchParams.get('id'));
     if (!id) return json({ error: 'معرّف غير صالح.' }, 400);
-    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,category,b2_key,status`);
+    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,category,b2_key,status,size_bytes`);
     const rows = got.ok ? await got.json() : [];
     const row = rows[0];
     if (!row) return json({ error: 'الملف غير موجود.' }, 404);
@@ -666,7 +682,7 @@ async function handleFileUrl(request, env, url) {
     /* تذكرة قصيرة العمر في KV بدل لينك B2 مباشر: البايتات بعد كده بتخرج من كلاودفلير،
        فتحميلها من B2 لشبكة شريك مجاني. التذكرة بتتحفظ بعد فحص الجلسة وحالة الملف. */
     const ttl = Number(env.FILE_URL_TTL || 300);
-    const ticket = await issueFileTicket(env, { id: row.id, key: row.b2_key }, ttl);
+    const ticket = await issueFileTicket(env, { id: row.id, key: row.b2_key, size: Number(row.size_bytes) || 0 }, ttl);
     return json({ url: `${new URL(request.url).origin}/file?k=${ticket}` });
 }
 
@@ -706,8 +722,26 @@ async function handleFileDownload(request, env, url) {
     const ext = (String(ticket.key).match(/\.([A-Za-z0-9]+)$/) || [])[1]?.toLowerCase() || '';
     const mime = DL_MIME[ext] || 'application/octet-stream';
     const range = request.headers.get('Range');
-    const cacheMax = Number(env.FILE_CACHE_MAX_BYTES || 26214400);
+    /* الملفات الكبيرة بتتنقل زي ما هي من B2 لكلاودفلير للطالب من غير ما تتحجز في الذاكرة:
+       حجز ٢٥ ميجا بيكسر حد الـCPU المجاني. الصغيرة بس هي اللي بتتخزن في كاش الحافة. */
+    const streamFrom = Number(env.FILE_STREAM_BYTES || 2097152);
+    const size = Number(ticket.size) || 0;
     const key = fileCacheKey(id);
+    if (size > streamFrom) {
+        let r = null;
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const a = await b2Authorize(env);
+            const name = String(ticket.key).split('/').map(encodeURIComponent).join('/');
+            r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}`, { headers: { Authorization: a.token, ...(range ? { Range: range } : {}) } });
+            if (r.status === 401) { b2auth = null; continue; }
+            break;
+        }
+        if (!r || (r.status !== 200 && r.status !== 206)) return json({ error: 'تعذر تحميل الملف الآن.' }, 502);
+        const h = { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
+        const cl = r.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
+        const cr = r.headers.get('Content-Range'); if (cr) h['Content-Range'] = cr;
+        return new Response(r.body, { status: r.status, headers: cors(h) });
+    }
     const cached = await caches.default.match(key);
     if (cached) return sliceFile(await cached.arrayBuffer(), range, mime, 'hit', 'private, no-store');
     let r = null;
@@ -719,17 +753,10 @@ async function handleFileDownload(request, env, url) {
         break;
     }
     if (!r || r.status !== 200) return json({ error: 'تعذر تحميل الملف الآن.' }, 502);
-    const size = Number(r.headers.get('Content-Length') || 0);
-    if (size && size <= cacheMax) {
-        const buf = await r.arrayBuffer();
-        const store = new Response(buf.slice(0), { headers: { 'Content-Type': mime, 'Content-Length': String(buf.byteLength), 'Cache-Control': 'public, max-age=3600' } });
-        await caches.default.put(key, store).catch(() => undefined);
-        return sliceFile(buf, range, mime, 'miss', 'private, no-store');
-    }
-    const h = { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
-    const cl = r.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
-    const cr = r.headers.get('Content-Range'); if (cr) h['Content-Range'] = cr;
-    return new Response(r.body, { status: r.status, headers: cors(h) });
+    const buf = await r.arrayBuffer();
+    /* من غير نسخة زيادة: نفس البافر بيتخزن وبيتخدم. */
+    await caches.default.put(key, new Response(buf, { headers: { 'Content-Type': mime, 'Content-Length': String(buf.byteLength), 'Cache-Control': 'public, max-age=3600' } })).catch(() => undefined);
+    return sliceFile(buf, range, mime, 'miss', 'private, no-store');
 }
 
 
@@ -776,7 +803,7 @@ async function handleFileView(request, env, url) {
     }
     const id = Number(url.searchParams.get('id'));
     if (!id) return json({ error: 'معرّف غير صالح.' }, 400);
-    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,category,b2_key,status`);
+    const got = await restFiles(env, token, `?id=eq.${id}&select=id,faculty,department,year,category,b2_key,status,size_bytes`);
     const rows = got.ok ? await got.json() : [];
     const row = rows[0];
     if (!row) return json({ error: 'الملف غير موجود.' }, 404);
