@@ -303,7 +303,8 @@ export async function shareCreate(fileId: number, days: number): Promise<{ token
     return rpc('file_share_create', { p_file_id: fileId, p_days: days });
 }
 export async function shareRevoke(token: string): Promise<void> {
-    await rpc('file_share_revoke', { p_token: token });
+    /* الدالة بترجّع بدون محتوى (204)، فبنستخدم rest مباشرة بدل rpc اللي بيحاول يقرا JSON. */
+    await rest('/rpc/file_share_revoke', { method: 'POST', body: JSON.stringify({ p_token: token }) });
 }
 
 /* نقل ملف لدفعة تانية: القاعدة بتتحقق من صلاحية النطاق القديم والجديد مع بعض. */
