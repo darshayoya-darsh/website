@@ -1,0 +1,56 @@
+name: deploy-worker
+
+# نشر الـWorker (مساعد AZU Science) — مش بيتنشر لوحده حاليًا.
+# محتاج secret واحد في الريبو: CLOUDFLARE_API_TOKEN (توكن Cloudflare API بصلاحية Workers Scripts:Edit).
+# الافتراضي: تجريبي بس. الحي بيتنشر باختيار يدوي من تبويب Actions.
+
+on:
+  workflow_dispatch:
+    inputs:
+      lane:
+        description: 'lane to deploy (test or live)'
+        required: true
+        default: 'test'
+        type: choice
+        options: [test, live]
+  push:
+    branches: [live]
+    paths:
+      - 'worker/**'
+      - '.github/workflows/deploy-worker.yml'
+
+concurrency:
+  group: deploy-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Syntax check the Worker
+        run: node --check worker/src/index.js
+
+      - name: Deploy to the trial Worker
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.lane == 'test'
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@3 deploy -c wrangler.test.toml
+
+      - name: Deploy to the live Worker
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.lane == 'live'
+        working-directory: worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx --yes wrangler@3 deploy -c wrangler.toml
+
+      - name: Note what happened
+        run: |
+          echo "lane: ${{ github.event.inputs.lane || 'push (no deploy)' }}"
+          echo "push to the live branch only checks syntax; deploying needs the manual run with lane=live"
