@@ -641,8 +641,8 @@ export async function researchDelete(id: string): Promise<void> {
 }
 
 /* ---------- Dictionary terms and element names (M5) ---------- */
-export type DictRowA = { id: number; pos: number; en: string; ar: string; def: string; subject: string; area: string; status: 'live' | 'hidden' };
-const DICT_COLS = 'id,pos,en,ar,def,subject,area,status';
+export type DictRowA = { id: number; pos: number; en: string; ar: string; def: string; subject: string; area: string; status: 'live' | 'hidden'; linkable?: boolean };
+const DICT_COLS = 'id,pos,en,ar,def,subject,area,status,linkable';
 export async function dictList(): Promise<DictRowA[]> {
     const r = await rest(`/site_dict?select=${DICT_COLS}&order=pos.asc,id.asc&limit=600`);
     return r.json();

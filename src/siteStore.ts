@@ -25,7 +25,7 @@ export type LabSim = {
     url: string | null; source: string | null;
 };
 export type FaqItem = { q: string; a: string };
-export type DictRow = { id: number; pos: number; en: string; ar: string; def: string; subject: string; area: string };
+export type DictRow = { id: number; pos: number; en: string; ar: string; def: string; subject: string; area: string; linkable?: boolean };
 export type SiteState = {
     text: Record<string, string>;
     off: Record<string, boolean>;
@@ -140,7 +140,7 @@ export function loadSite(): Promise<SiteState> {
         get('site_faq?select=q,a,lang&status=eq.live&order=pos.asc,id.asc&limit=200'),
         get('lab_sims?select=id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source&status=eq.live&order=section_id.asc,pos.asc,id.asc&limit=300'),
         get('research_resources?select=id,pos,name,ar,url,kind,access,level,disc,about,uses,note&status=eq.live&order=pos.asc,id.asc&limit=300'),
-        get('site_dict?select=id,pos,en,ar,def,subject,area&status=eq.live&order=pos.asc,id.asc&limit=600'),
+        get('site_dict?select=id,pos,en,ar,def,subject,area,linkable&status=eq.live&order=pos.asc,id.asc&limit=600'),
         get('el_names?select=z,ar&status=eq.live&limit=200'),
     ]).then(([text, sw, prog, faq, lab, res, dict, eln]) => {
         cache = parse({ text, sw, prog, faq, faqErr: bad.has('site_faq'), lab, res, dict, eln });

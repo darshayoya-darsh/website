@@ -80,7 +80,7 @@ function hit(field: string, needle: string): boolean {
 }
 const PAGE = 40;
 
-function Card({ term, all, onRel, tag, signedIn }: { term: Term; all: Term[]; onRel: (en: string) => void; tag?: string; signedIn: boolean }) {
+function Card({ term, all, gloss, onRel, tag, signedIn }: { term: Term; all: Term[]; gloss: Term[]; onRel: (en: string) => void; tag?: string; signedIn: boolean }) {
     const [open, setOpen] = React.useState(false);
     const [note, setNote] = React.useState('');
     const [msg, setMsg] = React.useState('');
@@ -106,8 +106,8 @@ function Card({ term, all, onRel, tag, signedIn }: { term: Term; all: Term[]; on
             </span>
         </div>
         {term.lat && <div className="azu-dict-lat"><span>{t('dict.sci_name')} </span><bdi dir="ltr"><i>{term.lat}</i></bdi></div>}
-        <p className="azu-dict-def"><GlossText text={term.def} all={all} onTerm={onRel} title={t('dict.search_this')} /></p>
-        {term.ex && <p className="azu-dict-ex"><strong>{t('dict.example')} </strong><GlossText text={term.ex} all={all} onTerm={onRel} title={t('dict.search_this')} /></p>}
+        <p className="azu-dict-def"><GlossText text={term.def} all={gloss} onTerm={onRel} title={t('dict.search_this')} /></p>
+        {term.ex && <p className="azu-dict-ex"><strong>{t('dict.example')} </strong><GlossText text={term.ex} all={gloss} onTerm={onRel} title={t('dict.search_this')} /></p>}
         <div className="azu-dict-meta">
             <span className="azu-tag">{subName(term.subject, SUBJECTS.find((s) => s.id === term.subject)?.ar)}</span>
             <span className="azu-tag">{term.area}</span>
@@ -290,10 +290,14 @@ export function DictionaryPage() {
     const loggedRef = React.useRef<Set<string>>(new Set());
     const site = useSite();
     const panelTerms: Term[] = site.dict.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject as Subject, area: r.area }));
+    /* مصطلحات اللوحة اللي الأدمن شال علامة «تتحوّل لزرار» بتفضل في المعجم لكن مش
+       بتتحوّل لزرار جوه تعريفات تانية. */
+    const unlinkable = new Set(site.dict.filter((r) => r.linkable === false).map((r) => r.en));
     const extraTerms: Term[] = [...extra.map((r) => ({ en: r.en, ar: r.ar, def: r.def, subject: r.subject, area: r.area })), ...panelTerms];
     const extraEn = new Set(extra.map((r) => r.en));
     const panelEn = new Set(panelTerms.map((t) => t.en));
     const all = [...base, ...extraTerms].sort((a, b) => a.en.localeCompare(b.en, 'en', { sensitivity: 'base' }));
+    const glossAll = React.useMemo(() => all.filter((t) => !unlinkable.has(t.en)), [all, unlinkable]);
     /* مصطلحات المقررات: من لائحة الكلية حسب قسم الطالب وفرقته. */
     const myAreas = React.useMemo(() => {
         const u = session?.user;
@@ -370,7 +374,7 @@ export function DictionaryPage() {
 
         <div className="azu-dict-list" dir="auto">
             {!loading && !loadErr && list.length === 0 && <p className="azu-sched-empty">{t('dict.empty')}</p>}
-            {list.slice(0, limit).map((term) => <Card key={term.subject + term.en} term={term} all={all} signedIn={!!session} tag={panelEn.has(term.en) ? t('dict.tag_panel') : extraEn.has(term.en) ? t('dict.tag_reviewed') : undefined}
+            {list.slice(0, limit).map((term) => <Card key={term.subject + term.en} term={term} all={all} gloss={glossAll} signedIn={!!session} tag={panelEn.has(term.en) ? t('dict.tag_panel') : extraEn.has(term.en) ? t('dict.tag_reviewed') : undefined}
                 onRel={(en) => { setQ(en); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
         </div>
         {list.length > limit && <p dir="auto"><button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + PAGE)}>{t('dict.show_more')}</button></p>}
