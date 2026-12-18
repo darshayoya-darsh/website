@@ -26,4 +26,20 @@ export function writeCache<T>(name: string, v: T): void {
     try { localStorage.setItem(key(name), JSON.stringify({ v, t: Date.now() })); } catch { /* ignore */ }
 }
 
+/* يمسح مفتاح واحد: بيتنادى بعد أي تعديل من الأدمن عشان مايفضلش المحتوى القديم ١٠ دقايق. */
+export function clearCache(name: string): void {
+    try { localStorage.removeItem(key(name)); } catch { /* ignore */ }
+}
+
+/* يمسح كل المفاتيح اللي بتبدأ بالبادئة (مثل news_ عشان اللغتين). */
+export function clearPrefix(prefix: string): void {
+    try {
+        const full = key(prefix);
+        for (let i = localStorage.length - 1; i >= 0; i--) {
+            const k = localStorage.key(i);
+            if (k && k.startsWith(full)) localStorage.removeItem(k);
+        }
+    } catch { /* ignore */ }
+}
+
 export const CACHE_TTL_MS = TTL_MS;

@@ -1,6 +1,7 @@
 import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
 import { FALLBACK_UPDATED } from './fallback';
+import { readCache, writeCache, clearCache } from './cache';
 import type { Scholarship, SchId, SchLevel } from './scholarships';
 
 /* Scholarships published from the admin panel (table `scholarships`, public read of published rows).
@@ -36,16 +37,27 @@ export const rowToSch = (r: SchRow): Scholarship => {
 
 let cache: Scholarship[] | null = null;
 let inflight: Promise<Scholarship[]> | null = null;
+/* كاش ١٠ دقايق: القائمة منشورة وعامة (pub=eq.published) وزيها لكل طالب، فمفيش داعي
+   نسحب ٦٩ كيلوبايت مع كل تحميل. الأدمن بيمسحه بعد أي حفظ. */
+const SCH_CACHE = 'sch';
+export const clearSchCache = (): void => { clearCache(SCH_CACHE); };
 /* True when the last read failed and the page is showing the dated read-only copy instead. */
 let fromFallback = false;
 export const fallbackUpdated = () => FALLBACK_UPDATED;
 function load(): Promise<Scholarship[]> {
     if (!inflight) {
+        const saved = readCache<Scholarship[]>(SCH_CACHE);
+        if (saved) {
+            cache = saved.v;
+            inflight = import('./scholarships').then(({ setScholarships }) => { setScholarships(cache!); return cache!; });
+            return inflight;
+        }
         inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&deleted_at=is.null&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('sch'); return r.json(); })
             .then(async (rows: SchRow[]) => {
                 if (!Array.isArray(rows)) throw new Error('sch');
                 cache = rows.map(rowToSch);
+                writeCache(SCH_CACHE, cache);
                 const { setScholarships } = await import('./scholarships');
                 setScholarships(cache);
                 return cache;

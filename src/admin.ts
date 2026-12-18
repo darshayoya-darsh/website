@@ -425,10 +425,13 @@ export async function listNewsAdmin(): Promise<NewsRow[]> {
 }
 export async function saveNews(id: number | null, v: NewsInput): Promise<void> {
     await adminContent('news.save', { ...v, id: id === null ? null : id });
+    /* الخبر الجديد يظهر فورًا: بنمسح كاش اللغتين بعد الحفظ. */
+    clearPrefix('news_');
 }
 /* بند ٧: الحذف بقى ناعم — الصف بيروح السلة وممكن يترجع. */
 export async function deleteNews(id: number): Promise<void> {
     await trashItem('news', String(id));
+    clearPrefix('news_');
 }
 export type TrashKind = 'news' | 'opportunity' | 'scholarship' | 'experience' | 'suggestion' | 'file';
 export type TrashRow = { id: string; label: string; deleted_at: string };
@@ -479,6 +482,7 @@ export async function deleteOpp(id: number): Promise<void> {
 
 /* ---------- scholarships (super admin only; RLS enforces it) ---------- */
 import { SCH_COLS, type SchRow } from './schStore';
+import { clearPrefix, clearCache } from './cache';
 export type SchInput = Omit<SchRow, never>;
 export async function listSchAdmin(): Promise<SchRow[]> {
     const r = await rest(`/scholarships?select=${SCH_COLS}&deleted_at=is.null&order=sort.asc,id.asc&limit=500`);
@@ -488,9 +492,11 @@ export async function listSchAdmin(): Promise<SchRow[]> {
 export async function saveSch(isNew: boolean, v: SchRow): Promise<void> {
     /* الباب الواحد للكتابة (بند ١): الدالة بتتحقق من is_super جوه القاعدة. */
     await rpc('admin_sch', { p_op: 'save', p_payload: { ...v, is_new: isNew } });
+    clearCache('sch');
 }
 export async function deleteSch(id: string): Promise<void> {
     await rpc('admin_sch', { p_op: 'delete', p_payload: { id } });
+    clearCache('sch');
 }
 
 /* ---------- experiences moderation (super admin only; RLS enforces it) ---------- */

@@ -3,6 +3,7 @@ import { SUPA_URL, SUPA_KEY } from './auth';
 import { CONTACT_EMAIL } from './data';
 import type { Lang } from './i18n';
 import { RESOURCES, RESEARCH_INDEX, KIND_LABEL, discAr, type Resource } from './research';
+import { readCache, writeCache, clearCache } from './cache';
 
 /* Site content edited from the admin panel (tables site_content, site_switches,
    program_settings, site_faq). Reads are public to signed-in members; anything the
@@ -127,8 +128,26 @@ function parse(rows: {
     return { text, off, prog, faq, faqErr: !!rows.faqErr, lab, res, dict, eln, ready: true };
 }
 
+/* كاش ١٠ دقايق للجداول العامة (نصوص الموقع، المفاتيح، إعدادات البرامج، الأسئلة،
+   المعمل، المصادر، القاموس، أسماء العناصر): نفس الرد لكل طالب، و٨ رحلات شبكة مع
+   كل تحميل. الأدمن بيمسحه بعد أي تعديل (resetSite). */
+const SITE_CACHE = 'site';
+type RawSite = { text: unknown[]; sw: unknown[]; prog: unknown[]; faq: unknown[]; lab: unknown[]; res: unknown[]; dict: unknown[]; eln: unknown[] };
+
 export function loadSite(): Promise<SiteState> {
     if (inflight) return inflight;
+    const saved = readCache<RawSite>(SITE_CACHE);
+    if (saved) {
+        try {
+            cache = parse(saved.v as Parameters<typeof parse>[0]);
+            loaded = true;
+            return Promise.resolve(cache);
+        } catch { /* نسخة قديمة أو تالفة: بنقرأ من الشبكة */ }
+    }
+    return fetchSite();
+}
+
+function fetchSite(): Promise<SiteState> {
     const bad = new Set<string>();
     const get = (path: string) => fetch(`${SUPA_URL}/rest/v1/${path}`, { headers: { apikey: SUPA_KEY } })
         .then((r) => (r.ok ? r.json() : (bad.add(path.split('?')[0]), [])))
@@ -145,6 +164,8 @@ export function loadSite(): Promise<SiteState> {
     ]).then(([text, sw, prog, faq, lab, res, dict, eln]) => {
         cache = parse({ text, sw, prog, faq, faqErr: bad.has('site_faq'), lab, res, dict, eln });
         loaded = true;
+        /* بنخزّن بس لو كل الجداول اتقرأت: قراءة فاشلة متتحفظش عشان ماتجمّدش الفراغ ١٠ دقايق. */
+        if (!bad.size) writeCache<RawSite>(SITE_CACHE, { text, sw, prog, faq, lab, res, dict, eln });
         listeners.forEach((fn) => fn(cache));
         return cache;
     }).catch(() => { loaded = true; return cache; });
@@ -154,6 +175,7 @@ export function loadSite(): Promise<SiteState> {
 /* Drop the cached copy so the panel (or a fresh page) reads the new values. */
 export function resetSite(): void {
     cache = EMPTY; loaded = false; inflight = null;
+    clearCache(SITE_CACHE);
     listeners.forEach((fn) => fn(cache));
 }
 
