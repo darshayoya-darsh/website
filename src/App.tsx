@@ -564,9 +564,7 @@ function Academic({ notice }: { notice?: string }) {
         <Reveal stagger className="azu-faculty-grid">
             {FACULTIES.map(f => <Link key={f.id} to={`/academic/${f.id}`} className="azu-faculty-card">
                 <span className="azu-faculty-icon"><Icon name="cap" size={26} /></span>
-                {readLang() === 'ar'
-                    ? <span className="azu-faculty-ar" dir="auto">كلية العلوم — {f.ar.split(' ')[1]}</span>
-                    : <span className="azu-faculty-ar" dir="ltr">{f.en} — {f.city}</span>}
+                {readLang() === 'ar' && <span className="azu-faculty-ar" dir="auto">كلية العلوم — {f.ar.split(' ')[1]}</span>}
                 <span className="azu-faculty-en">{pickLang(f.en, f.ar)}</span>
                 <span className="azu-faculty-city">{cityLabel(f.city)}</span>
                 <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
