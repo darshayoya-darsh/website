@@ -5855,3 +5855,12 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-pw-wrap .azu-input { padding-inline-end: 64px; }
 .azu-pw-eye { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); border: 0; background: transparent; font-size: 12px; cursor: pointer; opacity: .75; padding: 6px 8px; }
 .azu-pw-eye:hover { opacity: 1; }
+
+
+/* تصدير خطة الدراسة: زرار فوق، ووضع طباعة نظيف من غير قوائم وأزرار. */
+.azu-planner-export { margin: 6px 0 14px; }
+@media print {
+  .azu-header, .azu-footer, .azu-nav, .azu-sky-dock, .azu-planner-export, .azu-btn, .azu-fab, .azu-install { display: none !important; }
+  .azu-section, .azu-card { break-inside: avoid; }
+  body { background: #fff; }
+}

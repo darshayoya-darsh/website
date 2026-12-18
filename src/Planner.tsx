@@ -2,6 +2,7 @@ import React from 'react';
 import { Crumb } from './ui';
 import { StudyRace } from './StudyRace';
 import { raceStart, raceStop } from './studyRace';
+import { pickLang } from './labels';
 import { t, useLang } from './i18n';
 import './strings_pl';
 
@@ -219,6 +220,12 @@ export function PlannerPage() {
         <div className="azu-kicker">{t('pl.kicker')}</div>
         <h1 className="azu-title">{t('pl.title')}</h1>
         <p className="azu-lead">{t('pl.lead')}</p>
+        {/* تصدير الخطة: نسخة للطباعة أو PDF من المتصفح، من غير أي مكتبة. */}
+        <div className="azu-planner-export">
+            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => window.print()}>
+                {pickLang('Export my plan (print or PDF)', 'صدّر خطتي (طباعة أو PDF)')}
+            </button>
+        </div>
         <ExamsAndPlan />
         <Pomodoro />
         <StudyRace />
