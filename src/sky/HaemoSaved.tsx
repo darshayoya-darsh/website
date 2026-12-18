@@ -21,6 +21,14 @@ const MODE_LABEL: Record<string, { en: string; ar: string }> = {
 
 const nf = (n: number, d = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(n);
 
+/* التاريخ بأرقام لاتينية بترتيب ثابت (يوم/شهر/سنة - ساعة:دقيقة، ٢٤ ساعة). صيغة toLocaleString
+   بتطلع مقلوبة أو مقطوعة جوه نص عربي RTL، فبنكتبها بإيدينا. */
+const stamp = (iso: string) => {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} - ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+
 export function HaemoSaved() {
     const L = (en: string, ar: string) => pickLang(en, ar);
     const session = useAuth();
@@ -108,7 +116,7 @@ export function HaemoSaved() {
             {rows.map((r) => <li key={r.id}>
                 <div className="azu-haemo-saved-head">
                     <b>{L(MODE_LABEL[r.mode].en, MODE_LABEL[r.mode].ar)}</b>
-                    <span className="azu-haemo-saved-date">{new Date(r.created_at).toLocaleString(pickLang('en-GB', 'ar-EG-u-nu-latn'))}</span>
+                    <span className="azu-haemo-saved-date">{stamp(r.created_at)}</span>
                 </div>
                 <div className="azu-haemo-saved-body">
                     <span>{L('Dilution', 'التخفيف')}: <b>×{nf(Number(r.dilution))}</b></span>
