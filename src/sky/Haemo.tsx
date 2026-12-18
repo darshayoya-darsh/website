@@ -4,6 +4,7 @@ import { pickLang } from '../labels';
 import { Icon } from '../Icon';
 import { Crumb } from '../ui';
 import './haemo.css';
+import { MEDIA_BASE } from '../media';
 
 /* شريحة العد (هيموسيتوميتر) — نيو باور.
    الشريحة الكاملة ٣ × ٣ مم: أربع مربعات كبيرة (١ مم² لكل واحد) في الأركان، ومربع أوسط ١ مم²
@@ -13,7 +14,7 @@ import './haemo.css';
 
    مفيش رقم بيطلع من عندنا: لو مفيش معامل تخفيف مكتوب، مفيش نتيجة. */
 
-const IMG = `${import.meta.env.BASE_URL}slides/haemo-chamber.jpg`;
+const IMG = `${MEDIA_BASE}slides/haemo-chamber.jpg`;
 const CREDIT = {
     title: 'Neubauer improved with cells.jpg',
     author: 'User:Alcibiades',

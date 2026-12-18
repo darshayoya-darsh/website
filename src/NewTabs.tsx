@@ -5,7 +5,7 @@
 import React from 'react';
 import { pickLang, cityLabel } from './labels';
 import { useLang } from './i18n';
-import { FACULTIES, DEPARTMENTS, PROGRAMS } from './data';
+import { FACULTIES, DEPARTMENTS, PROGRAMS, programsFor } from './data';
 import { useAuth } from './auth';
 import { rest, rpc } from './api';
 import {
@@ -207,6 +207,9 @@ export function ActivitiesPage() {
    accepts; no phone number and no email is ever shown. */
 
 interface AlumniOpp { id: number; title: string; org: string; kind: string | null; section: string; description: string; closes_at: string | null; apply_url: string | null; source_url: string; status: string; alumni_id: number | null; posted_by: string | null }
+
+/* Same list the sign-up form offers, so both places ask for the graduation year the same way. */
+const GRAD_YEARS: number[] = Array.from({ length: new Date().getFullYear() - 1949 }, (_, i) => new Date().getFullYear() - i);
 
 const emptyReg = { full_name: '', full_name_ar: '', full_name_en: '', faculty: '', department: '', dept_id: '', program_id: '', grad_year: '', job_title: '', employer: '', city: '', country: 'Egypt', linkedin_url: '', email: '', phone: '' };
 const emptyOpp = { title: '', org: '', kind: '', description: '', closes_at: '', apply_url: '', section: 'jobs' };
@@ -531,12 +534,17 @@ export function AlumniPage() {
                         </select>
                     </label>
                     <label className="azu-field">{L('Programme', 'البرنامج')}
-                        <select className="azu-input" value={reg.program_id} onChange={(e) => setReg({ ...reg, program_id: e.target.value })}>
-                            <option value="">{L('Choose…', 'اختار…')}</option>
-                            {PROGRAMS.map((pr) => <option key={pr.id} value={pr.id}>{L(pr.en, pr.ar)}</option>)}
+                        <select className="azu-input" value={reg.program_id} disabled={!reg.faculty} onChange={(e) => setReg({ ...reg, program_id: e.target.value })}>
+                            <option value="">{reg.faculty ? L('Choose…', 'اختار…') : L('Choose the faculty first', 'اختار الكلية أولًا')}</option>
+                            {(reg.faculty ? programsFor(reg.faculty) : PROGRAMS).map((pr) => <option key={pr.id} value={pr.id}>{L(pr.en, pr.ar)}</option>)}
                         </select>
                     </label>
-                    <label className="azu-field">{L('Graduation year', 'سنة التخرج')}<input className="azu-input" dir="ltr" inputMode="numeric" value={reg.grad_year} onChange={(e) => setReg({ ...reg, grad_year: e.target.value.replace(/[^0-9]/g, '') })} maxLength={4} /></label>
+                    <label className="azu-field">{L('Graduation year', 'سنة التخرج')}
+                        <select className="azu-input" value={reg.grad_year} onChange={(e) => setReg({ ...reg, grad_year: e.target.value })}>
+                            <option value="">{L('Choose…', 'اختار…')}</option>
+                            {GRAD_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+                        </select>
+                    </label>
                     <label className="azu-field">{L('Job title', 'المسمى الوظيفي')}<input className="azu-input" value={reg.job_title} onChange={(e) => setReg({ ...reg, job_title: e.target.value })} maxLength={80} /></label>
                     <label className="azu-field">{L('Employer', 'جهة العمل')}<input className="azu-input" value={reg.employer} onChange={(e) => setReg({ ...reg, employer: e.target.value })} maxLength={80} /></label>
                     <label className="azu-field">{L('City', 'المدينة')}<input className="azu-input" value={reg.city} onChange={(e) => setReg({ ...reg, city: e.target.value })} maxLength={60} /></label>

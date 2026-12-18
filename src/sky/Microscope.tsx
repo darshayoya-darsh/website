@@ -58,7 +58,7 @@ function isFungus(m: { titleEn: string; titleAr: string }) {
 /* The library is split by course: public/slides/index.json holds only what the list, the search
    and the counter need, and each course's full records (credit, markers, size) load on demand.
    That keeps the page light whether the library has a hundred slides or a few thousand. */
-const BASE = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.BASE_URL || '/website/';
+import { MEDIA_BASE as BASE } from '../media';
 const INDEX_URL = `${BASE}slides/index.json`;
 /* The six objectives a real light microscope has. `z` is how far the photo is blown up relative
    to the fitted view; a slide can only carry the objectives its own pixel count supports. */

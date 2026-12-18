@@ -2,6 +2,7 @@ import React from 'react';
 import { t } from './i18n';
 import { Crumb } from './ui';
 import './strings_m3';
+import { MEDIA_BASE } from './media';
 
 /* "المجسمات": 3D explorer.
    Molecules: structures from the RCSB Protein Data Bank (data is CC0), drawn with 3Dmol.js (BSD-3).
@@ -25,7 +26,7 @@ type Craft = { f: string; ar: string; en: string; note: string; mb: number };
 /* NASA models are served from this site: the page's CSP only lets the page fetch from our own origin
    and the APIs it already uses, so loading them straight from raw.githubusercontent.com was blocked
    and every NASA model showed the "could not load" message. */
-const SPACE_SRC = (f: string) => `${import.meta.env.BASE_URL}models/space/${f.split('/').pop()!.replace(/\.glb$/i, '').toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.glb`;
+const SPACE_SRC = (f: string) => `${MEDIA_BASE}models/space/${f.split('/').pop()!.replace(/\.glb$/i, '').toLowerCase().replace(/[()]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.glb`;
 const CRAFT: Craft[] = [
     { f: '1999 RQ36 asteroid/1999 RQ36 asteroid.glb', ar: 'الكويكب بينو (1999 RQ36)', en: 'Asteroid 1999 RQ36 (Bennu)', note: 'A model of the near-Earth asteroid visited by the OSIRIS-REx spacecraft.', mb: 0.33 },
     { f: 'Origins, Spectral Interpretation, Resource Identification, and Security - Regolith Explorer (OSIRIS-REx)/OSIRIS-REx.glb', ar: 'مركبة OSIRIS-REx', en: 'OSIRIS-REx', note: 'The NASA spacecraft that collected a sample from an asteroid.', mb: 1.28 },
@@ -59,7 +60,7 @@ const ORGANS: Organ[] = [
     { slug: 'spleen', ar: 'Spleen', en: 'Spleen, Female', sex: 'female', note: 'An organ of the lymphatic system that filters blood and removes old red blood cells.', mb: 0.2, pid: '3DPX-020989', attr: 'Kristen Browne; Heidi Schlehlein. 2022. 3D Reference Organ for Spleen, Female v1.2.', doi: '10.48539/HBM459.JHVH.373' },
     { slug: 'bronchus', ar: 'الشعبة الهوائية الرئيسية', en: 'Main Bronchus, Male', sex: 'male', note: 'The tube that carries air from the windpipe into the lung.', mb: 0.39, pid: '3DPX-021010', attr: 'Kristen Browne; Heidi Schlehlein. 2023. 3D Reference Organ for Main Bronchus, Male v1.0.', doi: '10.48539/HBM795.LVRX.842' },
 ];
-const ORGAN_SRC = (slug: string) => `${import.meta.env.BASE_URL}models/organs/${slug}.glb`;
+const ORGAN_SRC = (slug: string) => `${MEDIA_BASE}models/organs/${slug}.glb`;
 
 const KIND = ['cartoon', 'stick', 'sphere'] as const;
 type Kind = typeof KIND[number];
