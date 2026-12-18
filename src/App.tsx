@@ -1106,6 +1106,25 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         if (f.ext && VIEWABLE.has(f.ext)) setViewing({ id: f.id, title: f.title, ext: f.ext });
         else live.open(f.id);
     };
+    /* تحميل المقرر للأوفلاين: تنزيل متتابع من المتصفح، ملف ورا ملف، مع عدّاد تقدّم.
+       مفيش ضغط على السيرفر لأن الملفات بتيجي من روابط موقّعة قصيرة العمر. */
+    const [dl, setDl] = React.useState<{ done: number; total: number; running: boolean }>({ done: 0, total: 0, running: false });
+    const downloadCourse = async () => {
+        const rows = sortLive(live.rows);
+        if (rows.length === 0) return;
+        setDl({ done: 0, total: rows.length, running: true });
+        for (let i = 0; i < rows.length; i++) {
+            try {
+                const url = await fileUrl(rows[i].id);
+                const a = document.createElement('a');
+                a.href = url; a.download = rows[i].title || `file-${rows[i].id}`; a.rel = 'noopener';
+                document.body.appendChild(a); a.click(); a.remove();
+            } catch { /* ملف فشل مايوقفش الباقي */ }
+            setDl({ done: i + 1, total: rows.length, running: true });
+            await new Promise((r) => setTimeout(r, 900));
+        }
+        setDl((d) => ({ ...d, running: false }));
+    };
     const sizeText = (b: number) => b < 1024 ? t('files.size_bytes', { n: b })
         : b < 1048576 ? t('files.size_kb', { n: Math.round(b / 1024) })
         : t('files.size_mb', { n: (b / 1048576).toFixed(1) });
@@ -1133,6 +1152,13 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                 <p className="azu-admin-note" dir="auto">{total === 1 ? t('acad.items_one') : t('acad.items_n', { n: total })}</p>
                 {latest.length > 0 && <div className="azu-course-latest" dir="auto">
                     <b>{pickLang('Latest added', 'آخر ما اتضاف')}</b>
+                    <div className="azu-course-latest-row">
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={dl.running} onClick={() => void downloadCourse()}>
+                            <Icon name="download" size={14} /> {dl.running
+                                ? pickLang(`Downloading ${dl.done} of ${dl.total}`, `بيحمّل ${dl.done} من ${dl.total}`)
+                                : pickLang(`Download the course files (${live.rows.length})`, `حمّل ملفات المقرر (${live.rows.length})`)}
+                        </button>
+                    </div>
                     <div className="azu-course-latest-row">
                         {latest.map((f) => <button key={f.id} type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => openItem(f)}>
                             <Icon name="books" size={14} /> {f.title}
