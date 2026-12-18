@@ -108,7 +108,7 @@ function Review({ onChange }: { onChange: () => void }) {
     };
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">Review experiences ({rows.length})</h3>
-        <p className="azu-admin-note">Super admin only. Approving publishes it to every visitor at once.</p>
+        <p className="azu-admin-note">{pickLang('Super admin only. Approving publishes it to every visitor at once.', 'للسوبر أدمن بس. الموافقة بتنشره لكل الزوار مرة واحدة.')}</p>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
         {rows.length === 0 && <p className="azu-sched-empty">No pending experiences.</p>}
         {rows.map((e) => <ExpCard key={e.id} e={e}>

@@ -185,7 +185,7 @@ function Review({ onChange }: { onChange: () => void }) {
     const [msg, setMsg] = React.useState('');
     const load = React.useCallback(async () => {
         try { const r = await call('/term_suggestions?select=id,subject,area,en,ar,def,status&status=eq.pending&order=created_at.asc&limit=100', {}, true); setRows(await r.json()); }
-        catch (e) { setMsg(humanErr(e, 'Could not load.')); }
+        catch (e) { setMsg(humanErr(e, pickLang('Could not load.', 'مش قادرين نحمل. جرّب تاني.'))); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
     const edit = (id: number, k: 'en' | 'ar' | 'def', v: string) => setRows((rs) => rs.map((r) => r.id === id ? { ...r, [k]: v } : r));
@@ -194,14 +194,14 @@ function Review({ onChange }: { onChange: () => void }) {
         try {
             if (accept) await call(`/term_suggestions?id=eq.${r.id}`, { method: 'PATCH', body: JSON.stringify({ en: r.en.trim(), ar: r.ar.trim(), def: r.def.trim(), status: 'accepted', reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, true);
             else await call(`/term_suggestions?id=eq.${r.id}`, { method: 'PATCH', body: JSON.stringify({ status: 'rejected', reviewed_at: new Date().toISOString() }), headers: { Prefer: 'return=minimal' } }, true);
-            setMsg(accept ? 'The term was published.' : 'It was rejected.'); await load(); onChange();
+            setMsg(accept ? pickLang('The term was published.', 'المصطلح اتنشر.') : pickLang('It was rejected.', 'الاقتراح اترفض.')); await load(); onChange();
         } catch (e) { setMsg(humanErr(e, t('dict.something'))); }
     };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Review suggestions ({rows.length})</h3>
-        <p className="azu-admin-note">Check the definition scientifically and edit it if needed before publishing. Approving publishes it to every visitor at once.</p>
+        <h3 className="azu-admin-h">{pickLang(`Review suggestions (${rows.length})`, `مراجعة الاقتراحات (${rows.length})`)}</h3>
+        <p className="azu-admin-note">{pickLang('Check the definition scientifically and edit it if needed before publishing. Approving publishes it to every visitor at once.', 'راجع التعريف علميًا وعدّله لو محتاج قبل النشر. الموافقة بتنشره لكل الزوار مرة واحدة.')}</p>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
-        {rows.length === 0 && <p className="azu-sched-empty">No pending suggestions.</p>}
+        {rows.length === 0 && <p className="azu-sched-empty">{pickLang('No pending suggestions.', 'مفيش اقتراحات مستنية.')}</p>}
         {rows.map((r) => <div key={r.id} className="azu-dict-review">
             <div className="azu-admin-grid">
                 <label className="azu-field">English<input className="azu-input" dir="ltr" value={r.en} onChange={(e) => edit(r.id, 'en', e.target.value)} /></label>
@@ -222,24 +222,24 @@ function Inbox() {
         try {
             const a = await call('/term_reports?select=id,subject,en,note&status=eq.open&order=created_at.asc&limit=100', {}, true); setReports(await a.json());
             const b = await call('/term_misses?select=q,n&order=n.desc,last_at.desc&limit=40', {}, true); setMisses(await b.json());
-        } catch (e) { setMsg(humanErr(e, 'Could not load.')); }
+        } catch (e) { setMsg(humanErr(e, pickLang('Could not load.', 'مش قادرين نحمل. جرّب تاني.'))); }
     }, []);
     React.useEffect(() => { load(); }, [load]);
-    const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(humanErr(e, 'Something went wrong')); } };
-    const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(humanErr(e, 'Something went wrong')); } };
+    const done = async (id: number) => { try { await call(`/term_reports?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ status: 'done' }), headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(humanErr(e, pickLang('Something went wrong', 'حصلت مشكلة'))); } };
+    const drop = async (q: string) => { try { await call(`/term_misses?q=eq.${encodeURIComponent(q)}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); await load(); } catch (e) { setMsg(humanErr(e, pickLang('Something went wrong', 'حصلت مشكلة'))); } };
     return <div className="azu-admin-card" dir="auto">
-        <h3 className="azu-admin-h">Error reports ({reports.length})</h3>
+        <h3 className="azu-admin-h">{pickLang(`Error reports (${reports.length})`, `بلاغات الأخطاء (${reports.length})`)}</h3>
         {msg && <p className="azu-admin-note" role="status">{msg}</p>}
-        {reports.length === 0 && <p className="azu-sched-empty">No open reports.</p>}
+        {reports.length === 0 && <p className="azu-sched-empty">{pickLang('No open reports.', 'مفيش بلاغات مفتوحة.')}</p>}
         {reports.map((r) => <div key={r.id} className="azu-dict-review">
             <p><bdi dir="ltr"><strong>{r.en}</strong></bdi> · {SUBJECTS.find((s) => s.id === r.subject)?.ar}</p>
             <p>{r.note}</p>
-            <p><button type="button" className="azu-btn azu-btn-outline" onClick={() => done(r.id)}>Handled</button></p>
+            <p><button type="button" className="azu-btn azu-btn-outline" onClick={() => done(r.id)}>{pickLang('Handled', 'اتعالج')}</button></p>
         </div>)}
-        <h3 className="azu-admin-h">Searches for terms that do not exist</h3>
-        {misses.length === 0 && <p className="azu-sched-empty">No failed searches yet.</p>}
+        <h3 className="azu-admin-h">{pickLang('Searches for terms that do not exist', 'بحث عن مصطلحات مش موجودة')}</h3>
+        {misses.length === 0 && <p className="azu-sched-empty">{pickLang('No failed searches yet.', 'مفيش عمليات بحث فاشلة لسه.')}</p>}
         <ul className="azu-ticks">
-            {misses.map((m) => <li key={m.q}><bdi>{m.q}</bdi> · {m.n} times <button type="button" className="azu-dict-relbtn" onClick={() => drop(m.q)}>Delete</button></li>)}
+            {misses.map((m) => <li key={m.q}><bdi>{m.q}</bdi> · {m.n} {pickLang('times', 'مرة')} <button type="button" className="azu-dict-relbtn" onClick={() => drop(m.q)}>{pickLang('Delete', 'احذف')}</button></li>)}
         </ul>
     </div>;
 }
