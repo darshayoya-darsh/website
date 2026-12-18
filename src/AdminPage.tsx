@@ -14,7 +14,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -1394,6 +1394,81 @@ function OppAdmin() {
     </div>;
 }
 
+
+/* لوحة الأرقام: الكليات الأربعة بالترتيب، وأقسام كل كلية، والثمان برامج، وعدد
+   الطلبة من جوه ومن بره، والخريجين والأساتذة وأولياء الأمور — كلها من profiles. */
+const IDENTITY_AR: { id: string; ar: string; en: string }[] = [
+    { id: 'student_azhar', ar: 'طالب في علوم الأزهر', en: 'Al-Azhar science student' },
+    { id: 'student_other', ar: 'طالب في علوم من بره الأزهر', en: 'Science student elsewhere' },
+    { id: 'alumni_azhar', ar: 'خريج أزهري', en: 'Al-Azhar graduate' },
+    { id: 'alumni_other', ar: 'خريج مش أزهري', en: 'Graduate elsewhere' },
+    { id: 'parent', ar: 'ولي أمر', en: 'Parent' },
+    { id: 'professor', ar: 'أستاذ جامعي', en: 'University professor' },
+];
+
+function StatsBoard() {
+    useLang();
+    const L = pickLang;
+    const [rows, setRows] = React.useState<StatRow[] | null>(null);
+    const [err, setErr] = React.useState('');
+    React.useEffect(() => { adminStats().then(setRows).catch(() => setErr(L('The numbers could not be loaded. Try again.', 'مش قادر أحمّل الأرقام. جرّب تاني.'))); }, []);
+    if (err) return <p className="azu-admin-err" role="alert">{err}</p>;
+    if (!rows) return <p className="azu-admin-note">{L('Loading…', 'بيحمّل…')}</p>;
+    const byType = (id: string) => rows.filter((r) => (r.account_type || 'student_azhar') === id).length;
+    const inside = rows.filter((r) => (r.account_type || 'student_azhar') === 'student_azhar');
+    const facRows = (fid: string) => rows.filter((r) => r.faculty === fid);
+    const deptCount = (fid: string, did: string) => rows.filter((r) => r.faculty === fid && r.department === did).length;
+    return <>
+        <div className="azu-admin-card">
+            <h3 className="azu-admin-h">{L('Accounts by identity', 'الحسابات حسب الماهية')}</h3>
+            <div className="azu-admin-bars">
+                {IDENTITY_AR.map((k) => {
+                    const n = byType(k.id);
+                    const pct = rows.length ? Math.round((n / rows.length) * 100) : 0;
+                    return <div className="azu-admin-bar-row" key={k.id}>
+                        <span className="azu-admin-bar-label">{L(k.en, k.ar)}</span>
+                        <span className="azu-admin-bar-track"><span className="azu-admin-bar-fill" style={{ width: `${pct}%` }} /></span>
+                        <b className="azu-admin-badge">{n}</b>
+                    </div>;
+                })}
+                <div className="azu-admin-bar-row">
+                    <span className="azu-admin-bar-label">{L('Total accounts', 'إجمالي الحسابات')}</span>
+                    <span className="azu-admin-bar-track"><span className="azu-admin-bar-fill" style={{ width: '100%' }} /></span>
+                    <b className="azu-admin-badge">{rows.length}</b>
+                </div>
+            </div>
+        </div>
+        {FACULTIES.map((f) => {
+            const inFac = facRows(f.id);
+            return <div className="azu-admin-card" key={f.id}>
+                <h3 className="azu-admin-h">{pickLang(f.en, f.ar)} - {cityLabel(f.city)}</h3>
+                <p className="azu-admin-note">{L(`${inFac.length} accounts`, `${inFac.length} حساب`)}{inFac.length ? ` · ${L(`${inFac.filter((r) => (r.account_type || 'student_azhar') === 'student_azhar').length} Al-Azhar students`, `${inFac.filter((r) => (r.account_type || 'student_azhar') === 'student_azhar').length} طالب أزهري`)}` : ''}</p>
+                <div className="azu-admin-bars">
+                    {DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(f.id)).map((d) => {
+                        const n = deptCount(f.id, d.id);
+                        const pct = inFac.length ? Math.round((n / inFac.length) * 100) : 0;
+                        return <div className="azu-admin-bar-row" key={d.id}>
+                            <span className="azu-admin-bar-label">{L(d.en, d.ar)}</span>
+                            <span className="azu-admin-bar-track"><span className="azu-admin-bar-fill" style={{ width: `${pct}%` }} /></span>
+                            <b className="azu-admin-badge">{n}</b>
+                        </div>;
+                    })}
+                    {programsFor(f.id).map((pr) => {
+                        const n = deptCount(f.id, pr.id);
+                        const pct = inFac.length ? Math.round((n / inFac.length) * 100) : 0;
+                        return <div className="azu-admin-bar-row" key={pr.id}>
+                            <span className="azu-admin-bar-label">{L(pr.en, pr.ar)}</span>
+                            <span className="azu-admin-bar-track"><span className="azu-admin-bar-fill" style={{ width: `${pct}%` }} /></span>
+                            <b className="azu-admin-badge">{n}</b>
+                        </div>;
+                    })}
+                </div>
+            </div>;
+        })}
+        <p className="azu-admin-note">{L('Counts come from the accounts table (profiles). A student who has not picked a faculty yet counts in the identity totals only.', 'الأرقام من جدول الحسابات (profiles). الطالب اللي لسه مختارش كلية بيتحسب في إجمالي الماهية بس.')}</p>
+    </>;
+}
+
 function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, facultyIds, requests, reload, go }: {
     role: string; g: Grant[]; files: FileRow[]; mineFiles: FileRow[]; isSuper: boolean; isFacultyAdmin: boolean; facultyIds: string[];
     requests: AdminRequest[]; reload: () => Promise<void>; go: (t: Tab) => void;
@@ -1755,7 +1830,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
+type Tab = 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
 
 export function AdminPage() {
     useLang();
@@ -1856,7 +1931,7 @@ export function AdminPage() {
     ];
     type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
     const groups: { ar: string; tabs: TabDef[] }[] = [
-        { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }] },
+        { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }, ...(isSuper ? [{ id: 'stats' as Tab, ar: pickLang('Numbers board', 'لوحة الأرقام'), icon: 'target' }] : [])] },
         { ar: tr('adm.group.content'), tabs: [
             { id: 'upload', ar: tr('adm.tab.upload'), icon: 'upload' },
             { id: 'files', ar: tr('adm.tab.files'), icon: 'books' },
@@ -1946,6 +2021,7 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
             <AdminTabNav groups={groups} cur={cur} pick={pick} label={tr('adm.nav_label')} />
             <div className="azu-admin-main">
                 {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} />}
+                {cur === 'stats' && !!isSuper && <StatsBoard />}
                 {cur === 'overview' && !!isSuper && <YearTransfer />}
                 {cur === 'overview' && !!isSuper && <AboutCommentsAdmin />}
                 {cur === 'overview' && !isSuper && <TwoFactorCard />}
