@@ -1536,7 +1536,7 @@ function EmailVerifyNotice() {
         <span className="azu-verify-body">
             {justSignedUp && <span style={{ display: 'block' }}>{pickLang('Your account is ready. We sent a confirmation email — if it does not arrive, try sending it again in a few minutes.', 'اتعمل حسابك. بعتنا رسالة تأكيد على بريدك — لو مجتش، جرّب تبعتها تاني بعد شوية.')}</span>}
             <span className="azu-verify-long">{pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}</span>
-            <span className="azu-verify-tiny">{pickLang('Email not confirmed — confirm it to keep password reset.', 'بريدك مش متأكد — أكده عشان تستعيد كلمة السر.')}</span>
+            <span className="azu-verify-tiny">{pickLang('Email not confirmed.', 'بريدك مش متأكد.')}</span>
             {open && !capTok && <span className="azu-captcha"><CaptchaBox onToken={onCapToken} resetKey={capReset} /></span>}
             {open && <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" style={{ marginInlineStart: 8, width: 110 }} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" />}
             {msg && <span className="azu-note" style={{ display: 'block', marginTop: 4 }}>{msgText(msg, waitMin)}</span>}
