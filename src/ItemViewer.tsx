@@ -194,6 +194,7 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                     setCur(saved);
                 }}>{pickLang(`Resume page ${saved}`, `كمّل من صفحة ${saved}`)}</button>}
                 {isPdf && state === 'ready' && !embed && total > 0 && <span className="azu-viewer-pg" dir="ltr">{cur} / {total}</span>}
+                <a className="azu-btn azu-btn-outline" href={`#/report?about=${encodeURIComponent(item.title)}`} onClick={onClose}>{pickLang('Report this file', 'أبلغ عن الملف')}</a>
                 {isPdf && state === 'ready' && <button type="button" className={`azu-btn azu-btn-outline azu-viewer-exam${exam ? ' is-on' : ''}`} onClick={() => { setExam(v => { if (!v) { setStartedAt(Date.now()); setNow(Date.now()); } return !v; }); }}>
                     {exam ? pickLang('Leave exam mode', 'اقفل وضع الامتحان') : pickLang('Exam mode', 'وضع الامتحان')}
                 </button>}
