@@ -5919,6 +5919,10 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
     .azu-tq-q { padding: 14px 12px; border-radius: 14px; }
     .azu-tq-opt { font-size: 15px; padding: 11px 12px; }
     .azu-tq-score { font-size: 13px; gap: 6px 12px; }
-    .azu-tq-actions .azu-btn { flex: 1 1 auto; }
+    /* الأزرار تحت بعض بعرض الشاشة، والشرح فوقهم في سطر لوحده، ومساحة سفلية
+       عشان مفيش حاجة تلزق في آخر الشاشة أو تغطي الاختيارات. */
+    .azu-tq-actions { flex-direction: column; align-items: stretch; gap: 10px; }
+    .azu-tq-hint { text-align: center; }
+    .azu-tq-page { padding-bottom: 30px; }
 }
 .azu-tq-entry { margin: 10px 0 4px; }
