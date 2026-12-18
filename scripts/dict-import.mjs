@@ -174,9 +174,17 @@ if (args.includes('--check')) {
     const url = process.env.SUPA_URL;
     const key = process.env.SUPA_KEY;
     if (!url || !key) { console.error('محتاج SUPA_URL و SUPA_KEY في البيئة'); process.exit(2); }
-    const res = await fetch(`${url}/rest/v1/site_dict?select=en,ar,def,subject,area&limit=5000`, { headers: { apikey: key, Authorization: `Bearer ${key}` } });
-    if (!res.ok) { console.error('قراءة الجدول فشلت:', res.status); process.exit(3); }
-    const table = await res.json();
+    /* PostgREST بيرجّع ١٠٠٠ صف بالكتير في الرد، فالقراءة بتتم على صفحات. */
+    const table = [];
+    for (let from = 0; ; from += 1000) {
+        const res = await fetch(`${url}/rest/v1/site_dict?select=en,ar,def,subject,area&order=id.asc`, {
+            headers: { apikey: key, Authorization: `Bearer ${key}`, Range: `${from}-${from + 999}` },
+        });
+        if (!res.ok) { console.error('قراءة الجدول فشلت:', res.status); process.exit(3); }
+        const page = await res.json();
+        table.push(...page);
+        if (page.length < 1000) break;
+    }
     const tableSig = sig(table.map((r) => ({ subject: r.subject, area: r.area, en: r.en, ar: r.ar, def: r.def })));
     const fileSet = new Set(rows.map((r) => [r.subject, r.area, r.en].join('|')));
     const tableSet = new Set(table.map((r) => [r.subject, r.area, r.en].join('|')));
