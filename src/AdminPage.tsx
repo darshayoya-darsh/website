@@ -59,6 +59,12 @@ const trackKind = (category: string) => category === 'special' ? tr('adm.t.progr
 const kindName = (id: string) => { const c = getResCats().find((k) => k.id === id); if (c) return catLabel(c); const fallback = FILE_KINDS.find((k) => k.id === id)?.ar; if (fallback && id !== 'other') return fallback; if (id === 'other') return pickLang('Other', 'أخرى'); if (id === 'sched_lecture') return pickLang('Lecture schedule', 'جدول المحاضرات'); if (id === 'sched_exam') return pickLang('Exam schedule', 'جدول الامتحانات'); return id; };
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
+    if (g.scope === 'section') {
+        const sec = SECTION_DEFS.find((x) => x.id === (g.section || ''));
+        const it = sec?.items?.find((x) => x.id === (g.item || ''));
+        const secName = sec ? pickLang(sec.en, sec.ar) : (g.section || '');
+        return it ? `${secName} · ${pickLang(it.en, it.ar)}` : secName;
+    }
     if (g.scope === 'faculty') return `${tr('adm.t.faculty_of')}${facultyName(g.faculty)}`;
     if (g.scope === 'track') return `${trackKind(cat)} ${trackName(cat, g.track || '')} — ${facultyName(g.faculty)}`;
     return `${trackKind(cat)} ${trackName(cat, g.track || '')}, ${YEAR_NAMES[g.year || 1]} — ${facultyName(g.faculty)}`;
@@ -76,6 +82,14 @@ const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
 type Pair = [string, string];
 const pair = (p: Pair) => pickLang(p[0], p[1]);
 const LEVEL_INFO: Record<Scope, { title: Pair; sub: Pair; permTitle: Pair; perms: Record<'full' | 'upload_only', { label: Pair; desc: Pair }> }> = {
+    /* قسم كامل (ريسرش/سكولارشيبس/خريجين/تولز/اكتيفيتيز): بيدير قسمه بس، ومفيش أي صلاحية أكاديمية. */
+    section: {
+        title: ['Section supervisor', 'مشرف قسم'], sub: ['One section of the panel', 'قسم واحد في اللوحة'], permTitle: ['Permissions for a section supervisor', 'الصلاحيات لـ مشرف قسم'],
+        perms: {
+            full: { label: ['Full: inside the section', 'كامل: جوه القسم'], desc: ['Works inside the section they were given only; nothing outside it.', 'بيشتغل جوه القسم اللي اتديه بس؛ مفيش أي حاجة خارجه.'] },
+            upload_only: { label: ['Upload only', 'رفع بس'], desc: ['Uploads inside the section only.', 'بيرفع جوه القسم بس.'] },
+        },
+    },
     faculty: {
         title: ['Faculty supervisor', 'مشرف كلية'], sub: ['The whole faculty', 'الكلية كلها'], permTitle: ['Permissions for a faculty supervisor', 'الصلاحيات لـ مشرف كلية'],
         perms: {
@@ -521,8 +535,33 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     </div>;
 }
 
+/* أقسام لوحة الإشراف: الأول القسم، وبعدها العناصر اللي جواه. */
+const SECTION_DEFS: { id: string; ar: string; en: string; items?: { id: string; ar: string; en: string }[] }[] = [
+    { id: 'academic', ar: 'أكاديمك', en: 'Academic' },
+    { id: 'research', ar: 'ريسرش', en: 'Research' },
+    { id: 'scholarships', ar: 'سكولارشيبس', en: 'Scholarships' },
+    { id: 'activities', ar: 'اكتيفيتيز', en: 'Activities', items: [
+        { id: 'scientific', ar: 'اللجنة العلمية', en: 'Scientific committee' },
+        { id: 'sports', ar: 'اللجنة الرياضية', en: 'Sports committee' },
+        { id: 'cultural', ar: 'اللجنة الثقافية', en: 'Cultural committee' },
+        { id: 'scouts', ar: 'الجوالة', en: 'Scouts' },
+    ] },
+    { id: 'alumni', ar: 'خريجين', en: 'Alumni' },
+    { id: 'tools', ar: 'تولز', en: 'Tools', items: [
+        { id: 'microscope', ar: 'الميكروسكوب', en: 'Microscope' },
+        { id: 'sky', ar: 'السكاي تلسكوب', en: 'Sky telescope' },
+        { id: 'dictionary', ar: 'الديكشنري', en: 'Dictionary' },
+        { id: 'periodic', ar: 'الجدول الدوري', en: 'Periodic table' },
+        { id: 'models', ar: 'المجسمات ثلاثية الأبعاد', en: '3D models' },
+        { id: 'calculator', ar: 'الحاسبة الأكاديمية', en: 'Academic calculator' },
+    ] },
+];
+
 function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Promise<void> }) {
     const [email, setEmail] = React.useState('');
+    /* القسم بيتختار الأول (زي ما مصطفى طلب)، والكلية/المستوى بتظهر جواه بس لو القسم أكاديمك. */
+    const [section, setSection] = React.useState('academic');
+    const [item, setItem] = React.useState('');
     const [scope, setScope] = React.useState<Scope>('cohort');
     const [faculty, setFaculty] = React.useState('boys-cairo');
     const [category, setCategory] = React.useState<'basic' | 'special'>('basic');
@@ -537,17 +576,21 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
 
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(faculty));
     const tracks = category === 'special' ? programsFor(faculty) : depts;
-    const ready = email.includes('@') && faculty && (scope === 'faculty' || (department && (scope === 'track' || year)));
+    const SEC = SECTION_DEFS.find((x) => x.id === section)!;
+    const ready = email.includes('@') && (section === 'academic'
+        ? !!faculty && (scope === 'faculty' || (department && (scope === 'track' || year)))
+        : (!SEC.items || !!item));
 
     const add = async () => {
         if (!ready || busy) return;
         setBusy(true); setErr(''); setOk('');
         try {
-            await addGrant({
-                email: email.trim().toLowerCase(), scope, faculty, category, perms, ...(canPublishColumn() ? { can_publish: canPub } : {}),
-                track: scope === 'faculty' ? null : department,
-                year: scope === 'cohort' ? Number(year) : null,
-            });
+            const base = { email: email.trim().toLowerCase(), perms, ...(canPublishColumn() ? { can_publish: canPub } : {}) };
+            await addGrant(section === 'academic'
+                ? { ...base, scope, faculty, category, section: 'academic', item: null,
+                    track: scope === 'faculty' ? null : department,
+                    year: scope === 'cohort' ? Number(year) : null }
+                : { ...base, scope: 'section' as Scope, section, item: item || null, faculty: '', category: 'basic' as const, track: null, year: null });
             setOk(`${email.trim()} was added as a supervisor.`);
             setEmail('');
             await reload();
@@ -568,8 +611,16 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         <label className="azu-field">{pickLang('Student email', 'إيميل الطالب')}
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} placeholder="student@example.com" />
         </label>
-        <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />
-        <div className="azu-admin-grid">
+        <Select value={section} label={pickLang('Section', 'القسم')} onChange={(v) => { setSection(v); setItem(''); }}>
+            {SECTION_DEFS.map((x) => <option key={x.id} value={x.id}>{pickLang(x.en, x.ar)}</option>)}
+        </Select>
+        {section !== 'academic' && SEC.items && <Select value={item} label={pickLang('Item', 'العنصر')} onChange={setItem}>
+            <option value="">{pickLang('Choose…', 'اختار…')}</option>
+            {SEC.items.map((x) => <option key={x.id} value={x.id}>{pickLang(x.en, x.ar)}</option>)}
+        </Select>}
+        {section !== 'academic' && !SEC.items && <p className="azu-admin-note">{pickLang(`This supervisor gets the ${SEC.en} section only.`, `المشرف ده بياخد قسم «${SEC.ar}» بس.`)}</p>}
+        {section === 'academic' && <LevelPicker scopes={['faculty', 'track', 'cohort']} value={scope} onChange={setScope} />}
+        {section === 'academic' && <div className="azu-admin-grid">
             <Select value={faculty} label={pickLang('Faculty', 'الكلية')} onChange={(v) => { setFaculty(v); if (department && !deptListFor(v, category).some((d) => d.id === department)) setDepartment(''); }}>
                 {FACULTIES.map((f) => <option key={f.id} value={f.id}>{pickLang(f.en, f.ar)} — {cityLabel(f.city)}</option>)}
             </Select>
@@ -585,7 +636,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 <option value="">{tr('adm.t.choose_the_year')}</option>
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
-        </div>
+        </div>}
         <PermsPicker scope={scope} value={perms} onChange={setPerms} />
         <label className="azu-check" style={{ marginBottom: 8 }}>
             <input type="checkbox" checked={canPub} onChange={(e) => setCanPub(e.target.checked)} />

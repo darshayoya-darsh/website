@@ -9,7 +9,8 @@ import { currentLang } from './labels';
 
 const WORKER = WORKER_BASE;
 
-export type Scope = 'cohort' | 'track' | 'faculty';
+/* 'section' = مشرف قسم (أكاديمك/ريسرش/سكولارشيبس/اكتيفيتيز/خريجين/تولز). الصلاحيات القديمة زي ما هي. */
+export type Scope = 'cohort' | 'track' | 'faculty' | 'section';
 
 /* هل قاعدة البيانات دي فيها عمود can_publish؟ */
 export let publishColumn = true;
@@ -25,6 +26,9 @@ export interface Grant {
     year: number | null;
     perms: 'full' | 'upload_only';
     can_publish?: boolean;
+    /* القسم والعنصر جوه القسم لمشرفي الأقسام الجديدة. */
+    section?: string | null;
+    item?: string | null;
 }
 
 export interface FileRow {
@@ -91,10 +95,14 @@ export async function myGrants(): Promise<Grant[]> {
        وبنعتبر النشر متاح زي الأصل. (rest() بيرمي استثناء على أي رد مش ناجح،
        فالفallback لازم يكون try/catch، مش فحص r.ok.) */
     const cols = 'id,email,scope,faculty,category,track,year,perms';
-    const q = (withPub: boolean) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}&order=created_at.desc`;
+    const q = (withPub: boolean, withSection = true) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}${withSection ? ',section,item' : ''}&order=created_at.desc`;
     if (publishColumn) {
         try {
             const r = await rest(q(true));
+            return (await r.json()) as Grant[];
+        } catch { /* section/item أو can_publish مش موجودين على القاعدة دي */ }
+        try {
+            const r = await rest(q(true, false));
             return (await r.json()) as Grant[];
         } catch {
             /* العمود مش موجود على القاعدة دي — من غير ما نعرض رسالة الخطأ للمستخدم. */
@@ -102,7 +110,7 @@ export async function myGrants(): Promise<Grant[]> {
         }
     }
     try {
-        const r = await rest(q(false));
+        const r = await rest(q(false, false));
         const rows = (await r.json()) as Grant[];
         return rows.map((x) => ({ ...x, can_publish: true }));
     } catch {
