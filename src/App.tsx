@@ -1808,6 +1808,7 @@ function CitePage() {
     </section>;
 }
 
+
 function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     useLang();
     const isReport = kind === 'report';
