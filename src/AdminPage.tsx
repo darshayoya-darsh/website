@@ -1540,8 +1540,10 @@ function StatsBoard() {
     React.useEffect(() => { adminStats().then(setRows).catch(() => setErr(L('The numbers could not be loaded. Try again.', 'مش قادر أحمّل الأرقام. جرّب تاني.'))); }, []);
     if (err) return <p className="azu-admin-err" role="alert">{err}</p>;
     if (!rows) return <p className="azu-admin-note">{L('Loading…', 'بيحمّل…')}</p>;
-    const byType = (id: string) => rows.filter((r) => (r.account_type || 'student_azhar') === id).length;
-    const inside = rows.filter((r) => (r.account_type || 'student_azhar') === 'student_azhar');
+    /* الحسابات القديمة اتسجلت بـ'student' قبل ما الماهية الستة تتحدد — بتتحسب طالب أزهري. */
+    const typeOf = (r: { account_type?: string | null }) => (!r.account_type || r.account_type === 'student' ? 'student_azhar' : r.account_type);
+    const byType = (id: string) => rows.filter((r) => typeOf(r) === id).length;
+    const inside = rows.filter((r) => typeOf(r) === 'student_azhar');
     const facRows = (fid: string) => rows.filter((r) => r.faculty === fid);
     const deptCount = (fid: string, did: string) => rows.filter((r) => r.faculty === fid && r.department === did).length;
     return <>
@@ -1568,7 +1570,7 @@ function StatsBoard() {
             const inFac = facRows(f.id);
             return <div className="azu-admin-card" key={f.id}>
                 <h3 className="azu-admin-h">{pickLang(f.en, f.ar)} - {cityLabel(f.city)}</h3>
-                <p className="azu-admin-note">{L(`${inFac.length} accounts`, `${inFac.length} حساب`)}{inFac.length ? ` · ${L(`${inFac.filter((r) => (r.account_type || 'student_azhar') === 'student_azhar').length} Al-Azhar students`, `${inFac.filter((r) => (r.account_type || 'student_azhar') === 'student_azhar').length} طالب أزهري`)}` : ''}</p>
+                <p className="azu-admin-note">{L(`${inFac.length} accounts`, `${inFac.length} حساب`)}{inFac.length ? ` · ${L(`${inFac.filter((r) => typeOf(r) === 'student_azhar').length} Al-Azhar students`, `${inFac.filter((r) => typeOf(r) === 'student_azhar').length} طالب أزهري`)}` : ''}</p>
                 <div className="azu-admin-bars">
                     {DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(f.id)).map((d) => {
                         const n = deptCount(f.id, d.id);

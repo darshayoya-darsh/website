@@ -259,7 +259,7 @@ interface AlumniAdminRow {
     review_note: string | null; created_at: string;
 }
 
-const emptyAdd = { full_name: '', department: '', grad_year: '', job_title: '', employer: '', city: '', email: '' };
+const emptyAdd = { full_name: '', full_name_ar: '', full_name_en: '', department: '', grad_year: '', job_title: '', employer: '', city: '', email: '' };
 
 /* الأعمدة اللي الاستيراد بيفهمها. الترتيب هو نفس ترتيب الشيت، والعمود اللي
    مش موجود بيفضل فاضي — عشان ملف جاي من Excel يشتغل من غير تعديل. */
@@ -349,12 +349,19 @@ export function AdminAlumni() {
         e.preventDefault();
         if (!consent) { needConsent(); return; }
         act('add', async () => {
-            await alumniAdminAdd({
+            const ar = addForm.full_name_ar.trim(); const en = addForm.full_name_en.trim();
+            const res = await alumniAdminAdd({
                 full_name: addForm.full_name.trim(), faculty: fac, department: addForm.department || null,
                 grad_year: addForm.grad_year ? Number(addForm.grad_year) : null,
                 job_title: addForm.job_title || null, employer: addForm.employer || null,
                 city: addForm.city || null, email: addForm.email.trim(), consent: true,
             });
+            /* الاسم بلغتين: العربي والإنجليزي مطلوبين زي فورم تسجيل الخريج نفسه. */
+            if (res && (res as { id?: number }).id) {
+                await rest(`/alumni_profiles?id=eq.${(res as { id: number }).id}`, {
+                    method: 'PATCH', body: JSON.stringify({ full_name_ar: ar, full_name_en: en }),
+                });
+            }
             setAddForm({ ...emptyAdd });
         }, L('Added as a draft. Publish it from the list below.', 'اتضاف كمسودة. انشره من القائمة تحت.'));
     };
@@ -430,6 +437,8 @@ export function AdminAlumni() {
                 {showAdd && <form className="azu-comm-form" onSubmit={submitAdd}>
                     <div className="azu-comm-formgrid">
                         <label className="azu-field">{L('Full name', 'الاسم بالكامل')}<input className="azu-input" value={addForm.full_name} onChange={(e) => setAddForm({ ...addForm, full_name: e.target.value })} required maxLength={120} /></label>
+                        <label className="azu-field">{L('Name in Arabic', 'الاسم بالعربي')}<input className="azu-input" value={addForm.full_name_ar} onChange={(e) => setAddForm({ ...addForm, full_name_ar: e.target.value })} required maxLength={120} /></label>
+                        <label className="azu-field">{L('Name in English', 'الاسم بالإنجليزي')}<input className="azu-input" dir="ltr" value={addForm.full_name_en} onChange={(e) => setAddForm({ ...addForm, full_name_en: e.target.value })} required maxLength={120} /></label>
                         <label className="azu-field">{L('Department', 'القسم')}<input className="azu-input" value={addForm.department} onChange={(e) => setAddForm({ ...addForm, department: e.target.value })} maxLength={60} /></label>
                         <label className="azu-field">{L('Graduation year', 'سنة التخرج')}<input className="azu-input" dir="ltr" inputMode="numeric" value={addForm.grad_year} onChange={(e) => setAddForm({ ...addForm, grad_year: e.target.value.replace(/[^0-9]/g, '') })} maxLength={4} /></label>
                         <label className="azu-field">{L('Job title', 'المسمى الوظيفي')}<input className="azu-input" value={addForm.job_title} onChange={(e) => setAddForm({ ...addForm, job_title: e.target.value })} maxLength={80} /></label>
@@ -437,7 +446,7 @@ export function AdminAlumni() {
                         <label className="azu-field">{L('City', 'المدينة')}<input className="azu-input" value={addForm.city} onChange={(e) => setAddForm({ ...addForm, city: e.target.value })} maxLength={60} /></label>
                         <label className="azu-field">{L('Email', 'الإيميل')}<input className="azu-input" dir="ltr" inputMode="email" value={addForm.email} onChange={(e) => setAddForm({ ...addForm, email: e.target.value })} required maxLength={120} /></label>
                     </div>
-                    <button type="submit" className="azu-cbtn primary" disabled={busy === 'add' || !addForm.full_name.trim() || !addForm.email.trim() || !consent}>
+                    <button type="submit" className="azu-cbtn primary" disabled={busy === 'add' || !addForm.full_name.trim() || !addForm.full_name_ar.trim() || !addForm.full_name_en.trim() || !addForm.email.trim() || !consent}>
                         {busy === 'add' ? L('Saving…', 'بيحفظ…') : L('Add as a draft', 'ضيفه كمسودة')}
                     </button>
                 </form>}
