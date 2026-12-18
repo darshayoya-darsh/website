@@ -1098,33 +1098,46 @@ export function SkyTool() {
             {q.trim().length >= 2 && searchHits.length === 0 && <p className="azu-sky-nohit">{L('Nothing by that name.', 'مفيش حاجة بالاسم ده.')}</p>}
         </div>
 
+        {/* الشريط مقسّم لمجموعات بأسماء، عشان الطالب يلاقي اللي بيدوّر عليه بدل 11 زرار ورا بعض. */}
         <div className="azu-sky-bar">
-            <button type="button" className={`azu-btn${now ? ' azu-btn-primary' : ''}`} onClick={() => { setNow(true); setOffsetH(0); }}>
-                <Icon name="clock" size={15} /> {L('Sky now', 'السماء دلوقتي')}
-            </button>
-            <button type="button" className={`azu-btn${arOn ? ' azu-btn-primary' : ''}`} onClick={toggleAr} aria-pressed={arOn}>
-                <Icon name="camera" size={15} /> {arOn ? L('AR on', 'الواقع المعزز شغال') : L('AR mode', 'الواقع المعزز')}
-            </button>
-            <button type="button" className={`azu-btn${tourId ? ' azu-btn-primary' : ''}`} onClick={() => setTourOpen(v => !v)} aria-expanded={tourOpen}>
-                <Icon name="books" size={15} /> {L('Tours', 'جولات')}
-            </button>
-            <button type="button" className={`azu-btn${measureOn ? ' azu-btn-primary' : ''}`} onClick={() => { setMeasureOn(v => !v); setMA(null); setMB(null); }} aria-pressed={measureOn}>
-                <Icon name="target" size={15} /> {measureOn ? L('Measuring', 'بيقيس') : L('Measure', 'قياس الزاوية')}
-            </button>
-            <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.min(14, z * 1.35))} aria-label={L('Zoom in', 'تكبير')}><Icon name="search" size={15} /></button>
-            <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.max(0.6, z / 1.35))} aria-label={L('Zoom out', 'تصغير')}><Icon name="zoomout" size={15} /></button>
-            <button type="button" className="azu-btn" onClick={() => setLabels(v => !v)}>{labels ? L('Labels on', 'الأسماء ظاهرة') : L('Labels off', 'الأسماء مخفية')}</button>
-            <button type="button" className={`azu-btn${play ? ' azu-btn-primary' : ''}`} onClick={() => setPlay(v => !v)} aria-pressed={play}>
-                <Icon name={play ? 'close' : 'clock'} size={15} /> {play ? L('Stop', 'وقّف') : L('Time-lapse', 'تسريع الوقت')}
-            </button>
-            <button type="button" className={`azu-btn${night ? ' azu-btn-primary' : ''}`} onClick={() => setNight(v => !v)} aria-pressed={night}>
-                <Icon name="target" size={15} /> {night ? L('Night vision on', 'رؤية ليلية') : L('Night vision', 'الرؤية الليلية')}
-            </button>
-            <button type="button" className="azu-btn" onClick={snap}><Icon name="camera" size={15} /> {L('Save snapshot', 'لقطة السما')}</button>
-            <button type="button" className="azu-btn" onClick={locate}><Icon name="globe" size={15} /> {L('My location', 'موقعي')}</button>
-            <select className="azu-input azu-sky-city" value={city} onChange={e => { setCity(Number(e.target.value)); setGeo(null); }} aria-label={L('City', 'المدينة')}>
-                {CITIES.map((c, i) => <option key={c.en} value={i}>{pickLang(c.en, c.ar)}</option>)}
-            </select>
+            <div className="azu-sky-group">
+                <span className="azu-sky-groupname">{L('The sky', 'السماء')}</span>
+                <button type="button" className={`azu-btn${now ? ' azu-btn-primary' : ''}`} onClick={() => { setNow(true); setOffsetH(0); }}>
+                    <Icon name="clock" size={15} /> {L('Sky now', 'السماء دلوقتي')}
+                </button>
+                <button type="button" className={`azu-btn${arOn ? ' azu-btn-primary' : ''}`} onClick={toggleAr} aria-pressed={arOn}>
+                    <Icon name="camera" size={15} /> {arOn ? L('AR on', 'الواقع المعزز شغال') : L('AR mode', 'الواقع المعزز')}
+                </button>
+            </div>
+            <div className="azu-sky-group">
+                <span className="azu-sky-groupname">{L('View', 'العرض')}</span>
+                <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.min(14, z * 1.35))} aria-label={L('Zoom in', 'تكبير')}><Icon name="search" size={15} /></button>
+                <button type="button" className="azu-btn" onClick={() => setZoom(z => Math.max(0.6, z / 1.35))} aria-label={L('Zoom out', 'تصغير')}><Icon name="zoomout" size={15} /></button>
+                <button type="button" className={`azu-btn${labels ? ' azu-btn-primary' : ''}`} onClick={() => setLabels(v => !v)} aria-pressed={labels}>{labels ? L('Labels on', 'الأسماء ظاهرة') : L('Labels off', 'الأسماء مخفية')}</button>
+                <button type="button" className={`azu-btn${night ? ' azu-btn-primary' : ''}`} onClick={() => setNight(v => !v)} aria-pressed={night}>
+                    <Icon name="target" size={15} /> {night ? L('Night vision on', 'رؤية ليلية') : L('Night vision', 'الرؤية الليلية')}
+                </button>
+            </div>
+            <div className="azu-sky-group">
+                <span className="azu-sky-groupname">{L('Tools', 'أدوات')}</span>
+                <button type="button" className={`azu-btn${tourId ? ' azu-btn-primary' : ''}`} onClick={() => setTourOpen(v => !v)} aria-expanded={tourOpen}>
+                    <Icon name="books" size={15} /> {L('Tours', 'جولات')}
+                </button>
+                <button type="button" className={`azu-btn${measureOn ? ' azu-btn-primary' : ''}`} onClick={() => { setMeasureOn(v => !v); setMA(null); setMB(null); }} aria-pressed={measureOn}>
+                    <Icon name="target" size={15} /> {measureOn ? L('Measuring', 'بيقيس') : L('Measure', 'قياس الزاوية')}
+                </button>
+                <button type="button" className={`azu-btn${play ? ' azu-btn-primary' : ''}`} onClick={() => setPlay(v => !v)} aria-pressed={play}>
+                    <Icon name={play ? 'close' : 'clock'} size={15} /> {play ? L('Stop', 'وقّف') : L('Time-lapse', 'تسريع الوقت')}
+                </button>
+                <button type="button" className="azu-btn" onClick={snap}><Icon name="camera" size={15} /> {L('Save snapshot', 'لقطة السما')}</button>
+            </div>
+            <div className="azu-sky-group">
+                <span className="azu-sky-groupname">{L('Place and time', 'المكان والوقت')}</span>
+                <button type="button" className="azu-btn" onClick={locate}><Icon name="globe" size={15} /> {L('My location', 'موقعي')}</button>
+                <select className="azu-input azu-sky-city" value={city} onChange={e => { setCity(Number(e.target.value)); setGeo(null); }} aria-label={L('City', 'المدينة')}>
+                    {CITIES.map((c, i) => <option key={c.en} value={i}>{pickLang(c.en, c.ar)}</option>)}
+                </select>
+            </div>
         </div>
 
         {snapMsg && <p className="azu-sky-note" role="status">{snapMsg}</p>}

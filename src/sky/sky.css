@@ -192,3 +192,9 @@
 .azu-sky-tonight-table td { padding: 6px 10px; border-bottom: 1px solid rgba(0,0,0,.05); white-space: nowrap; }
 .azu-sky-tonight-desig { font-size: 11px; opacity: .55; }
 .azu-sky-tonight-note { margin: 0; font-size: 11.5px; line-height: 1.7; opacity: .6; }
+
+
+/* شريط السكاي مقسّم لمجموعات: كل مجموعة بإطار خفيف واسم صغير فوقها. */
+.azu-sky-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.azu-sky-group { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; border: 1px solid var(--azu-line); border-radius: 14px; padding: 6px 10px; background: var(--azu-soft); }
+.azu-sky-groupname { font-size: 12px; letter-spacing: .04em; opacity: .7; margin-inline-end: 4px; }
