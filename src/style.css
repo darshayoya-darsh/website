@@ -5839,3 +5839,8 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-note-line { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
 .azu-note-x { border: 0; background: transparent; font-size: 18px; line-height: 1; cursor: pointer; opacity: .7; padding: 0 4px; }
 .azu-note-x:hover { opacity: 1; }
+
+
+/* المراجعة المتباعدة: أزرار التقييم تحت الكارت المفتوح. */
+.azu-st-cardwrap { display: grid; gap: 6px; }
+.azu-sr-row { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -6,6 +6,7 @@ import { getAuth, WORKER_BASE } from './auth';
 import { t, numLoc, readLang } from './i18n';
 
 import { plainMath } from './plainMath';
+import { pickLang } from './labels';
 import './strings_st';
 /* Study Helper: a lecture PDF -> summary, exam-style questions and flashcards.
    The file never leaves the student's device. pdfjs reads the text in the browser
@@ -124,13 +125,36 @@ async function askStudy(body: unknown, signal?: AbortSignal) {
     return data;
 }
 
+/* المراجعة المتباعدة: كل كارت ليه جدول بسيط في المتصفح — «صعبة» ترجّعه بكرة،
+   «حسنة» بعد يومين، «سهلة» بعد أربعة، والمسافة بتزيد مع كل مرة سهلة. */
+type CardSched = { due: number; gap: number };
+const schedKey = (front: string) => `azu_sr_${front.trim().slice(0, 60)}`;
+function readSched(front: string): CardSched | null {
+    try { const v = JSON.parse(localStorage.getItem(schedKey(front)) || 'null'); return v && v.due ? v : null; } catch { return null; }
+}
+function writeSched(front: string, gapDays: number): CardSched {
+    const v = { due: Date.now() + gapDays * 86400000, gap: gapDays };
+    try { localStorage.setItem(schedKey(front), JSON.stringify(v)); } catch { /* ignore */ }
+    return v;
+}
+
 function Flashcard({ front, back }: { front: string; back: string }) {
     const [open, setOpen] = React.useState(false);
-    return <button type="button" className={`azu-st-card${open ? ' is-open' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
-        <span className="azu-st-card-tag">{open ? t('st.answer') : t('st.question')}</span>
-        <span className="azu-st-card-text" dir="auto">{open ? back : front}</span>
-        <span className="azu-st-card-hint">{open ? t('st.tap_hide') : t('st.tap_reveal')}</span>
-    </button>;
+    const [sched, setSched] = React.useState<CardSched | null>(() => readSched(front));
+    const grade = (days: number) => { setSched(writeSched(front, days)); setOpen(false); };
+    return <div className="azu-st-cardwrap">
+        <button type="button" className={`azu-st-card${open ? ' is-open' : ''}`} onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+            <span className="azu-st-card-tag">{open ? t('st.answer') : t('st.question')}</span>
+            <span className="azu-st-card-text" dir="auto">{open ? back : front}</span>
+            <span className="azu-st-card-hint">{open ? t('st.tap_hide') : t('st.tap_reveal')}</span>
+        </button>
+        {open && <div className="azu-sr-row">
+            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => grade(1)}>{pickLang('Hard — tomorrow', 'صعبة — بكرة')}</button>
+            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => grade(2)}>{pickLang('Good — in 2 days', 'حسنة — بعد يومين')}</button>
+            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => grade(4)}>{pickLang('Easy — in 4 days', 'سهلة — بعد ٤ أيام')}</button>
+        </div>}
+        {sched && <p className="azu-admin-note" style={{ marginTop: 4 }}>{pickLang(`Next review: ${new Date(sched.due).toLocaleDateString()}`, `المراجعة الجاية: ${new Date(sched.due).toLocaleDateString()}`)}</p>}
+    </div>;
 }
 
 /* Free question: the student asks about their own file and the Worker answers from
