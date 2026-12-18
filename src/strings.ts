@@ -815,6 +815,9 @@ Object.assign(STRINGS, {
     'tq.kicker': { en: 'TERM PRACTICE', ar: 'تدريب المصطلحات' },
     'tq.title': { en: 'A term a day', ar: 'مصطلح النهاردة' },
     'tq.lead': { en: 'Questions come from the platform dictionary, the terms your subjects already use. Correct answer: 10 points. A wrong answer still gives you 2, and the term comes back later until it sticks.', ar: 'الأسئلة من معجم المنصة نفسه، من مصطلحات موادك. الإجابة الصح بـ١٠ نقط، والغلط بياخد ٢ برضه، والمصطلح بيرجعلك بعدين لحد ما يثبت.' },
+    /* نسخة قصيرة من شرح صفحة السؤال، جاهزة للنشر لما صاحب المنصة يقرر:
+       بتستبدل t('tq.lead') بـ t('tq.lead_short') في TermReview.tsx. */
+    'tq.lead_short': { en: 'Correct answer: 10 points. A wrong answer gives 2, and the term comes back later.', ar: 'الإجابة الصح بـ١٠ نقط، والغلط بياخد ٢، والمصطلح بيرجعلك بعدين.' },
     'tq.guest': { en: 'Sign in to answer and keep your points on your account.', ar: 'سجل دخولك تجاوب وتخلي نقطك محفوظة على حسابك.' },
     'tq.signin': { en: 'Sign in', ar: 'سجل الدخول' },
     'tq.loading': { en: 'Loading…', ar: 'بيحمّل…' },

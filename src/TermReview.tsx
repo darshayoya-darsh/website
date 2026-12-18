@@ -100,6 +100,7 @@ export function TermReviewPage() {
     return <section className="azu-section azu-flow azu-tq-page">
         <div className="azu-kicker">{t('tq.kicker')}</div>
         <h1 className="azu-title">{t('tq.title')}</h1>
+        {/* الشرح الطويل دلوقتي. النسخة القصيرة الجاهزة: t('tq.lead_short') — بتتبدّل بسطر واحد لما يتقرر. */}
         <p className="azu-intro">{t('tq.lead')}</p>
 
         {!session && <div className="azu-pl-card">
