@@ -263,9 +263,42 @@ function facultyFilter(rows: BylawTrack[], facultyId: string, deptId: string, ye
   const cairoOnly = new Set((BYLAW[deptId]?.[year] ?? []).filter(t => t.cairoOnly).map(t => t.track));
   const base = facultyId === 'boys-cairo' ? rows : rows.filter(r => !cairoOnly.has(r.track));
   if (facultyId === 'boys-assiut') return baFilter(base, deptId, year);
-  if (facultyId === 'girls-cairo') return gcFilterNew(base, deptId, year);
+  if (facultyId === 'girls-cairo') {
+    if ((deptId === 'chemistry' || deptId === 'biology') && (year === 3 || year === 4)) {
+      return matchCairoGirlsCodedTracks(base, bylawTracksFromCode(facultyId, deptId, year));
+    }
+    return gcFilterNew(base, deptId, year);
+  }
   if (facultyId === 'girls-assiut') return gaFilter(base, deptId, year);
   return base;
+}
+/* The table has no immutable track ID: `track_pos` can be reordered and the
+   display name can be edited. In these cohorts, the non-empty course codes in
+   each term identify the published track. Never pick an ambiguous candidate or
+   silently change the destination of an existing position-based course link. */
+export function matchCairoGirlsCodedTracks(rows: BylawTrack[], reference: BylawTrack[]): BylawTrack[] {
+  const codes = (courses: BylawCourse[]) => courses.map(([code]) => code.trim()).filter(Boolean).sort();
+  const key = (track: BylawTrack) => {
+    const first = codes(track.t1), second = codes(track.t2);
+    return first.length && second.length ? JSON.stringify([first, second]) : '';
+  };
+  const candidates = new Map<string, BylawTrack[]>();
+  for (const track of rows) {
+    const id = key(track);
+    if (id) candidates.set(id, [...(candidates.get(id) ?? []), track]);
+  }
+  const signature = (t: BylawTrack) => JSON.stringify([t.t1, t.t2]);
+  const refIds = reference.map(key);
+  return reference.map((track, index) => {
+    const id = refIds[index];
+    if (!id || refIds.indexOf(id) !== refIds.lastIndexOf(id)) return track;
+    const choices = candidates.get(id) ?? [];
+    if (!choices.length || choices.some((t) => signature(t) !== signature(choices[0]))) return track;
+    const hit = choices[0];
+    // Different ordering or uncoded entries need source review before changing URLs.
+    if (signature(hit) !== signature(track)) return track;
+    return { track: track.track, t1: hit.t1, t2: hit.t2 };
+  });
 }
 export function bylawTracksFromCode(facultyId: string, deptId: string, year: number): BylawTrack[] {
   // Geology exists only at the boys' faculties (approved by Mustafa 2026-11-30).
