@@ -11,7 +11,7 @@ import { areasForCourses } from './dictCourses';
 import type { Term, Subject } from './dictData';
 import { humanErr } from './errs';
 import { GlossText } from './gloss';
-import { t } from './i18n';
+import { t, readLang } from './i18n';
 import { pickLang } from './labels';
 import { call } from './api';
 import './strings_dict';
@@ -348,6 +348,8 @@ export function DictionaryPage() {
         <div className="azu-kicker">{t('dict.kicker')}</div>
         <h1 className="azu-title">{t('dict.title')}</h1>
         <p className="azu-lead" dir="auto">{t('dict.lead')}</p>
+        {/* التعريفات مكتوبة بالعربي في المحتوى، فبنقولها للقارئ الإنجليزي بدل ما يتفاجئ. */}
+        {readLang() !== 'ar' && <p className="azu-admin-note" dir="auto">{pickLang('The definitions are written in Arabic.', 'التعريفات مكتوبة بالعربي.')}</p>}
 
         <div dir="auto">
             <label className="azu-field">{t('dict.search_label')}
