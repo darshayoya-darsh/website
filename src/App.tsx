@@ -1463,6 +1463,11 @@ function EmailVerifyNotice() {
     const [hiddenUntil, setHiddenUntil] = React.useState<number>(() => {
         try { return Number(localStorage.getItem('azu_verify_hide_until') || 0) || 0; } catch { return 0; }
     });
+    /* The notice is shown once per browser session, not on every page: it is a
+       reminder, not a page element. The first screen after sign-up still shows it. */
+    const [seenThisSession] = React.useState<boolean>(() => {
+        try { const k = 'azu_verify_seen_v1'; if (sessionStorage.getItem(k)) return true; sessionStorage.setItem(k, '1'); return false; } catch { return false; }
+    });
     const hideForAWhile = () => {
         const until = Date.now() + 3 * 24 * 60 * 60 * 1000;
         try { localStorage.setItem('azu_verify_hide_until', String(until)); } catch { /* ignore */ }
@@ -1505,6 +1510,7 @@ function EmailVerifyNotice() {
     if (session.user.role !== 'student' || session.user.supervisor) return null;
     /* الطالب يقدر يخفي الشريط، ويرجع تاني بعد تلات أيام مش في كل صفحة. */
     if (hiddenUntil > Date.now()) return null;
+    if (seenThisSession && !justSignedUp) return null;
 
     const askSend = () => {
         if (captchaOn() && !capTok) {
@@ -1525,11 +1531,12 @@ function EmailVerifyNotice() {
         } finally { setBusy(false); }
     };
 
-    return <div className="azu-confirmed azu-verify" dir={readLang() === 'ar' ? 'rtl' : 'ltr'} role="status">
+    return <div className={'azu-confirmed azu-verify' + (open ? ' azu-verify-open' : '')} dir={readLang() === 'ar' ? 'rtl' : 'ltr'} role="status">
         <Icon name="mail" size={16} />
         <span className="azu-verify-body">
             {justSignedUp && <span style={{ display: 'block' }}>{pickLang('Your account is ready. We sent a confirmation email — if it does not arrive, try sending it again in a few minutes.', 'اتعمل حسابك. بعتنا رسالة تأكيد على بريدك — لو مجتش، جرّب تبعتها تاني بعد شوية.')}</span>}
-            {pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}
+            <span className="azu-verify-long">{pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}</span>
+            <span className="azu-verify-tiny">{pickLang('Email not confirmed — confirm it to keep password reset.', 'بريدك مش متأكد — أكده عشان تستعيد كلمة السر.')}</span>
             {open && !capTok && <span className="azu-captcha"><CaptchaBox onToken={onCapToken} resetKey={capReset} /></span>}
             {open && <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" style={{ marginInlineStart: 8, width: 110 }} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" />}
             {msg && <span className="azu-note" style={{ display: 'block', marginTop: 4 }}>{msgText(msg, waitMin)}</span>}
@@ -1537,7 +1544,7 @@ function EmailVerifyNotice() {
         <span className="azu-verify-actions">
             <button type="button" className="azu-btn" disabled={busy} onClick={askSend}>{open ? pickLang('Send a new code', 'ابعت كود جديد') : pickLang('Send code', 'ابعت الكود')}</button>
             {open && <button type="button" className="azu-btn azu-btn-primary" disabled={busy || code.trim().length < 4} onClick={confirm}>{pickLang('Confirm', 'تأكيد')}</button>}
-            <button type="button" className="azu-btn azu-btn-outline" onClick={hideForAWhile} title={pickLang('Hide this for three days', 'إخفاء الشريط تلات أيام')} aria-label={pickLang('Hide this notice for three days', 'إخفاء الشريط تلات أيام')}>{pickLang('Hide', 'إخفاء')}</button>
+            <button type="button" className="azu-btn azu-btn-outline azu-verify-hide" onClick={hideForAWhile} title={pickLang('Hide this for three days', 'إخفاء الشريط تلات أيام')} aria-label={pickLang('Hide this notice for three days', 'إخفاء الشريط تلات أيام')}><span className="azu-verify-hide-txt">{pickLang('Hide', 'إخفاء')}</span><span className="azu-verify-hide-x" aria-hidden="true">×</span></button>
         </span>
     </div>;
 }

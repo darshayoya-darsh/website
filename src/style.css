@@ -5751,12 +5751,32 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-verify .azu-captcha iframe { max-width: 100%; }
 .azu-verify .azu-verify-actions { display: flex; gap: 8px; flex: none; }
 
+.azu-verify-tiny { display: none; }
+.azu-verify-hide-x { display: none; }
+/* Phone: one thin row — the sentence on one line and a small button beside it.
+   It only opens up (captcha, code box) when the student starts confirming. */
 @media (max-width: 620px) {
-    .azu-verify { flex-direction: column; align-items: stretch; gap: 8px; padding: 12px; }
-    .azu-verify .azu-verify-actions { flex-direction: column; width: 100%; }
-    .azu-verify .azu-verify-actions .azu-btn { width: 100%; min-height: 44px; }
-    .azu-verify input.azu-input { width: 100% !important; margin-inline-start: 0 !important; }
-    .azu-verify .azu-captcha { display: block; overflow: hidden; }
+    .azu-verify { align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; }
+    .azu-verify > svg { display: none; }
+    .azu-verify .azu-verify-body { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; line-height: 1.35; }
+    .azu-verify .azu-verify-long { display: none; }
+    .azu-verify .azu-verify-tiny { display: inline; }
+    .azu-verify .azu-verify-actions { flex-direction: row; width: auto; gap: 6px; }
+    .azu-verify .azu-verify-actions .azu-btn { width: auto; min-height: 32px; padding: 0 10px; font-size: 12.5px; }
+    .azu-verify .azu-verify-hide { width: 32px; min-width: 32px; padding: 0; justify-content: center; }
+    .azu-verify .azu-verify-hide-txt { display: none; }
+    .azu-verify .azu-verify-hide-x { display: inline; font-size: 17px; line-height: 1; }
+    .azu-verify.azu-verify-open { flex-wrap: wrap; align-items: flex-start; padding: 10px 12px; }
+    .azu-verify.azu-verify-open .azu-verify-body { white-space: normal; overflow: visible; }
+    .azu-verify.azu-verify-open .azu-verify-tiny { display: none; }
+    .azu-verify.azu-verify-open .azu-verify-long { display: inline; }
+    .azu-verify.azu-verify-open .azu-verify-actions { flex-direction: column; width: 100%; }
+    .azu-verify.azu-verify-open .azu-verify-actions .azu-btn { width: 100%; min-height: 40px; }
+    .azu-verify.azu-verify-open .azu-verify-hide { width: 100%; min-height: 40px; }
+    .azu-verify.azu-verify-open .azu-verify-hide-txt { display: inline; }
+    .azu-verify.azu-verify-open .azu-verify-hide-x { display: none; }
+    .azu-verify.azu-verify-open input.azu-input { width: 100% !important; margin-inline-start: 0 !important; }
+    .azu-verify.azu-verify-open .azu-captcha { display: block; overflow: hidden; }
 }
 
 /* عارض الملف داخل الموقع: لو العارض الداخلي فشل بنعرض الملف نفسه في إطار. */
