@@ -19,7 +19,7 @@ const precache = [
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
-  './favicon.jpg',
+  './favicon.png',
   './assets/' + entry,
   ...files.filter((f) => /^index-.*\.css$/.test(f)).map((f) => './assets/' + f),
 ];

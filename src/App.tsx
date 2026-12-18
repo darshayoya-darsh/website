@@ -1,3 +1,10 @@
+const Calculator = lazyChunk(() => import('./Calculator').then(m => ({ default: m.Calculator })));
+const SoftwareHub = lazyChunk(() => import('./SoftwarePages').then(m => ({ default: m.SoftwareHub })));
+const SoftwarePage = lazyChunk(() => import('./SoftwarePages').then(m => ({ default: m.SoftwarePage })));
+const FaqPage = lazyChunk(() => import('./FaqPage').then(m => ({ default: m.FaqPage })));
+const CitePage = lazyChunk(() => import('./CitePage').then(m => ({ default: m.CitePage })));
+import './style.css';
+import { RightsLine, ScrollToTop, useRouteTitle } from './ShellShared';
 import React from 'react';
 import { FileCard, Link, NavLink, Navigate, Route, Routes, useLocation } from '@app/router';
 import { STATIC_NEWS } from './newsStatic';
@@ -22,15 +29,13 @@ const AboutComments = lazyChunk(() => import('./AboutComments').then(m => ({ def
 
 /* ---------- Data ---------- */
 
-import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, ACTIVE_GRADES, setActiveGrades, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
+import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, SOFTWARE, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { useAcad } from './acadStore';
 import { acadLine } from './acadLine';
 import { normAr } from './search';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack, BylawCourse } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
-import SessionExpired from './SessionExpired';
-import { createPortal } from 'react-dom';
 import { rpc, call } from './api';
 /* الشاشات التقيلة بتتحمّل عند فتحها بس، مش مع أول صفحة: لوحة الإدارة وصفحات
    الدخول والقانونية وصانع العرض. أسماء التصدير زي ما هي، فالاستخدام تحت مش اتغير. */
@@ -55,21 +60,14 @@ import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 const CommunityPage = lazyChunk(() => import('./Community').then(m => ({ default: m.CommunityPage })));
 const ActivitiesPage = lazyChunk(() => import('./NewTabs').then(m => ({ default: m.ActivitiesPage })));
 const AlumniPage = lazyChunk(() => import('./NewTabs').then(m => ({ default: m.AlumniPage })));
-import { useSite, siteText, switchOn, progCfg, faqView, newsSeeded } from './siteStore';
-import { Welcome, CompleteProfile, Suspended } from './Gate';
-import { profileComplete } from './AcademicFields';
+import { useSite, siteText, switchOn, progCfg, newsSeeded } from './siteStore';
 import { t, useLang, readLang } from './i18n';
 import { LangSwitch } from './LangSwitch';
 import { lazyChunk, ChunkBoundary } from './chunk';
 import { cityLabel, pickLang, pickList, hoursLabel, langLabel } from './labels';
-import { SW_AR } from './softwareAr';
 
 /* English and Arabic names for the software fields, and the Arabic for each grade band. */
-const SW_DISC_EN: Record<string, string> = { physics: 'sw.d_physics', astronomy: 'sw.d_astronomy', 'math-cs': 'sw.d_mathcs', chemistry: 'sw.d_chemistry', geology: 'sw.d_geology', biology: 'sw.d_biology' };
-const swDisc = (id: string, ar: string) => pickLang(t(SW_DISC_EN[id] || ''), ar);
-const GRADE_KEY: Record<string, string> = { Excellent: 'calc.g_excellent', 'Very good': 'calc.g_verygood', Good: 'calc.g_good', Pass: 'calc.g_pass', Fail: 'calc.g_fail' };
 import { PROGRAM_AR } from './programAr';
-import { msgSend } from './msg';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE, sendVerifyCode, verifyEmailCode } from './auth';
 import { CaptchaBox, captchaOn } from './captcha';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
@@ -89,7 +87,7 @@ const ResearchJournals = lazyChunk(() => import('./Research').then(m => ({ defau
 const ResearchDisciplineById = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchDisciplineById })));
 const ScholarshipsHub = lazyChunk(() => import('./Scholarships').then(m => ({ default: m.ScholarshipsHub })));
 const ScholarshipSectionById = lazyChunk(() => import('./Scholarships').then(m => ({ default: m.ScholarshipSectionById })));
-import { FAQ_AR, FAQ_UI_AR, ACC_AR } from './ar3';
+import { ACC_AR } from './ar3';
 import { useScholarships } from './schStore';
 const WORKER_URL = WORKER_BASE;
 const PeriodicTablePage = lazyChunk(() => import('./PeriodicTable').then(m => ({ default: m.PeriodicTablePage })));
@@ -97,8 +95,10 @@ const Models3DPage = lazyChunk(() => import('./Models3D').then(m => ({ default: 
 const GrapherPage = lazyChunk(() => import('./Grapher').then(m => ({ default: m.GrapherPage })));
 const LabReportPage = lazyChunk(() => import('./LabReport').then(m => ({ default: m.LabReportPage })));
 const PlannerPage = lazyChunk(() => import('./Planner').then(m => ({ default: m.PlannerPage })));
-import { StudyHelperPage, STUDY_ENABLED } from './StudyHelper';
-import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel, listGradeScale } from './admin';
+import { STUDY_ENABLED } from './studyEnabled';
+const StudyHelperPage = lazyChunk(() => import('./StudyHelper').then(m => ({ default: m.StudyHelperPage })));
+const MessagePage = lazyChunk(() => import('./MessagePage').then(m => ({ default: m.MessagePage })));
+import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { loadSubject, type Term as DictTerm } from './dictData';
 import { useResCats, catLabel } from './resStore';
@@ -642,11 +642,6 @@ const COMPARE_OPEN = false;
 const PREMIUM_SOON = ['girls-assiut'];
 
 /* Footer copyright line, editable from the panel. */
-function RightsLine() {
-    const site = useSite();
-    return <span>{siteText(site, 'footer.rights')}</span>;
-}
-
 /* Per-program open/close from the panel. A program with no panel row follows PROGRAM_PAGES_OPEN. */
 function ProgramGate({ faculty, program }: { faculty: Faculty; program: Program }) {
     const site = useSite();
@@ -1292,299 +1287,6 @@ function ToolsHub() {
     </section>;
 }
 
-/* --- Academic Calculator --- */
-
-type CourseRow = { name: string; hours: string; letter: string };
-
-function gradeOf(letter: string) { const sc = ACTIVE_GRADES; return sc.find(g => g.letter === letter) || sc[sc.length - 1]; }
-
-function Calculator() {
-    useLang();
-    /* المقياس بيتقري من جدول grade_scale (اللي بيتعدل من لوحة الإشراف). لو الجدول
-       مش موجود أو الشبكة وقعت، ACTIVE_GRADES بيرجع للقائمة المثبتة في الكود. */
-    const [, forceScale] = React.useReducer((n: number) => n + 1, 0);
-    React.useEffect(() => {
-        let alive = true;
-        listGradeScale()
-            .then((rows) => { if (!alive) return; setActiveGrades(rows.map((r) => ({ en: r.label_en || '', letter: r.letter, pts: Number(r.pts), min: Number(r.min_pct) }))); forceScale(); })
-            .catch(() => { /* الجدول مش موجود: القائمة المثبتة شغالة */ });
-        return () => { alive = false; };
-    }, []);
-    const [tab, setTab] = React.useState<'gpa' | 'target'>('gpa');
-    const [rows, setRows] = React.useState<CourseRow[]>([
-        { name: '', hours: '3', letter: 'B' },
-        { name: '', hours: '3', letter: 'B' },
-        { name: '', hours: '2', letter: 'C+' },
-    ]);
-    const [priorHours, setPriorHours] = React.useState('');
-    const [priorGpa, setPriorGpa] = React.useState('');
-    const [tCgpa, setTCgpa] = React.useState('');
-    const [tDone, setTDone] = React.useState('');
-    const [tPlanned, setTPlanned] = React.useState('18');
-    const [tTarget, setTTarget] = React.useState('3.7');
-    const session = useAuth();
-    const [savedRows, setSavedRows] = React.useState<{ id: number; kind: string; summary: string; created_at: string }[]>([]);
-    const [saveMsg, setSaveMsg] = React.useState('');
-    const [saving, setSaving] = React.useState(false);
-    const loadSaved = React.useCallback(() => {
-        if (!session) { setSavedRows([]); return; }
-        call('/calc_saves?select=id,kind,summary,created_at&order=created_at.desc&limit=20', {}, true)
-            .then((r) => r.json()).then(setSavedRows).catch(() => setSavedRows([]));
-    }, [session?.user.id]);
-    React.useEffect(() => { loadSaved(); }, [loadSaved]);
-
-    const setRow = (i: number, patch: Partial<CourseRow>) => setRows(rs => rs.map((r, j) => j === i ? { ...r, ...patch } : r));
-
-    const valid = rows.filter(r => parseFloat(r.hours) > 0);
-    const semHours = valid.reduce((s, r) => s + parseFloat(r.hours), 0);
-    const semPoints = valid.reduce((s, r) => s + parseFloat(r.hours) * gradeOf(r.letter).pts, 0);
-    const gpa = semHours > 0 ? semPoints / semHours : 0;
-    const ph = parseFloat(priorHours) || 0;
-    const pg = parseFloat(priorGpa) || 0;
-    const hasPrior = ph > 0 && pg > 0;
-    const cgpa = hasPrior && semHours > 0 ? (semPoints + pg * ph) / (semHours + ph) : hasPrior ? pg : gpa;
-
-    const d = parseFloat(tDone) || 0;
-    const g = parseFloat(tCgpa) || 0;
-    const p = parseFloat(tPlanned) || 0;
-    /* named tgt, not t: a local `t` shadows the translation function and the
-       page threw "not a function" the moment it was rendered. */
-    const tgt = parseFloat(tTarget) || 0;
-    const needed = d >= 0 && g >= 0 && p > 0 ? (tgt * (d + p) - g * d) / p : NaN;
-    /* لو الطالب وصل الهدف، المعادلة بترجع رقم سالب، والرقم السالب مش GPA مطلوب:
-       بنعرض صفر بدل ما نقول «-2.50». الرسالة نفسها بتقول إنه وصل الهدف. */
-    const neededShown = isFinite(needed) ? Math.max(0, needed) : NaN;
-
-    const saveCalc = async () => {
-        if (!session) return;
-        setSaving(true); setSaveMsg('');
-        try {
-            const body = tab === 'gpa'
-                ? {
-                    kind: 'gpa',
-                    summary: `${t('calc.sem_gpa')}: ${semHours ? gpa.toFixed(2) : '—'} · ${t('calc.cgpa')}: ${(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}`,
-                    detail: { rows: rows.filter((r) => parseFloat(r.hours) > 0), priorHours, priorGpa, gpa: semHours ? Number(gpa.toFixed(2)) : null, cgpa: (hasPrior || semHours) ? Number(cgpa.toFixed(2)) : null, semHours },
-                }
-                : {
-                    kind: 'target',
-                    summary: `${t('calc.required')}: ${isFinite(neededShown) ? neededShown.toFixed(2) : '—'} · ${t('calc.upcoming_hours')}: ${p}`,
-                    detail: { tCgpa, tDone, tPlanned, tTarget, needed: isFinite(neededShown) ? Number(neededShown.toFixed(2)) : null },
-                };
-            await call('/calc_saves', { method: 'POST', body: JSON.stringify(body), headers: { Prefer: 'return=minimal' } }, true);
-            setSaveMsg(t('calc.saved'));
-            loadSaved();
-        } catch (e) { setSaveMsg(humanErr(e, t('calc.save_err'))); }
-        setSaving(false);
-    };
-    const delSaved = async (id: number) => {
-        try { await call(`/calc_saves?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=minimal' } }, true); loadSaved(); }
-        catch (e) { setSaveMsg(humanErr(e, t('calc.save_err'))); }
-    };
-    /* A real PDF file would need an Arabic font embedded inside it. The browser's own
-       print-to-PDF already has the font and shapes the Arabic correctly, so the export
-       fills a hidden print sheet with the current result and opens the print dialog,
-       where "Save as PDF" gives a clean one-page file. */
-    const [printHtml, setPrintHtml] = React.useState('');
-    const exportPdf = () => {
-        const esc = (v: string) => v.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c] as string));
-        const body = tab === 'gpa'
-            ? `<h2>${esc(t('calc.sem_gpa'))}: ${semHours ? gpa.toFixed(2) : '—'}</h2>
-               <p>${esc(t('calc.sem_hours'))}: ${semHours || '—'} · ${esc(t('calc.cgpa'))}: ${(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}</p>
-               <table><thead><tr><th>${esc(t('calc.course_ph', { n: 1 }).replace('1', '').trim() || 'Course')}</th><th>${esc(t('calc.hours'))}</th><th>${esc(t('calc.grade'))}</th></tr></thead><tbody>
-               ${rows.filter((r) => parseFloat(r.hours) > 0).map((r) => `<tr><td>${esc(r.name || '—')}</td><td>${esc(r.hours)}</td><td>${esc(r.letter)}</td></tr>`).join('')}
-               </tbody></table>`
-            : `<h2>${esc(t('calc.required'))}: ${isFinite(neededShown) ? neededShown.toFixed(2) : '—'}</h2>
-               <p>${esc(t('calc.cur_cgpa'))}: ${esc(tCgpa || '—')} · ${esc(t('calc.done_hours'))}: ${esc(tDone || '—')} · ${esc(t('calc.upcoming_hours'))}: ${esc(tPlanned || '—')}</p>`;
-        setPrintHtml(`<h1>AZU Science — ${esc(t('nav.calc'))}</h1><p dir="${readLang() === 'ar' ? 'rtl' : 'ltr'}" style="text-align:right;font-size:11px;color:#6a7d7e">${new Date().toLocaleString(readLang() === 'ar' ? 'ar-EG' : 'en-GB')}</p>${body}<p style="margin-top:18px;font-size:11px;color:#6a7d7e">${esc(t('calc.note'))}</p>`);
-        setTimeout(() => window.print(), 250);
-    };
-    const tabBtn = (id: 'gpa' | 'target', label: string, icon: string) =>
-        <button type="button" className={`azu-tab${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>
-            <Icon name={icon} size={16} /> {label}
-        </button>;
-
-    return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.calc') }]} />
-        <div className="azu-kicker">{t('calc.kicker')}</div>
-        <h1 className="azu-title">{t('calc.title')}</h1>
-        <p className="azu-lead">{t('calc.lead')}</p>
-
-        <div className="azu-tabs">{tabBtn('gpa', t('calc.tab_gpa'), 'calc')}{tabBtn('target', t('calc.tab_target'), 'target')}</div>
-
-        {tab === 'gpa' && <>
-            <div className="azu-calc-card">
-                <h3>{t('calc.sem_courses')}</h3>
-                <div className="azu-calc-rows">
-                    {rows.map((r, i) => <div key={i} className="azu-calc-row">
-                        <input className="azu-input" placeholder={t('calc.course_ph', { n: i + 1 })} value={r.name} onChange={e => setRow(i, { name: e.target.value })} />
-                        <input className="azu-input azu-input-num" type="number" min="1" max="12" step="1" value={r.hours} title={t('calc.hours')} onChange={e => setRow(i, { hours: e.target.value })} />
-                        <select className="azu-input" value={r.letter} title={t('calc.grade')} onChange={e => setRow(i, { letter: e.target.value })}>
-                            {ACTIVE_GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {pickLang(gr.en, t(GRADE_KEY[gr.en]))}</option>)}
-                        </select>
-                        <button type="button" className="azu-calc-del" aria-label={t('calc.delete')} onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>×</button>
-                    </div>)}
-                </div>
-                <button type="button" className="azu-btn-ghost" onClick={() => setRows(rs => [...rs, { name: '', hours: '3', letter: 'B' }])}>{t('calc.add_course')}</button>
-            </div>
-
-            <div className="azu-calc-card">
-                <h3>{t('calc.prior')} <small>{t('calc.optional')}</small></h3>
-                <div className="azu-calc-grid2">
-                    <label className="azu-field">{t('calc.done_hours')}<input className="azu-input" type="number" min="0" value={priorHours} onChange={e => setPriorHours(e.target.value)} placeholder={t('calc.ph_60')} /></label>
-                    <label className="azu-field">{t('calc.cur_cgpa')}<input className="azu-input" type="number" min="0" max="4" step="0.01" value={priorGpa} onChange={e => setPriorGpa(e.target.value)} placeholder={t('calc.ph_285')} /></label>
-                </div>
-            </div>
-
-            <div className="azu-calc-result">
-                <div className="azu-calc-stat"><span>{t('calc.sem_gpa')}</span><strong>{semHours ? gpa.toFixed(2) : '—'}</strong><small>{semHours ? pickLang(gradeFromGPA(gpa), t(GRADE_KEY[gradeFromGPA(gpa)] || 'calc.g_pass')) : ''}</small></div>
-                <div className="azu-calc-stat"><span>{t('calc.sem_hours')}</span><strong>{semHours || '—'}</strong><small>{t('calc.credit_hours')}</small></div>
-                <div className="azu-calc-stat"><span>{t('calc.cgpa')}</span><strong>{(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}</strong><small>{(hasPrior || semHours) ? pickLang(gradeFromGPA(cgpa), t(GRADE_KEY[gradeFromGPA(cgpa)] || 'calc.g_pass')) : ''}</small></div>
-            </div>
-        </>}
-
-        {tab === 'target' && <>
-            <div className="azu-calc-card">
-                <h3>{t('calc.target_h')}</h3>
-                <div className="azu-calc-grid2">
-                    <label className="azu-field">{t('calc.cur_cgpa')}<input className="azu-input" type="number" min="0" max="4" step="0.01" value={tCgpa} onChange={e => setTCgpa(e.target.value)} placeholder={t('calc.ph_250')} /></label>
-                    <label className="azu-field">{t('calc.done_hours')}<input className="azu-input" type="number" min="0" value={tDone} onChange={e => setTDone(e.target.value)} placeholder={t('calc.ph_60')} /></label>
-                    <label className="azu-field">{t('calc.upcoming_hours')}<input className="azu-input" type="number" min="1" value={tPlanned} onChange={e => setTPlanned(e.target.value)} placeholder={t('calc.ph_18')} /></label>
-                    <label className="azu-field">{t('calc.target_grade')}
-                        <select className="azu-input" value={tTarget} onChange={e => setTTarget(e.target.value)}>
-                            <option value="4">{t('calc.opt_aplus')}</option>
-                            <option value="3.7">{t('calc.opt_a')}</option>
-                            <option value="2.7">{t('calc.opt_b')}</option>
-                            <option value="2">{t('calc.opt_c')}</option>
-                        </select>
-                    </label>
-                </div>
-            </div>
-            {p > 0 && g >= 0 && (tCgpa !== '' || tDone !== '') && <div className="azu-calc-result">
-                <div className="azu-calc-stat"><span>{t('calc.required')}</span><strong>{isFinite(neededShown) ? neededShown.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? pickLang(gradeFromGPA(needed), t(GRADE_KEY[gradeFromGPA(needed)] || 'calc.g_pass')) : ''}</small></div>
-                <div className="azu-calc-msg">
-                    {!isFinite(needed) ? t('calc.msg_enter') :
-                        needed > 4 ? t('calc.msg_impossible') :
-                        needed <= 0 ? t('calc.msg_done') :
-                        needed > 3.3 ? t('calc.msg_hard') :
-                        t('calc.msg_ok')}
-                </div>
-            </div>}
-        </>}
-
-        <div className="azu-calc-card azu-calc-save">
-            <h3>{t('calc.saved_h')}</h3>
-            {!session && <p className="azu-admin-note">{t('calc.save_signin')}</p>}
-            {session && <>
-                <p>
-                    <button type="button" className="azu-btn azu-btn-primary" disabled={saving} onClick={saveCalc}>{t('calc.save')}</button>{' '}
-                    <button type="button" className="azu-btn azu-btn-outline" onClick={exportPdf}>{t('calc.export_pdf')}</button>
-                </p>
-                <p className="azu-admin-note">{t('calc.pdf_hint')}</p>
-                {saveMsg && <p className="azu-admin-note" role="status">{saveMsg}</p>}
-                <p className="azu-admin-note">{t('calc.saved_note')}</p>
-                {savedRows.length === 0 ? <p className="azu-sched-empty">{t('calc.saved_empty')}</p> :
-                    <ul className="azu-ticks">
-                        {savedRows.map((r) => <li key={r.id}>
-                            <bdi>{r.summary}</bdi> · <span dir="ltr">{new Date(r.created_at).toLocaleDateString('ar-EG')}</span>{' '}
-                            <button type="button" className="azu-dict-relbtn" onClick={() => delSaved(r.id)}>{t('calc.saved_del')}</button>
-                        </li>)}
-                    </ul>}
-            </>}
-        </div>
-
-        <Reveal className="azu-speccard">
-            <h3>{t('calc.scale')}</h3>
-            <div className="azu-calc-table-wrap">
-                <table className="azu-calc-table">
-                    <thead><tr><th>{t('calc.th_letter')}</th><th>{t('calc.th_points')}</th><th>{t('calc.th_pct')}</th><th>{t('calc.th_grade')}</th></tr></thead>
-                    <tbody>
-                        {ACTIVE_GRADES.map(gr => <tr key={gr.letter}>
-                            <td><strong>{gr.letter}</strong></td>
-                            <td>{gr.pts.toFixed(1)}</td>
-                            <td>{gr.letter === 'F' ? t('calc.below50') : gr.min === 90 ? '90 – 100%' : `${gr.min}% – < ${ACTIVE_GRADES[ACTIVE_GRADES.indexOf(gr) - 1].min}%`}</td>
-                            <td>{pickLang(gr.en, t(GRADE_KEY[gr.en]))}</td>
-                        </tr>)}
-                    </tbody>
-                </table>
-            </div>
-        </Reveal>
-
-        <div className="azu-notice">
-            <span className="azu-tag">{t('calc.note_tag')}</span>
-            <p>{pickLang(CALC_NOTE, t('calc.note'))}</p>
-        </div>
-        {printHtml && createPortal(<div className="azu-print-sheet" dir="rtl" dangerouslySetInnerHTML={{ __html: printHtml }} />, document.body)}
-    </section>;
-}
-
-/* --- Scientific Software Hub --- */
-
-function SoftwareHub() {
-    useLang();
-    const [disc, setDisc] = React.useState<string>('all');
-    const list = SOFTWARE.filter(s => disc === 'all' || s.disc === disc);
-    return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.software') }]} />
-        <div className="azu-kicker">{t('sw.kicker')}</div>
-        <h1 className="azu-title">{t('sw.title')}</h1>
-        <p className="azu-lead">{t('sw.lead')}</p>
-        <div className="azu-filters">
-            <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>{t('sw.all_fields')}</button>
-            {SOFTWARE_DISCIPLINES.map(d => <button key={d.id} type="button" className={`azu-filter${disc === d.id ? ' is-on' : ''}`} onClick={() => setDisc(d.id)}>
-                <Icon name={d.icon} size={15} /> {swDisc(d.id, d.ar)}
-            </button>)}
-        </div>
-        <Reveal stagger className="azu-prog-grid">
-            {list.map(s => <Link key={s.id} to={`/tools/software/${s.id}`} className="azu-prog">
-                <span className="azu-prog-icon"><Icon name={s.icon} size={22} /></span>
-                <span className="azu-prog-names">
-                    <span className="azu-prog-ar">{s.name}</span>
-                    <span className="azu-prog-en">{(() => { const dd = SOFTWARE_DISCIPLINES.find(d => d.id === s.disc); return dd ? swDisc(dd.id, dd.ar) : ''; })()}</span>
-                </span>
-                <span className="azu-prog-facts">{pickLang(s.about, SW_AR[s.id]?.about)}</span>
-                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
-            </Link>)}
-        </Reveal>
-    </section>;
-}
-
-function SoftwarePage({ soft }: { soft: Software }) {
-    useLang();
-    const d = SOFTWARE_DISCIPLINES.find(x => x.id === soft.disc);
-    return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.software_hub'), to: '/tools/software' }, { label: soft.name }]} />
-        <div className="azu-kicker">{t('sw.kicker_one', { d: d ? swDisc(d.id, d.ar) : '' })}</div>
-        <h1 className="azu-title">{soft.name}</h1>
-        <Reveal stagger className="azu-progstats">
-            <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label">{t('sw.field')}</div><div className="azu-progstat-value" dir="auto">{d ? swDisc(d.id, d.ar) : ''}</div></div>
-            <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">{t('sw.official')}</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
-        </Reveal>
-        <p className="azu-intro" dir="auto">{pickLang(soft.about, SW_AR[soft.id]?.about)}</p>
-        <div className="azu-block">
-            <div className="azu-minihead">{t('sw.uses')}</div>
-            <ul className="azu-ticks" dir="auto">{(SW_AR[soft.id]?.uses || soft.uses).map(u => <li key={u}>{u}</li>)}</ul>
-        </div>
-        <div className="azu-block">
-            <div className="azu-minihead">{t('sw.needs')}</div>
-            <div className="azu-chip-grid">{soft.specs.map(sp => <span key={sp} className="azu-chip2" dir="auto">{sp}</span>)}</div>
-        </div>
-        <div className="azu-block">
-            <div className="azu-minihead">{t('sw.reqs')}</div>
-            <p className="azu-note" dir="auto">{pickLang(soft.requirements, SW_AR[soft.id]?.req)}</p>
-        </div>
-        <div className="azu-block">
-            <div className="azu-minihead">{t('sw.learn')}</div>
-            <ul className="azu-ticks azu-links-list">{soft.learn.map(l => <li key={l.url}>
-                <a href={l.url} target="_blank" rel="noreferrer">{pickLang(l.label, SW_AR[soft.id]?.learn)} <Icon name="extlink" size={13} /></a>
-            </li>)}</ul>
-        </div>
-        <div className="azu-backrow">
-            <a className="azu-btn azu-btn-primary" href={soft.site} target="_blank" rel="noreferrer"><Icon name="extlink" size={15} /> {t('sw.official')}</a>
-            <Link to="/tools/software" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {t('sw.all_software')}</Link>
-        </div>
-    </section>;
-}
-
 function SimplePage({ kicker, title, icon, children }: { kicker: string; title: string; icon: string; children: React.ReactNode }) {
     useLang();
     return <section className="azu-section azu-flow">
@@ -1592,67 +1294,6 @@ function SimplePage({ kicker, title, icon, children }: { kicker: string; title: 
         <div className="azu-kicker">{kicker}</div>
         <h1 className="azu-title">{title}</h1>
         <div className="azu-empty"><Icon name={icon} size={30} />{children}</div>
-    </section>;
-}
-
-
-/* ---------- FAQ / Contact / Report ---------- */
-
-const FAQS = [
-    { q: 'What is AZU Science?', a: 'An independent student platform that gives Al-Azhar science students what they need in one place: courses and study files, tools such as the Academic Calculator, the Scientific Software Hub, plus opportunities and news.' },
-    { q: 'Is the platform affiliated with the university or the faculty?', a: 'No. AZU Science is an independent student initiative founded by a student of the faculty. It is not an official website of Al-Azhar University or of the Faculty of Science.' },
-    { q: 'Are the Academic Calculator results official?', a: 'No, results are indicative only. The calculator follows the model approved in the credit-hour bylaws, and the details of your faculty or program bylaws may differ. The official grade comes only from the faculty\'s student affairs office.' },
-    { q: 'Why do course files say Coming soon?', a: 'The platform is still at its start. We are collecting past exams, lectures, instructors\' slides and faculty books for each course, and they will be added step by step.' },
-    { q: 'Why might my department\'s courses differ from what is on the platform?', a: 'The current course data comes from the Faculty of Science (Boys, Cairo) bylaws, which most departments share with the other faculties. If you find a difference in your department, send it from the Report a problem page and we will review it.' },
-    { q: 'How can I help improve the platform?', a: 'Any files, exams or notes you have for any course matter a lot to us. Send them through the Contact us page.' },
-    { q: 'Is the site free? Are there limits per student?', a: 'The site is completely free with no subscriptions or plans, and there is no limit on any student\'s usage. But if the smart assistant reaches the shared limit of the free service, it will show as temporarily unavailable, so try again a little later.' },
-    { q: 'How do I create an account? The code did not arrive.', a: 'From the sign-in page, create an account with your email. An 8-digit code will be sent to your email, and you type it on the page. If it does not arrive within a minute, check your Spam or Junk folder. If you registered but did not confirm your email and later try to sign in, the site will open the code box again.' },
-    { q: 'Where is my data stored? Who can see it?', a: 'The study planner is stored on your device only. Lecture and exam schedules are posted by moderators and shown to everyone. Account data is saved in the platform database with permission protection, and no student can see another student\'s data.' },
-    { q: 'What is the study race? Do I have to join?', a: 'It is completely optional. The study planner works fully without joining. If you join, you pick a nickname, and only the timer time you ran is recorded. These numbers are timer minutes, not proof that you actually studied. If you want to leave and have your data deleted, contact us from the Contact us page.' },
-    { q: 'How do I use the Scientific Dictionary?', a: 'Open the dictionary from the tools, choose the field and search in Arabic or English. We wrote the definitions as a student draft and they still need review by specialists, so if you find a mistake, send it from the Report a problem page.' },
-    { q: 'How do I report a mistake or suggest something?', a: 'From the Report a problem or Contact us page, or by email at darsh.nassar.cr7@gmail.com or WhatsApp https://wa.me/201225728551' },
-    { q: 'Who runs the platform?', a: 'A student of Al-Azhar science, and you can learn more on the About page.' },
-];
-
-function FaqPage() {
-    const lang = useLang();
-    const [open, setOpen] = React.useState<number | null>(0);
-    /* Each panel row carries its language. Before a language is seeded the built-in
-       list shows; once it is seeded the panel is the only source, so an emptied
-       language stays empty instead of coming back from the code. */
-    const faqV = faqView(useSite(), lang === 'ar' ? FAQ_AR : FAQS, lang);
-    const faqs = faqV.items;
-    return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.faq') }]} />
-        <div className="azu-kicker">{pickLang('FAQ', FAQ_UI_AR.kicker)}</div>
-        <h1 className="azu-title">{pickLang('Frequently asked questions', FAQ_UI_AR.title)}</h1>
-        <div className="azu-faq-list" style={{ marginBottom: 20 }}>
-            <h3 className="azu-subtitle">{pickLang('New student guide in 4 steps', FAQ_UI_AR.guide)}</h3>
-            {lang === 'ar'
-                ? <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
-                    <li>اختار كليتك وقسمك من صفحة <Link to="/academic">المقررات</Link> وشوف المقررات والملفات المتاحة.</li>
-                    <li>نظّم وقتك في <Link to="/tools/planner">مخطط الدراسة</Link> (بيشتغل من غير حساب)، وتابع جداول المحاضرات والامتحانات اللي بينزلها المشرفون في <Link to="/tools/schedule">جدولي</Link>.</li>
-                    <li>دوّر على أي مصطلح في <Link to="/tools/dictionary">القاموس العلمي</Link>، وجرّب <Link to="/tools/periodic">الجدول الدوري</Link> و<Link to="/tools/models">المجسمات ثلاثية الأبعاد</Link>.</li>
-                    <li>اعمل حساب من صفحة تسجيل الدخول لو عايز تحفظ بياناتك، واسأل المساعد لو محتاج إرشاد.</li>
-                </ol>
-                : <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
-                    <li>Choose your faculty and department from the <Link to="/academic">Courses</Link> page and see the available courses and files.</li>
-                    <li>Organize your time in the <Link to="/tools/planner">Study Planner</Link> (works without an account), and check the lecture and exam schedules posted by moderators in <Link to="/tools/schedule">My Schedule</Link>.</li>
-                    <li>Look up any term in the <Link to="/tools/dictionary">Scientific Dictionary</Link>, and try the <Link to="/tools/periodic">Periodic Table</Link> and the <Link to="/tools/models">3D Models</Link>.</li>
-                    <li>Create an account from the sign-in page if you want to save your data, and ask the assistant if you need guidance.</li>
-                </ol>}
-        </div>
-        {faqV.state === 'empty' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('No questions have been published yet.', 'مفيش أسئلة منشورة لسه.')}</p></div>}
-        {faqV.state === 'error' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('The questions could not be loaded right now. Reload the page to try again.', 'مش قادرين نجيب الأسئلة دلوقتي. أعد تحميل الصفحة وجرب تاني.')}</p></div>}
-        <div className="azu-faq-list">
-            {faqs.map((f, i) => <div key={i} className={`azu-faq${open === i ? ' is-open' : ''}`}>
-                <button type="button" className="azu-faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
-                    <span>{f.q}</span>
-                    <Icon name="down" size={16} />
-                </button>
-                {open === i && <p className="azu-faq-a">{f.a.split(/(https?:\/\/\S+)/).map((part, k) => /^https?:\/\//.test(part) ? <a key={k} href={part} target="_blank" rel="noreferrer" dir="ltr">{part.replace('https://', '')}</a> : part)}</p>}
-            </div>)}
-        </div>
     </section>;
 }
 
@@ -1754,139 +1395,6 @@ function ActivityPage() {
     </section>;
 }
 
-
-/* مولّد الاقتباسات: APA 7 و IEEE من نفس البيانات، مع زرار نسخ. */
-function CitePage() {
-    useLang();
-    const [authors, setAuthors] = React.useState('');
-    const [year, setYear] = React.useState(String(new Date().getFullYear()));
-    const [title, setTitle] = React.useState('');
-    const [source, setSource] = React.useState('');
-    const [url, setUrl] = React.useState('');
-    const [style, setStyle] = React.useState<'apa' | 'ieee'>('apa');
-    const [copied, setCopied] = React.useState(false);
-    /* APA: Last, F. M., & Last, F. M. (Year). Title. Source. URL
-       IEEE: F. M. Last, "Title," Source, Year. */
-    const names = authors.split(/[;\n]/).map((x) => x.trim()).filter(Boolean).map((x) => {
-        const parts = x.split(/\s+/);
-        const last = parts.length > 1 ? parts[parts.length - 1] : parts[0];
-        const initials = parts.slice(0, -1).map((p) => p[0] ? p[0].toUpperCase() + '.' : '').join(' ');
-        return { last, initials, full: parts };
-    });
-    const apaNames = names.map((n) => `${n.last}, ${n.initials}`).join(', & ');
-    const ieeeNames = names.map((n) => `${n.initials} ${n.last}`).join(', ');
-    const out = style === 'apa'
-        ? [apaNames ? `${apaNames} ` : '', `(${year}). `, title ? `${title}. ` : '', source ? `${source}. ` : '', url].join('').trim()
-        : [ieeeNames ? `${ieeeNames}, ` : '', title ? `"${title}," ` : '', source ? `${source}, ` : '', year ? `${year}` : '', url ? `, ${url}` : ''].join('').trim();
-    const copy = () => { void navigator.clipboard?.writeText(out); setCopied(true); window.setTimeout(() => setCopied(false), 2000); };
-    return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: pickLang('Citation generator', 'مولّد الاقتباسات') }]} />
-        <h1 className="azu-title">{pickLang('Citation generator', 'مولّد الاقتباسات')}</h1>
-        <p className="azu-lead">{pickLang('Write the details once and get the citation in APA 7 or IEEE.', 'اكتب البيانات مرة واحدة وطلع الاقتباس بصيغة APA 7 أو IEEE.')}</p>
-        <div className="azu-admin-card" dir="auto">
-            <label className="azu-field">{pickLang('Authors (one per line: First Last)', 'المؤلفون (كل واحد في سطر: الاسم الأول ثم الأخير)')}
-                <textarea className="azu-input" rows={3} value={authors} onChange={(e) => setAuthors(e.target.value)} placeholder={'Ahmed Mohamed\nSara Ali'} />
-            </label>
-            <div className="azu-admin-grid">
-                <label className="azu-field">{pickLang('Year', 'السنة')}<input className="azu-input" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, '').slice(0, 4))} /></label>
-                <label className="azu-field">{pickLang('Title', 'العنوان')}<input className="azu-input" value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-            </div>
-            <div className="azu-admin-grid">
-                <label className="azu-field">{pickLang('Source (journal, book, site)', 'المصدر (مجلة، كتاب، موقع)')}<input className="azu-input" value={source} onChange={(e) => setSource(e.target.value)} /></label>
-                <label className="azu-field">{pickLang('Link (optional)', 'الرابط (اختياري)')}<input className="azu-input" dir="ltr" value={url} onChange={(e) => setUrl(e.target.value)} /></label>
-            </div>
-            <div className="azu-course-latest-row">
-                <button type="button" className={`azu-btn ${style === 'apa' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setStyle('apa')}>APA 7</button>
-                <button type="button" className={`azu-btn ${style === 'ieee' ? 'azu-btn-primary' : 'azu-btn-outline'}`} onClick={() => setStyle('ieee')}>IEEE</button>
-            </div>
-        </div>
-        <div className="azu-admin-card">
-            <h3 className="azu-admin-h">{pickLang('The citation', 'الاقتباس')}</h3>
-            <p className="azu-cite-out" dir="ltr">{out || pickLang('Fill the fields above.', 'املا الحقول فوق.')}</p>
-            <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={!out} onClick={copy}>{copied ? pickLang('Copied', 'اتنسخ') : pickLang('Copy', 'انسخ')}</button>
-        </div>
-    </section>;
-}
-
-
-function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
-    useLang();
-    const isReport = kind === 'report';
-    const [name, setName] = React.useState('');
-    const [from, setFrom] = React.useState('');
-    /* لو جيت من ملف معيّن (زرار «أبلغ عن الملف»)، الرسالة بتبدأ باسم الملف. */
-    const [msg, setMsg] = React.useState(() => {
-        try {
-            const q = new URLSearchParams(window.location.hash.split('?')[1] || '');
-            const about = q.get('about');
-            return about ? pickLang(`About the file: ${about}` + '\n\n', `بخصوص الملف: ${about}` + '\n\n') : '';
-        } catch { return ''; }
-    });
-    const site = useSite();
-    const mail = siteText(site, 'contact.email').trim();
-    const wa = siteText(site, 'contact.whatsapp').trim();
-    const waLabel = siteText(site, 'contact.whatsapp_label').trim();
-    const fb = siteText(site, 'contact.facebook').trim();
-    const fbLabel = siteText(site, 'contact.facebook_label').trim();
-    const note = siteText(site, 'contact.note').trim();
-    const auth = useAuth();
-    const uid = auth?.user?.id || '';
-    const ready = !!uid;
-    const [state, setState] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
-    /* Honeypot: hidden from people and from screen readers; only a bot fills it in. */
-    const [hp, setHp] = React.useState('');
-    const [errText, setErrText] = React.useState('');
-    /* Click + Enter handlers, never <form> submit: the File viewer iframe
-       sandbox blocks form submissions (no allow-forms). Messages go to the
-       in-platform inbox; on failure the text stays in the form. */
-    const submit = async () => {
-        if (!ready || !name.trim() || !msg.trim() || state === 'sending') return;
-        setState('sending');
-        try {
-            await msgSend({ kind, name: name.trim(), email: from.trim() || undefined, body: msg.trim(), page: isReport ? window.location.href : undefined, user_id: uid, hp });
-            setState('sent');
-        } catch (e) {
-            /* The server refuses three things with a plain Arabic sentence of its own
-               (a link in the message, the daily limit, a filled hidden field).
-               Show that sentence; anything else gets the generic one. */
-            const raw = (e as { message?: string } | null)?.message || '';
-            const ours = ['فيها رابط', 'حد الرسائل', 'الرسالة اترفضت'].find(k => raw.includes(k));
-            setErrText(ours ? raw.slice(raw.indexOf(ours)).split('\n')[0].trim() : '');
-            setState('error');
-        }
-    };
-    const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') submit(); };
-    return <section className="azu-section azu-flow">
-        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: isReport ? t('nav.report') : t('nav.contact') }]} />
-        <div className="azu-kicker">{isReport ? t('msg.k_report') : t('msg.k_contact')}</div>
-        <h1 className="azu-title" dir="auto">{isReport ? t('msg.t_report') : t('msg.t_contact')}</h1>
-        {ready && <div className="azu-contact-lines" dir="auto">
-            <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>{t('msg.email')}</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
-            {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>{t('msg.wa')}</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
-            {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>{t('msg.fb')}</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
-        </div>}
-        {note !== '' && <p className="azu-note" dir="auto">{note}</p>}
-        <div className="azu-form" dir="auto">
-            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
-                <label>Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={e => setHp(e.target.value)} /></label>
-            </div>
-            <label className="azu-field">{t('msg.name')}
-                <input className="azu-input" value={name} onChange={e => setName(e.target.value)} onKeyDown={enter} disabled={!ready} />
-            </label>
-            <label className="azu-field">{t('msg.from')}
-                <input className="azu-input" type="email" dir="ltr" value={from} onChange={e => setFrom(e.target.value)} onKeyDown={enter} disabled={!ready} />
-            </label>
-            <label className="azu-field">{isReport ? t('msg.problem') : t('msg.body')}
-                <textarea className="azu-input azu-textarea" rows={5} value={msg} onChange={e => setMsg(e.target.value)} disabled={!ready} />
-            </label>
-            {state === 'sent' && <p className="azu-note" role="status">{t('msg.sent')}</p>}
-            {state === 'error' && <p className="azu-note" role="alert">{errText || t('msg.failed')}</p>}
-            {ready
-                ? <button type="button" className="azu-btn azu-btn-primary" onClick={submit} disabled={state === 'sending' || state === 'sent' || !name.trim() || !msg.trim()}><Icon name="mail" size={15} /> {state === 'sending' ? t('msg.sending') : t('msg.send_short')}</button>
-                : <p className="azu-note" dir="auto">{t('msg.signin')}{mail !== '' ? t('msg.alt') : ''}</p>}
-        </div>
-    </section>;
-}
 
 /* One-shot banner after a confirmation-email link signs the student in. */
 function ConfirmedBanner() {
@@ -2031,32 +1539,9 @@ function EmailVerifyNotice() {
     </div>;
 }
 
-/* Each page gets its own tab title, taken from the page's h1 (R6). */
-const SITE_TITLE = 'AZU Science';
-function useRouteTitle() {
-    React.useEffect(() => {
-        let t: number | undefined;
-        const apply = () => {
-            window.clearTimeout(t);
-            t = window.setTimeout(() => {
-                const h = document.querySelector('main h1, h1');
-                const txt = h && (h.textContent || '').replace(/\s+/g, ' ').trim();
-                if (document.title.includes('·') && /^\d/.test(document.title)) return; // Planner timer owns the title
-                document.title = txt && txt !== SITE_TITLE ? `${txt} | ${SITE_TITLE}` : `${SITE_TITLE} | Student platform for the Faculty of Science, Al-Azhar University`;
-            }, 120);
-        };
-        apply();
-        window.addEventListener('hashchange', apply);
-        window.addEventListener('popstate', apply);
-        const mo = new MutationObserver(apply);
-        mo.observe(document.body, { childList: true, subtree: true });
-        return () => { window.clearTimeout(t); window.removeEventListener('hashchange', apply); window.removeEventListener('popstate', apply); mo.disconnect(); };
-    }, []);
-}
-
 /* ---------- App ---------- */
 
-function MemberApp() {
+export function MemberApp() {
     useLang();
     useRouteTitle();
     /* Academic catalog loads only on the pages that show courses (study, course, tools, admin),
@@ -2213,69 +1698,4 @@ function MemberApp() {
             <AgentChat />
         </div>
     </FileCard>;
-}
-
-/* Every route change starts at the top of the page. Without this the previous
-   page's scroll offset carries over, so opening a page from a scrolled position
-   lands the user in the footer with an empty screen above. */
-function ScrollToTop() {
-    const { pathname } = useLocation();
-    React.useLayoutEffect(() => { window.scrollTo(0, 0); }, [pathname]);
-    return null;
-}
-
-/* ---------- No guests ---------- */
-
-function GuestApp() {
-    useLang();
-    useRouteTitle();
-    const guestHeaderRef = React.useRef<HTMLElement | null>(null);
-    useHeaderStagger(guestHeaderRef);
-    return <FileCard>
-        <div className="azu-page">
-            <ScrollToTop />
-            <header className="azu-topbar" ref={guestHeaderRef}>
-                <Link to="/" className="azu-brand">
-                    <img src={logo128} srcSet={`${logo64} 64w, ${logo128} 128w, ${logo256} 256w`} sizes="(max-width: 640px) 38px, 46px" alt="AZU Science logo" className="azu-brand-logo" width={46} height={46} />
-                    <span className="azu-brand-text">
-                        <span className="azu-brand-name">AZU Science</span>
-                        <span className="azu-brand-sub">{t('header.brand_sub')}</span>
-                    </span>
-                </Link>
-                <nav className="azu-nav" aria-label={t('nav.main')}>
-                    <Link to="/contact" style={{ '--i': 0 } as React.CSSProperties}>{t('nav.contact')}</Link>
-                    <Link to="/report" style={{ '--i': 1 } as React.CSSProperties}>{t('nav.report')}</Link>
-                </nav>
-                <ThemeSwitch />
-                <LangSwitch />
-            </header>
-            <div className="azu-route">
-            <ChunkBoundary><React.Suspense fallback={<div className="azu-route-wait" aria-busy="true" />}>
-            <Routes>
-                <Route path="/" element={<Welcome />} />
-                <Route path="/signin" element={<Welcome />} />
-                <Route path="/contact" element={<MessagePage kind="contact" />} />
-                <Route path="/report" element={<MessagePage kind="report" />} />
-                {/* صفحتان قانونيتان لازم يتقروا قبل إنشاء الحساب، فمسموح للزائر يشوفهم */}
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="/terms" element={<TermsPage />} />
-                <Route path="*" element={<Navigate to="/" replace />} />
-            </Routes>
-            </React.Suspense></ChunkBoundary>
-            </div>
-            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link> · <Link to="/notes">{pickLang('Notes', 'ملاحظات')}</Link> · <Link to="/privacy">{pickLang('Privacy', 'الخصوصية')}</Link> · <Link to="/terms">{pickLang('Terms', 'الشروط')}</Link></span></div></footer>
-        </div>
-    </FileCard>;
-}
-
-export function App() {
-    const session = useAuth();
-    /* الشريط بره الشلّين: لما الجلسة تنتهي التطبيق بيرجّع للواجهة العامة،
-       ولو الشريط جوه شل العضو كان هيختفي في نفس اللحظة اللي محتاجينه فيها. */
-    if (!session) return <><SessionExpired /><GuestApp /></>;
-    if (session.user.status === 'suspended') return <FileCard><div className="azu-page"><Suspended /></div></FileCard>;
-    /* Only students are held at the data gate: an admin, or a supervisor (an account with
-       an admin grant), keeps working even if its own profile has no faculty. */
-    if (session.user.role !== 'admin' && !session.user.supervisor && !profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
-    return <><SessionExpired /><MemberApp /></>;
 }

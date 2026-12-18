@@ -1,7 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { FileRouter } from '@app/router';
-import { App } from './App';
+import { App } from './Entry';
 import './style.css';
 
 (window as any).__AZU_FILE_ENV__ = true;

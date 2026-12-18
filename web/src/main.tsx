@@ -14,8 +14,8 @@ import { registerServiceWorker } from '../../src/pwa';
 import { InstallPrompt, OfflineBanner } from '../../src/InstallPrompt';
 import { HashRouter } from 'react-router-dom';
 import '../../src/arValidation';
-import { App } from '../../src/App';
-import '../../src/style.css';
+import { App } from '../../src/Entry';
+import '../../src/style.css?guest';
 import './web.css';
 
 createRoot(document.getElementById('root')!).render(

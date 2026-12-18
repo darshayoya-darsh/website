@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
+import { guestStyles } from './scripts/guestStyles.mjs';
 
 /* A short build id shown in the tools footer, so a report can name the build it came from. */
 function buildId(): string {
@@ -22,7 +23,7 @@ if (testPath && (!process.env.AZU_SUPA_KEY || process.env.AZU_SUPA_URL !== 'http
 
 export default defineConfig({
     base: process.env.AZU_BASE || '/website/',
-    plugins: [react()],
+    plugins: [guestStyles(), react()],
     resolve: {
         alias: {
             '3dmol': fileURLToPath(new URL('./node_modules/3dmol/build/3Dmol-min.js', import.meta.url)),
@@ -39,5 +40,5 @@ export default defineConfig({
         __AZU_SUPA_URL__: JSON.stringify(process.env.AZU_SUPA_URL || ''),
         __AZU_SUPA_KEY__: JSON.stringify(process.env.AZU_SUPA_KEY || ''),
     },
-    build: { outDir: 'dist' },
+    build: { outDir: 'dist', manifest: true },
 });

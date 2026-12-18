@@ -15,7 +15,7 @@ import './strings_st';
 
 export const STUDY_LANE = import.meta.env.BASE_URL.includes('/test/');
 /* Live now: the live Worker has the model key and the same per-account caps. */
-export const STUDY_ENABLED = true;
+
 const STUDY_ENDPOINT = `${WORKER_BASE}/study`;
 
 const MAX_PAGES = 60;          // pages read from one file
