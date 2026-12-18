@@ -834,7 +834,7 @@ function DeptMapPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
                         <div className="azu-map-termh">{t('acad.term', { n: term })}</div>
                         <ul className="azu-map-list">
                             {(term === 1 ? tr.t1 : tr.t2).filter(keep).map((c, i) => <li key={i}>
-                                <span className="azu-coursebtn-code">{c[0]}</span> <span>{c[1]}</span>
+                                {c[0].trim() && <span className="azu-coursebtn-code">{c[0]}</span>} <span>{c[1]}</span>
                             </li>)}
                         </ul>
                     </div>)}
@@ -1060,9 +1060,10 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
                     : <div className="azu-course-grid">
                         {shown.map((c) => {
                             const ci = courses.indexOf(c);
-                            return <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="auto">
-                                <span className="azu-coursebtn-name">{c[1]}</span>
-                                {c[0] && <span className="azu-coursebtn-code">{c[0]}</span>}
+                            const code = c[0].trim();
+                            return <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="rtl">
+                                <span className="azu-coursebtn-name" dir="auto">{c[1]}</span>
+                                {code && <span className="azu-coursebtn-code" dir="auto">{code}</span>}
                             </Link>;
                         })}
                     </div>}
