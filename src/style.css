@@ -5844,3 +5844,7 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 /* المراجعة المتباعدة: أزرار التقييم تحت الكارت المفتوح. */
 .azu-st-cardwrap { display: grid; gap: 6px; }
 .azu-sr-row { display: flex; flex-wrap: wrap; gap: 6px; }
+
+
+/* مولّد الاقتباسات: نص الاقتباس في سطر واضح. */
+.azu-cite-out { background: var(--azu-soft); border: 1px solid var(--azu-line); border-radius: 12px; padding: 12px 14px; margin: 8px 0; line-height: 1.7; }
