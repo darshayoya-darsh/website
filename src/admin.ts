@@ -298,6 +298,14 @@ export async function deleteFile(id: number): Promise<void> {
     if (!r.ok) throw new Error(data.error || 'The file could not be deleted. Try again.');
 }
 
+/* روابط مشاركة بوقت انتهاء: القاعدة بتولّد التوكن وبتحفظ التاريخ. */
+export async function shareCreate(fileId: number, days: number): Promise<{ token: string; expires_at: string }> {
+    return rpc('file_share_create', { p_file_id: fileId, p_days: days });
+}
+export async function shareRevoke(token: string): Promise<void> {
+    await rpc('file_share_revoke', { p_token: token });
+}
+
 /* نقل ملف لدفعة تانية: القاعدة بتتحقق من صلاحية النطاق القديم والجديد مع بعض. */
 export async function moveFile(id: number, faculty: string, department: string, year: number): Promise<void> {
     await rpc('admin_file_move', { p_id: id, p_faculty: faculty, p_department: department, p_year: year });

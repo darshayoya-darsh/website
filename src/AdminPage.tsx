@@ -14,7 +14,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, moveFile, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -370,6 +370,26 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
     const [bulkBusy, setBulkBusy] = React.useState(false);
     const [editId, setEditId] = React.useState(0);
 
+    /* رابط مشاركة بوقت انتهاء — الرابط نفسه بيتفتح من مسار في الـWorker. */
+    const [shareFor, setShareFor] = React.useState(0);
+    const [shareUrl, setShareUrl] = React.useState('');
+    const [shareDays, setShareDays] = React.useState('7');
+    const makeShare = async (id: number) => {
+        setBusyId(id); setErr(''); setOk('');
+        try {
+            const r = await shareCreate(id, Number(shareDays));
+            const base = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.BASE_URL || '/website/';
+            const url = `${location.origin}${base}share/${r.token}`;
+            setShareFor(id); setShareUrl(url);
+            setOk(pickLang(`Share link ready, valid until ${new Date(r.expires_at).toLocaleDateString()}.`, `رابط المشاركة جاهز، صالح لحد ${new Date(r.expires_at).toLocaleDateString()}.`));
+        } catch (ex) { setErr(humanErr(ex, 'Could not create the link.')); }
+        finally { setBusyId(0); }
+    };
+    const killShare = async (token: string) => {
+        try { await shareRevoke(token); setShareFor(0); setShareUrl(''); setOk(pickLang('The link was cancelled.', 'الرابط اتلغى.')); }
+        catch { setErr(pickLang('Could not cancel the link.', 'مش قادر ألغي الرابط.')); }
+    };
+
     /* نقل ملف لدفعة تانية (كلية/قسم/سنة) — القاعدة بتتحقق من النطاق القديم والجديد. */
     const [moveId, setMoveId] = React.useState(0);
     const [moveFac, setMoveFac] = React.useState('');
@@ -542,6 +562,11 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setMoveId(0)}>{tr('adm.t.cancel')}</button>
                 </span>}
                 <span className="azu-admin-row-meta">
+                {shareFor === f.id && shareUrl && <span className="azu-admin-note" dir="ltr" style={{ wordBreak: 'break-all' }}>
+                    {shareUrl}{' '}
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { void navigator.clipboard?.writeText(shareUrl); }}>Copy</button>{' '}
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void killShare(shareUrl.split('/share/')[1] || '')}>Cancel link</button>
+                </span>}
                     {kindName(f.kind)} · {pickLang('order', 'ترتيب')} {f.sort_order ?? 0} · {f.course_code} · {trackName(f.category || 'basic', f.department)} · {YEAR_NAMES[f.year]} · {facultyName(f.faculty)} · {fmtSize(f.size_bytes)}{f.created_at ? ` · ${fmtWhen(f.created_at)}` : ''}
                 </span>
             </div>
@@ -549,6 +574,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)} disabled={busyId === f.id}>{tr('adm.t.open')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => { setEditId(f.id); setEditVal(f.title); }} disabled={busyId === f.id}>{tr('adm.t.rename')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => startMove(f)} disabled={busyId === f.id}>{pickLang('Move', 'نقل')}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void makeShare(f.id)} disabled={busyId === f.id}>{pickLang('Share link', 'رابط مشاركة')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, -1)} disabled={busyId === f.id} aria-label={pickLang(`Move ${f.title} up in the order`, `تحريك ${f.title} لأعلى في الترتيب`)}>↑</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void move(f, 1)} disabled={busyId === f.id} aria-label={pickLang(`Move ${f.title} down in the order`, `تحريك ${f.title} لأسفل في الترتيب`)}>↓</button>
                 {deletable(f) &&
