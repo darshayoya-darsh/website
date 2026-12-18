@@ -5787,3 +5787,9 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-suggest-req { color: #b23b3b; }
 .azu-suggest-actions { display: flex; justify-content: flex-end; }
 .azu-suggest-done { display: grid; gap: 12px; justify-items: start; }
+
+/* الماهية عند التسجيل: ستة اختيارات */
+.azu-acct-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; margin-top: 6px; }
+.azu-acct-opt { font: inherit; text-align: center; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--azu-line); background: var(--azu-soft); color: var(--azu-ink); cursor: pointer; }
+.azu-acct-opt.is-on { border-color: var(--azu-accent); box-shadow: 0 0 0 2px var(--azu-accent) inset; font-weight: 600; }
+.azu-acct-opt:focus-visible { outline: 2px solid var(--azu-accent); outline-offset: 2px; }

@@ -29,7 +29,7 @@ const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
 export const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
 
-export interface SignupAcad { faculty: string; dept: string; year: string; track: string; kind?: 'student' | 'alumni'; }
+export interface SignupAcad { faculty: string; dept: string; year: string; track: string; kind?: 'student' | 'alumni'; type?: string; }
 export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
     /* What the student picked at sign-up, carried on the account itself so it is still there
        when the email is confirmed on another device. */
@@ -439,10 +439,14 @@ async function authWrite(workerPath: string, directPath: string, method: 'PUT' |
 }
 
 export async function signUp(fullName: string, email: string, password: string, acad?: SignupAcad, captchaToken = ''): Promise<'in' | 'confirm' | 'exists'> {
+    /* account_type: الماهية الستة اللي الشخص بيختارها عند التسجيل (طالب أزهري، طالب بره،
+       خريج أزهري، خريج بره، ولي أمر، أستاذ). مفيش فرق في الصلاحيات — بتتسجل للإحصاء
+       ولبيانات الخريجين بس. account_kind بيفضل زي ما هو عشان أي كود قديم بيعتمد عليه. */
     const profile = {
         full_name: fullName,
         account_kind: acad?.kind === 'alumni' ? 'alumni' : 'student',
-        ...(acad ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
+        account_type: acad?.type || (acad?.kind === 'alumni' ? 'alumni_azhar' : 'student_azhar'),
+        ...(acad && acad.faculty ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
     };
     const data = await authPost(
         `/auth/signup${REDIRECT_Q}`,

@@ -355,6 +355,16 @@ function readPendingReset(): PendingReset | null {
 }
 function clearPendingReset() { try { localStorage.removeItem(RESET_KEY); } catch { /* ignore */ } }
 
+export type AcctType = 'student_azhar' | 'student_other' | 'alumni_azhar' | 'alumni_other' | 'parent' | 'professor';
+const ACCT_OPTS: { id: AcctType; en: string; ar: string }[] = [
+    { id: 'student_azhar', en: 'A student at Al-Azhar Science', ar: 'طالب في علوم الأزهر' },
+    { id: 'student_other', en: 'A science student outside Al-Azhar', ar: 'طالب في علوم من بره الأزهر' },
+    { id: 'alumni_azhar', en: 'An Al-Azhar graduate', ar: 'خريج أزهري' },
+    { id: 'alumni_other', en: 'A graduate of another university', ar: 'خريج مش أزهري' },
+    { id: 'parent', en: 'A parent', ar: 'ولي أمر' },
+    { id: 'professor', en: 'A university professor', ar: 'أستاذ جامعي' },
+];
+
 export function AuthPage() {
     useLang();
     const session = useAuth();
@@ -365,8 +375,11 @@ export function AuthPage() {
     const [pw, setPw] = React.useState('');
     const [pw2, setPw2] = React.useState('');
     const [acad, setAcad] = React.useState<Acad>(EMPTY_ACAD);
-    /* طالب ولا خريج: نفس الحساب ونفس الصلاحيات، والفرق في نوع الحساب بس. */
-    const [kind, setKind] = React.useState<'student' | 'alumni'>('student');
+    /* الماهية عند التسجيل: ستة اختيارات. مفيش أي فرق في الصلاحيات — الغرض إننا نعرف
+       مين طالب جوه ومين بره، والخريج يبدأ ملفه من هنا. */
+    const [acctType, setAcctType] = React.useState<AcctType>('student_azhar');
+    const kind: 'student' | 'alumni' = acctType === 'alumni_azhar' || acctType === 'alumni_other' ? 'alumni' : 'student';
+    const acadNeeded = acctType === 'student_azhar' || acctType === 'student_other' || acctType === 'alumni_azhar' || acctType === 'alumni_other';
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
     /* رسالة الخطأ بتتخزن بالنصين مع بعض، عشان تتبع لغة الواجهة حتى لو المستخدم
@@ -607,7 +620,7 @@ export function AuthPage() {
             if (name.trim().length < 3) { setErr(pickLang('Enter your full name.', ACC_AR.errNameEmpty)); return; }
             if (!pwOk(pw)) { setErr(pickLang(`Use at least ${PW_MIN} characters with a letter and a number.`, ACC_AR.errPwPolicy)); return; }
             if (pw !== pw2) { setErr(pickLang('The two passwords do not match.', ACC_AR.errPwMatch)); return; }
-            const ae = acadCoreError(acad);
+            const ae = acadNeeded ? acadCoreError(acad) : '';
             if (ae) { setErr(ae); return; }
         }
         if (captchaOn() && !capTok) { setErr(''); setErrPair({ en: 'Please complete the verification box first.', ar: 'كمّل صندوق التحقق الأول.' }); return; }
@@ -622,7 +635,7 @@ export function AuthPage() {
             if (mode === 'in') { await signIn(email.trim(), pw, capTok); clearSigninTries(); }
             else {
                 savePending(email.trim(), acad);
-                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acad.faculty, dept: acad.dept, year: acad.year, track: acad.track, kind }, capTok);
+                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acadNeeded ? acad.faculty : '', dept: acadNeeded ? acad.dept : '', year: acadNeeded ? acad.year : '', track: acadNeeded ? acad.track : '', kind, type: acctType }, capTok);
                 if (r === 'in') { try { sessionStorage.setItem('azu_signed_up_v1', '1'); } catch { /* private mode */ } }
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') {
@@ -675,16 +688,22 @@ export function AuthPage() {
                 </label>}
                 {mode === 'up' && <div className="azu-field">
                     <span>{pickLang('This account is for', 'الحساب ده لـ')}</span>
-                    <div className="azu-auth-tabs" role="tablist" style={{ marginTop: 6 }}>
-                        <button type="button" role="tab" aria-selected={kind === 'student'} className={`azu-auth-tab${kind === 'student' ? ' is-on' : ''}`} onClick={() => setKind('student')}>{pickLang('A student', 'طالب')}</button>
-                        <button type="button" role="tab" aria-selected={kind === 'alumni'} className={`azu-auth-tab${kind === 'alumni' ? ' is-on' : ''}`} onClick={() => setKind('alumni')}>{pickLang('A graduate', 'خريج')}</button>
+                    <div className="azu-acct-grid" role="radiogroup" aria-label={pickLang('This account is for', 'الحساب ده لـ')}>
+                        {ACCT_OPTS.map((o) => <button key={o.id} type="button" role="radio" aria-checked={acctType === o.id}
+                            className={`azu-acct-opt${acctType === o.id ? ' is-on' : ''}`} onClick={() => setAcctType(o.id)}>
+                            {pickLang(o.en, o.ar)}
+                        </button>)}
                     </div>
                     {kind === 'alumni' && <p className="azu-hint">{pickLang(
-                        'The same menu and the same content as a student. The year below means your graduation year, and your profile reaches the graduate directory once an admin approves it.',
-                        'نفس القائمة ونفس المحتوى اللي الطالب بيشوفه. السنة تحت معناها سنة تخرجك، وملفك بيوصل دليل الخريجين بعد موافقة الإدارة.',
+                        'The same menu and the same content as a student. The year below means your graduation year, and your graduate profile starts here — it reaches the graduate directory once an admin approves it.',
+                        'نفس القائمة ونفس المحتوى اللي الطالب بيشوفه. السنة تحت معناها سنة تخرجك، وملف الخريجين بيبدأ من هنا — وبيوصل دليل الخريجين بعد موافقة الإدارة.',
+                    )}</p>}
+                    {!acadNeeded && <p className="azu-hint">{pickLang(
+                        'You see everything a student sees — the whole platform, with no difference in what you can open.',
+                        'هتشوف كل حاجة الطالب بيشوفها — المنصة كلها، من غير أي فرق في اللي تقدر تفتحه.',
                     )}</p>}
                 </div>}
-                {mode === 'up' && <AcademicFields v={acad} set={setAcad} />}
+                {mode === 'up' && acadNeeded && <AcademicFields v={acad} set={setAcad} />}
                 {(err || errPair) && <div className="azu-auth-err" role="alert" dir="auto">{err || (errPair ? pickLang(errPair.en, errPair.ar) : "")}</div>}
                 {unconfirmed && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
                     onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); } finally { setBusy(false); } }}>
