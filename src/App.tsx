@@ -402,8 +402,10 @@ function Home() {
     }, []);
     return <>
         {(lastCourse || myCohort) && <section className="azu-section azu-mycourses" dir="auto">
-            <div className="azu-minihead">{pickLang('My courses', 'مقرراتي')}</div>
+            {/* العنوان والزراير في سطر واحد: الشريط القديم كان بيسيب عنوان لوحده وزراير
+                لوحدها على مساحة فاضية، فكان شكله مكسور لما يكون فيه زرار واحد بس. */}
             <div className="azu-mycourses-row">
+                <span className="azu-mycourses-label">{pickLang('My courses', 'مقرراتي')}</span>
                 {myCohort && <Link to={myCohort} className="azu-btn azu-btn-primary">{pickLang('My cohort\'s courses', 'مقررات دفعتي')}</Link>}
                 {lastCourse && <Link to={lastCourse.to} className="azu-btn azu-btn-outline">{pickLang(`Continue: ${lastCourse.label}`, `كمّل: ${lastCourse.label}`)}</Link>}
             </div>
