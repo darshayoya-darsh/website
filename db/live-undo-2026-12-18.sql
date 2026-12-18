@@ -70,3 +70,30 @@ alter table public.site_dict drop column if exists linkable;
 -- ١) profiles.account_type
 alter table public.profiles drop constraint if exists profiles_account_type_check;
 alter table public.profiles drop column if exists account_type;
+
+-- ٢٠) رجوع handle_new_user لنسخته القديمة (مش بيكتب account_type) وشرط العمود القديم
+begin;
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path to 'public' as $fn$
+declare v_kind text := coalesce(new.raw_user_meta_data->>'account_kind', 'student');
+begin
+  if v_kind not in ('student', 'alumni') then v_kind := 'student'; end if;
+  insert into public.profiles (id, full_name, email, role, account_kind)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name',''), new.email, 'student', v_kind);
+  return new;
+end $fn$;
+alter table public.profiles drop constraint if exists profiles_account_type_check;
+alter table public.profiles add constraint profiles_account_type_check
+  check (account_type in ('student', 'alumni'));
+commit;
+
+-- ١٩) شيل سياسات student_activity و classmate_notes (يرجع لرفض كامل زي الأصل)
+drop policy if exists cn_recipient_update on public.classmate_notes;
+drop policy if exists cn_own_write on public.classmate_notes;
+drop policy if exists cn_own_read on public.classmate_notes;
+drop policy if exists sa_own_write on public.student_activity;
+drop policy if exists sa_own_read on public.student_activity;
+
+-- ١٨) رجوع صلاحية تنفيذ دالتَي التذكيرات للعامة زي الأصل
+grant execute on function public.auto_exam_reminders() to public;
+grant execute on function public.auto_scholarship_reminders() to public;

@@ -303,3 +303,50 @@ commit;
 begin;
 select cron.schedule('azu-scholarship-reminders', '15 6 * * *', 'select public.auto_scholarship_reminders()');
 commit;
+
+-- ١٨) سحب صلاحية تنفيذ دالتَي التذكيرات من anon و authenticated (كانت مفتوحة للعامة)
+--     الجوبات بتشتغل بدور postgres، فسحب الصلاحية مش بيأثر عليها.
+begin;
+revoke execute on function public.auto_exam_reminders() from public, anon, authenticated;
+revoke execute on function public.auto_scholarship_reminders() from public, anon, authenticated;
+commit;
+
+-- ١٩) سياسات student_activity و classmate_notes (كانت RLS شغال بدون أي سياسة = رفض كامل)
+begin;
+drop policy if exists sa_own_read on public.student_activity;
+create policy sa_own_read on public.student_activity for select to authenticated using (user_id = auth.uid());
+drop policy if exists sa_own_write on public.student_activity;
+create policy sa_own_write on public.student_activity for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists cn_own_read on public.classmate_notes;
+create policy cn_own_read on public.classmate_notes for select to authenticated
+  using (from_user = auth.uid() or to_user = auth.uid());
+drop policy if exists cn_own_write on public.classmate_notes;
+create policy cn_own_write on public.classmate_notes for insert to authenticated with check (from_user = auth.uid());
+drop policy if exists cn_recipient_update on public.classmate_notes;
+create policy cn_recipient_update on public.classmate_notes for update to authenticated
+  using (to_user = auth.uid()) with check (to_user = auth.uid());
+commit;
+
+-- ٢٠) account_type: توسيع الشرط للقيم الستة + handle_new_user يكتب النوع المختار
+--     الحسابات الموجودة مش بتتلمس؛ الصفوف القديمة اللي فيها 'student' بتتعامل زي student_azhar في اللوحة.
+begin;
+alter table public.profiles drop constraint if exists profiles_account_type_check;
+alter table public.profiles add constraint profiles_account_type_check
+  check (account_type in ('student','alumni','student_azhar','student_other','alumni_azhar','alumni_other','parent','professor'));
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path to 'public' as $fn$
+declare
+  v_kind text := coalesce(new.raw_user_meta_data->>'account_kind', 'student');
+  v_type text := coalesce(new.raw_user_meta_data->>'account_type', '');
+begin
+  if v_kind not in ('student', 'alumni') then v_kind := 'student'; end if;
+  if v_type not in ('student_azhar','student_other','alumni_azhar','alumni_other','parent','professor') then
+    v_type := case when v_kind = 'alumni' then 'alumni_azhar' else 'student_azhar' end;
+  end if;
+  insert into public.profiles (id, full_name, email, role, account_kind, account_type)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name',''), new.email, 'student', v_kind, v_type);
+  return new;
+end $fn$;
+commit;
