@@ -71,6 +71,15 @@ const scopeLabel = (g: Grant) => {
     return `${trackKind(cat)} ${trackName(cat, g.track || '')}, ${YEAR_NAMES[g.year || 1]} — ${facultyName(g.faculty)}`;
 };
 
+
+/* رسالة نجاح/فشل بتفضل لحد ما تتقفل — زرار الإغلاق جزء منها. */
+function NoteLine({ kind, text, onClose }: { kind: 'ok' | 'err'; text: string; onClose: () => void }) {
+    return <p className={kind === 'ok' ? 'azu-admin-ok azu-note-line' : 'azu-admin-err azu-note-line'} role={kind === 'ok' ? 'status' : 'alert'}>
+        <span>{text}</span>
+        <button type="button" className="azu-note-x" onClick={onClose} aria-label={pickLang('Dismiss', 'إغلاق')}>×</button>
+    </p>;
+}
+
 const PERMS: { id: 'full' | 'upload_only'; ar: string }[] = [
     { id: 'full', ar: 'رفع وحذف الملفات في نطاقه' },
     { id: 'upload_only', ar: 'رفع ملفات بس' },
@@ -340,8 +349,8 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             <span><input type="checkbox" checked={compress} onChange={(e) => setCompress(e.target.checked)} />{tr('adm.t.compress_the_pdf_before_upload_recommend')}</span>
             <small>{tr('adm.t.compress_note')}</small>
         </label>}
-        {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
+        {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready} onClick={upload}>
             <Icon name="upload" size={15} /> {busy ? (prog || tr('adm.t.uploading')) : tr('adm.t.upload_file')}
         </button>
@@ -531,8 +540,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
                 {selList.length > 0 && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => setBulkAsk(true)}>{pickLang(`Delete selected (${selList.length})`, `حذف المحدد (${selList.length})`)}</button>}
             </div>
         </>}
-        {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
+        {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
         {mine.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_files_yet')}</p>}
         {mine.length > 0 && list.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_files_match_the_search')}</p>}
         {visible.map((f) => <div key={f.id} className="azu-admin-row">
@@ -582,8 +591,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             </div>
         </div>)}
         {list.length <= visible.length && hasMore && onMore && <button type="button" className="azu-btn azu-btn-outline" onClick={() => void onMore()}>{tr('adm.t.load_older_files')}</button>}
-        {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>Show more ({list.length - visible.length} left)</button>}
-        {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`}
+        {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>{pickLang(`Show more (${list.length - visible.length} left)`, `اعرض أكتر (فاضل ${list.length - visible.length})`)}</button>}
+        {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={pickLang(`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`, `«${files.find((x) => x.id === confirmId)?.title || ''}» هيتحذف نهائي ومش هيظهر للطلاب. مفيش رجوع في ده.`)}
             confirmLabel={pickLang('Confirm deletion', 'تأكيد المسح')} busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
         {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={plural(selList.length,
                 { one: '{n} file will be permanently deleted and will not be shown to students. This cannot be undone.',
@@ -706,8 +715,8 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             {pickLang('Can publish too (edit + publish)', 'يقدر ينشر كمان (تعديل + نشر)')}
         </label>
         <p className="azu-admin-note">{pickLang('Leave it off and this supervisor edits and uploads only; a super admin can give publish later.', 'لو سبتها مقفولة، المشرف ده بيعدّل ويرفع بس؛ والسوبر أدمن يقدر يديه صلاحية النشر بعدين.')}</p>
-        {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
+        {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={add}>
             <Icon name="user" size={15} /> {busy ? pickLang('Adding…', 'بيتضاف…') : pickLang('Add supervisor', 'إضافة مشرف')}
         </button>
@@ -802,8 +811,8 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
             </Select>}
         </div>
         <PermsPicker scope={scope} value={perms} onChange={setPerms} />
-        {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
+        {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={send}>
             <Icon name="user" size={15} /> {busy ? pickLang('Sending…', 'بيتبعت…') : pickLang('Send an add request', 'ابعت طلب إضافة')}
         </button>
@@ -921,8 +930,8 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
             does not repeat itself. */}
         <h3 className={`azu-admin-h${headingSrOnly ? ' sr-only' : ''}`}>{tierLabel(tier)}{tier === 'super' ? (accounts ? ` (${supers.length})` : '') : ` (${rows.length})`}</h3>
         {tier !== 'super' && !direct && <p className="azu-admin-note">{pickLang('Every removal or promotion goes to the super admin and applies after their approval.', 'أي إزالة أو ترقية بتروح للسوبر أدمن وبتتنفذ بعد موافقته.')}</p>}
-        {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
+        {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
         <div className="azu-admin-grants">
             {tier === 'super' && supers.map((a) => <div key={a.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
@@ -1624,8 +1633,8 @@ function GradeScaleAdmin() {
                 </label>
             </div>)}
         </div>
-        {err && <p className="azu-admin-err" role="alert">{err}</p>}
-        {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
+        {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
+        {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
         <button type="button" className="azu-btn azu-btn-primary" disabled={busy} onClick={save}>{busy ? L('Saving…', 'بيحفظ…') : L('Save the scale', 'احفظ المقياس')}</button>
     </div>;
 }

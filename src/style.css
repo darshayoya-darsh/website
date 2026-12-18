@@ -5833,3 +5833,9 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 /* «مقرراتي» في الرئيسية: سطر واحد تحت الهيرو. */
 .azu-mycourses { padding-top: 10px; padding-bottom: 10px; }
 .azu-mycourses-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+
+/* رسالة نجاح/فشل فيها زرار إغلاق، وبتفضل لحد ما تتقفل. */
+.azu-note-line { display: flex; align-items: flex-start; gap: 8px; justify-content: space-between; }
+.azu-note-x { border: 0; background: transparent; font-size: 18px; line-height: 1; cursor: pointer; opacity: .7; padding: 0 4px; }
+.azu-note-x:hover { opacity: 1; }
