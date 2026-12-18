@@ -5858,9 +5858,11 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-mycourses-label { font-size: 13px; font-weight: 700; color: var(--azu-accent); letter-spacing: .02em; display: flex; align-items: center; gap: 9px; margin-inline-end: 2px; }
 .azu-mycourses-label::before { content: ""; width: 14px; height: 2px; background: var(--azu-faint); border-radius: 2px; flex: none; }
 @media (max-width: 620px) {
+    /* على الموبايل العنوان بيبقى سطر لوحده فاضي: الزرار نفسه بيقول «مقررات دفعتي»،
+       فبنشيل العنوان ونسيب الزرار بعرض الشاشة. */
     .azu-mycourses-row { gap: 8px; }
-    .azu-mycourses-label { flex: 1 1 100%; }
-    .azu-mycourses-row .azu-btn { flex: 1 1 auto; justify-content: center; }
+    .azu-mycourses-label { display: none; }
+    .azu-mycourses-row .azu-btn { flex: 1 1 100%; justify-content: center; }
 }
 
 
