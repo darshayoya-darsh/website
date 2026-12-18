@@ -2131,6 +2131,11 @@ export function AdminPage() {
     type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
     const groups: { ar: string; tabs: TabDef[] }[] = [
         { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }, ...(isSuper ? [{ id: 'stats' as Tab, ar: pickLang('Numbers board', 'لوحة الأرقام'), icon: 'target' }] : [])] },
+        ...((mgr || sections.has('community') || sections.has('activities') || sections.has('alumni')) ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
+            ...((mgr || sections.has('community')) ? [{ id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' }] : []),
+            ...((mgr || sections.has('activities')) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
+            ...((mgr || sections.has('alumni')) ? [{ id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap', badge: alumQueue }] : []),
+        ] }] : []),
         /* مشرف القسم مالوش دعوة بالملفات والجداول: تاباته بتوهمه بصلاحيات مش عنده. */
         ...((mgr || sections.size === 0) ? [{ ar: tr('adm.group.content'), tabs: [
             { id: 'upload' as Tab, ar: tr('adm.tab.upload'), icon: 'upload' },
@@ -2138,11 +2143,7 @@ export function AdminPage() {
             { id: 'schedule' as Tab, ar: tr('adm.tab.schedule'), icon: 'clock' },
             { id: 'batch' as Tab, ar: tr('adm.tab.batch'), icon: 'users' },
         ] }] : []),
-        ...((mgr || sections.has('community') || sections.has('activities') || sections.has('alumni')) ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
-            ...((mgr || sections.has('community')) ? [{ id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' }] : []),
-            ...((mgr || sections.has('activities')) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
-            ...((mgr || sections.has('alumni')) ? [{ id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap', badge: alumQueue }] : []),
-        ] }] : []),
+
         ...(mgr ? [{ ar: tr('adm.group.team'), tabs: [
             { id: 'admins' as Tab, ar: tr('adm.tab.admins'), icon: 'user' },
             { id: 'team' as Tab, ar: tr('adm.tab.team'), icon: 'users' },
