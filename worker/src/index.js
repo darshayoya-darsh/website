@@ -635,6 +635,7 @@ async function handleDelete(request, env) {
     const del = await restFiles(env, token, `?id=eq.${id}`, { method: 'DELETE' });
     if (!del.ok) return json({ error: 'تعذر حذف السجل. أعد المحاولة.' }, 500);
     await b2DeleteByName(env, row.b2_key).catch(() => {});
+    await caches.default.delete(fileCacheKey(id)).catch(() => undefined);
     return json({ ok: true });
 }
 
@@ -669,6 +670,34 @@ async function handleFileUrl(request, env, url) {
     return json({ url: `${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}?Authorization=${encodeURIComponent(auth.authorizationToken)}` });
 }
 
+
+/* ---------- كاش حافة الملفات ----------
+   الملفات بتتخزن في B2، وكل تحميل كان بيروح لـB2. الكاش ده بيخلي أول طالب في كل موقع حافة
+   يجيب النسخة الكاملة مرة واحدة، وبعدها كل الطلبات (بما فيها Range) بتتخدم من كلاودفلير.
+   مفتاح واحد لكل ملف بدون Range: المدى بيتقصّ من النسخة الكاملة، فمستحيل نخدم ملف مقطوع.
+   فحص الجلسة وصلاحية الملف بيتم قبل الكاش دايمًا. المدة ساعة، وبنمسح النسخة عند الحذف. */
+const FILE_CACHE_HOST = 'https://azu-file-cache.internal';
+const fileCacheKey = (id) => new Request(`${FILE_CACHE_HOST}/${id}`, { method: 'GET' });
+
+function sliceFile(buf, rangeHeader, mime, state) {
+    const total = buf.byteLength;
+    const h = {
+        'Content-Type': mime, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=3600',
+        'X-Cache': state, 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline',
+    };
+    const m = /^bytes=(\d*)-(\d*)$/.exec((rangeHeader || '').trim());
+    if (m && (m[1] || m[2])) {
+        const start = m[1] ? Number(m[1]) : Math.max(0, total - Number(m[2]));
+        const end = m[1] && m[2] ? Number(m[2]) : total - 1;
+        if (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || end >= total || start > end) {
+            return new Response(null, { status: 416, headers: cors({ ...h, 'Content-Range': `bytes */${total}` }) });
+        }
+        const part = buf.slice(start, end + 1);
+        return new Response(part, { status: 206, headers: cors({ ...h, 'Content-Range': `bytes ${start}-${end}/${total}`, 'Content-Length': String(part.byteLength) }) });
+    }
+    return new Response(buf, { status: 200, headers: cors({ ...h, 'Content-Length': String(total) }) });
+}
+
 const VIEW_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 
 /* In-site viewer feed: streams a PDF or image of a live file to the signed-in caller, with Range support
@@ -696,16 +725,29 @@ async function handleFileView(request, env, url) {
     const mime = VIEW_MIME[ext];
     if (!mime) return json({ error: 'هذا النوع يُنزَّل ولا يُعرض داخل الموقع.' }, 415);
     const range = request.headers.get('Range');
+    /* الكاش قبل B2: النسخة الكاملة بتتحفظ ساعة، والمدى بيتقصّ منها. */
+    const cacheMax = Number(env.FILE_CACHE_MAX_BYTES || 26214400);
+    const key = fileCacheKey(id);
+    const cached = await caches.default.match(key);
+    if (cached) return sliceFile(await cached.arrayBuffer(), range, mime, 'hit');
     let r = null;
     for (let attempt = 0; attempt < 2; attempt++) {
         const a = await b2Authorize(env);
         const name = row.b2_key.split('/').map(encodeURIComponent).join('/');
-        r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}`, { headers: range ? { Authorization: a.token, Range: range } : { Authorization: a.token } });
+        r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${name}`, { headers: { Authorization: a.token } });
         if (r.status === 401) { b2auth = null; continue; }
         break;
     }
-    if (!r || !(r.status === 200 || r.status === 206)) return json({ error: 'تعذر تحميل الملف الآن.' }, 502);
-    const h = { 'Content-Type': mime, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes' };
+    if (!r || r.status !== 200) return json({ error: 'تعذر تحميل الملف الآن.' }, 502);
+    const size = Number(r.headers.get('Content-Length') || 0);
+    /* الملفات الكبيرة بتتعدى الكاش وبتتنقل زي ما هي، عشان الذاكرة. */
+    if (size && size <= cacheMax) {
+        const buf = await r.arrayBuffer();
+        const store = new Response(buf.slice(0), { headers: { 'Content-Type': mime, 'Content-Length': String(buf.byteLength), 'Cache-Control': 'public, max-age=3600' } });
+        await caches.default.put(key, store).catch(() => undefined);
+        return sliceFile(buf, range, mime, 'miss');
+    }
+    const h = { 'Content-Type': mime, 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'inline', 'Accept-Ranges': 'bytes', 'X-Cache': 'bypass' };
     const cl = r.headers.get('Content-Length'); if (cl) h['Content-Length'] = cl;
     const cr = r.headers.get('Content-Range'); if (cr) h['Content-Range'] = cr;
     return new Response(r.body, { status: r.status, headers: cors(h) });
