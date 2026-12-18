@@ -1660,6 +1660,14 @@ function EmailVerifyNotice() {
     const [busy, setBusy] = React.useState(false);
     const [capTok, setCapTok] = React.useState('');
     const [capReset, setCapReset] = React.useState(0);
+    const [hiddenUntil, setHiddenUntil] = React.useState<number>(() => {
+        try { return Number(localStorage.getItem('azu_verify_hide_until') || 0) || 0; } catch { return 0; }
+    });
+    const hideForAWhile = () => {
+        const until = Date.now() + 3 * 24 * 60 * 60 * 1000;
+        try { localStorage.setItem('azu_verify_hide_until', String(until)); } catch { /* ignore */ }
+        setHiddenUntil(until);
+    };
     /* Set when the student asked for a code and the box is still to be solved, so the
        request goes out the moment the token arrives instead of waiting for a second
        click the screen never offered. */
@@ -1692,7 +1700,11 @@ function EmailVerifyNotice() {
         if (t && wantsSend.current) { wantsSend.current = false; void doSend(t); }
     }, [doSend]);
 
+    /* حسابات الإشراف مش بتتنبّه: بريدها بيتدار من اللوحة، والشريط كان بياخد مساحة في كل صفحة. */
     if (!session || session.user.emailVerified !== false) return null;
+    if (session.user.role !== 'student' || session.user.supervisor) return null;
+    /* الطالب يقدر يخفي الشريط، ويرجع تاني بعد تلات أيام مش في كل صفحة. */
+    if (hiddenUntil > Date.now()) return null;
 
     const askSend = () => {
         if (captchaOn() && !capTok) {
@@ -1725,6 +1737,7 @@ function EmailVerifyNotice() {
         <span className="azu-verify-actions">
             <button type="button" className="azu-btn" disabled={busy} onClick={askSend}>{open ? pickLang('Send a new code', 'ابعت كود جديد') : pickLang('Send code', 'ابعت الكود')}</button>
             {open && <button type="button" className="azu-btn azu-btn-primary" disabled={busy || code.trim().length < 4} onClick={confirm}>{pickLang('Confirm', 'تأكيد')}</button>}
+            <button type="button" className="azu-btn azu-btn-outline" onClick={hideForAWhile} title={pickLang('Hide this for three days', 'إخفاء الشريط تلات أيام')} aria-label={pickLang('Hide this notice for three days', 'إخفاء الشريط تلات أيام')}>{pickLang('Hide', 'إخفاء')}</button>
         </span>
     </div>;
 }
