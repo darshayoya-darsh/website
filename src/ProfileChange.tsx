@@ -1,4 +1,5 @@
 import React from 'react';
+import { trackText } from './acadLine';
 import { useAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { FACULTIES, DEPARTMENTS, PROGRAMS, YEAR_NAMES, programsFor } from './data';
 import { bylawTracksFor } from './bylaw';
@@ -243,14 +244,14 @@ export function ProfileChangeAdmin() {
             <strong>{r.student_name || r.student_email || r.profile_id}</strong>
             <span className="azu-admin-row-meta">{r.student_email || ''} · {fmtDate(r.created_at)}</span>
             <div className="azu-admin-row-meta">
-                {pickLang('From', 'من')}: {facName(r.faculty)} · {deptName(r.department)} · {yearName(r.year)} · {trackTxt(r.track)}
+                {pickLang('From', 'من')}: {facName(r.faculty)} · {deptName(r.department)} · {yearName(r.year)} · {trackText(r.track, deptName(r.department))}
             </div>
             <div className="azu-admin-row-meta">
                 {pickLang('To', 'إلى')}: {[
                     r.req_faculty ? facName(r.req_faculty) : '',
                     r.req_department ? deptName(r.req_department) : '',
                     r.req_year ? yearName(r.req_year) : '',
-                    r.req_track ? trackTxt(r.req_track) : '',
+                    r.req_track ? trackText(r.req_track, deptName(r.req_department)) : '',
                 ].filter(Boolean).join(' · ') || '—'}
             </div>
             {r.note && <p className="azu-auth-note" dir="auto">{r.note}</p>}

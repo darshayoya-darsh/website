@@ -1,4 +1,5 @@
 import React from 'react';
+import { acadLine } from './acadLine';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth } from './auth';
@@ -102,7 +103,7 @@ export function DayCard() {
         .filter((r) => r.sched_type === 'exam' && !!r.exam_date && r.exam_date >= today.iso)
         .sort((a, b) => String(a.exam_date).localeCompare(String(b.exam_date)))[0] || null;
 
-    const yearLine = [YEAR_NAMES[cohort.year], deptName(cohort.department), cohort.track || ''].filter(Boolean).join(' · ');
+    const yearLine = acadLine(cohort, 'yearFirst');
     /* Nothing real to show yet (no schedule rows and no exam) — the card stays out. */
     if (rows && todayLectures.length === 0 && !nextExam) {
         /* The cohort is real, so the year line is still true: show just that one line. */

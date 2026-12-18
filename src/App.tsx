@@ -24,6 +24,7 @@ const AboutComments = lazyChunk(() => import('./AboutComments').then(m => ({ def
 
 import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { useAcad } from './acadStore';
+import { acadLine } from './acadLine';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
@@ -334,24 +335,15 @@ function MyPanel() {
     const session = useAuth();
     if (!session) return null;
     const u = session.user;
-    const fac = FACULTIES.find((f) => f.id === u.faculty);
-    const dept = DEPARTMENTS.find((d) => d.id === u.department);
-    const year = u.year ? YEAR_NAMES[u.year] : '';
     const name = (u.fullName || '').trim();
     const ready = !!(u.faculty && u.department && u.year);
-    /* اسم الشعبة بيتكرر كاسم القسم كتير (شعبة الفيزياء والرياضيات جوه قسم الفيزياء
-       والرياضيات)، فبنعرضه بس لما يضيف حاجة. */
-    const deptTxt = dept ? pickLang(dept.en, dept.ar) : (u.department || '');
-    const rawTrack = (u.track || '').trim();
-    /* المقارنة بعد شيل «ال» التعريف والمسافات: «الفيزياء والرياضيات» و«فيزياء ورياضيات» نفس الحاجة. */
-    const norm = (x: string) => x.replace(/[\u064B-\u0652]/g, '').replace(/ال/g, '').replace(/[\s\u00A0]+/g, '').toLowerCase();
-    const track = rawTrack && norm(rawTrack) !== norm(deptTxt) && norm(rawTrack) !== norm(dept?.ar || '') && norm(rawTrack) !== norm(dept?.en || '') ? rawTrack : '';
+    const line = acadLine(u, 'facultyFirst');
     return <section className="azu-section azu-mypanel">
         <div className="azu-mypanel-card">
             <div className="azu-kicker">{pickLang('My dashboard', 'لوحتي')}</div>
             <h2 className="azu-mypanel-hello">{name ? pickLang(`Welcome, ${name}`, `أهلًا، ${name}`) : pickLang('Welcome back', 'أهلًا بيك تاني')}</h2>
             {ready
-                ? <p className="azu-mypanel-line" dir="auto">{[fac ? pickLang(fac.en, fac.ar) : u.faculty, dept ? pickLang(dept.en, dept.ar) : u.department, year, track].filter(Boolean).join(' · ')}</p>
+                ? <p className="azu-mypanel-line" dir="auto">{line}</p>
                 : <p className="azu-mypanel-line">{pickLang('You have not picked your department yet. Pick it from the Study page so your courses and files show up here.', 'لسه مختارتش شعبتك. اختارها من صفحة الدراسة عشان مقرراتك وملفاتك تظهر هنا.')}</p>}
             <div className="azu-mypanel-actions">
                 <Link to="/academic" className="azu-btn azu-btn-primary">{pickLang('My courses', 'مقرراتي')} <Icon name="arrow" size={15} /></Link>
