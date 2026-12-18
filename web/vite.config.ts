@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
+import { courseCatalog } from './scripts/courseCatalog.mjs';
 import { guestStyles } from './scripts/guestStyles.mjs';
 
 /* A short build id shown in the tools footer, so a report can name the build it came from. */
@@ -21,9 +22,14 @@ if (testPath && (!process.env.AZU_SUPA_KEY || process.env.AZU_SUPA_URL !== 'http
     throw new Error('The test lane requires the trial project URL, trial public key and a matching CSP origin.');
 }
 
+const catalogInput = process.env.AZU_CATALOG_INPUT || '';
+if (catalogInput && !testPath) throw new Error('The static course catalog pilot is trial only.');
+const catalog = catalogInput ? await courseCatalog(catalogInput) : null;
+const base = process.env.AZU_BASE || '/website/';
+
 export default defineConfig({
-    base: process.env.AZU_BASE || '/website/',
-    plugins: [guestStyles(), react()],
+    base,
+    plugins: [guestStyles(), react(), ...(catalog ? [catalog.plugin] : [])],
     resolve: {
         alias: {
             '3dmol': fileURLToPath(new URL('./node_modules/3dmol/build/3Dmol-min.js', import.meta.url)),
@@ -35,6 +41,7 @@ export default defineConfig({
         },
     },
     define: {
+        __AZU_CATALOG_URL__: JSON.stringify(catalog ? base + catalog.fileName : ''),
         __AZU_LANE__: JSON.stringify(process.env.AZU_LANE || 'live'),
         __AZU_BUILD__: JSON.stringify(buildId()),
         __AZU_SUPA_URL__: JSON.stringify(process.env.AZU_SUPA_URL || ''),

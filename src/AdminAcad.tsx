@@ -1,7 +1,7 @@
 import React from 'react';
 import { FACULTIES, DEPARTMENTS, YEAR_NAMES } from './data';
 import { BYLAW, bylawTracksFromCode } from './bylaw';
-import { loadAcad } from './acadStore';
+import { loadAcad, staticCatalogPilot } from './acadStore';
 import { pickLang, cityLabel } from './labels';
 import { acadSearch, acadList, acadAdd, acadEdit, acadDelete, acadRenameTrack, acadDeleteTrack, acadSetTrackPos, acadSwapPos, type AcadAdminRow } from './admin';
 
@@ -83,7 +83,8 @@ export function AcadAdmin() {
         <select className="azu-input" value={v} onChange={(e) => on(e.target.value)}>{opts.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>;
     return <div className="azu-admin-panel">
         <h3 className="azu-admin-h">{L('Courses and sections', 'المقررات والشعب')}{rows ? ` (${rows.length} ${L('courses', 'مقرر')})` : ''}</h3>
-        <p className="azu-admin-note">{L('Each faculty has its own copy: editing a course in one faculty does not carry over to another, and each faculty is edited separately. Changes appear on the site immediately.', 'كل كلية ليها نسخة لوحدها: تعديل مقرر في كلية مش بينتقل لكلية تانية، وكل كلية بتتعدل لوحدها. التغييرات بتظهر على الموقع فورًا.')}</p>
+        {!staticCatalogPilot && <p className="azu-admin-note">{L('Each faculty has its own copy: editing a course in one faculty does not carry over to another, and each faculty is edited separately. Changes appear on the site immediately.', 'كل كلية ليها نسخة لوحدها: تعديل مقرر في كلية مش بينتقل لكلية تانية، وكل كلية بتتعدل لوحدها. التغييرات بتظهر على الموقع فورًا.')}</p>}
+        {staticCatalogPilot && <p className="azu-admin-note" role="status">{L('Static trial preview: student course listings change only after a new snapshot is published. This panel still reads and writes the trial database.', 'معاينة ستاتيك على التجريبي: عرض المقررات للطلاب بيتغير بعد نشر نسخة بيانات جديدة. اللوحة لسه بتقرأ وتكتب في قاعدة التجريبي.')}</p>}
         <div className="azu-admin-search">
             <h4 className="azu-admin-h">{L('Find a course anywhere', 'دوّر على مقرر في أي مكان')}</h4>
             <input className="azu-input" type="search" dir="auto" placeholder={L('Find a course anywhere: name or code, for example ر151…', 'دوّر على مقرر: الاسم أو الكود، مثال ر151…')} value={q}

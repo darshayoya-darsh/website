@@ -30,7 +30,7 @@ const AboutComments = lazyChunk(() => import('./AboutComments').then(m => ({ def
 /* ---------- Data ---------- */
 
 import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, SOFTWARE, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
-import { useAcad } from './acadStore';
+import { useAcad, staticCatalogPilot } from './acadStore';
 import { acadLine } from './acadLine';
 import { normAr } from './search';
 import { bylawTracksFor, COURSE_FILES } from './bylaw';
@@ -1545,6 +1545,8 @@ function EmailVerifyNotice() {
 
 export function MemberApp() {
     useLang();
+    const { pathname } = useLocation();
+    useAcad(staticCatalogPilot && pathname.startsWith('/academic'));
     useRouteTitle();
     /* Academic catalog loads only on the pages that show courses (study, course, tools, admin),
        not on every member page: those pages call useAcad() themselves. */

@@ -2,24 +2,21 @@ import React from 'react';
 import { SUPA_URL, SUPA_KEY } from './auth';
 import { setAcad } from './bylaw';
 import type { BylawTrack } from './bylaw';
+import { buildAcad, type AcadRow } from './acadRows';
+export { buildAcad, type AcadRow } from './acadRows';
 
-export interface AcadRow { id: number; faculty: string; dept: string; year: number; track: string; track_pos: number; term: number; pos: number; code: string; name: string; }
-/* Only the columns the course lists and search actually read; id is not needed per row. */
 const COLS = 'faculty,dept,year,track,track_pos,term,pos,code,name';
 
-export function buildAcad(rows: AcadRow[]): Map<string, BylawTrack[]> {
-    const m = new Map<string, Map<number, BylawTrack & { _p: number }>>();
-    const sorted = [...rows].sort((a, b) => a.track_pos - b.track_pos || a.term - b.term || a.pos - b.pos);
-    for (const r of sorted) {
-        const k = `${r.faculty}|${r.dept}|${r.year}`;
-        if (!m.has(k)) m.set(k, new Map());
-        const tm = m.get(k)!;
-        if (!tm.has(r.track_pos)) tm.set(r.track_pos, { track: r.track.replace(/^شعبة\s+/, ''), t1: [], t2: [], _p: r.track_pos });
-        (r.term === 1 ? tm.get(r.track_pos)!.t1 : tm.get(r.track_pos)!.t2).push([r.code, r.name]);
-    }
-    const out = new Map<string, BylawTrack[]>();
-    for (const [k, tm] of m) out.set(k, [...tm.values()].sort((a, b) => a._p - b._p).map(({ track, t1, t2 }) => ({ track, t1, t2 })));
-    return out;
+declare const __AZU_CATALOG_URL__: string;
+const snapshotUrl = typeof __AZU_CATALOG_URL__ === 'undefined' ? '' : __AZU_CATALOG_URL__;
+export const staticCatalogPilot = !!snapshotUrl && new URLSearchParams(window.location.search).get('catalog') === 'static';
+
+async function loadStaticCatalog(): Promise<Map<string, BylawTrack[]>> {
+    const r = await fetch(snapshotUrl);
+    if (!r.ok) throw new Error('catalog snapshot unavailable');
+    const data = await r.json();
+    if (data.version !== 1 || !Array.isArray(data.groups) || !data.groups.length) throw new Error('invalid catalog snapshot');
+    return new Map(data.groups);
 }
 
 let loaded = 0;
@@ -75,6 +72,15 @@ async function fetchAcadPages(count: number): Promise<AcadRow[]> {
 
 /* Loads the live table once. On any failure or a suspiciously small table the built-in list stays in use. */
 export function loadAcad(force = false): Promise<number> {
+    if (staticCatalogPilot) {
+        if (!inflight) {
+            inflight = loadStaticCatalog().then((groups) => {
+                setAcad(groups);
+                return ++loaded;
+            }).catch(() => { setAcad(null); return 0; });
+        }
+        return inflight;
+    }
     if (force) inflight = null;
     if (!inflight) {
         inflight = (async () => {
@@ -99,8 +105,8 @@ export function loadAcad(force = false): Promise<number> {
 }
 
 /* Re-renders the caller once the live academic data has replaced the built-in list. */
-export function useAcad(): number {
+export function useAcad(enabled = true): number {
     const [v, setV] = React.useState(loaded);
-    React.useEffect(() => { let live = true; void loadAcad().then((n) => { if (live) setV(n); }); return () => { live = false; }; }, []);
+    React.useEffect(() => { if (!enabled) return; let live = true; void loadAcad().then((n) => { if (live) setV(n); }); return () => { live = false; }; }, [enabled]);
     return v;
 }
