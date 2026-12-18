@@ -18,6 +18,7 @@ import {
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
+import { COMMITTEES } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
 import { OPP_SECTION_AR, OPP_STATE_AR2 } from './ar3';
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
@@ -540,13 +541,10 @@ const SECTION_DEFS: { id: string; ar: string; en: string; items?: { id: string; 
     { id: 'academic', ar: 'أكاديمك', en: 'Academic' },
     { id: 'research', ar: 'ريسرش', en: 'Research' },
     { id: 'scholarships', ar: 'سكولارشيبس', en: 'Scholarships' },
-    { id: 'activities', ar: 'اكتيفيتيز', en: 'Activities', items: [
-        { id: 'scientific', ar: 'اللجنة العلمية', en: 'Scientific committee' },
-        { id: 'sports', ar: 'اللجنة الرياضية', en: 'Sports committee' },
-        { id: 'cultural', ar: 'اللجنة الثقافية', en: 'Cultural committee' },
-        { id: 'scouts', ar: 'الجوالة', en: 'Scouts' },
-    ] },
+    /* الست لجان بتيجي من نفس المصدر اللي صفحة الأنشطة بتقرا منه، عشان ميحصلش فرق. */
+    { id: 'activities', ar: 'اكتيفيتيز', en: 'Activities', items: COMMITTEES.map((c) => ({ id: c.id, ar: c.ar, en: c.en })) },
     { id: 'alumni', ar: 'خريجين', en: 'Alumni' },
+    /* الأدوات اللي مصطفى سمّاها + اللي عليها طلب، وأسماؤها من مساراتها الحقيقية. */
     { id: 'tools', ar: 'تولز', en: 'Tools', items: [
         { id: 'microscope', ar: 'الميكروسكوب', en: 'Microscope' },
         { id: 'sky', ar: 'السكاي تلسكوب', en: 'Sky telescope' },
@@ -554,6 +552,8 @@ const SECTION_DEFS: { id: string; ar: string; en: string; items?: { id: string; 
         { id: 'periodic', ar: 'الجدول الدوري', en: 'Periodic table' },
         { id: 'models', ar: 'المجسمات ثلاثية الأبعاد', en: '3D models' },
         { id: 'calculator', ar: 'الحاسبة الأكاديمية', en: 'Academic calculator' },
+        { id: 'grapher', ar: 'الجرافر', en: 'Grapher' },
+        { id: 'deck', ar: 'صانع العرض', en: 'Deck maker' },
     ] },
 ];
 
