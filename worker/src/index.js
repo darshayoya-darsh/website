@@ -686,6 +686,118 @@ async function handleFileUrl(request, env, url) {
     return json({ url: `${new URL(request.url).origin}/file?k=${ticket}` });
 }
 
+/* ---------- رفع مباشر لـB2 بتذكرة موقّعة ----------
+   السبب: فك الـmultipart جوه الـWorker بياخد ٦١ مللي CPU لملف ٢٤ ميجا، وده فوق حد الخطة المجانية.
+   دلوقتي الـWorker بيفحص كل حاجة الأول (الجلسة، النطاق، الحجم، النوع) وبيدّي تذكرة لعملية رفع واحدة
+   على مفتاح واحد، والمتصفح بيرفع لـB2 مباشرة. وبعد الرفع بنتأكد إن الملف موجود وحجمه مطابق قبل
+   ما نكتب أي صف في القاعدة: ملف مش موجود = مفيش صف. */
+
+const UPLOAD_EXT = new Set(['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'jpg', 'jpeg', 'png', 'webp']);
+const UPLOAD_TICKET_TTL = 900;
+
+async function handleUploadTicket(request, env) {
+    const token = bearer(request);
+    if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
+    const user = await verifyUser(env, token);
+    if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
+    {
+        const g = await userRateGate(env, `${user.id}:up`, 30, 3_600_000, token);
+        if (g === 'down') return json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503);
+        if (g === 'limited') return json({ error: 'عدد الرفوع كبير الآن. جرّب بعد قليل.' }, 429);
+    }
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    const faculty = cleanText(body?.faculty, 50);
+    const category = cleanText(body?.category, 20) || 'basic';
+    const department = cleanText(body?.department, 100);
+    const year = Number(body?.year);
+    const course = cleanText(body?.course_code, 150);
+    const title = cleanText(body?.title, 200);
+    const kind = cleanText(body?.kind, 40);
+    const ext = String(body?.ext || '').toLowerCase();
+    const size = Number(body?.size);
+    const mime = String(body?.mime || '');
+    if (!title) return json({ error: 'سمّي الملف الأول — الاسم إجباري.' }, 400);
+    if (!UPLOAD_EXT.has(ext)) return json({ error: 'نوع الملف غير مدعوم. PDF أو ملفات Office أو صور فقط.' }, 400);
+    if (mime && !ALLOWED_TYPES.has(mime)) return json({ error: 'نوع الملف غير مدعوم. PDF أو ملفات Office أو صور فقط.' }, 400);
+    /* حد الـ٢٥ ميجا بيتفرض هنا، مش في المتصفح. */
+    if (!(size > 0) || size > COURSE_FILE_MAX) return json({ error: 'الملف أكبر من 25 ميجابايت. صغّره أو قسّمه وأعد المحاولة.' }, 400);
+    if (!faculty || !department || !['basic', 'special'].includes(category) || !(year >= 1 && year <= 4) || !course) {
+        return json({ error: 'أكمل كل الحقول المطلوبة.' }, 400);
+    }
+    const kinds = await kindMap(env);
+    if (!Object.prototype.hasOwnProperty.call(kinds, kind) && !KIND_ALWAYS.has(kind)) {
+        return json({ error: 'أكمل كل الحقول المطلوبة.' }, 400);
+    }
+    if (!(await canManage(env, token, faculty, department, year, 'can_manage_cat', category))) {
+        return json({ error: 'ليس لديك صلاحية على هذا النطاق.' }, 403);
+    }
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const key = `${faculty}/${category}/${department}/y${year}/${course}/${kind}/${Date.now()}-${rnd}.${ext}`;
+    const up = await b2Call(env, 'b2_get_upload_url', { bucketId: env.B2_BUCKET_ID });
+    const ticket = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+    await env.AZU_CACHE.put(`up:${ticket}`, JSON.stringify({
+        key, uid: user.id, exp: Date.now() + UPLOAD_TICKET_TTL * 1000, size, mime,
+        meta: { faculty, category, department, year, course_code: course, title, kind, ext },
+    }), { expirationTtl: UPLOAD_TICKET_TTL });
+    return json({ uploadUrl: up.uploadUrl, token: up.authorizationToken, key, ticket, expiresIn: UPLOAD_TICKET_TTL });
+}
+
+async function handleUploadCommit(request, env) {
+    const token = bearer(request);
+    if (!token) return json({ error: 'سجّل دخولك أولًا.' }, 401);
+    const user = await verifyUser(env, token);
+    if (!user) return json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    const ticket = String(body?.ticket || '');
+    if (!/^[a-f0-9]{32}$/.test(ticket)) return json({ error: 'طلب غير صالح.' }, 400);
+    const raw = await env.AZU_CACHE.get(`up:${ticket}`);
+    if (!raw) return json({ error: 'انتهت صلاحية الرفع. ابدأ الرفع من جديد.' }, 410);
+    let t;
+    try { t = JSON.parse(raw); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    if (t.uid !== user.id) return json({ error: 'طلب غير صالح.' }, 403);
+    if (!t.exp || Date.now() > Number(t.exp)) return json({ error: 'انتهت صلاحية الرفع. ابدأ الرفع من جديد.' }, 410);
+    /* الملف لازم يكون موجود فعلاً في B2 بنفس الحجم، وإلا مفيش صف في القاعدة. */
+    let listed = null;
+    try {
+        const l = await b2Call(env, 'b2_list_file_names', { bucketId: env.B2_BUCKET_ID, prefix: t.key, maxFileCount: 1 });
+        listed = (l.files || []).find((f) => f.fileName === t.key) || null;
+    } catch { listed = null; }
+    if (!listed) return json({ error: 'الملف مرفوعش فعلاً. جرّب ترفعه تاني.' }, 409);
+    if (Number(listed.contentLength) !== Number(t.size)) {
+        await b2DeleteByName(env, t.key).catch(() => {});
+        return json({ error: 'حجم الملف مش مطابق بعد الرفع. أعد المحاولة.' }, 409);
+    }
+    const m = t.meta;
+    let sortOrder = 1;
+    if (m.kind === 'sched_lecture' || m.kind === 'sched_exam') {
+        sortOrder = 1;
+        try {
+            const last = await restFiles(env, token, `?faculty=eq.${encodeURIComponent(m.faculty)}&department=eq.${encodeURIComponent(m.department)}&year=eq.${m.year}&course_code=eq.${encodeURIComponent(m.course_code)}&kind=eq.${encodeURIComponent(m.kind)}&select=sort_order&order=sort_order.desc&limit=1`);
+            const lr = last.ok ? await last.json() : [];
+            if (lr[0] && Number.isInteger(lr[0].sort_order)) sortOrder = Math.min(lr[0].sort_order + 1, 9999);
+        } catch { /* keep default */ }
+    }
+    const ins = await restFiles(env, token, '', {
+        method: 'POST',
+        headers: { Prefer: 'return=representation' },
+        body: JSON.stringify({
+            faculty: m.faculty, department: m.department, year: m.year, category: m.category,
+            course_code: m.course_code, title: m.title, kind: m.kind, ext: m.ext, sort_order: sortOrder,
+            b2_key: t.key, size_bytes: Number(t.size),
+            uploaded_by: user.id, status: 'live',
+        }),
+    });
+    if (!ins.ok) {
+        await b2DeleteByName(env, t.key).catch(() => {});
+        return json({ error: 'رفضت قاعدة البيانات الحفظ؛ تأكد من نطاق صلاحيتك.' }, 403);
+    }
+    const rows = await ins.json();
+    await env.AZU_CACHE.delete(`up:${ticket}`).catch(() => {});
+    return json({ ok: true, file: rows[0] });
+}
+
 /* ---------- تنزيل الملف عبر الـWorker ----------
    سبب وجوده: أي بايت بيخرج من B2 للطالب مباشرة بيتحاسب عليه (0.01 دولار/GB بعد 3× المخزَّن)،
    لكن اللي بيخرج لشبكة Cloudflare مجاني. فكل فتح وتحميل بيعدّي من هنا: كاش حافة ساعة،
@@ -1988,6 +2100,8 @@ export default {
         const url = new URL(request.url);
         try {
             if (url.pathname === '/upload' && request.method === 'POST') return await handleUpload(request, env);
+            if (url.pathname === '/upload-ticket' && request.method === 'POST') return await handleUploadTicket(request, env);
+            if (url.pathname === '/upload-commit' && request.method === 'POST') return await handleUploadCommit(request, env);
             if (url.pathname === '/delete' && request.method === 'POST') return await handleDelete(request, env);
             if (url.pathname === '/file-url' && request.method === 'GET') return await handleFileUrl(request, env, url);
             if (url.pathname === '/file' && request.method === 'GET') return await handleFileDownload(request, env, url);

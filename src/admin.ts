@@ -265,25 +265,40 @@ export function validateUpload(file: File): string {
     return '';
 }
 
+/* الرفع المباشر لـB2: الـWorker بيفحص كل حاجة ويدّي تذكرة، المتصفح بيرفع لـB2،
+   وبعدين بنأكد عنده عشان يتأكد إن الملف موجود وحجمه مطابق قبل ما يكتب صف. */
 export async function uploadCourseFile(meta: UploadMeta, file: File): Promise<FileRow> {
-    const form = new FormData();
-    form.set('faculty', meta.faculty);
-    form.set('category', meta.category);
-    form.set('department', meta.department);
-    form.set('year', String(meta.year));
-    form.set('course_code', meta.course_code);
-    form.set('title', meta.title);
-    form.set('kind', meta.kind);
-    if (meta.sort_order !== undefined) form.set('sort_order', String(meta.sort_order));
-    form.set('file', file);
+    const ext = ((file.name || '').match(/\.([A-Za-z0-9]+)$/) || [])[1]?.toLowerCase() || '';
     const at = await ensureFreshToken();
-    const r = await fetch(`${WORKER}/upload`, {
+    const tk = await fetch(`${WORKER}/upload-ticket`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${at}` },
-        body: form,
+        headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            faculty: meta.faculty, category: meta.category, department: meta.department,
+            year: meta.year, course_code: meta.course_code, title: meta.title, kind: meta.kind,
+            ext, size: file.size, mime: file.type || '',
+        }),
     });
-    const data = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(data.error || 'Could not upload the file. Try again.');
+    const t = await tk.json().catch(() => ({}));
+    if (!tk.ok) throw new Error(t.error || 'Could not start the upload. Try again.');
+    const up = await fetch(t.uploadUrl, {
+        method: 'POST',
+        headers: {
+            Authorization: t.token,
+            'X-Bz-File-Name': encodeURIComponent(t.key),
+            'Content-Type': file.type || 'b2/x-auto',
+            'X-Bz-Content-Sha1': 'do_not_verify',
+        },
+        body: file,
+    });
+    if (!up.ok) throw new Error('الرفع اتقطع قبل ما يخلص. جرّب تاني.');
+    const cm = await fetch(`${WORKER}/upload-commit`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ticket: t.ticket }),
+    });
+    const data = await cm.json().catch(() => ({}));
+    if (!cm.ok) throw new Error(data.error || 'Could not finish the upload. Try again.');
     return data.file;
 }
 
