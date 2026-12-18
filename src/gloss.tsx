@@ -54,7 +54,7 @@ export function GlossText({ text, all, onTerm, title }: { text: string; all: Ter
             const word = m[0].trim();
             if (!hit || !word) { m = re.exec(text); continue; }
             if (at > last) out.push(text.slice(last, at));
-            out.push(<button key={`${at}-${word}`} type="button" className="azu-dict-linkterm" title={title} onClick={() => onTerm(hit.en)}>{word}</button>);
+            out.push(<button key={`${at}-${word}`} type="button" className="azu-dict-linkterm azu-gloss" title={title} onClick={() => onTerm(hit.en)}>{word}</button>);
             last = at + word.length;
             n++;
             m = re.exec(text);
