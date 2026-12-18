@@ -14,7 +14,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -445,13 +445,16 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         try { window.open(await fileUrl(id), '_blank'); }
         catch (ex) { setErr(humanErr(ex, 'Could not open the file.')); }
     };
+    /* الأرشفة بدل الحذف: الملف بيتشال من العرض ويروح سلة المحذوفات، والتخزين مابيتلمسش.
+       الحذف النهائي من التخزين فعل منفصل بعد كده. */
     const remove = async (id: number) => {
         setBusyId(id); setErr(''); setOk('');
         try {
-            await deleteFile(id);
+            await trashItem('file', String(id));
             setFiles(files.filter((f) => f.id !== id));
             setSel((c) => { const n = new Set(c); n.delete(id); return n; });
-        } catch (ex) { setErr(humanErr(ex, 'Could not delete the file.')); }
+            setOk(pickLang('The file moved to the trash. You can restore it from there.', 'الملف راح سلة المحذوفات. تقدر ترجعه من هناك.'));
+        } catch (ex) { setErr(humanErr(ex, 'Could not archive the file.')); }
         finally { setBusyId(0); setConfirmId(0); }
     };
     const removeMany = async () => {
@@ -592,8 +595,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         </div>)}
         {list.length <= visible.length && hasMore && onMore && <button type="button" className="azu-btn azu-btn-outline" onClick={() => void onMore()}>{tr('adm.t.load_older_files')}</button>}
         {list.length > visible.length && <button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + FILES_PAGE)}>{pickLang(`Show more (${list.length - visible.length} left)`, `اعرض أكتر (فاضل ${list.length - visible.length})`)}</button>}
-        {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={pickLang(`«${files.find((x) => x.id === confirmId)?.title || ''}» will be permanently deleted and will not be shown to students. This cannot be undone.`, `«${files.find((x) => x.id === confirmId)?.title || ''}» هيتحذف نهائي ومش هيظهر للطلاب. مفيش رجوع في ده.`)}
-            confirmLabel={pickLang('Confirm deletion', 'تأكيد المسح')} busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
+        {confirmId !== 0 && <ConfirmDialog title={tr('adm.t.delete_the_file')} text={pickLang(`«${files.find((x) => x.id === confirmId)?.title || ''}» moves to the trash and disappears from students. You can restore it from the trash.`, `«${files.find((x) => x.id === confirmId)?.title || ''}» هيروح سلة المحذوفات ويختفي من الطلاب. تقدر ترجعه من السلة.`)}
+            confirmLabel={pickLang('Move to the trash', 'انقله للسلة')} busy={busyId === confirmId} onConfirm={() => remove(confirmId)} onCancel={() => setConfirmId(0)} />}
         {bulkAsk && <ConfirmDialog title={tr('adm.t.delete_several_files')} text={plural(selList.length,
                 { one: '{n} file will be permanently deleted and will not be shown to students. This cannot be undone.',
                   other: '{n} files will be permanently deleted and will not be shown to students. This cannot be undone.' },

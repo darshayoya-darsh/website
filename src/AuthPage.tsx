@@ -716,7 +716,7 @@ export function AuthPage() {
                 </label>
                 <label className="azu-field">{pickLang('Password', ACC_AR.pwHead)}
                     <span className="azu-pw-wrap">
-                        <input className="azu-input" type={showPw ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={onEnter} required minLength={mode === 'up' ? PW_MIN : undefined} />
+                        <input className="azu-input" type={showPw ? 'text' : 'password'} autoComplete={mode === 'in' ? 'current-password' : 'new-password'} dir="ltr" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={onEnter} required minLength={mode === 'up' ? PW_MIN : undefined} aria-label={pickLang('Password', ACC_AR.pwHead)} />
                         <button type="button" className="azu-pw-eye" onClick={() => setShowPw((v) => !v)} aria-label={showPw ? pickLang('Hide the password', 'اخفي كلمة السر') : pickLang('Show the password', 'اظهر كلمة السر')} aria-pressed={showPw}>
                             {showPw ? pickLang('Hide', 'اخفي') : pickLang('Show', 'اظهر')}
                         </button>
