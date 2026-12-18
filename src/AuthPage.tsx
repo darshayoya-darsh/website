@@ -154,8 +154,10 @@ function AdminLink() {
 }
 
 
-const facName = (id: string) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${f.ar} - ${cityLabel(f.city)}` : id; };
-const trackLabel = (id: string) => DEPARTMENTS.find((d) => d.id === id)?.ar || PROGRAMS.find((d) => d.id === id)?.ar || id;
+/* The account page follows the site language: it used to print the Arabic name and the
+   Arabic city even in the English interface. */
+const facName = (id: string) => { const f = FACULTIES.find((x) => x.id === id); return f ? `${pickLang(f.en, f.ar)} - ${cityLabel(f.city)}` : id; };
+const trackLabel = (id: string) => { const d = DEPARTMENTS.find((x) => x.id === id) || PROGRAMS.find((x) => x.id === id); return d ? pickLang(d.en, d.ar) : id; };
 
 /* Name, academic data and password, each saved on its own. */
 function AccountDetails() {
