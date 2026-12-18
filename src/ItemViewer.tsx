@@ -93,6 +93,18 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
         try { return parseInt(localStorage.getItem(`azu.pdfpos.${item.id}`) || '0', 10) || 0; } catch { return 0; }
     });
     const canSave = React.useRef(false);
+    /* وضع الامتحان: العارض بياخد الشاشة كلها، والشريط بيتخفي، ويظهر عدّاد وقت
+       عشان الطالب يعرف هو قاعد قد إيه. بيقفل بالزر نفسه أو بـEscape. */
+    const [exam, setExam] = React.useState(false);
+    const [startedAt, setStartedAt] = React.useState(0);
+    const [now, setNow] = React.useState(Date.now());
+    React.useEffect(() => {
+        if (!exam) return;
+        const id = window.setInterval(() => setNow(Date.now()), 1000);
+        const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setExam(false); };
+        window.addEventListener('keydown', esc);
+        return () => { window.clearInterval(id); window.removeEventListener('keydown', esc); };
+    }, [exam]);
     const body = React.useRef<HTMLDivElement>(null);
 
     const fit = React.useCallback(() => {
@@ -171,7 +183,7 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
     const total = doc ? doc.numPages : 0;
     const zoomBy = (d: number) => setZoom(z => Math.min(3, Math.max(0.6, Math.round((z + d) * 100) / 100)));
 
-    return createPortal(<div className="azu-viewer" role="dialog" aria-modal="true" aria-label={item.title} dir="auto">
+    return createPortal(<div className={`azu-viewer${exam ? ' is-exam' : ''}`} role="dialog" aria-modal="true" aria-label={item.title} dir="auto">
         <div className="azu-viewer-bar">
             <button type="button" className="azu-btn azu-btn-outline azu-viewer-close" onClick={onClose}>{pickLang('Close','إغلاق')}</button>
             <span className="azu-viewer-title">{item.title}</span>
@@ -182,6 +194,13 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                     setCur(saved);
                 }}>{pickLang(`Resume page ${saved}`, `كمّل من صفحة ${saved}`)}</button>}
                 {isPdf && state === 'ready' && !embed && total > 0 && <span className="azu-viewer-pg" dir="ltr">{cur} / {total}</span>}
+                {isPdf && state === 'ready' && <button type="button" className={`azu-btn azu-btn-outline azu-viewer-exam${exam ? ' is-on' : ''}`} onClick={() => { setExam(v => { if (!v) { setStartedAt(Date.now()); setNow(Date.now()); } return !v; }); }}>
+                    {exam ? pickLang('Leave exam mode', 'اقفل وضع الامتحان') : pickLang('Exam mode', 'وضع الامتحان')}
+                </button>}
+                {exam && startedAt > 0 && <span className="azu-viewer-timer" dir="ltr">{(() => {
+                    const s = Math.max(0, Math.floor((now - startedAt) / 1000));
+                    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+                })()}</span>}
                 {state === 'ready' && !embed && <>
                     <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label={pickLang('Zoom out','تصغير')} onClick={() => zoomBy(-0.2)}>-</button>
                     <button type="button" className="azu-iconbtn azu-viewer-zoom" aria-label={pickLang('Zoom in','تكبير')} onClick={() => zoomBy(0.2)}>+</button>

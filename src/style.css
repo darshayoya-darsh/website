@@ -5813,3 +5813,10 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-map-termh { font-size: 12px; letter-spacing: .04em; opacity: .7; margin-bottom: 4px; }
 .azu-map-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
 .azu-map-list li { display: flex; gap: 8px; align-items: baseline; font-size: 14px; }
+
+
+/* وضع الامتحان: العارض بيغطي الشاشة كلها فوق الهيدر، والشريط بيفضل فيه الوقت والخروج. */
+.azu-viewer.is-exam { position: fixed; inset: 0; z-index: 4000; background: var(--azu-bg); border-radius: 0; }
+.azu-viewer.is-exam .azu-viewer-bar { position: sticky; top: 0; z-index: 2; }
+.azu-viewer.is-exam .azu-viewer-body { height: calc(100vh - 56px); }
+.azu-viewer-timer { font-variant-numeric: tabular-nums; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--azu-soft); border: 1px solid var(--azu-line); }
