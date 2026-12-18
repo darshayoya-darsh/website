@@ -5764,3 +5764,10 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-chunk-fail { max-width: 520px; margin: 40px auto; padding: 20px 22px; border: 1px solid var(--azu-line, #dcd6c8); border-radius: 14px; background: var(--azu-card, #fff); }
 .azu-chunk-fail b { font-size: 17px; }
 .azu-chunk-fail p { margin: 8px 0 14px; font-size: 14px; line-height: 1.8; opacity: .8; }
+
+/* لوحة الطالب في الصفحة الرئيسية: كارت واحد فوق الصف اليومي، بألوان الثيم نفسها */
+.azu-mypanel { padding-top: 26px; padding-bottom: 0; }
+.azu-mypanel-card { background: var(--azu-card); border: 1px solid var(--azu-line); border-radius: 18px; padding: 22px 24px; display: grid; gap: 10px; color: var(--azu-ink); }
+.azu-mypanel-hello { margin: 0; font-size: clamp(19px, 2.3vw, 25px); line-height: 1.35; }
+.azu-mypanel-line { margin: 0; color: var(--azu-muted); font-size: 15px; }
+.azu-mypanel-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }

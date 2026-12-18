@@ -328,6 +328,33 @@ const CATEGORIES = [
     { to: '/tools', icon: 'calc', k: 'home.cat.tools' },
 ];
 
+/* لوحة الطالب: أول حاجة بيقابلها الطالب المسجّل — هويته الأكاديمية وطريق سريع لمقرراته
+   وأدواته. من غير تسجيل دخول مفيش حاجة بتتعرض والصفحة زي ما هي. */
+function MyPanel() {
+    const session = useAuth();
+    if (!session) return null;
+    const u = session.user;
+    const fac = FACULTIES.find((f) => f.id === u.faculty);
+    const dept = DEPARTMENTS.find((d) => d.id === u.department);
+    const year = u.year ? YEAR_NAMES[u.year] : '';
+    const name = (u.fullName || '').trim();
+    const ready = !!(u.faculty && u.department && u.year);
+    return <section className="azu-section azu-mypanel">
+        <div className="azu-mypanel-card">
+            <div className="azu-kicker">{pickLang('My dashboard', 'لوحتي')}</div>
+            <h2 className="azu-mypanel-hello">{name ? pickLang(`Welcome, ${name}`, `أهلًا، ${name}`) : pickLang('Welcome back', 'أهلًا بيك تاني')}</h2>
+            {ready
+                ? <p className="azu-mypanel-line" dir="auto">{[fac ? pickLang(fac.en, fac.ar) : u.faculty, dept ? pickLang(dept.en, dept.ar) : u.department, year, u.track].filter(Boolean).join(' · ')}</p>
+                : <p className="azu-mypanel-line">{pickLang('You have not picked your department yet. Pick it from the Study page so your courses and files show up here.', 'لسه مختارتش شعبتك. اختارها من صفحة الدراسة عشان مقرراتك وملفاتك تظهر هنا.')}</p>}
+            <div className="azu-mypanel-actions">
+                <Link to="/academic" className="azu-btn azu-btn-primary">{pickLang('My courses', 'مقرراتي')} <Icon name="arrow" size={15} /></Link>
+                <Link to="/tools" className="azu-btn azu-btn-outline">{pickLang('Tools', 'الأدوات')}</Link>
+                <Link to="/tools/dictionary" className="azu-btn azu-btn-outline">{pickLang('Dictionary', 'المعجم')}</Link>
+            </div>
+        </div>
+    </section>;
+}
+
 function Home() {
     const lang = useLang();
     const schList = useScholarships();
@@ -376,6 +403,8 @@ function Home() {
             </div>
             <div className="azu-hero-quote">{t('home.quote_hero')}</div>
         </section>
+
+        <MyPanel />
 
         <DayCard />
 
