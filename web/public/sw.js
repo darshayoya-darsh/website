@@ -35,7 +35,9 @@ self.addEventListener('fetch', (e) => {
     if (req.mode === 'navigate') {
         e.respondWith((async () => {
             try {
-                const r = await fetch(req);
+                /* cache: 'reload' so GitHub Pages' ten-minute HTML cache cannot hand back
+                   the shell we just replaced. */
+                const r = await fetch(new Request(req, { cache: 'reload' }));
                 const c = await caches.open(SHELL);
                 c.put(new Request(self.registration.scope + 'index.html'), r.clone());
                 return r;
