@@ -1609,7 +1609,14 @@ function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     const isReport = kind === 'report';
     const [name, setName] = React.useState('');
     const [from, setFrom] = React.useState('');
-    const [msg, setMsg] = React.useState('');
+    /* لو جيت من ملف معيّن (زرار «أبلغ عن الملف»)، الرسالة بتبدأ باسم الملف. */
+    const [msg, setMsg] = React.useState(() => {
+        try {
+            const q = new URLSearchParams(window.location.hash.split('?')[1] || '');
+            const about = q.get('about');
+            return about ? pickLang(`About the file: ${about}` + '\n\n', `بخصوص الملف: ${about}` + '\n\n') : '';
+        } catch { return ''; }
+    });
     const site = useSite();
     const mail = siteText(site, 'contact.email').trim();
     const wa = siteText(site, 'contact.whatsapp').trim();
