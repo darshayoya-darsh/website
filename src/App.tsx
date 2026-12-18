@@ -1103,6 +1103,11 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     const sortLive = (rows: (FileRow & { kind: string })[]) => [...rows].sort((a, b) => ((a.sort_order ?? 0) - (b.sort_order ?? 0)) || (a.id - b.id));
     const openItem = (f: FileRow & { kind: string }) => {
         if (!getAuth()) { live.open(f.id); return; }
+        /* بنسجّل الفتح في سجل الطالب (لو الجدول موجود؛ أي فشل مش بيأثر على الفتح). */
+        try {
+            const s = getAuth();
+            if (s?.user?.id) void call('/student_activity', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify({ user_id: s.user.id, kind: 'file_open', detail: f.title }) }, true);
+        } catch { /* ignore */ }
         if (f.ext && VIEWABLE.has(f.ext)) setViewing({ id: f.id, title: f.title, ext: f.ext });
         else live.open(f.id);
     };
@@ -1694,6 +1699,40 @@ function NotesPage() {
     </section>;
 }
 
+
+/* سجل الأنشطة: آخر اللي الطالب عمله بنفسه — بيفتح ملفات ويستخدم أدوات. */
+function ActivityPage() {
+    useLang();
+    const auth = useAuth();
+    const [rows, setRows] = React.useState<{ id: number; kind: string; detail: string | null; created_at: string }[] | null>(null);
+    React.useEffect(() => {
+        if (!auth) { setRows([]); return; }
+        void (async () => {
+            const r = await call('/student_activity?select=id,kind,detail,created_at&order=created_at.desc&limit=50', {}, true);
+            setRows(r.ok ? await r.json() : []);
+        })();
+    }, [auth]);
+    const label = (k: string) => k === 'file_open' ? pickLang('Opened a file', 'فتح ملف')
+        : k === 'tool_use' ? pickLang('Used a tool', 'استخدم أداة')
+        : k === 'note_sent' ? pickLang('Sent a note', 'بعت ملاحظة')
+        : k === 'note_read' ? pickLang('Read a note', 'قرا ملاحظة')
+        : pickLang('Signed in', 'سجّل دخول');
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: pickLang('My activity', 'سجلي') }]} />
+        <h1 className="azu-title">{pickLang('My activity', 'سجلي')}</h1>
+        <p className="azu-lead">{pickLang('What you opened and used on the platform, newest first.', 'اللي فتحته واستخدمته على المنصة، الأحدث الأول.')}</p>
+        {!auth && <p className="azu-admin-note">{pickLang('Sign in first.', 'سجّل دخول الأول.')}</p>}
+        {auth && rows === null && <p className="azu-admin-note">{pickLang('One moment…', 'لحظة…')}</p>}
+        {auth && rows && rows.length === 0 && <p className="azu-admin-note">{pickLang('Nothing recorded yet.', 'مفيش حاجة متسجلة لسه.')}</p>}
+        {auth && rows && rows.map((r) => <div key={r.id} className="azu-admin-row">
+            <div className="azu-admin-row-main">
+                <span className="azu-admin-row-title" dir="auto">{label(r.kind)}{r.detail ? ` — ${r.detail}` : ''}</span>
+                <span className="azu-admin-row-meta">{new Date(r.created_at).toLocaleString()}</span>
+            </div>
+        </div>)}
+    </section>;
+}
+
 function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     useLang();
     const isReport = kind === 'report';
@@ -2083,6 +2122,7 @@ function MemberApp() {
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
                 <Route path="/report" element={<MessagePage kind="report" />} />
                 <Route path="/notes" element={<NotesPage />} />
+                <Route path="/activity" element={<ActivityPage />} />
                 <Route path="/suggestions" element={<SuggestionsPage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
