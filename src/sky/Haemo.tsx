@@ -106,6 +106,10 @@ export function HaemoTool() {
     const [marks, setMarks] = React.useState<Record<Mode, Mark[]>>({ rbc: [], wbc: [], plt: [] });
     const [dil, setDil] = React.useState<Record<Mode, string>>({ rbc: '', wbc: '', plt: '' });
     const [askDil, setAskDil] = React.useState(false);
+    /* قاعدة الحدود: الخلية اللي على الحد العلوي أو الشمال بتتعدّ، واللي على السفلي أو اليمين لأ.
+       لما الطالب يدوس على خلية في الناحية المستبعدة بنقولّه السبب ومش بنعدّها. */
+    const [edgeWarn, setEdgeWarn] = React.useState<{ mode: Mode; side: 'bottom' | 'right' } | null>(null);
+    const [excluded, setExcluded] = React.useState<Record<Mode, number>>({ rbc: 0, wbc: 0, plt: 0 });
     const box = React.useRef<HTMLDivElement>(null);
 
     const spec = MODES[mode];
@@ -131,16 +135,30 @@ export function HaemoTool() {
         const px = ((e.clientX - b.left) / b.width) * 100;
         const py = ((e.clientY - b.top) / b.height) * 100;
         let sq: number;
+        let rect: { x: number; y: number; w: number; h: number };
         if (spec.region === 'corners') {
             sq = cornerOf(px, py);
             if (sq < 0) return;      /* برّه الأركان الأربعة مفيش عدّ */
+            const p = CORNERS[sq];
+            rect = { x: p.x, y: p.y, w: CORNER_SIDE, h: CORNER_SIDE };
         } else {
             const c = Math.floor((px - GX0) / cw);
             const r = Math.floor((py - GY0) / ch);
             if (r < 0 || r >= ROWS || c < 0 || c >= COLS) return;
             sq = sqOf(r, c);
             if (sq < 0) return;      /* المربعات اللي مش داخلة في الوضع الحالي مش بتستقبل عدّ */
+            rect = cellRect(r, c);
         }
+        /* عرض شريط الحد: خلية لامسة الخط. المربع الصغير في النص أضيق من الركن، فالشريط بيتقاس بنسبته. */
+        const band = Math.max(1.2, Math.min(rect.w, rect.h) * 0.12);
+        const onBottom = py >= rect.y + rect.h - band;
+        const onRight = px >= rect.x + rect.w - band;
+        if (onBottom || onRight) {
+            setEdgeWarn({ mode, side: onBottom ? 'bottom' : 'right' });
+            setExcluded((prev) => ({ ...prev, [mode]: prev[mode] + 1 }));
+            return;
+        }
+        setEdgeWarn(null);
         setMarks((prev) => {
             const list = prev[mode];
             const near = list.findIndex((m) => m.sq === sq && Math.hypot(m.x - px, m.y - py) < 2.2);
@@ -225,9 +243,16 @@ export function HaemoTool() {
                             {mine.map((m, i) => <circle key={i} cx={m.x} cy={m.y} r={0.8} className="azu-haemo-mark" />)}
                         </svg>
                     </div>}
+                {edgeWarn && edgeWarn.mode === mode && <p className="azu-admin-err azu-haemo-edge" role="alert" dir="auto">
+                    {edgeWarn.side === 'bottom'
+                        ? L('That cell sits on the lower boundary of the square. The rule: a cell touching the upper or left line is counted; one touching the lower or right line is not. Tap it inside the square instead.',
+                            'الخلية دي على الحد السفلي للمربع. القاعدة: اللي على الخط العلوي أو الشمال بيتعدّ، واللي على السفلي أو اليمين مابيتعدّش. دوس عليها جوه المربع.')
+                        : L('That cell sits on the right boundary of the square. The rule: a cell touching the upper or left line is counted; one touching the lower or right line is not. Tap it inside the square instead.',
+                            'الخلية دي على الحد اليمين للمربع. القاعدة: اللي على الخط العلوي أو الشمال بيتعدّ، واللي على السفلي أو اليمين مابيتعدّش. دوس عليها جوه المربع.')}
+                </p>}
                 <div className="azu-haemo-bar">
                     <span className="azu-haemo-total">{L('Counted so far', 'المعدود لحد دلوقتي')}: <b>{nf(total)}</b></span>
-                    <button type="button" className="azu-btn azu-btn-outline" onClick={() => setMarks((p) => ({ ...p, [mode]: [] }))} disabled={!total}>
+                    <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setMarks((p) => ({ ...p, [mode]: [] })); setExcluded((p) => ({ ...p, [mode]: 0 })); setEdgeWarn(null); }} disabled={!total}>
                         <Icon name="undo" size={16} /> {L('Clear the count', 'امسح العدّ')}
                     </button>
                 </div>
@@ -240,6 +265,8 @@ export function HaemoTool() {
                     <li><span>{L('Counting squares', 'مربعات العدّ')}</span><b>{spec.region === 'corners' ? L('4 × 1 mm²', '٤ × ١ مم²') : L('5', '٥')}</b></li>
                     <li><span>{L('Volume counted', 'الحجم المعدود')}</span><b>{nf2(spec.volUl)} µL</b></li>
                     <li><span>{L('Standard dilution', 'التخفيف القياسي')}</span><b>{spec.std}</b></li>
+                    <li><span>{L('Boundary rule', 'قاعدة الحدود')}</span><b>{L('count upper + left only', 'العلوي والشمال بس')}</b></li>
+                    {excluded[mode] > 0 && <li><span>{L('Left out on a boundary', 'مستبعدة على الحد')}</span><b>{nf(excluded[mode])}</b></li>}
                 </ul>
 
                 <h2 className="azu-haemo-h">{L('Dilution factor', 'معامل التخفيف')}</h2>
