@@ -350,3 +350,13 @@ begin
   return new;
 end $fn$;
 commit;
+
+
+-- 2026-12-18 (18:04 UTC): notif audit attribution — applied to LIVE with Mustafa's approval.
+-- Trigger audit_notifications (audit_trg) skips every notification whose source <> 'manual',
+-- so the 188 auto + 12 digest notifications were never audited at all. This adds a
+-- second trigger for the automatic ones only and leaves audit_trg untouched.
+-- Full text: db/2026-12-18-notif-audit-attribution.sql (rollback: ...-ROLLBACK.sql)
+-- create function public.notif_audit_auto(); drop trigger if exists audit_notifications_auto;
+-- create trigger audit_notifications_auto after insert on public.notifications
+--   for each row execute function public.notif_audit_auto();
