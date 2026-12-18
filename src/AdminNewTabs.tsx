@@ -2,7 +2,7 @@
    requests, and the graduates queue with its contact inbox. The database owns
    every rule; these panels only send the call and show the answer. */
 import React from 'react';
-import { pickLang } from './labels';
+import { pickLang, cityLabel } from './labels';
 import { useLang } from './i18n';
 import { FACULTIES } from './data';
 import { useAuth } from './auth';
@@ -17,7 +17,7 @@ import {
 const L = pickLang;
 const facultyLabel = (id: string | null | undefined) => {
     const f = FACULTIES.find((x) => x.id === id);
-    return f ? pickLang(f.en, f.ar) : (id || '');
+    return f ? `${pickLang(f.en, f.ar)} - ${cityLabel(f.city)}` : (id || '');
 };
 
 

@@ -22,9 +22,11 @@ const L = pickLang;
 const shownName = (a: { full_name: string; full_name_ar?: string | null; full_name_en?: string | null }) =>
     (pickLang(a.full_name_en || a.full_name, a.full_name_ar || a.full_name));
 
+/* The four faculties are two names in two cities, so the city is part of the label:
+   «علوم بنات» alone does not say Cairo from Assiut. */
 const facultyLabel = (id: string | null | undefined) => {
     const f = FACULTIES.find((x) => x.id === id);
-    return f ? pickLang(f.en, f.ar) : (id || '');
+    return f ? `${pickLang(f.en, f.ar)} - ${cityLabel(f.city)}` : (id || '');
 };
 
 
