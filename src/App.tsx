@@ -789,6 +789,37 @@ function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program 
    Extra blocks stay in the code behind this flag for an easy rollback. */
 const SHOW_DEPT_EXTRAS = false;
 
+
+/* خريطة المنهج: كل السنوات والترمات والمقررات في صفحة واحدة، من نفس اللائحة. */
+function DeptMapPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
+    useLang();
+    useAcad();
+    const years = [1, 2, 3, 4].map((y) => ({ y, tracks: bylawTracksFor(faculty.id, dept.id, y) })).filter((x) => x.tracks.length > 0);
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: dept.ar, to: `/academic/${faculty.id}/basic/${dept.id}` }, { label: pickLang('Curriculum map', 'خريطة المنهج') }]} />
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)}</div>
+        <h1 className="azu-title">{pickLang('Curriculum map', 'خريطة المنهج')}</h1>
+        <p className="azu-lead">{pickLang('Every year, every term and every course of the bylaw in one page.', 'كل سنة وكل ترم وكل مقرر في اللائحة في صفحة واحدة.')}</p>
+        {years.length === 0 && <p className="azu-admin-note">{pickLang('The bylaw for this department is not loaded yet.', 'لائحة القسم لسه مش محمّلة.')}</p>}
+        <div className="azu-map" dir="auto">
+            {years.map(({ y, tracks }) => <div key={y} className="azu-map-year">
+                <h3 className="azu-map-yearh"><Link to={`/academic/${faculty.id}/basic/${dept.id}/year/${y}`}>{YEAR_NAMES[y]}</Link></h3>
+                {tracks.map((tr, ti) => <div key={ti} className="azu-map-track">
+                    {tracks.length > 1 && <div className="azu-map-trackname">{tr.track}</div>}
+                    {[1, 2].map((term) => <div key={term} className="azu-map-term">
+                        <div className="azu-map-termh">{t('acad.term', { n: term })}</div>
+                        <ul className="azu-map-list">
+                            {(term === 1 ? tr.t1 : tr.t2).map((c, i) => <li key={i}>
+                                <span className="azu-coursebtn-code">{c[0]}</span> <span>{c[1]}</span>
+                            </li>)}
+                        </ul>
+                    </div>)}
+                </div>)}
+            </div>)}
+        </div>
+    </section>;
+}
+
 function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
     useLang();
     return <section className="azu-section azu-flow">
@@ -798,6 +829,7 @@ function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
         <h1 className="azu-title">{t('acad.dept_label')}<bdi dir="rtl">{dept.ar}</bdi></h1>
         {dept.intro && <p className="azu-intro" dir="auto">{pickLang(dept.intro, dept.introAr)}</p>}
         <p className="azu-lead azu-lead-space">{t('acad.choose_year')}</p>
+        <p><Link to={`/academic/${faculty.id}/basic/${dept.id}/map`} className="azu-btn azu-btn-outline azu-btn-sm">{pickLang('See the whole curriculum map', 'شوف خريطة المنهج كاملة')}</Link></p>
         <Reveal stagger className="azu-year-grid">
             {[1, 2, 3, 4].map(y => <Link key={y} to={`/academic/${faculty.id}/basic/${dept.id}/year/${y}`} className="azu-year">
                 <span className="azu-year-num">{y}</span>
@@ -1816,6 +1848,7 @@ function MemberApp() {
         ...programsFor(f.id).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={<ProgramGate faculty={f} program={p} />} />),
         ...deptsFor(f.id).flatMap(d => [
             <Route key={`${f.id}-${d.id}`} path={`/academic/${f.id}/basic/${d.id}`} element={<DepartmentPage faculty={f} dept={d} />} />,
+            <Route key={`${f.id}-${d.id}-map`} path={`/academic/${f.id}/basic/${d.id}/map`} element={<DeptMapPage faculty={f} dept={d} />} />,
             ...[1, 2, 3, 4].flatMap(y => {
                 const tracks = bylawTracks(f.id, d.id, y);
                 if (tracks.length > 1) {
