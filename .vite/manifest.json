@@ -1,247 +1,247 @@
 {
   "../src/AboutComments.tsx": {
-    "file": "assets/AboutComments-DbLDUJoR.js",
+    "file": "assets/AboutComments-Cz8CSMDa.js",
     "name": "AboutComments",
     "src": "../src/AboutComments.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js"
+      "_api-CTqJyaII.js"
     ]
   },
   "../src/AboutHeart.tsx": {
-    "file": "assets/AboutHeart-Dt5WFDpD.js",
+    "file": "assets/AboutHeart-F1MWutK7.js",
     "name": "AboutHeart",
     "src": "../src/AboutHeart.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js"
+      "_api-CTqJyaII.js"
     ]
   },
   "../src/AcademicFields.tsx": {
-    "file": "assets/AcademicFields-Xu9xSe--.js",
+    "file": "assets/AcademicFields-BPhvNYf-.js",
     "name": "AcademicFields",
     "src": "../src/AcademicFields.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_bylaw-DMb-oXIw.js",
-      "_data-D5Zr5xwD.js"
+      "_bylaw-oy7xRL0i.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/AccountPage.tsx": {
-    "file": "assets/AccountPage-Btm3dc9z.js",
+    "file": "assets/AccountPage-rnolrv6V.js",
     "name": "AccountPage",
     "src": "../src/AccountPage.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_heic-C7H1M7ZE.js",
-      "_bylaw-DMb-oXIw.js",
-      "_data-D5Zr5xwD.js",
-      "_acadLine-BlacW3Xi.js",
-      "_ProfileChange-Dg3mF5o4.js"
+      "_api-CTqJyaII.js",
+      "_heic-Tgh5zdhe.js",
+      "_bylaw-oy7xRL0i.js",
+      "_data-C9E_lKdf.js",
+      "_acadLine-Bm7Cu774.js",
+      "_ProfileChange-DiGqePcb.js"
     ]
   },
   "../src/AdminPage.tsx": {
-    "file": "assets/AdminPage-CRHKf_6B.js",
+    "file": "assets/AdminPage-BBk6RETS.js",
     "name": "AdminPage",
     "src": "../src/AdminPage.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_heic-C7H1M7ZE.js",
-      "_App-CBpjj1JX.js",
-      "_ProfileChange-Dg3mF5o4.js",
+      "_heic-Tgh5zdhe.js",
+      "_App-bXIfeA-I.js",
+      "_ProfileChange-DiGqePcb.js",
       "../src/AboutComments.tsx",
-      "_api-DJF53kWW.js",
-      "_acadLine-BlacW3Xi.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
+      "_api-CTqJyaII.js",
+      "_acadLine-Bm7Cu774.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
       "../src/ScheduleTool.tsx",
-      "_newtabs-CMRgIPbd.js",
+      "_newtabs-DfJ3ohv9.js",
       "../src/scholarships.ts",
-      "_sugg-BvXgStDy.js",
-      "_msg-gvixLVQ6.js",
-      "_studyRace-B8JJ5eOT.js",
+      "_sugg-BX3Kpv2_.js",
+      "_msg-Dx6nG5gb.js",
+      "_studyRace-EhuVsDUd.js",
       "../src/Community.tsx",
-      "_siteStore-DnukWaAd.js",
+      "_siteStore-DRJ6zRA4.js",
       "_labData-BAcUcDxm.js",
-      "_ui-0kTH0h-Y.js"
+      "_ui-CMv18I5Q.js"
     ],
     "dynamicImports": [
-      "_pdf.min-mkQzqOsB.js",
+      "_pdf.min-JxHhQwVw.js",
       "../src/pdfCompress.ts"
     ]
   },
   "../src/Calculator.tsx": {
-    "file": "assets/Calculator-Bl2pxlpZ.js",
+    "file": "assets/Calculator-e5S1IUFf.js",
     "name": "Calculator",
     "src": "../src/Calculator.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js",
-      "_data-D5Zr5xwD.js",
-      "_acadLine-BlacW3Xi.js"
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js",
+      "_data-C9E_lKdf.js",
+      "_acadLine-Bm7Cu774.js"
     ]
   },
   "../src/CitePage.tsx": {
-    "file": "assets/CitePage-BBP4Sqns.js",
+    "file": "assets/CitePage-VEAn_8zA.js",
     "name": "CitePage",
     "src": "../src/CitePage.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js"
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/Community.tsx": {
-    "file": "assets/Community-COjThI7_.js",
+    "file": "assets/Community-CabkELAC.js",
     "name": "Community",
     "src": "../src/Community.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_newtabs-CMRgIPbd.js",
-      "_data-D5Zr5xwD.js"
+      "_api-CTqJyaII.js",
+      "_newtabs-DfJ3ohv9.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/DeckMaker.tsx": {
-    "file": "assets/DeckMaker-qYjLUW2T.js",
+    "file": "assets/DeckMaker-BDLznqsr.js",
     "name": "DeckMaker",
     "src": "../src/DeckMaker.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_api-DJF53kWW.js",
-      "_deckStore-XcjMhgym.js",
-      "_deckModel-9jqwkiqN.js"
+      "_ui-CMv18I5Q.js",
+      "_api-CTqJyaII.js",
+      "_deckStore-lEO-LDAp.js",
+      "_deckModel-rlE_teIG.js"
     ],
     "dynamicImports": [
-      "_pdf.min-mkQzqOsB.js"
+      "_pdf.min-JxHhQwVw.js"
     ]
   },
   "../src/Dictionary.tsx": {
-    "file": "assets/Dictionary-C3Plr1tK.js",
+    "file": "assets/Dictionary-Bz2y5akc.js",
     "name": "Dictionary",
     "src": "../src/Dictionary.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_siteStore-DnukWaAd.js",
-      "_App-CBpjj1JX.js",
-      "_bylaw-DMb-oXIw.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_acadLine-BlacW3Xi.js"
+      "_ui-CMv18I5Q.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_App-bXIfeA-I.js",
+      "_bylaw-oy7xRL0i.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_acadLine-Bm7Cu774.js"
     ]
   },
   "../src/Experiences.tsx": {
-    "file": "assets/Experiences-CkXf1GCj.js",
+    "file": "assets/Experiences-CCah1mV-.js",
     "name": "Experiences",
     "src": "../src/Experiences.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_api-DJF53kWW.js"
+      "_ui-CMv18I5Q.js",
+      "_api-CTqJyaII.js"
     ]
   },
   "../src/FaqPage.tsx": {
-    "file": "assets/FaqPage-DHwm0xyR.js",
+    "file": "assets/FaqPage-Cui4aHOl.js",
     "name": "FaqPage",
     "src": "../src/FaqPage.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js",
-      "_siteStore-DnukWaAd.js",
-      "_data-D5Zr5xwD.js"
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/Gate.tsx": {
-    "file": "assets/Gate-B9cpFWfI.js",
+    "file": "assets/Gate-D958IPTB.js",
     "name": "Gate",
     "src": "../src/Gate.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
       "../src/AcademicFields.tsx",
-      "_data-D5Zr5xwD.js",
-      "_siteStore-DnukWaAd.js",
-      "_bylaw-DMb-oXIw.js"
+      "_data-C9E_lKdf.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_bylaw-oy7xRL0i.js"
     ]
   },
   "../src/Grapher.tsx": {
-    "file": "assets/Grapher-DzXhhla5.js",
+    "file": "assets/Grapher-BBwYPtsM.js",
     "name": "Grapher",
     "src": "../src/Grapher.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_api-DJF53kWW.js",
-      "_plotMath-BBRsbwfG.js",
-      "_deckStore-XcjMhgym.js"
+      "_ui-CMv18I5Q.js",
+      "_api-CTqJyaII.js",
+      "_plotMath-Bz4erXMU.js",
+      "_deckStore-lEO-LDAp.js"
     ]
   },
   "../src/Journey.tsx": {
-    "file": "assets/Journey-BLFrcZMP.js",
+    "file": "assets/Journey-B6FxfNee.js",
     "name": "Journey",
     "src": "../src/Journey.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
+      "_api-CTqJyaII.js",
       "../src/Roadmap.tsx",
       "../src/Recommendations.tsx",
-      "_Portfolio-CwrsfCsA.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_App-CBpjj1JX.js",
-      "_acadLine-BlacW3Xi.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js",
+      "_Portfolio-DOefVU_x.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_App-bXIfeA-I.js",
+      "_acadLine-Bm7Cu774.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js",
       "_labData-BAcUcDxm.js"
     ]
   },
   "../src/Lab.tsx": {
-    "file": "assets/Lab-BwK_T4j8.js",
+    "file": "assets/Lab-BaxKLhZ0.js",
     "name": "Lab",
     "src": "../src/Lab.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
+      "_ui-CMv18I5Q.js",
       "_labData-BAcUcDxm.js",
-      "_siteStore-DnukWaAd.js",
-      "_data-D5Zr5xwD.js"
+      "_siteStore-DRJ6zRA4.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/LabReport.tsx": {
-    "file": "assets/LabReport-C7ZoYZcf.js",
+    "file": "assets/LabReport-DvvpAOYG.js",
     "name": "LabReport",
     "src": "../src/LabReport.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_api-DJF53kWW.js",
-      "_plotMath-BBRsbwfG.js",
-      "_deckModel-9jqwkiqN.js",
-      "_deckStore-XcjMhgym.js"
+      "_ui-CMv18I5Q.js",
+      "_api-CTqJyaII.js",
+      "_plotMath-Bz4erXMU.js",
+      "_deckModel-rlE_teIG.js",
+      "_deckStore-lEO-LDAp.js"
     ]
   },
   "../src/Legal.tsx": {
-    "file": "assets/Legal-CXLFVD0v.js",
+    "file": "assets/Legal-z4-2NzsI.js",
     "name": "Legal",
     "src": "../src/Legal.tsx",
     "isDynamicEntry": true,
@@ -250,539 +250,539 @@
     ]
   },
   "../src/MessagePage.tsx": {
-    "file": "assets/MessagePage-Cvv89k9H.js",
+    "file": "assets/MessagePage-B7v8WvFV.js",
     "name": "MessagePage",
     "src": "../src/MessagePage.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_api-DJF53kWW.js",
-      "_siteStore-DnukWaAd.js",
-      "_msg-gvixLVQ6.js",
-      "_data-D5Zr5xwD.js"
+      "_ui-CMv18I5Q.js",
+      "_api-CTqJyaII.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_msg-Dx6nG5gb.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/Models3D.tsx": {
-    "file": "assets/Models3D-CmXYnXjJ.js",
+    "file": "assets/Models3D-Dc58s5xg.js",
     "name": "Models3D",
     "src": "../src/Models3D.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
+      "_ui-CMv18I5Q.js",
       "_media-DiONmjDU.js"
     ],
     "dynamicImports": [
-      "_3Dmol-min-CgVhbsfF.js",
+      "_3Dmol-min-CXySgvJd.js",
       "node_modules/@google/model-viewer/dist/model-viewer.min.js",
       "node_modules/@google/model-viewer/dist/model-viewer.min.js"
     ]
   },
   "../src/NewTabs.tsx": {
-    "file": "assets/NewTabs-C6qK56_-.js",
+    "file": "assets/NewTabs-C3ebpWjI.js",
     "name": "NewTabs",
     "src": "../src/NewTabs.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_data-D5Zr5xwD.js",
-      "_api-DJF53kWW.js",
-      "_newtabs-CMRgIPbd.js"
+      "_data-C9E_lKdf.js",
+      "_api-CTqJyaII.js",
+      "_newtabs-DfJ3ohv9.js"
     ]
   },
   "../src/Opportunities.tsx": {
-    "file": "assets/Opportunities-8BcjN0DK.js",
+    "file": "assets/Opportunities-CBDQfa36.js",
     "name": "Opportunities",
     "src": "../src/Opportunities.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js"
+      "_ui-CMv18I5Q.js",
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/PeriodicTable.tsx": {
-    "file": "assets/PeriodicTable-C0VYQEQQ.js",
+    "file": "assets/PeriodicTable-BstQk_hV.js",
     "name": "PeriodicTable",
     "src": "../src/PeriodicTable.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_siteStore-DnukWaAd.js",
-      "_data-D5Zr5xwD.js"
+      "_ui-CMv18I5Q.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_data-C9E_lKdf.js"
     ],
     "dynamicImports": [
       "../src/elementsData.ts"
     ]
   },
   "../src/Planner.tsx": {
-    "file": "assets/Planner-BFunw35t.js",
+    "file": "assets/Planner-MYW0jcuO.js",
     "name": "Planner",
     "src": "../src/Planner.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_studyRace-B8JJ5eOT.js",
-      "_api-DJF53kWW.js"
+      "_ui-CMv18I5Q.js",
+      "_studyRace-EhuVsDUd.js",
+      "_api-CTqJyaII.js"
     ]
   },
   "../src/Recommendations.tsx": {
-    "file": "assets/Recommendations-bmdD9roO.js",
+    "file": "assets/Recommendations-ONSfWplV.js",
     "name": "Recommendations",
     "src": "../src/Recommendations.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_Portfolio-CwrsfCsA.js",
-      "_data-D5Zr5xwD.js",
-      "_siteStore-DnukWaAd.js",
+      "_api-CTqJyaII.js",
+      "_Portfolio-DOefVU_x.js",
+      "_data-C9E_lKdf.js",
+      "_siteStore-DRJ6zRA4.js",
       "_labData-BAcUcDxm.js",
       "../src/Roadmap.tsx",
-      "_App-CBpjj1JX.js",
-      "_bylaw-DMb-oXIw.js",
-      "_acadLine-BlacW3Xi.js",
-      "_ui-0kTH0h-Y.js"
+      "_App-bXIfeA-I.js",
+      "_bylaw-oy7xRL0i.js",
+      "_acadLine-Bm7Cu774.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/Research.tsx": {
-    "file": "assets/Research-CoDPE7uo.js",
+    "file": "assets/Research-y59FcCKS.js",
     "name": "Research",
     "src": "../src/Research.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js",
-      "_siteStore-DnukWaAd.js",
-      "_data-D5Zr5xwD.js"
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/Roadmap.tsx": {
-    "file": "assets/Roadmap-CQIiSimI.js",
+    "file": "assets/Roadmap-B2IjXyJg.js",
     "name": "Roadmap",
     "src": "../src/Roadmap.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_bylaw-DMb-oXIw.js",
-      "_data-D5Zr5xwD.js",
-      "_api-DJF53kWW.js",
-      "_App-CBpjj1JX.js",
-      "_acadLine-BlacW3Xi.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_bylaw-oy7xRL0i.js",
+      "_data-C9E_lKdf.js",
+      "_api-CTqJyaII.js",
+      "_App-bXIfeA-I.js",
+      "_acadLine-Bm7Cu774.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/ScheduleTool.tsx": {
-    "file": "assets/ScheduleTool-DAEqN5Xv.js",
+    "file": "assets/ScheduleTool-Czu0Zx5g.js",
     "name": "ScheduleTool",
     "src": "../src/ScheduleTool.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_heic-C7H1M7ZE.js",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_App-CBpjj1JX.js",
-      "_acadLine-BlacW3Xi.js",
-      "_siteStore-DnukWaAd.js"
+      "_heic-Tgh5zdhe.js",
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_App-bXIfeA-I.js",
+      "_acadLine-Bm7Cu774.js",
+      "_siteStore-DRJ6zRA4.js"
     ]
   },
   "../src/Scholarships.tsx": {
-    "file": "assets/Scholarships-BU1QWQk-.js",
+    "file": "assets/Scholarships-CsaJvvZX.js",
     "name": "Scholarships",
     "src": "../src/Scholarships.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js",
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js",
       "../src/scholarships.ts",
-      "_acadLine-BlacW3Xi.js",
-      "_data-D5Zr5xwD.js"
+      "_acadLine-Bm7Cu774.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/SoftwarePages.tsx": {
-    "file": "assets/SoftwarePages-BdL9AO4H.js",
+    "file": "assets/SoftwarePages-Bi_dNEhx.js",
     "name": "SoftwarePages",
     "src": "../src/SoftwarePages.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js",
-      "_data-D5Zr5xwD.js"
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js",
+      "_data-C9E_lKdf.js"
     ]
   },
   "../src/StudyHelper.tsx": {
-    "file": "assets/StudyHelper-CM0OMY34.js",
+    "file": "assets/StudyHelper-NPyJM_-2.js",
     "name": "StudyHelper",
     "src": "../src/StudyHelper.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_ui-0kTH0h-Y.js",
-      "_api-DJF53kWW.js"
+      "_ui-CMv18I5Q.js",
+      "_api-CTqJyaII.js"
     ],
     "dynamicImports": [
-      "_pdf.min-mkQzqOsB.js"
+      "_pdf.min-JxHhQwVw.js"
     ]
   },
   "../src/Suggestions.tsx": {
-    "file": "assets/Suggestions-CigA0FMm.js",
+    "file": "assets/Suggestions-bJT280c5.js",
     "name": "Suggestions",
     "src": "../src/Suggestions.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_heic-C7H1M7ZE.js",
-      "_ui-0kTH0h-Y.js",
-      "_api-DJF53kWW.js",
-      "_sugg-BvXgStDy.js"
+      "_heic-Tgh5zdhe.js",
+      "_ui-CMv18I5Q.js",
+      "_api-CTqJyaII.js",
+      "_sugg-BX3Kpv2_.js"
     ]
   },
   "../src/dictS_astromet.ts": {
-    "file": "assets/dictS_astromet-DBnVff6w.js",
+    "file": "assets/dictS_astromet-CXBCt2vL.js",
     "name": "dictS_astromet",
     "src": "../src/dictS_astromet.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictS_botany.ts": {
-    "file": "assets/dictS_botany-DrJ6TbMp.js",
+    "file": "assets/dictS_botany-B7oyLmGa.js",
     "name": "dictS_botany",
     "src": "../src/dictS_botany.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictS_chemistry.ts": {
-    "file": "assets/dictS_chemistry-BF1h2rVi.js",
+    "file": "assets/dictS_chemistry-DewaSMMR.js",
     "name": "dictS_chemistry",
     "src": "../src/dictS_chemistry.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictS_cs.ts": {
-    "file": "assets/dictS_cs-GCDZoBJE.js",
+    "file": "assets/dictS_cs-p0kVMdNN.js",
     "name": "dictS_cs",
     "src": "../src/dictS_cs.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictS_geology.ts": {
-    "file": "assets/dictS_geology-C6qLhwmM.js",
+    "file": "assets/dictS_geology-WRq4rU3L.js",
     "name": "dictS_geology",
     "src": "../src/dictS_geology.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictS_math.ts": {
-    "file": "assets/dictS_math-KbJu12Bp.js",
+    "file": "assets/dictS_math-BIAF71EE.js",
     "name": "dictS_math",
     "src": "../src/dictS_math.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictS_micro.ts": {
-    "file": "assets/dictS_micro-Cbv04sdO.js",
+    "file": "assets/dictS_micro-DCaYsvdZ.js",
     "name": "dictS_micro",
     "src": "../src/dictS_micro.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictS_physics.ts": {
-    "file": "assets/dictS_physics-C4vYNvYO.js",
+    "file": "assets/dictS_physics-CbqXayEa.js",
     "name": "dictS_physics",
     "src": "../src/dictS_physics.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictS_zoology.ts": {
-    "file": "assets/dictS_zoology-9yiW0jYj.js",
+    "file": "assets/dictS_zoology-Dft9HDSP.js",
     "name": "dictS_zoology",
     "src": "../src/dictS_zoology.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_astromet_1.ts": {
-    "file": "assets/dictX_astromet_1-BPfaFvhY.js",
+    "file": "assets/dictX_astromet_1-BUTZXAGS.js",
     "name": "dictX_astromet_1",
     "src": "../src/dictX_astromet_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_astromet_2.ts": {
-    "file": "assets/dictX_astromet_2-DGPv90Lu.js",
+    "file": "assets/dictX_astromet_2-BQCKqTRI.js",
     "name": "dictX_astromet_2",
     "src": "../src/dictX_astromet_2.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_botany_1.ts": {
-    "file": "assets/dictX_botany_1-BRRZ63jb.js",
+    "file": "assets/dictX_botany_1-Dcp4oV64.js",
     "name": "dictX_botany_1",
     "src": "../src/dictX_botany_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_botany_2.ts": {
-    "file": "assets/dictX_botany_2-TN03yoqn.js",
+    "file": "assets/dictX_botany_2-DweNHNSP.js",
     "name": "dictX_botany_2",
     "src": "../src/dictX_botany_2.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_chemistry_1.ts": {
-    "file": "assets/dictX_chemistry_1-jBqYeLXL.js",
+    "file": "assets/dictX_chemistry_1-D-nvhsaS.js",
     "name": "dictX_chemistry_1",
     "src": "../src/dictX_chemistry_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_cs_1.ts": {
-    "file": "assets/dictX_cs_1-BLTniStb.js",
+    "file": "assets/dictX_cs_1-DExkwDYP.js",
     "name": "dictX_cs_1",
     "src": "../src/dictX_cs_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_cs_2.ts": {
-    "file": "assets/dictX_cs_2-Cdz5Oso4.js",
+    "file": "assets/dictX_cs_2-DqnQLHDS.js",
     "name": "dictX_cs_2",
     "src": "../src/dictX_cs_2.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_geology_1.ts": {
-    "file": "assets/dictX_geology_1-Z8ZHNRmT.js",
+    "file": "assets/dictX_geology_1-JFtyZo-F.js",
     "name": "dictX_geology_1",
     "src": "../src/dictX_geology_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_math_1.ts": {
-    "file": "assets/dictX_math_1-COvutHBk.js",
+    "file": "assets/dictX_math_1-E05U0nZn.js",
     "name": "dictX_math_1",
     "src": "../src/dictX_math_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_micro_1.ts": {
-    "file": "assets/dictX_micro_1-CDeqhZpQ.js",
+    "file": "assets/dictX_micro_1-CzpvCHR8.js",
     "name": "dictX_micro_1",
     "src": "../src/dictX_micro_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_physics_1.ts": {
-    "file": "assets/dictX_physics_1-DHc780Q2.js",
+    "file": "assets/dictX_physics_1-BHcycvGp.js",
     "name": "dictX_physics_1",
     "src": "../src/dictX_physics_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/dictX_zoology_1.ts": {
-    "file": "assets/dictX_zoology_1-Bkqx9wtt.js",
+    "file": "assets/dictX_zoology_1-ByuQCZaY.js",
     "name": "dictX_zoology_1",
     "src": "../src/dictX_zoology_1.ts",
     "isDynamicEntry": true,
     "imports": [
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ]
   },
   "../src/elementsData.ts": {
@@ -810,7 +810,7 @@
     "src": "../src/fonts/almarai-800.woff2"
   },
   "../src/pdfCompress.ts": {
-    "file": "assets/pdfCompress-D_7ohVm4.js",
+    "file": "assets/pdfCompress-WbD0A1hc.js",
     "name": "pdfCompress",
     "src": "../src/pdfCompress.ts",
     "isDynamicEntry": true,
@@ -848,14 +848,14 @@
     "isDynamicEntry": true
   },
   "../src/sky/Haemo.tsx": {
-    "file": "assets/Haemo-DfWvkE6B.js",
+    "file": "assets/Haemo-lEdMjqpV.js",
     "name": "Haemo",
     "src": "../src/sky/Haemo.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js",
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js",
       "_media-DiONmjDU.js"
     ],
     "css": [
@@ -863,14 +863,14 @@
     ]
   },
   "../src/sky/Microscope.tsx": {
-    "file": "assets/Microscope-uTEAlQNG.js",
+    "file": "assets/Microscope-wEPcBw5C.js",
     "name": "Microscope",
     "src": "../src/sky/Microscope.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js",
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js",
       "_media-DiONmjDU.js"
     ],
     "css": [
@@ -878,14 +878,14 @@
     ]
   },
   "../src/sky/Sky.tsx": {
-    "file": "assets/Sky-4kZLqDaz.js",
+    "file": "assets/Sky-CE30xLG6.js",
     "name": "Sky",
     "src": "../src/sky/Sky.tsx",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_ui-0kTH0h-Y.js"
+      "_api-CTqJyaII.js",
+      "_ui-CMv18I5Q.js"
     ],
     "dynamicImports": [
       "node_modules/astronomy-engine/esm/astronomy.js"
@@ -894,8 +894,8 @@
       "assets/Sky-CNSlaXCt.css"
     ]
   },
-  "_3Dmol-min-CgVhbsfF.js": {
-    "file": "assets/3Dmol-min-CgVhbsfF.js",
+  "_3Dmol-min-CXySgvJd.js": {
+    "file": "assets/3Dmol-min-CXySgvJd.js",
     "name": "3Dmol-min",
     "isDynamicEntry": true,
     "imports": [
@@ -906,21 +906,21 @@
     "file": "assets/App-BYbvz2vA.css",
     "src": "_App-!~{004}~.js"
   },
-  "_App-CBpjj1JX.js": {
-    "file": "assets/App-CBpjj1JX.js",
+  "_App-bXIfeA-I.js": {
+    "file": "assets/App-bXIfeA-I.js",
     "name": "App",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_api-DJF53kWW.js",
-      "_bylaw-DMb-oXIw.js",
-      "_data-D5Zr5xwD.js",
-      "_siteStore-DnukWaAd.js",
-      "_ui-0kTH0h-Y.js"
+      "_acadLine-Bm7Cu774.js",
+      "_api-CTqJyaII.js",
+      "_bylaw-oy7xRL0i.js",
+      "_data-C9E_lKdf.js",
+      "_siteStore-DRJ6zRA4.js",
+      "_ui-CMv18I5Q.js"
     ],
     "dynamicImports": [
-      "_pdf.min-mkQzqOsB.js",
+      "_pdf.min-JxHhQwVw.js",
       "../src/dictS_physics.ts",
       "../src/dictX_physics_1.ts",
       "../src/dictS_chemistry.ts",
@@ -948,8 +948,8 @@
       "../src/FaqPage.tsx",
       "../src/CitePage.tsx",
       "../src/AboutHeart.tsx",
-      "_Portfolio-CwrsfCsA.js",
-      "_Portfolio-CwrsfCsA.js",
+      "_Portfolio-DOefVU_x.js",
+      "_Portfolio-DOefVU_x.js",
       "../src/Roadmap.tsx",
       "../src/Recommendations.tsx",
       "../src/Journey.tsx",
@@ -999,27 +999,27 @@
       "assets/almarai-800-q55zvtRO.woff2"
     ]
   },
-  "_Portfolio-CwrsfCsA.js": {
-    "file": "assets/Portfolio-CwrsfCsA.js",
+  "_Portfolio-DOefVU_x.js": {
+    "file": "assets/Portfolio-DOefVU_x.js",
     "name": "Portfolio",
     "isDynamicEntry": true,
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_App-CBpjj1JX.js",
-      "_data-D5Zr5xwD.js",
+      "_api-CTqJyaII.js",
+      "_App-bXIfeA-I.js",
+      "_data-C9E_lKdf.js",
       "../src/Roadmap.tsx"
     ]
   },
-  "_ProfileChange-Dg3mF5o4.js": {
-    "file": "assets/ProfileChange-Dg3mF5o4.js",
+  "_ProfileChange-DiGqePcb.js": {
+    "file": "assets/ProfileChange-DiGqePcb.js",
     "name": "ProfileChange",
     "imports": [
       "index.html",
-      "_acadLine-BlacW3Xi.js",
-      "_data-D5Zr5xwD.js",
-      "_bylaw-DMb-oXIw.js",
-      "_api-DJF53kWW.js"
+      "_acadLine-Bm7Cu774.js",
+      "_data-C9E_lKdf.js",
+      "_bylaw-oy7xRL0i.js",
+      "_api-CTqJyaII.js"
     ]
   },
   "___vite-browser-external-D7Ct-6yo.js": {
@@ -1031,13 +1031,13 @@
     "file": "assets/_commonjs-dynamic-modules-TDtrdbi3.js",
     "name": "_commonjs-dynamic-modules"
   },
-  "_acadLine-BlacW3Xi.js": {
-    "file": "assets/acadLine-BlacW3Xi.js",
+  "_acadLine-Bm7Cu774.js": {
+    "file": "assets/acadLine-Bm7Cu774.js",
     "name": "acadLine",
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_data-D5Zr5xwD.js"
+      "_api-CTqJyaII.js",
+      "_data-C9E_lKdf.js"
     ],
     "dynamicImports": [
       "../src/scholarships.ts",
@@ -1046,26 +1046,26 @@
       "../src/scholarships.ts"
     ]
   },
-  "_api-DJF53kWW.js": {
-    "file": "assets/api-DJF53kWW.js",
+  "_api-CTqJyaII.js": {
+    "file": "assets/api-CTqJyaII.js",
     "name": "api",
     "imports": [
       "index.html"
     ]
   },
-  "_bylaw-DMb-oXIw.js": {
-    "file": "assets/bylaw-DMb-oXIw.js",
+  "_bylaw-oy7xRL0i.js": {
+    "file": "assets/bylaw-oy7xRL0i.js",
     "name": "bylaw"
   },
-  "_data-D5Zr5xwD.js": {
-    "file": "assets/data-D5Zr5xwD.js",
+  "_data-C9E_lKdf.js": {
+    "file": "assets/data-C9E_lKdf.js",
     "name": "data",
     "imports": [
       "index.html"
     ]
   },
-  "_deckModel-9jqwkiqN.js": {
-    "file": "assets/deckModel-9jqwkiqN.js",
+  "_deckModel-rlE_teIG.js": {
+    "file": "assets/deckModel-rlE_teIG.js",
     "name": "deckModel",
     "imports": [
       "index.html"
@@ -1074,25 +1074,25 @@
       "node_modules/pptxgenjs/dist/pptxgen.es.js"
     ]
   },
-  "_deckStore-XcjMhgym.js": {
-    "file": "assets/deckStore-XcjMhgym.js",
+  "_deckStore-lEO-LDAp.js": {
+    "file": "assets/deckStore-lEO-LDAp.js",
     "name": "deckStore",
     "imports": [
       "index.html"
     ]
   },
-  "_heic-C7H1M7ZE.js": {
-    "file": "assets/heic-C7H1M7ZE.js",
+  "_heic-Tgh5zdhe.js": {
+    "file": "assets/heic-Tgh5zdhe.js",
     "name": "heic",
     "imports": [
       "index.html"
     ],
     "dynamicImports": [
-      "_heic2any-BfKHpx3z.js"
+      "_heic2any-CNQT0c80.js"
     ]
   },
-  "_heic2any-BfKHpx3z.js": {
-    "file": "assets/heic2any-BfKHpx3z.js",
+  "_heic2any-CNQT0c80.js": {
+    "file": "assets/heic2any-CNQT0c80.js",
     "name": "heic2any",
     "isDynamicEntry": true,
     "imports": [
@@ -1107,23 +1107,23 @@
     "file": "assets/media-DiONmjDU.js",
     "name": "media"
   },
-  "_msg-gvixLVQ6.js": {
-    "file": "assets/msg-gvixLVQ6.js",
+  "_msg-Dx6nG5gb.js": {
+    "file": "assets/msg-Dx6nG5gb.js",
     "name": "msg",
     "imports": [
-      "_api-DJF53kWW.js"
+      "_api-CTqJyaII.js"
     ]
   },
-  "_newtabs-CMRgIPbd.js": {
-    "file": "assets/newtabs-CMRgIPbd.js",
+  "_newtabs-DfJ3ohv9.js": {
+    "file": "assets/newtabs-DfJ3ohv9.js",
     "name": "newtabs",
     "imports": [
-      "_api-DJF53kWW.js",
+      "_api-CTqJyaII.js",
       "index.html"
     ]
   },
-  "_pdf.min-mkQzqOsB.js": {
-    "file": "assets/pdf.min-mkQzqOsB.js",
+  "_pdf.min-JxHhQwVw.js": {
+    "file": "assets/pdf.min-JxHhQwVw.js",
     "name": "pdf.min",
     "isDynamicEntry": true,
     "imports": [
@@ -1132,48 +1132,48 @@
       "___vite-browser-external-D7Ct-6yo.js"
     ]
   },
-  "_plotMath-BBRsbwfG.js": {
-    "file": "assets/plotMath-BBRsbwfG.js",
+  "_plotMath-Bz4erXMU.js": {
+    "file": "assets/plotMath-Bz4erXMU.js",
     "name": "plotMath",
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js",
-      "_deckStore-XcjMhgym.js"
+      "_api-CTqJyaII.js",
+      "_deckStore-lEO-LDAp.js"
     ]
   },
-  "_siteStore-DnukWaAd.js": {
-    "file": "assets/siteStore-DnukWaAd.js",
+  "_siteStore-DRJ6zRA4.js": {
+    "file": "assets/siteStore-DRJ6zRA4.js",
     "name": "siteStore",
     "imports": [
       "index.html",
-      "_data-D5Zr5xwD.js"
+      "_data-C9E_lKdf.js"
     ]
   },
-  "_studyRace-B8JJ5eOT.js": {
-    "file": "assets/studyRace-B8JJ5eOT.js",
+  "_studyRace-EhuVsDUd.js": {
+    "file": "assets/studyRace-EhuVsDUd.js",
     "name": "studyRace",
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js"
+      "_api-CTqJyaII.js"
     ]
   },
-  "_sugg-BvXgStDy.js": {
-    "file": "assets/sugg-BvXgStDy.js",
+  "_sugg-BX3Kpv2_.js": {
+    "file": "assets/sugg-BX3Kpv2_.js",
     "name": "sugg",
     "imports": [
       "index.html",
-      "_api-DJF53kWW.js"
+      "_api-CTqJyaII.js"
     ]
   },
-  "_ui-0kTH0h-Y.js": {
-    "file": "assets/ui-0kTH0h-Y.js",
+  "_ui-CMv18I5Q.js": {
+    "file": "assets/ui-CMv18I5Q.js",
     "name": "ui",
     "imports": [
       "index.html"
     ]
   },
   "index.html": {
-    "file": "assets/index-sKePtFlm.js",
+    "file": "assets/index-BkjfeATv.js",
     "name": "index",
     "src": "index.html",
     "isEntry": true,
@@ -1181,7 +1181,7 @@
     "dynamicImports": [
       "../src/AcademicFields.tsx",
       "../src/AccountPage.tsx",
-      "_App-CBpjj1JX.js",
+      "_App-bXIfeA-I.js",
       "../src/MessagePage.tsx",
       "../src/Legal.tsx",
       "../src/Legal.tsx",
@@ -1212,7 +1212,7 @@
     "isDynamicEntry": true
   },
   "node_modules/pdf-lib/es/index.js": {
-    "file": "assets/es-LeuRSnz4.js",
+    "file": "assets/es-DMejQJ3h.js",
     "name": "es",
     "src": "node_modules/pdf-lib/es/index.js",
     "isDynamicEntry": true,
@@ -1221,7 +1221,7 @@
     ]
   },
   "node_modules/pptxgenjs/dist/pptxgen.es.js": {
-    "file": "assets/pptxgen.es-B3MUhBzv.js",
+    "file": "assets/pptxgen.es-DAHFJtde.js",
     "name": "pptxgen.es",
     "src": "node_modules/pptxgenjs/dist/pptxgen.es.js",
     "isDynamicEntry": true,
