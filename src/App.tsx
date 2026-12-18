@@ -22,7 +22,7 @@ const AboutComments = lazyChunk(() => import('./AboutComments').then(m => ({ def
 
 /* ---------- Data ---------- */
 
-import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
+import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, ACTIVE_GRADES, setActiveGrades, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { useAcad } from './acadStore';
 import { acadLine } from './acadLine';
 import { normAr } from './search';
@@ -98,7 +98,7 @@ const GrapherPage = lazyChunk(() => import('./Grapher').then(m => ({ default: m.
 const LabReportPage = lazyChunk(() => import('./LabReport').then(m => ({ default: m.LabReportPage })));
 const PlannerPage = lazyChunk(() => import('./Planner').then(m => ({ default: m.PlannerPage })));
 import { StudyHelperPage, STUDY_ENABLED } from './StudyHelper';
-import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
+import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel, listGradeScale } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { useResCats, catLabel } from './resStore';
 import type { FileRow } from './admin';
@@ -1167,10 +1167,20 @@ function ToolsHub() {
 
 type CourseRow = { name: string; hours: string; letter: string };
 
-function gradeOf(letter: string) { return GRADES.find(g => g.letter === letter) || GRADES[GRADES.length - 1]; }
+function gradeOf(letter: string) { const sc = ACTIVE_GRADES; return sc.find(g => g.letter === letter) || sc[sc.length - 1]; }
 
 function Calculator() {
     useLang();
+    /* المقياس بيتقري من جدول grade_scale (اللي بيتعدل من لوحة الإشراف). لو الجدول
+       مش موجود أو الشبكة وقعت، ACTIVE_GRADES بيرجع للقائمة المثبتة في الكود. */
+    const [, forceScale] = React.useReducer((n: number) => n + 1, 0);
+    React.useEffect(() => {
+        let alive = true;
+        listGradeScale()
+            .then((rows) => { if (!alive) return; setActiveGrades(rows.map((r) => ({ en: r.label_en || '', letter: r.letter, pts: Number(r.pts), min: Number(r.min_pct) }))); forceScale(); })
+            .catch(() => { /* الجدول مش موجود: القائمة المثبتة شغالة */ });
+        return () => { alive = false; };
+    }, []);
     const [tab, setTab] = React.useState<'gpa' | 'target'>('gpa');
     const [rows, setRows] = React.useState<CourseRow[]>([
         { name: '', hours: '3', letter: 'B' },
@@ -1280,7 +1290,7 @@ function Calculator() {
                         <input className="azu-input" placeholder={t('calc.course_ph', { n: i + 1 })} value={r.name} onChange={e => setRow(i, { name: e.target.value })} />
                         <input className="azu-input azu-input-num" type="number" min="1" max="12" step="1" value={r.hours} title={t('calc.hours')} onChange={e => setRow(i, { hours: e.target.value })} />
                         <select className="azu-input" value={r.letter} title={t('calc.grade')} onChange={e => setRow(i, { letter: e.target.value })}>
-                            {GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {pickLang(gr.en, t(GRADE_KEY[gr.en]))}</option>)}
+                            {ACTIVE_GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {pickLang(gr.en, t(GRADE_KEY[gr.en]))}</option>)}
                         </select>
                         <button type="button" className="azu-calc-del" aria-label={t('calc.delete')} onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>×</button>
                     </div>)}
@@ -1359,10 +1369,10 @@ function Calculator() {
                 <table className="azu-calc-table">
                     <thead><tr><th>{t('calc.th_letter')}</th><th>{t('calc.th_points')}</th><th>{t('calc.th_pct')}</th><th>{t('calc.th_grade')}</th></tr></thead>
                     <tbody>
-                        {GRADES.map(gr => <tr key={gr.letter}>
+                        {ACTIVE_GRADES.map(gr => <tr key={gr.letter}>
                             <td><strong>{gr.letter}</strong></td>
                             <td>{gr.pts.toFixed(1)}</td>
-                            <td>{gr.letter === 'F' ? t('calc.below50') : gr.min === 90 ? '90 – 100%' : `${gr.min}% – < ${GRADES[GRADES.indexOf(gr) - 1].min}%`}</td>
+                            <td>{gr.letter === 'F' ? t('calc.below50') : gr.min === 90 ? '90 – 100%' : `${gr.min}% – < ${ACTIVE_GRADES[ACTIVE_GRADES.indexOf(gr) - 1].min}%`}</td>
                             <td>{pickLang(gr.en, t(GRADE_KEY[gr.en]))}</td>
                         </tr>)}
                     </tbody>
