@@ -368,6 +368,14 @@ function Home() {
         return () => { dead = true; };
     }, []);
     const site = useSite();
+    /* «مقرراتي»: آخر مقرر فتحه + دفعة الطالب من حسابه. */
+    const authHome = useAuth();
+    const [lastCourse] = React.useState<{ to: string; label: string } | null>(() => {
+        try { const v = JSON.parse(localStorage.getItem('azu_last_course') || 'null'); return v && v.to ? v : null; } catch { return null; }
+    });
+    const myCohort = authHome?.user?.faculty && authHome.user.department && authHome.user.year
+        ? `/academic/${authHome.user.faculty}/basic/${authHome.user.department}/year/${authHome.user.year}/term/1`
+        : '';
     const newsV = newsView(useLiveNews(), STATIC_NEWS, newsSeeded(site, lang));
     const NEWS = newsV.items;
     const bgRef = React.useRef<HTMLDivElement>(null);
@@ -389,6 +397,13 @@ function Home() {
         });
     }, []);
     return <>
+        {(lastCourse || myCohort) && <section className="azu-section azu-mycourses" dir="auto">
+            <div className="azu-minihead">{pickLang('My courses', 'مقرراتي')}</div>
+            <div className="azu-mycourses-row">
+                {myCohort && <Link to={myCohort} className="azu-btn azu-btn-primary">{pickLang('My cohort\'s courses', 'مقررات دفعتي')}</Link>}
+                {lastCourse && <Link to={lastCourse.to} className="azu-btn azu-btn-outline">{pickLang(`Continue: ${lastCourse.label}`, `كمّل: ${lastCourse.label}`)}</Link>}
+            </div>
+        </section>}
         <section className="azu-hero">
             <div className="azu-hero-bg" ref={bgRef} style={{ backgroundImage: `url(${heroPhoto})` }} aria-hidden="true" />
             <div className="azu-hero-inner">
@@ -1095,6 +1110,12 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <Flow404 backTo={`${base}/${term}`} backLabel={`Back to ${TERM_NAMES[term]} courses`} />
     </section>;
+    /* آخر مقرر فتحه الطالب — بيظهر في الرئيسية كـ«كمّل من حيث وقفت». */
+    React.useEffect(() => {
+        try {
+            localStorage.setItem('azu_last_course', JSON.stringify({ to: `${base}/${term}/course/${ci}`, label: course[1], at: Date.now() }));
+        } catch { /* ignore */ }
+    }, [base, term, ci, course]);
     const files = (COURSE_FILES[`${dept.id}/${year}/${term}/${trackIdx}/${ci}`] ?? {}) as Record<string, { title: string; url: string }[]>;
     const live = useCourseLive(faculty.id, dept.id, year, courseLabel(course));
     const resCats = useResCats();

@@ -5828,3 +5828,8 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
   .azu-admin-nav { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; }
   .azu-admin-navwrap .azu-admin-navmore { display: none; }
 }
+
+
+/* «مقرراتي» في الرئيسية: سطر واحد تحت الهيرو. */
+.azu-mycourses { padding-top: 10px; padding-bottom: 10px; }
+.azu-mycourses-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
