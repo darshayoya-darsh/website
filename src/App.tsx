@@ -100,6 +100,7 @@ const PlannerPage = lazyChunk(() => import('./Planner').then(m => ({ default: m.
 import { StudyHelperPage, STUDY_ENABLED } from './StudyHelper';
 import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel, listGradeScale } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
+import { loadSubject, type Term as DictTerm } from './dictData';
 import { useResCats, catLabel } from './resStore';
 import type { FileRow } from './admin';
 import type { Dept, Program, SpecDetail, Track, Term, ListSection, Software, Faculty } from './data';
@@ -1064,6 +1065,15 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     const sizeText = (b: number) => b < 1024 ? t('files.size_bytes', { n: b })
         : b < 1048576 ? t('files.size_kb', { n: Math.round(b / 1024) })
         : t('files.size_mb', { n: (b / 1048576).toFixed(1) });
+    /* مصطلحات المقرر: بنحمّل قاموس القسم اللي المقرر تابع له ونعرض أول كام مصطلح. */
+    const dictSubject = ({ 'physics-math': 'physics', chemistry: 'chemistry', biology: 'micro', geology: 'geology' } as Record<string, string>)[dept.id];
+    const [terms, setTerms] = React.useState<DictTerm[]>([]);
+    React.useEffect(() => {
+        let live = true;
+        if (!dictSubject) { setTerms([]); return () => { live = false; }; }
+        loadSubject(dictSubject as never).then((all) => { if (live) setTerms(all.slice(0, 6)); }).catch(() => { if (live) setTerms([]); });
+        return () => { live = false; };
+    }, [dictSubject]);
     const cat = resCats.find(r => r.id === catId) || null;
     const catStatic = cat ? (files[cat.id] ?? []) : [];
     const catLive = cat ? sortLive(live.rows.filter(f => f.kind === cat.id)) : [];
@@ -1072,6 +1082,29 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
         <h1 className="azu-title" dir="auto">{course[1]}</h1>
         {course[0] && <div dir="auto"><span className="azu-coursebtn-code">{course[0]}</span></div>}
+        {!cat && (() => {
+            const total = resCats.reduce((n, r) => n + (files[r.id] ?? []).length + live.rows.filter(f => f.kind === r.id).length, 0);
+            const latest = sortLive(live.rows).slice().sort((a, b) => b.id - a.id).slice(0, 3);
+            return <>
+                <p className="azu-admin-note" dir="auto">{total === 1 ? t('acad.items_one') : t('acad.items_n', { n: total })}</p>
+                {latest.length > 0 && <div className="azu-course-latest" dir="auto">
+                    <b>{pickLang('Latest added', 'آخر ما اتضاف')}</b>
+                    <div className="azu-course-latest-row">
+                        {latest.map((f) => <button key={f.id} type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => openItem(f)}>
+                            <Icon name="books" size={14} /> {f.title}
+                        </button>)}
+                    </div>
+                </div>}
+            </>;
+        })()}
+        {!cat && terms.length > 0 && <div className="azu-course-latest" dir="auto">
+            <b>{pickLang('Terms from the dictionary', 'مصطلحات من القاموس')}</b>
+            <div className="azu-course-latest-row">
+                {terms.map((tm) => <Link key={tm.en} to="/tools/dictionary" className="azu-btn azu-btn-outline azu-btn-sm">
+                    <bdi dir="ltr">{tm.en}</bdi> · {tm.ar}
+                </Link>)}
+            </div>
+        </div>}
         {!cat && <div className="azu-res-grid" dir="auto">
             {resCats.map(r => {
                 const count = (files[r.id] ?? []).length + live.rows.filter(f => f.kind === r.id).length;
