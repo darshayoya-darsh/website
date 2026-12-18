@@ -236,6 +236,12 @@ export function AlumniPage() {
     const [sent, setSent] = React.useState<ContactRow[] | null>(null);
     const [inbox, setInbox] = React.useState<ContactRow[] | null>(null);
     const [reg, setReg] = React.useState({ ...emptyReg });
+    /* إيميل الحساب بيتحط جاهز في فورم الخريجين: الطالب مش محتاج يكتبه تاني،
+       والإيميل لازم يكون إيميله هو عشان تأكيد الملكية يشتغل. */
+    React.useEffect(() => {
+        const mail = auth?.user.email || '';
+        if (mail) setReg((r) => (r.email ? r : { ...r, email: mail }));
+    }, [auth?.user.email]);
     const [consent, setConsent] = React.useState(false);
     const [token, setToken] = React.useState('');
     const [pendingToken, setPendingToken] = React.useState('');
