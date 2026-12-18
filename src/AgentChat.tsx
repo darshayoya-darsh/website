@@ -2,6 +2,7 @@ import React from 'react';
 import { CopyButton } from '@app/router';
 import { LANE, useAuth } from './auth';
 import { agentProvider, AgentMessage, AgentSource } from './agent';
+import { helpForRoute, pageContextBlock } from './helpCorpus';
 
 /* An embedded full-height viewer renders the page in a full-height frame where
    position:fixed follows the page, not the screen (web build sets no flag and
@@ -194,7 +195,12 @@ export function AgentChat() {
         let started = false;
         try {
             const profile = auth ? { faculty: auth.user.faculty, department: auth.user.department, year: auth.user.year, track: auth.user.track } : undefined;
-            const reply = await agentProvider.send([...messages, userMsg], undefined, {
+            /* الصفحة اللي الطالب واقف عليها بتروح مع السؤال، فالمساعد يرد على حسب المكان
+               اللي هو فيه بدل ما يخمّن. الـWorker مش بيتنشر، فالسياق بيتحط جوه الرسالة
+               نفسها اللي بتتبعت، واللي الطالب شايفه في الشات بيفضل سؤاله زي ما كتبه. */
+            const route = (typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : '') || '/';
+            const wire = [...messages, { ...userMsg, text: q + '\n\n' + pageContextBlock(route, helpForRoute(route)) }];
+            const reply = await agentProvider.send(wire, undefined, {
                 profile,
                 onDelta: (t: string) => {
                     if (!started) { started = true; setBusy(false); setMessages((m: AgentMessage[]) => [...m, { id: aid, role: 'assistant', text: t }]); }
