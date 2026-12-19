@@ -106,7 +106,7 @@ export function SuggAdmin() {
                 </div>}
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? 'Hide' : 'Details'}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? L('Hide', 'إخفاء') : L('Details', 'تفاصيل')}</button>
                 {r.status === 'received' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'reviewing'), L('is now under review.', 'بقى قيد المراجعة.'))}>{L('Start review', 'ابدأ المراجعة')}</button>}
                 {r.status === 'reviewing' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'working'), L('is now in progress.', 'بقى قيد التنفيذ.'))}>{L('Start work', 'ابدأ التنفيذ')}</button>}
                 {r.status === 'working' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'done'), L('Done.', 'خلص.'))}>{L('Mark done', 'علّمه خلص')}</button>}
