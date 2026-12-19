@@ -29,6 +29,8 @@ export interface Grant {
     /* القسم والعنصر جوه القسم لمشرفي الأقسام الجديدة. */
     section?: string | null;
     item?: string | null;
+    /* تابات اللوحة المسموحة له. null = مفيش تحديد = كل التابات زي الأصل. */
+    tabs?: string[] | null;
 }
 
 export interface FileRow {
@@ -118,7 +120,14 @@ export async function myGrants(): Promise<Grant[]> {
        وبنعتبر النشر متاح زي الأصل. (rest() بيرمي استثناء على أي رد مش ناجح،
        فالفallback لازم يكون try/catch، مش فحص r.ok.) */
     const cols = 'id,email,scope,faculty,category,track,year,perms';
-    const q = (withPub: boolean, withSection = true) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}${withSection ? ',section,item' : ''}&order=created_at.desc`;
+    /* عمود tabs زي can_publish: موجود على التجريبي، ولو مش موجود على القاعدة بنقرا من غيره. */
+    const q = (withPub: boolean, withSection = true, withTabs = false) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}${withSection ? ',section,item' : ''}${withTabs ? ',tabs' : ''}&order=created_at.desc`;
+    if (publishColumn) {
+        try {
+            const r = await rest(q(true, true, true));
+            return (await r.json()) as Grant[];
+        } catch { /* عمود tabs مش موجود على القاعدة دي */ }
+    }
     if (publishColumn) {
         try {
             const r = await rest(q(true));
@@ -144,6 +153,12 @@ export async function myGrants(): Promise<Grant[]> {
 export async function addGrant(g: Omit<Grant, 'id'>): Promise<void> {
     await rest('/admin_grants', { method: 'POST', body: JSON.stringify(g) });
 }
+/* تابات اللوحة لمشرف: null = كل التابات زي الأصل. السوبر أدمن بس (RLS على admin_grants). */
+export async function setGrantTabs(id: number, tabs: string[] | null): Promise<void> {
+    const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ tabs }), headers: { Prefer: 'return=minimal' } });
+    if (!r.ok) throw new Error('tabs');
+}
+
 /* بند ٦: صلاحية النشر منفصلة عن التعديل. السوبر أدمن بس (RLS على admin_grants). */
 export async function setGrantPublish(id: number, canPublish: boolean): Promise<void> {
     const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ can_publish: canPublish }), headers: { Prefer: 'return=minimal' } });

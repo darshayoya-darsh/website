@@ -13,7 +13,7 @@ import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
 import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
-    listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
+    listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs,
     uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
@@ -632,6 +632,94 @@ const SECTION_DEFS: { id: string; ar: string; en: string; items?: { id: string; 
     ] },
 ];
 
+
+/* تابات اللوحة اللي السوبر أدمن بيحددها لمشرف. نفس المعرّفات المستخدمة في الشريط.
+   تاب «المجتمع» (سباق الدراسة) مش هنا بقصد: للمالك بس. */
+export const TAB_DEFS: { group: string; tabs: { id: string; ar: string; en: string }[] }[] = [
+    { group: 'الرئيسية', tabs: [
+        { id: 'overview', ar: 'نظرة عامة', en: 'Overview' },
+        { id: 'stats', ar: 'لوحة الأرقام', en: 'Numbers board' },
+    ] },
+    { group: 'المحتوى', tabs: [
+        { id: 'upload', ar: 'رفع ملف', en: 'File upload' },
+        { id: 'files', ar: 'الملفات', en: 'Files' },
+        { id: 'schedule', ar: 'رفع الجدول', en: 'Schedule upload' },
+        { id: 'batch', ar: 'روابط الدفعة', en: 'Batch links' },
+        { id: 'content', ar: 'محتوى الموقع', en: 'Site content' },
+        { id: 'news', ar: 'الأخبار', en: 'News' },
+        { id: 'opps', ar: 'الفرص', en: 'Opportunities' },
+        { id: 'sch', ar: 'المنح', en: 'Scholarships' },
+        { id: 'exp', ar: 'التجارب', en: 'Experiences' },
+        { id: 'acad', ar: 'الأكاديميك', en: 'Academic' },
+        { id: 'rescats', ar: 'تصنيفات المصادر', en: 'Resource categories' },
+        { id: 'adocs', ar: 'مستندات المساعد', en: 'Assistant documents' },
+    ] },
+    { group: 'المجتمع', tabs: [
+        { id: 'community', ar: 'جروبات المجتمع', en: 'Community groups' },
+        { id: 'actadm', ar: 'الأنشطة الطلابية', en: 'Student activities' },
+        { id: 'alumadm', ar: 'الخريجين', en: 'Graduates' },
+    ] },
+    { group: 'الفريق والطلبات', tabs: [
+        { id: 'admins', ar: 'إضافة مشرف', en: 'Add an admin' },
+        { id: 'team', ar: 'المشرفون الحاليون', en: 'Current supervisors' },
+        { id: 'approvals', ar: 'الموافقات', en: 'Approvals' },
+        { id: 'changes', ar: 'طلبات تغيير البيانات', en: 'Academic change requests' },
+    ] },
+    { group: 'النظام', tabs: [
+        { id: 'sugg', ar: 'المقترحات', en: 'Suggestions' },
+        { id: 'msgs', ar: 'الرسائل', en: 'Messages' },
+        { id: 'notifs', ar: 'الإشعارات', en: 'Notifications' },
+        { id: 'accounts', ar: 'الحسابات', en: 'Accounts' },
+        { id: 'feedback', ar: 'تقييمات المساعد', en: 'Assistant feedback' },
+        { id: 'grades', ar: 'مقياس التقديرات', en: 'Grade scale' },
+        { id: 'misses', ar: 'بحث بلا نتيجة', en: 'Searches with no result' },
+        { id: 'trash', ar: 'سلة المحذوفات', en: 'Trash' },
+        { id: 'audit', ar: 'سجل النشاط', en: 'Activity log' },
+        { id: 'logins', ar: 'سجل الدخول', en: 'Sign-in log' },
+    ] },
+];
+
+/* مشرف محدود: كل تابات اللوحة اللي اتحددت له. null = كل التابات (الوضع القديم). */
+function allowedTabSet(grants: Grant[], myEmail: string, isRootUser: boolean): Set<string> | null {
+    if (isRootUser) return null;
+    const mine = grants.filter((x) => (x.email || '').toLowerCase() === myEmail);
+    if (mine.length === 0) return null;
+    if (mine.some((x) => x.tabs == null)) return null;
+    const set = new Set<string>();
+    mine.forEach((x) => (x.tabs || []).forEach((t) => set.add(t)));
+    return set;
+}
+
+
+function TAB_LABEL(id: string): string {
+    for (const g of TAB_DEFS) { const t = g.tabs.find((x) => x.id === id); if (t) return pickLang(t.en, t.ar); }
+    return id;
+}
+
+/* اختيار تابات المشرف: مجمّعة زي شريط اللوحة، وcheckbox. */
+function TabsPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
+    const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+    const all = TAB_DEFS.flatMap((g) => g.tabs.map((t) => t.id));
+    return <div className="azu-admin-card" dir="auto" style={{ marginTop: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            <strong>{pickLang('Tabs this supervisor can open', 'التابات اللي المشرف ده يفتحها')}</strong>
+            <span className="azu-admin-note" style={{ margin: 0 }}>{pickLang(`${value.length} chosen`, `${value.length} متعلم`)}</span>
+            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => onChange(all)}>{pickLang('All', 'الكل')}</button>
+            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => onChange([])}>{pickLang('None', 'مسح')}</button>
+        </div>
+        {TAB_DEFS.map((grp) => <div key={grp.group} style={{ marginTop: 8 }}>
+            <p className="azu-admin-note" style={{ margin: '6px 0' }}>{grp.group}</p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {grp.tabs.map((t) => <label key={t.id} className="azu-check" style={{ margin: 0 }}>
+                    <input type="checkbox" checked={value.includes(t.id)} onChange={() => toggle(t.id)} />
+                    {pickLang(t.en, t.ar)}
+                </label>)}
+            </div>
+        </div>)}
+        <p className="azu-admin-note">{pickLang('Tabs that are not ticked do not appear for this supervisor at all, and the database refuses their calls too.', 'التابات اللي مش متعلمة مش بتظهر للمشرف ده خالص، والقاعدة بترفض نداءاتها كمان.')}</p>
+    </div>;
+}
+
 function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Promise<void> }) {
     const [email, setEmail] = React.useState('');
     /* القسم بيتختار الأول (زي ما مصطفى طلب)، والكلية/المستوى بتظهر جواه بس لو القسم أكاديمك. */
@@ -644,6 +732,10 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     const [year, setYear] = React.useState('');
     const [perms, setPerms] = React.useState<'full' | 'upload_only'>('full');
     const [canPub, setCanPub] = React.useState(false);
+    /* تابات اللوحة المسموحة للمشرف الجديد. إجباري واحدة على الأقل. */
+    const [tabs, setTabs] = React.useState<string[]>([]);
+    const [tabsEdit, setTabsEdit] = React.useState<number | null>(null);
+    const [tabsDraft, setTabsDraft] = React.useState<string[]>([]);
     const [rmId, setRmId] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
@@ -654,13 +746,13 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     const SEC = SECTION_DEFS.find((x) => x.id === section)!;
     const ready = email.includes('@') && (section === 'academic'
         ? !!faculty && (scope === 'faculty' || (department && (scope === 'track' || year)))
-        : (!SEC.items || !!item));
+        : (!SEC.items || !!item)) && tabs.length > 0;
 
     const add = async () => {
         if (!ready || busy) return;
         setBusy(true); setErr(''); setOk('');
         try {
-            const base = { email: email.trim().toLowerCase(), perms, ...(canPublishColumn() ? { can_publish: canPub } : {}) };
+            const base = { email: email.trim().toLowerCase(), perms, tabs, ...(canPublishColumn() ? { can_publish: canPub } : {}) };
             await addGrant(section === 'academic'
                 ? { ...base, scope, faculty, category, section: 'academic', item: null,
                     track: scope === 'faculty' ? null : department,
@@ -668,6 +760,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 : { ...base, scope: 'section' as Scope, section, item: item || null, faculty: '', category: 'basic' as const, track: null, year: null });
             setOk(`${email.trim()} was added as a supervisor.`);
             setEmail('');
+            setTabs([]);
             await reload();
         } catch (ex) { setErr(humanErr(ex, 'Could not add. Try again.')); }
         finally { setBusy(false); }
@@ -713,6 +806,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             </Select>}
         </div>}
         <PermsPicker scope={scope} value={perms} onChange={setPerms} />
+        <TabsPicker value={tabs} onChange={setTabs} />
         <label className="azu-check" style={{ marginBottom: 8 }}>
             <input type="checkbox" checked={canPub} onChange={(e) => setCanPub(e.target.checked)} />
             {pickLang('Can publish too (edit + publish)', 'يقدر ينشر كمان (تعديل + نشر)')}
@@ -737,8 +831,26 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                         catch { setErr(pickLang('Could not change publishing. Try again.', 'مش قادرين نغيّر صلاحية النشر. جرّب تاني.')); }
                         finally { setBusy(false); }
                     }}>{g.can_publish ? pickLang('Withdraw publishing', 'اسحب صلاحية النشر') : pickLang('Allow publishing', 'اسمح بالنشر')}</button>
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => {
+                        setTabsEdit(g.id); setTabsDraft(g.tabs == null ? [] : [...g.tabs]); setErr(''); setOk('');
+                    }}>{pickLang('Change tabs', 'تعديل التابات')}</button>
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>{tr('adm.t.remove')}</button>
                 </div>
+                {tabsEdit === g.id && <div className="azu-admin-card" style={{ marginTop: 10 }}>
+                    <TabsPicker value={tabsDraft} onChange={setTabsDraft} />
+                    <p className="azu-admin-note">{pickLang('Tick nothing to keep this supervisor unrestricted (all tabs).', 'لو مفيش ولا تاب متعلم، المشرف ده يفضل على كل التابات زي الأصل.')}</p>
+                    <div className="azu-admin-row-actions">
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={async () => {
+                            setBusy(true); setErr(''); setOk('');
+                            try {
+                                await setGrantTabs(g.id, tabsDraft.length ? tabsDraft : null);
+                                setOk(pickLang('Tabs updated.', 'التابات اتحدثت.')); setTabsEdit(null); await reload();
+                            } catch { setErr(pickLang('Could not change the tabs. Try again.', 'مش قادرين نغيّر التابات. جرّب تاني.')); }
+                            finally { setBusy(false); }
+                        }}>{pickLang('Save tabs', 'حفظ التابات')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setTabsEdit(null)}>{pickLang('Cancel', 'إلغاء')}</button>
+                    </div>
+                </div>}
             </div>)}
             {grants.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_supervisors_appointed_yet')}</p>}
         </div>
@@ -2080,6 +2192,9 @@ export function AdminPage() {
     }, []);
 
     const isSuper = session?.user.role === 'admin';
+    /* المالك شايف كل التابات دايمًا؛ غير المالك بيتقيد بالتابات المحددة له. */
+    const [root, setRoot] = React.useState(false);
+    React.useEffect(() => { if (isSuper) isRoot().then(setRoot).catch(() => setRoot(false)); }, [isSuper]);
 
     const [filesMore, setFilesMore] = React.useState(false);
     const loadMoreFiles = async () => {
@@ -2231,12 +2346,17 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
     </div>;
 }
 
-    const cur: Tab = groups.some((gr) => gr.tabs.some((t) => t.id === tab)) ? tab : 'overview';
+    /* التابات المسموحة: null = كل التابات (الوضع القديم). «نظرة عامة» تفضل دايمًا. */
+    const allowed = allowedTabSet(g, (session?.user.email || '').toLowerCase(), root);
+    const visGroups = allowed === null ? groups : groups
+        .map((gr) => ({ ...gr, tabs: gr.tabs.filter((t) => t.id === 'overview' || allowed.has(t.id)) }))
+        .filter((gr) => gr.tabs.length > 0);
+    const cur: Tab = visGroups.some((gr) => gr.tabs.some((t) => t.id === tab)) ? tab : 'overview';
     return <section className="azu-section azu-flow">
         {head}
         {loadErr && <p className="azu-admin-err" dir="auto" role="alert">{loadErr}</p>}
         <div className="azu-admin-shell">
-            <AdminTabNav groups={groups} cur={cur} pick={pick} label={tr('adm.nav_label')} />
+            <AdminTabNav groups={visGroups} cur={cur} pick={pick} label={tr('adm.nav_label')} />
             <div className="azu-admin-main">
                 {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} />}
                 {cur === 'stats' && !!isSuper && <StatsBoard />}
