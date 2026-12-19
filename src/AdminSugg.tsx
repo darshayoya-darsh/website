@@ -1,7 +1,7 @@
 import { pickLang } from './labels';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
-const CAT_AR_AR: Record<string, string> = { suggestion: 'اقتراح', complaint: 'شكوى', technical: 'مشكلة تقنية', inquiry: 'استفسار', praise: 'شكر' };
+const CAT_AR_AR: Record<string, string> = { suggestion: 'اقتراح', complaint: 'شكوى', technical: 'مشكلة تقنية', inquiry: 'استفسار', praise: 'شكر', sample: 'اقتراح عينة' };
 const ST_AR_AR: Record<string, string> = { received: 'مستلم', reviewing: 'قيد المراجعة', working: 'قيد التنفيذ', done: 'خلص', closed: 'مقفول' };
 import React from 'react';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
