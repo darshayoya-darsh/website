@@ -89,10 +89,10 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
                 category: 'sample',
                 target_section: 'Tools',
                 description: [
-                    `اقتراح عينة للمكتبة / Sample suggestion`,
+                    `اقتراح عينة للمكتبة — Sample suggestion`,
                     `الاسم بالعربي: ${nameAr.trim()}`,
                     `الاسم بالإنجليزي: ${nameEn.trim()}`,
-                    `صور المقاسات: 4x=${paths['img_4x']} | 10x=${paths['img_10x']} | 40x=${paths['img_40x']} | 100x=${paths['img_100x']}`,
+                    `صور المقاسات: 4× ${paths['img_4x']} | 10× ${paths['img_10x']} | 40× ${paths['img_40x']} | 100× ${paths['img_100x']}`,
                 ].join('\n'),
                 attachment_key: attachment,
                 contact_name: String(uname).slice(0, 80),

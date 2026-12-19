@@ -86,8 +86,10 @@ export function SuggAdmin() {
                 <span className="azu-admin-row-meta" dir="ltr">{r.ref}</span>
                 <span className="azu-admin-row-meta">{L(SUGG_CAT_AR[r.category] || r.category, CAT_AR_AR[r.category] || r.category)} · {r.target_section} · {L(SUGG_STATUS_AR[r.status] || r.status, ST_AR_AR[r.status] || r.status)} · {fmtDate(r.created_at)}</span>
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
-                    <span className="azu-admin-row-meta" dir="auto" style={{ whiteSpace: 'pre-wrap', unicodeBidi: 'plaintext', display: 'block', textAlign: 'start' }}>{r.description}</span>
-                    <span className="azu-admin-row-meta">Name: {r.contact_name} · Email: <span dir="ltr">{r.contact_email}</span></span>
+                    <div dir="auto" style={{ display: 'grid', gap: 4 }}>
+                        {r.description.split(/\r?\n/).filter((ln) => ln.trim()).map((ln, i) => <span key={i} className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap', unicodeBidi: 'plaintext', display: 'block', textAlign: 'start' }}>{ln}</span>)}
+                    </div>
+                    <span className="azu-admin-row-meta">{L('Name: ', 'الاسم: ')}{r.contact_name} · {L('Email: ', 'الإيميل: ')}<span dir="ltr">{r.contact_email}</span></span>
                     {r.attachment_key && (() => {
                         const m = r.attachment_key.match(/-n([A-Za-z0-9_-]+)\./);
                         /* الوسم بقى slug مقروء (a-z0-9-)، بنعرضه زي ما هو */
