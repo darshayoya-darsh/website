@@ -8,8 +8,14 @@ export default function SessionExpired() {
     const [open, setOpen] = React.useState(false);
     React.useEffect(() => {
         const on = () => setOpen(true);
+        /* طلب مسجّل نجح = الجلسة لسه شغالة، فالشريط يتشال بدل ما يفضل فوق اللوحة. */
+        const off = () => setOpen(false);
         window.addEventListener('azu:session-expired', on);
-        return () => { window.removeEventListener('azu:session-expired', on); };
+        window.addEventListener('azu:session-ok', off);
+        return () => {
+            window.removeEventListener('azu:session-expired', on);
+            window.removeEventListener('azu:session-ok', off);
+        };
     }, []);
     if (!open) return null;
     return <div className="azu-session-bar" role="alert">
