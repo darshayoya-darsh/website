@@ -41,6 +41,8 @@ export function communityError(e: unknown): string {
     const raw = String((e as { message?: string })?.message ?? e ?? '');
     for (const [code, en, ar] of ERRORS) if (raw.includes(code)) return pickLang(en, ar);
     if (/community_groups_url_chk|invite_url/.test(raw)) return pickLang('The link must be a WhatsApp invite link.', 'اللينك لازم يكون لينك دعوة واتساب.');
+    if (/community_groups_capacity_chk|capacity/.test(raw)) return pickLang('Capacity must be between 10 and 1024.', 'السعة لازم تكون بين ١٠ و١٠٢٤.');
+    if (/community_groups_members_chk|member_count/.test(raw)) return pickLang('The member count is larger than the capacity.', 'عدد الأعضاء أكبر من السعة.');
     return pickLang('Something went wrong. Try again.', 'حصل خطأ. جرّب تاني.');
 }
 

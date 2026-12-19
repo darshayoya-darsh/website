@@ -219,8 +219,15 @@ export function AdminCommunity() {
     const submitNew = (e: React.FormEvent) => {
         e.preventDefault();
         if (!url.trim()) return;
+        /* السعة ليها حد أدنى ١٠ في قاعدة البيانات. قبل كده كان أي رقم أقل بيروح للسيرفر
+           ويرجع «حصل خطأ، جرّب تاني» من غير ما يقول السبب. */
+        const cap = Number(capacity) || 1000;
+        if (!Number.isFinite(cap) || cap < 10 || cap > 1024) {
+            setMsg({ kind: 'err', text: L('Capacity must be between 10 and 1024.', 'السعة لازم تكون بين ١٠ و١٠٢٤.') });
+            return;
+        }
         act('create', async () => {
-            await createGroup({ faculty: fac, kind, url, capacity: Number(capacity) || 1000, note });
+            await createGroup({ faculty: fac, kind, url, capacity: cap, note });
             setUrl(''); setNote('');
         }, L('Group added.', 'الجروب اتضاف.'));
     };
