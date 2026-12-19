@@ -104,15 +104,20 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
         return '';
     };
 
+    /* رقم المستلمين بيتحسب مع كل تغيير في الجمهور، عشان المعاينة اللي فوق
+       وصندوق التأكيد يقولوا نفس الرقم بالظبط. */
     const [reach, setReach] = React.useState<number | null>(null);
     React.useEffect(() => {
-        if (!ask) { setReach(null); return; }
         let alive = true;
+        setReach(null);
         notifAudience(faculty || null, department || null, year ? Number(year) : null)
             .then((n) => { if (alive) setReach(n); })
             .catch(() => { if (alive) setReach(null); });
         return () => { alive = false; };
-    }, [ask, faculty, department, year]);
+    }, [faculty, department, year]);
+    const reachText = reach === null ? '' : plural(reach,
+        { one: '{n} account will get it', other: '{n} accounts will get it' },
+        { one: 'حساب واحد هيوصله', two: 'حسابين هيوصلهم', few: '{n} حسابات هيوصلهم', many: '{n} حساب هيوصله' });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         setErr(''); setOk('');
@@ -238,6 +243,9 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
                     </label>
                 </div>
 
+                {kind === 'later' && <p className="azu-admin-note" dir="auto" style={{ marginTop: -2 }}>{L(
+                    'How to set it: pick the day and the time, then the timezone they belong to. For students in Egypt keep Cairo. Example: 19:00 Cairo means 7 in the evening Cairo time, and every student sees it in their own clock. The time is stored as one fixed moment, so daylight saving is handled for you.',
+                    'إزاي تحددها: اختار اليوم والوقت، وبعدهم المنطقة الزمنية بتاعتهم. لو الطلبة في مصر سيبها «القاهرة». مثال: 19:00 القاهرة = ٧ مساءً بتوقيت القاهرة، وكل طالب بيشوفها بساعته. الوقت بيتخزن كلحظة واحدة ثابتة، فالتوقيت الصيفي محسوب لوحده.')}</p>}
                 {kind === 'later' && <div className="azu-admin-row-actions" style={{ flexWrap: 'wrap', gap: 8 }}>
                     <label className="azu-field"><span>{L('Day', 'اليوم')}</span>
                         <input type="date" value={date} onChange={(e) => setDate(e.target.value)} dir="ltr" min={tomorrow()} />
@@ -266,7 +274,7 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
                 </div>
 
                 <div className="azu-admin-note" dir="auto">
-                    {L('Recipients', 'المستلمون')}: {scope}
+                    {L('Recipients', 'المستلمون')}: {scope}{reachText ? ` — ${reachText}` : ''}
                     {kind === 'later' && sendAt && <>
                         <br />{L('Goes out', 'هيتبعت')}: <b>{formatInTz(sendAt.toISOString(), tz, lang)}</b> ({TZS.find((z) => z.id === tz)?.[lang] || tz})
                     </>}
@@ -299,6 +307,15 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
         <div className="azu-admin-card">
             <div className="azu-admin-h"><Icon name="clock" size={18} /> {L('Scheduled notifications', 'الإشعارات المجدولة')}{rows ? ` (${rows.filter((r) => r.status === 'pending').length})` : ''}</div>
             <p className="azu-admin-note" dir="auto">{L('Each row goes out once, at its own moment, to its own audience. A sent row stays here as a record of what went out and when.', 'كل صف بيتبعت مرة واحدة في ميعاده ولجمهوره. الصف بعد الإرسال بيفضل هنا كسجل للي اتبعت وامتى.')}</p>
+            {rows && rows.length > 0 && (() => {
+                const sent = rows.filter((r) => r.status === 'sent' && r.sent_at).sort((a, b) => String(b.sent_at).localeCompare(String(a.sent_at)))[0];
+                const next = rows.filter((r) => r.status === 'pending').sort((a, b) => String(a.send_at).localeCompare(String(b.send_at)))[0];
+                return <p className="azu-admin-note" dir="auto">
+                    <b>{L('Last sent', 'آخر إرسال')}:</b> {sent ? formatInTz(String(sent.sent_at), sent.tz, lang) : L('nothing sent yet', 'مفيش إرسال لسه')}
+                    {' · '}
+                    <b>{L('Next send', 'الإرسال الجاي')}:</b> {next ? formatInTz(next.send_at, next.tz, lang) : L('nothing scheduled', 'مفيش حاجة مجدولة')}
+                </p>;
+            })()}
             {rows === null && <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>}
             {listErr && <div className="azu-admin-err" dir="auto">{listErr}</div>}
             {rows && rows.length === 0 && <p className="azu-admin-note" dir="auto">{L('Nothing scheduled yet.', 'مفيش حاجة مجدولة لحد دلوقتي.')}</p>}
