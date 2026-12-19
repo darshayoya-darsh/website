@@ -2,7 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from '@app/router';
 import { pickLang } from '../labels';
-import { getAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from '../auth';
+import { getAuth } from '../auth';
 import { suggSubmit, suggUploadImage } from '../sugg';
 import { humanErr } from '../errs';
 
@@ -11,9 +11,8 @@ import { humanErr } from '../errs';
    الصور بتروح لمخزن خاص (bucket مش عام)، والصف في جدول sample_suggestions
    بحالة pending لحد ما الإشراف يراجعها. */
 
-const BUCKET = 'sample-suggestions';
 const MAGS = [4, 10, 40, 100] as const;
-const MAX_BYTES = 8 * 1024 * 1024;
+const MAX_BYTES = 2 * 1024 * 1024;
 
 type Mag = typeof MAGS[number];
 
@@ -40,21 +39,15 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
     const pick = (m: Mag, f: File | null) => {
         setErr('');
         if (f && !f.type.startsWith('image/')) { setErr(L('Every file has to be an image.', 'كل ملف لازم يكون صورة.')); return; }
-        if (f && f.size > MAX_BYTES) { setErr(L('Each image must be smaller than 8 MB.', 'كل صورة لازم تكون أقل من ٨ ميجا.')); return; }
+        if (f && f.size > MAX_BYTES) { setErr(L('Each image must be smaller than 2 MB.', 'كل صورة لازم تكون أقل من ٢ ميجا.')); return; }
         setFiles((prev) => ({ ...prev, [m]: f }));
     };
 
-    const upload = async (m: Mag, f: File, uid: string): Promise<string> => {
-        const at = await ensureFreshToken();
-        const ext = (f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-        const path = `${uid}/${Date.now()}-${m}x.${ext}`;
-        const r = await fetch(`${SUPA_URL}/storage/v1/object/${BUCKET}/${path}`, {
-            method: 'POST',
-            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': f.type || 'image/jpeg', 'x-upsert': 'true' },
-            body: f,
-        });
-        if (!r.ok) throw new Error(L(`The ${m}x image could not be uploaded.`, `صورة ${m}x ما اترفعتش.`));
-        return path;
+    /* كل الصور بتروح للـWorker (تخزين B2) — مش bucket سوبابيز، عشان مفيش سياسة
+       تخزين على الحي وكانت أول صورة بتفشل والباقي ما بيتبعتش. */
+    const uploadOne = async (m: Mag, f: File, slug: string): Promise<string> => {
+        try { return await suggUploadImage(f, `${slug}-${m}x`); }
+        catch { return ''; }
     };
 
     const submit = async () => {
@@ -66,23 +59,22 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
         if (missing.length) { setErr(L(`Four images are required — missing: ${missing.map((m) => `${m}x`).join(', ')}.`, `الأربع صور إجباريين — الناقص: ${missing.map((m) => `${m}x`).join('، ')}.`)); return; }
         setBusy(true);
         try {
-            const uid = session.user.id;
+            const slug0 = (nameEn.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'sample').slice(0, 40);
             const paths: Record<string, string> = {};
             for (const m of MAGS) {
                 setProgress(L(`Uploading the ${m}x image…`, `بيرفع صورة ${m}x…`));
-                paths[`img_${m}x`] = await upload(m, files[m] as File, uid);
+                paths[`img_${m}x`] = await uploadOne(m, files[m] as File, slug0);
+            }
+            if (!paths['img_4x'] && !paths['img_10x'] && !paths['img_40x'] && !paths['img_100x']) {
+                throw new Error(L('The images could not be uploaded. Try again.', 'الصور ما اترفعتش. جرّب تاني.'));
             }
             setProgress(L('Saving the suggestion…', 'بيحفظ الاقتراح…'));
             /* الصورة الأساسية بتروح لنفس مسار صور المقترحات (sugg/…) عشان تظهر
                كرابط في اللوحة، وباقي المقاسات بتتحفظ في وصف المقترح. */
-            let attachment: string | null = null;
-            const slug = (nameEn.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'sample').slice(0, 40);
-            try {
-                const k = await suggUploadImage(files[40] as File, `${slug}-40x`);
-                /* لو المفتاح مش بالشكل اللي جدول المقترحات بيقبله، سيبنا Attachment_key فاضي
-                   بدل ما الإرسال كله يفشل — مسارات الصور الأربعة محفوظة في الوصف. */
-                attachment = /^sugg\/[0-9a-f-]{36}\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(k) ? k : null;
-            } catch { attachment = null; }
+            const k40 = paths['img_40x'];
+            /* لو المفتاح مش بالشكل اللي جدول المقترحات بيقبله، سيبنا Attachment_key فاضي
+               بدل ما الإرسال كله يفشل — مسارات الصور الأربعة محفوظة في الوصف. */
+            const attachment: string | null = k40 && /^sugg\/[0-9a-f-]{36}\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(k40) ? k40 : null;
             const uname = (session.user as any)?.user_metadata?.full_name || (session.user as any)?.user_metadata?.name || nameEn.trim();
             const ref = await suggSubmit({
                 title: `${nameAr.trim()} — ${nameEn.trim()}`.slice(0, 120),
