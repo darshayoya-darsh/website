@@ -14,7 +14,7 @@ import {
     Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
     myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
     listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper,
-    uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, loginLogReady, acadSearch,
+    uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch,
     NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
 } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
@@ -1130,8 +1130,9 @@ function SignInPanel() {
     const [err, setErr] = React.useState('');
     React.useEffect(() => {
         let live = true;
-        loginLogReady().then((ok) => { if (live) setReady(ok); }).catch(() => { if (live) setReady(false); });
-        listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); } }).catch(() => { if (live) setErr(pickLang('Could not load the sign-in log.', 'مش قادرين نحمل سجل الدخول.')); });
+        /* مفيش فحص للـOpenAPI: جذر /rest/v1 بيرجّع 401 «Secret API key required».
+           وجود السجل نفسه هو الدليل إن التسجيل شغّال. */
+        listSignIns(400).then((r) => { if (live) { setRows(r); setErr(''); setReady(true); } }).catch(() => { if (live) setErr(pickLang('Could not load the sign-in log.', 'مش قادرين نحمل سجل الدخول.')); });
         return () => { live = false; };
     }, []);
     const when = (ts: string) => { try { return new Date(ts).toLocaleString(dateLoc(), { dateStyle: 'short', timeStyle: 'short' }); } catch { return ts; } };
