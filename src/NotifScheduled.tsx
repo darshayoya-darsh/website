@@ -89,9 +89,21 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
     const instant = kind === 'now' ? zonedToInstant(date, time, tz) : null;
     const sendAt = kind === 'later' ? zonedToInstant(date, time, tz) : null;
     const past = !!sendAt && sendAt.getTime() <= Date.now();
+    /* اسم الكلية/القسم بلغة الواجهة الحالية: الواجهة الإنجليزية كانت بتوري الاسم
+       العربي، والاختيار نفسه بالإنجليزي — فالسطر كان بيخلط اللغتين. */
+    const facultyName = (id: string) => {
+        const f = FACULTIES.find((x) => x.id === id);
+        if (!f) return id;
+        return lang === 'ar' ? f.ar : `${f.en} — ${f.city}`;
+    };
+    const deptName = (id: string) => {
+        const d = DEPARTMENTS.find((x) => x.id === id);
+        if (!d) return id;
+        return lang === 'ar' ? d.ar : d.en;
+    };
     const scope = [
-        faculty ? (FACULTIES.find((f) => f.id === faculty)?.ar || faculty) : L('All faculties', 'كل الكليات'),
-        department ? (DEPARTMENTS.find((d) => d.id === department)?.ar || department) : L('All departments', 'كل الأقسام'),
+        faculty ? facultyName(faculty) : L('All faculties', 'كل الكليات'),
+        department ? deptName(department) : L('All departments', 'كل الأقسام'),
         year ? YEAR_NAMES[Number(year)] : L('All years', 'كل السنوات'),
     ].join(' — ');
 

@@ -281,9 +281,20 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
     try {
         const base = 'full_name,role,avatar_path,faculty,department,year,track';
         /* `status` exists after the no-guests migration; before it the first query fails and the plain one is used. */
-        const rows = await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status,email_verified_at`, undefined, access_token)
-            .catch(() => api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status`, undefined, access_token))
-            .catch(() => api(`/rest/v1/profiles?id=eq.${user.id}&select=${base}`, undefined, access_token));
+        const read = async () => {
+            try { return await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status,email_verified_at`, undefined, access_token); }
+            catch {
+                try { return await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status`, undefined, access_token); }
+                catch { return await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base}`, undefined, access_token); }
+            }
+        };
+        let rows: any;
+        try { rows = await read(); }
+        catch (e) {
+            /* محاولة تانية بعد لحظة: الرفض اللحظي في الشبكة مش معناه إن الحساب مالوش بروفايل. */
+            await new Promise((r) => setTimeout(r, 700));
+            rows = await read();
+        }
         if (Array.isArray(rows) && rows[0]) {
             role = rows[0].role || 'student';
             fullName = rows[0].full_name || fullName;
@@ -292,7 +303,15 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
             faculty = rows[0].faculty || null; department = rows[0].department || null; year = rows[0].year || null; track = rows[0].track || null;
             if ('email_verified_at' in rows[0]) emailVerified = !!rows[0].email_verified_at;
         }
-    } catch { /* profile row may lag the signup trigger by a beat */ }
+    } catch (e: any) {
+        /* صف البروفايل ممكن يتأخر لحظة بعد إنشاء الحساب، لكن فشل القراءة نفسها
+           (شبكة أو صلاحية) مش معناه «طالب». قبل كده كنا بنسقط على بروفايل طالب
+           فاضي، فالأدمن كان بيتحوّل طالب ويقفل من اللوحة من غير أي رسالة. */
+        const why = String((e && (e.message || e.code)) || 'profile read failed');
+        try { sessionStorage.setItem('azu_profile_err', `${Date.now()} ${why}`); } catch { /* private mode */ }
+        console.warn('[auth] profile read failed', why);
+        throw new Error(t('auth.err.profile_load'));
+    }
     /* A supervisor is a student account with a row in admin_grants. The data gate must let
        them in even when their own academic data is empty, exactly like the database rule,
        so the grant is read once here instead of on every render. */
