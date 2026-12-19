@@ -583,7 +583,7 @@ Object.assign(STRINGS, {
     'adm.t.last_activity_none': { en: 'Last activity: none recorded yet', ar: 'آخر نشاط: لسه مفيش حاجة متسجلة' },
     'adm.t.perm_upload_only_label': { en: 'Upload files only', ar: 'رفع ملفات بس' },
     'adm.t.the_system': { en: 'The system', ar: 'النظام' },
-    'adm.t.log_note': { en: 'The last {n} supervisor actions (upload, edit, delete, adding and removing supervisors, request decisions). Logging started when the feature was enabled and does not include earlier activity.', ar: 'آخر {n} إجراء للمشرفين (رفع، تعديل، حذف، إضافة وإزالة مشرفين، قرارات الطلبات). التسجيل بدأ أول ما الخاصية اتشغّلت، ومش شامل النشاط الأقدم.' },
+    'adm.t.log_note': { en: 'The last {n} supervisor actions (upload, edit, delete, adding and removing supervisors, request decisions). Each row names the item it touched. Logging started when the feature was enabled and does not include earlier activity.', ar: 'آخر {n} إجراء للمشرفين (رفع، تعديل، حذف، إضافة وإزالة مشرفين، قرارات الطلبات). كل صف بيقول اسم العنصر اللي اتغيّر. التسجيل بدأ أول ما الخاصية اتشغّلت، ومش شامل النشاط الأقدم.' },
     'adm.t.filter_all': { en: 'All', ar: 'الكل' },
     'adm.t.filter_files': { en: 'Files', ar: 'الملفات' },
     'adm.t.filter_team': { en: 'Team and requests', ar: 'الفريق والطلبات' },
