@@ -5950,4 +5950,4 @@ html.pal-mid .azu-viewer .azu-suggest-pick, html.pal-dark .azu-viewer .azu-sugge
 
 /* زرار اختيار الصورة: شكل زرار حقيقي وواضح في الفاتح والغامق */
 .azu-suggest-pick { display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; cursor: pointer; text-align: center; border-radius: 10px; font-weight: 600; background: rgba(75,107,99,.14); color: #1f3a35; border: 1px solid rgba(75,107,99,.55); }
-html.pal-mid .azu-suggest-pick, html.pal-dark .azu-suggest-pick { background: rgba(247,240,220,.14); color: #f7f0dc; border-color: rgba(247,240,220,.5); }
+html.pal-new .azu-suggest-pick, html.pal-mid .azu-suggest-pick, html.pal-dark .azu-suggest-pick { background: rgba(247,240,220,.14); color: #f7f0dc; border-color: rgba(247,240,220,.5); }
