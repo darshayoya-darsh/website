@@ -1796,9 +1796,11 @@ function SearchMissAdmin() {
     </div>;
 }
 
-function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, facultyIds, requests, reload, go }: {
+function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, facultyIds, requests, reload, go, canTab }: {
     role: string; g: Grant[]; files: FileRow[]; mineFiles: FileRow[]; isSuper: boolean; isFacultyAdmin: boolean; facultyIds: string[];
     requests: AdminRequest[]; reload: () => Promise<void>; go: (t: Tab) => void;
+    /* تاب مسموح للمشرف ده؟ التابات الممنوعة مش بتتعرض، حتى الاختصارات. */
+    canTab: (t: string) => boolean;
 }) {
     const [audit, setAudit] = React.useState<AuditRow[] | null>(null);
     const [spin, setSpin] = React.useState(false);
@@ -1858,10 +1860,10 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
             </div>}
             <div className="azu-minihead">{tr('adm.t.shortcuts')}</div>
             <div className="azu-admin-chips">
-                <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>{tr('adm.t.file_upload')}</button>
-                <button type="button" className="azu-admin-chip" onClick={() => go('files')}>{tr('adm.t.files')}</button>
-                <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>{tr('adm.t.schedule_upload')}</button>
-                {isSuper && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>{tr('adm.t.activity_log')}</button>}
+                {canTab('upload') && <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>{tr('adm.t.file_upload')}</button>}
+                {canTab('files') && <button type="button" className="azu-admin-chip" onClick={() => go('files')}>{tr('adm.t.files')}</button>}
+                {canTab('schedule') && <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>{tr('adm.t.schedule_upload')}</button>}
+                {isSuper && canTab('audit') && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>{tr('adm.t.activity_log')}</button>}
             </div>
             {!isSuper && <><div className="azu-minihead">{tr('adm.t.your_permission_scope')}</div>
                 <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
@@ -2250,7 +2252,7 @@ export function AdminPage() {
     const isFacultyAdmin = !isSuper && facultyIds.length > 0;
     const deptGrant = !isSuper && !isFacultyAdmin ? g.find((x) => x.scope === 'track' && x.perms !== 'upload_only') : undefined;
     const isDeptAdmin = !!deptGrant;
-    const role = isSuper ? tr('adm.role.super') : isDeptAdmin ? tr('adm.role.dept') : isFacultyAdmin ? tr('adm.role.faculty') : g.some((x) => x.scope === 'cohort') ? tr('adm.role.cohort') : g.some((x) => x.scope === 'track') ? tr('adm.role.dept') : tr('adm.role.supervisor');
+    const role = (isSuper && root) ? tr('adm.role.super') : isSuper ? pickLang('supervisor', 'مشرف') : isDeptAdmin ? tr('adm.role.dept') : isFacultyAdmin ? tr('adm.role.faculty') : g.some((x) => x.scope === 'cohort') ? tr('adm.role.cohort') : g.some((x) => x.scope === 'track') ? tr('adm.role.dept') : tr('adm.role.supervisor');
     const pending = requests.filter((r) => r.status === 'pending').length;
     const mineFiles = files.filter((f) => canManage(g, !!isSuper, f.faculty, f.department, f.year));
     /* مشرف القسم بيشوف تاب قسمه بس — من غير ما ياخد صلاحيات نطاق كاملة. */
@@ -2354,6 +2356,7 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
     const visGroups = allowed === null ? groups : groups
         .map((gr) => ({ ...gr, tabs: gr.tabs.filter((t) => t.id === 'overview' || allowed.has(t.id)) }))
         .filter((gr) => gr.tabs.length > 0);
+    const canTab = (t: string) => allowed === null || t === 'overview' || allowed.has(t);
     const cur: Tab = visGroups.some((gr) => gr.tabs.some((t) => t.id === tab)) ? tab : 'overview';
     return <section className="azu-section azu-flow">
         {head}
@@ -2361,7 +2364,7 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
         <div className="azu-admin-shell">
             <AdminTabNav groups={visGroups} cur={cur} pick={pick} label={tr('adm.nav_label')} />
             <div className="azu-admin-main">
-                {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} />}
+                {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} canTab={canTab} />}
                 {cur === 'stats' && !!isSuper && <StatsBoard />}
                 {cur === 'grades' && !!isSuper && <GradeScaleAdmin />}
                 {cur === 'misses' && !!isSuper && <SearchMissAdmin />}
