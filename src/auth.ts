@@ -28,6 +28,11 @@ const SITE_URL = 'https://darshayoya-darsh.github.io/website/' + (LANE === 'test
 const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
 export const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
+/* علامة التحقق بتتحفظ في localStorage مربوطًة بـtotp timestamp بتاع التوكن نفسه،
+   مش بوقت محلي: تاب جديد أو نافذة جديدة بتورث التحقق، وساعة الجهاز مالهاش دخل.
+   بتتمسح مع أي إنهاء جلسة، وأي إعادة تسجيل للعامل. */
+const MFA_OK_KEY = LANE === 'test' ? 'azu_test_mfa_ok' : 'azu_mfa_ok';
+function clearMfaMarker() { try { localStorage.removeItem(MFA_OK_KEY); } catch { /* private mode */ } }
 
 export interface SignupAcad { faculty: string; dept: string; year: string; track: string; gradYear?: string; kind?: 'student' | 'alumni'; type?: string; }
 export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
@@ -56,6 +61,7 @@ function setSession(s: AuthSession | null) {
             localStorage.setItem(HAS_ACCOUNT_KEY, '1');
         } else localStorage.removeItem(LS_KEY);
     } catch { /* private mode */ }
+    if (!s) clearMfaMarker();
     emit();
 }
 
@@ -907,7 +913,6 @@ export function isReauthError(e: unknown): boolean {
    authenticator code was verified within the last hour (see is_super() in
    db/2026-11-28-super-mfa.sql). These helpers drive the UI side of that. */
 const MFA_WINDOW_S = 3600;
-const MFA_TAB_KEY = LANE === 'test' ? 'azu_test_mfa_tab' : 'azu_mfa_tab';
 
 function claims(at: string): any {
     try { return JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; }
@@ -924,10 +929,10 @@ export function needsMfa(s: AuthSession | null): boolean {
     if (!s || s.user.role !== 'admin') return false;
     const t = totpTime(s.access_token);
     if (!t || Date.now() / 1000 - t > MFA_WINDOW_S) return true;
-    try { return sessionStorage.getItem(MFA_TAB_KEY) !== String(t); } catch { return true; }
+    try { return localStorage.getItem(MFA_OK_KEY) !== String(t); } catch { return true; }
 }
 function markTabVerified(at: string) {
-    try { sessionStorage.setItem(MFA_TAB_KEY, String(totpTime(at))); } catch { /* private mode */ }
+    try { localStorage.setItem(MFA_OK_KEY, String(totpTime(at))); } catch { /* private mode */ }
     emit();
 }
 export interface MfaState { factorId: string | null; }
@@ -938,6 +943,7 @@ export async function mfaStatus(): Promise<MfaState> {
     return { factorId: f ? f.id : null };
 }
 export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: string }> {
+    clearMfaMarker();
     const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
     const d = await api('/auth/v1/factors', { factor_type: 'totp', friendly_name: `azu-${Date.now()}` }, s.access_token);
     /* Supabase returns the QR as an unencoded svg data URI, which some browsers
@@ -985,6 +991,7 @@ export async function setNewPasswordWithToken(tk: { at: string; rt: string }, ne
     const u = await api('/auth/v1/user', undefined, token);
     const prof = await loadProfile(token, u);
     setSession({ access_token: token, refresh_token: tk.rt, user: prof });
+    clearMfaMarker();
     return prof;
 }
 /* After a password change, end the sessions on every other device so an old session

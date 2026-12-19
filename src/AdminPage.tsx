@@ -2004,7 +2004,7 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!accounts && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
-        {accounts && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={pickLang(g.en, g.ar)}>
+        {accounts && shown.length > 0 && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={pickLang(g.en, g.ar)}>
             <header className="azu-acc-head">
                 <span className="azu-acc-ico" aria-hidden="true"><Icon name={g.icon} size={18} /></span>
                 <span className="azu-acc-ttl"><h4 className="azu-admin-h">{pickLang(g.en, g.ar)}</h4><small>{pickLang(g.descEn, g.descAr)}</small></span>
