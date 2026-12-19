@@ -90,10 +90,8 @@ export function SuggAdmin() {
                     <span className="azu-admin-row-meta">Name: {r.contact_name} · Email: <span dir="ltr">{r.contact_email}</span></span>
                     {r.attachment_key && (() => {
                         const m = r.attachment_key.match(/-n([A-Za-z0-9_-]+)\./);
-                        let nm = '';
-                        if (m) {
-                            try { nm = new TextDecoder().decode(Uint8Array.from(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); } catch { nm = ''; }
-                        }
+                        /* الوسم بقى slug مقروء (a-z0-9-)، بنعرضه زي ما هو */
+                        const nm = m ? m[1] : '';
                         return <span className="azu-admin-row-meta">{L('Attachment name: ', 'اسم المرفق: ')}{nm || L('(no name was given)', '(مفيش اسم)')}</span>;
                     })()}
                     {r.attachment_key && (imgUrl
