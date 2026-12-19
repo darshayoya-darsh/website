@@ -1810,7 +1810,7 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-viewer-title { flex: 1; min-width: 120px; font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .azu-viewer-tools { display: flex; align-items: center; gap: 8px; }
 .azu-viewer-pg { font-size: 13px; min-width: 52px; text-align: center; }
-.azu-viewer .azu-btn, .azu-viewer .azu-btn-outline { background: transparent !important; color: var(--azu-bg) !important; border: 1px solid rgba(247,240,220,.5) !important; padding: 7px 14px; }
+.azu-viewer-bar .azu-btn, .azu-viewer-bar .azu-btn-outline { background: transparent !important; color: var(--azu-bg) !important; border: 1px solid rgba(247,240,220,.5) !important; padding: 7px 14px; }
 .azu-viewer-zoom { width: 36px; height: 36px; border: 1px solid rgba(247,240,220,.5); background: transparent; color: var(--azu-bg); font-size: 20px; border-radius: 10px; cursor: pointer; }
 .azu-viewer-body { flex: 1; overflow: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
 .azu-pdf-col { display: flex; flex-direction: column; align-items: center; gap: 12px; }
@@ -2753,7 +2753,7 @@ html.pal-new .azu-item-meta {
 html.pal-new .azu-viewer {
     background:#142222;
 }
-html.pal-new .azu-viewer .azu-btn,html.pal-new .azu-viewer .azu-btn-outline {
+html.pal-new .azu-viewer-bar .azu-btn,html.pal-new .azu-viewer-bar .azu-btn-outline {
     border:1px solid rgba(30,56,56,.5)!important;
 }
 html.pal-new .azu-viewer-zoom {
@@ -3444,7 +3444,7 @@ a.azu-termbtn,a.azu-termbtn:visited,a.azu-termbtn:hover {
     color:var(--azu-onfill);
     flex-wrap:wrap;
 }
-.azu-viewer .azu-btn,.azu-viewer .azu-btn-outline {
+.azu-viewer-bar .azu-btn,.azu-viewer-bar .azu-btn-outline {
     background:transparent!important;
     color:var(--azu-onfill)!important;
     border:1px solid rgba(247,240,220,.5)!important;
@@ -4290,7 +4290,7 @@ html.pal-mid .azu-item-meta {
 html.pal-mid .azu-viewer {
     background:#304848;
 }
-html.pal-mid .azu-viewer .azu-btn,html.pal-mid .azu-viewer .azu-btn-outline {
+html.pal-mid .azu-viewer-bar .azu-btn,html.pal-mid .azu-viewer-bar .azu-btn-outline {
     border:1px solid rgba(30,56,56,.5)!important;
 }
 html.pal-mid .azu-viewer-zoom {
@@ -5936,14 +5936,6 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 }
 .azu-tq-entry { margin: 10px 0 4px; }
 
-/* زرار أساسي جوه نافذة العرض: قاعدة .azu-viewer كانت بتخليه شفاف ونصه فاتح */
-.azu-viewer .azu-btn.azu-btn-primary,
-html.pal-new .azu-viewer .azu-btn.azu-btn-primary,
-html.pal-mid .azu-viewer .azu-btn.azu-btn-primary {
-    background: linear-gradient(135deg, var(--azu-mid), var(--azu-deep)) !important;
-    color: var(--azu-soft) !important;
-    border: 1px solid transparent !important;
-}
 
 /* اقتراح عينة: أعمدة المقاسات الأربعة بعرض واحد + زرار رفع بشكل المنصة */
 .azu-suggest-imgs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -5953,6 +5945,9 @@ html.pal-mid .azu-viewer .azu-btn.azu-btn-primary {
 .azu-suggest-imgs small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 640px) { .azu-suggest-imgs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* زرار «اختر صورة» جوه نافذة العرض: القاعدة العامة بتخلي النص فاتح على خلفية فاتحة */
 .azu-viewer .azu-suggest-pick { background: rgba(75,107,99,.14) !important; color: #1f3a35 !important; border: 1px solid rgba(75,107,99,.55) !important; border-radius: 10px; font-weight: 600; }
 html.pal-mid .azu-viewer .azu-suggest-pick, html.pal-dark .azu-viewer .azu-suggest-pick, [data-theme="dark"] .azu-viewer .azu-suggest-pick { background: rgba(247,240,220,.14) !important; color: #f7f0dc !important; border-color: rgba(247,240,220,.5) !important; }
+
+/* زرار اختيار الصورة: شكل زرار حقيقي وواضح في الفاتح والغامق */
+.azu-suggest-pick { display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; cursor: pointer; text-align: center; border-radius: 10px; font-weight: 600; background: rgba(75,107,99,.14); color: #1f3a35; border: 1px solid rgba(75,107,99,.55); }
+html.pal-mid .azu-suggest-pick, html.pal-dark .azu-suggest-pick { background: rgba(247,240,220,.14); color: #f7f0dc; border-color: rgba(247,240,220,.5); }
