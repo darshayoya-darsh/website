@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { Link } from '@app/router';
 import { pickLang } from '../labels';
 import { getAuth, ensureFreshToken, SUPA_URL, SUPA_KEY } from '../auth';
-import { call } from '../api';
+import { suggSubmit, suggUploadImage } from '../sugg';
 import { humanErr } from '../errs';
 
 /* «مش لاقي عينتك؟ اقترحها»: الطالب اللي مش لاقي شريحة بيقترحها بالاسم العربي
@@ -27,6 +27,7 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
     const [ok, setOk] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
     const [progress, setProgress] = React.useState('');
+    const [ref, setRef] = React.useState('');
 
     React.useEffect(() => {
         const prev = document.body.style.overflow;
@@ -72,20 +73,26 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
                 paths[`img_${m}x`] = await upload(m, files[m] as File, uid);
             }
             setProgress(L('Saving the suggestion…', 'بيحفظ الاقتراح…'));
-            await call('/sample_suggestions', {
-                method: 'POST',
-                body: JSON.stringify({
-                    user_id: uid,
-                    name_ar: nameAr.trim(),
-                    name_en: nameEn.trim(),
-                    img_4x: paths['img_4x'],
-                    img_10x: paths['img_10x'],
-                    img_40x: paths['img_40x'],
-                    img_100x: paths['img_100x'],
-                    status: 'pending',
-                }),
-                headers: { Prefer: 'return=minimal' },
-            }, true);
+            /* الصورة الأساسية بتروح لنفس مسار صور المقترحات (sugg/…) عشان تظهر
+               كرابط في اللوحة، وباقي المقاسات بتتحفظ في وصف المقترح. */
+            let attachment: string | null = null;
+            try { attachment = await suggUploadImage(files[40] as File, `${nameEn.trim()} 40x`); } catch { attachment = null; }
+            const uname = (session.user as any)?.user_metadata?.full_name || (session.user as any)?.user_metadata?.name || nameEn.trim();
+            const ref = await suggSubmit({
+                title: `${nameAr.trim()} — ${nameEn.trim()}`.slice(0, 120),
+                category: 'sample',
+                target_section: 'Tools',
+                description: [
+                    `اقتراح عينة للمكتبة / Sample suggestion`,
+                    `الاسم بالعربي: ${nameAr.trim()}`,
+                    `الاسم بالإنجليزي: ${nameEn.trim()}`,
+                    `صور المقاسات: 4x=${paths['img_4x']} | 10x=${paths['img_10x']} | 40x=${paths['img_40x']} | 100x=${paths['img_100x']}`,
+                ].join('\n'),
+                attachment_key: attachment,
+                contact_name: String(uname).slice(0, 80),
+                contact_email: session.user.email || '',
+            });
+            setRef(ref);
             setOk(true);
         } catch (e) {
             setErr(humanErr(e, L('The suggestion did not go through. Try again.', 'الاقتراح ما وصلش. جرّب تاني.')));
@@ -105,6 +112,7 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
                 {ok ? <div className="azu-suggest-done" role="status">
                     <h3>{L('Thank you — it is with the reviewers.', 'شكرًا، الاقتراح وصل للمراجعة.')}</h3>
                     <p>{L('We will look at it, and if it is accepted it appears in the slide library with your name on the credit line.', 'هنراجعه، ولو اتقبل هيظهر في مكتبة الشرائح ومكتوب اسمك في سطر المصدر.')}</p>
+                    {ref && <p>{L('Your reference number: ', 'رقمك المرجعي: ')}<b dir="ltr">{ref}</b></p>}
                     <button type="button" className="azu-btn azu-btn-primary" onClick={onClose}>{L('Done', 'تم')}</button>
                 </div> : <>
                     <p className="azu-suggest-lead">{L('Could not find your sample in the library? Suggest it with four photos, one for each magnification.', 'مش لاقي عينتك في المكتبة؟ اقترحها بأربع صور، صورة لكل تكبير.')}</p>

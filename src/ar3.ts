@@ -387,6 +387,7 @@ export const SUGG_CAT_AR2: Record<SuggCategory, string> = {
     technical: 'مشكلة تقنية',
     inquiry: 'استفسار',
     praise: 'شكر وثناء',
+    sample: 'اقتراح عينة',
 };
 
 export const SUGG_STATUS_AR2: Record<SuggStatus, string> = {

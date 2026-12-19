@@ -7,10 +7,10 @@ import { rest, rpc } from './api';
 
 const WORKER = WORKER_BASE;
 
-export type SuggCategory = 'suggestion' | 'complaint' | 'technical' | 'inquiry' | 'praise';
+export type SuggCategory = 'suggestion' | 'complaint' | 'technical' | 'inquiry' | 'praise' | 'sample';
 export type SuggStatus = 'received' | 'reviewing' | 'working' | 'done' | 'closed';
 
-export const SUGG_CAT_AR: Record<SuggCategory, string> = { suggestion: 'Suggestion', complaint: 'Complaint', technical: 'Technical problem', inquiry: 'Inquiry', praise: 'Praise' };
+export const SUGG_CAT_AR: Record<SuggCategory, string> = { suggestion: 'Suggestion', complaint: 'Complaint', technical: 'Technical problem', inquiry: 'Inquiry', praise: 'Praise', sample: 'Sample suggestion' };
 export const SUGG_STATUS_AR: Record<SuggStatus, string> = { received: 'Received', reviewing: 'Under review', working: 'In progress', done: 'Done', closed: 'Closed' };
 export const SUGG_SECTIONS = ['Core departments', 'Special programmes', 'Files and lectures', 'Schedules', 'Tools', 'Scientific research', 'Scholarships', 'Experiences', 'Opportunities', 'News', 'Smart assistant', 'Account and sign-in', 'Other'];
 
