@@ -76,7 +76,8 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
             /* الصورة الأساسية بتروح لنفس مسار صور المقترحات (sugg/…) عشان تظهر
                كرابط في اللوحة، وباقي المقاسات بتتحفظ في وصف المقترح. */
             let attachment: string | null = null;
-            try { attachment = await suggUploadImage(files[40] as File, `${nameEn.trim()} 40x`); } catch { attachment = null; }
+            const slug = (nameEn.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'sample').slice(0, 40);
+            try { attachment = await suggUploadImage(files[40] as File, `${slug}-40x`); } catch { attachment = null; }
             const uname = (session.user as any)?.user_metadata?.full_name || (session.user as any)?.user_metadata?.name || nameEn.trim();
             const ref = await suggSubmit({
                 title: `${nameAr.trim()} — ${nameEn.trim()}`.slice(0, 120),
