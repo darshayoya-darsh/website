@@ -697,26 +697,28 @@ function TAB_LABEL(id: string): string {
 }
 
 /* اختيار تابات المشرف: مجمّعة زي شريط اللوحة، وcheckbox. */
-function TabsPicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
-    const toggle = (id: string) => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id]);
+function TabsPicker({ value, onChange }: { value: string[] | null; onChange: (v: string[] | null) => void }) {
     const all = TAB_DEFS.flatMap((g) => g.tabs.map((t) => t.id));
+    const on = value === null ? all : value;
+    const toggle = (id: string) => onChange(on.includes(id) ? on.filter((x) => x !== id) : [...on, id]);
     return <div className="azu-admin-card" dir="auto" style={{ marginTop: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
             <strong>{pickLang('Tabs this supervisor can open', 'التابات اللي المشرف ده يفتحها')}</strong>
-            <span className="azu-admin-note" style={{ margin: 0 }}>{pickLang(`${value.length} chosen`, `${value.length} متعلم`)}</span>
-            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => onChange(all)}>{pickLang('All', 'الكل')}</button>
+            <span className="azu-admin-note" style={{ margin: 0 }}>{value === null ? pickLang('All tabs', 'كل التابات') : pickLang(`${value.length} chosen`, `${value.length} متعلم`)}</span>
+            <button type="button" className={`azu-btn ${value === null ? 'azu-btn-primary' : 'azu-btn-outline'} azu-btn-sm`} onClick={() => onChange(null)}>{pickLang('All tabs', 'كل التابات')}</button>
             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => onChange([])}>{pickLang('None', 'مسح')}</button>
         </div>
         {TAB_DEFS.map((grp) => <div key={grp.group} style={{ marginTop: 8 }}>
             <p className="azu-admin-note" style={{ margin: '6px 0' }}>{pickLang(grp.groupEn, grp.group)}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {grp.tabs.map((t) => <label key={t.id} className="azu-check" style={{ margin: 0 }}>
-                    <input type="checkbox" checked={value.includes(t.id)} onChange={() => toggle(t.id)} />
+                    <input type="checkbox" checked={on.includes(t.id)} onChange={() => toggle(t.id)} />
                     {pickLang(t.en, t.ar)}
                 </label>)}
             </div>
         </div>)}
         <p className="azu-admin-note">{pickLang('Tabs that are not ticked do not appear for this supervisor at all, and the database refuses their calls too.', 'التابات اللي مش متعلمة مش بتظهر للمشرف ده خالص، والقاعدة بترفض نداءاتها كمان.')}</p>
+        {value === null && <p className="azu-admin-note" style={{ fontWeight: 600 }}>{pickLang('This supervisor can open every tab, including any tab added later.', 'المشرف ده يقدر يفتح كل التابات، وأي تاب يتضاف بعدين كمان.')}</p>}
     </div>;
 }
 
@@ -733,9 +735,9 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     const [perms, setPerms] = React.useState<'full' | 'upload_only'>('full');
     const [canPub, setCanPub] = React.useState(false);
     /* تابات اللوحة المسموحة للمشرف الجديد. إجباري واحدة على الأقل. */
-    const [tabs, setTabs] = React.useState<string[]>([]);
+    const [tabs, setTabs] = React.useState<string[] | null>(null);
     const [tabsEdit, setTabsEdit] = React.useState<number | null>(null);
-    const [tabsDraft, setTabsDraft] = React.useState<string[]>([]);
+    const [tabsDraft, setTabsDraft] = React.useState<string[] | null>(null);
     const [rmId, setRmId] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
@@ -746,7 +748,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     const SEC = SECTION_DEFS.find((x) => x.id === section)!;
     const ready = email.includes('@') && (section === 'academic'
         ? !!faculty && (scope === 'faculty' || (department && (scope === 'track' || year)))
-        : (!SEC.items || !!item)) && tabs.length > 0;
+        : (!SEC.items || !!item)) && (tabs === null || tabs.length > 0);
 
     const add = async () => {
         if (!ready || busy) return;
@@ -760,7 +762,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 : { ...base, scope: 'section' as Scope, section, item: item || null, faculty: '', category: 'basic' as const, track: null, year: null });
             setOk(`${email.trim()} was added as a supervisor.`);
             setEmail('');
-            setTabs([]);
+            setTabs(null);
             await reload();
         } catch (ex) { setErr(humanErr(ex, 'Could not add. Try again.')); }
         finally { setBusy(false); }
@@ -835,7 +837,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                         finally { setBusy(false); }
                     }}>{g.can_publish ? pickLang('Withdraw publishing', 'اسحب صلاحية النشر') : pickLang('Allow publishing', 'اسمح بالنشر')}</button>
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => {
-                        setTabsEdit(g.id); setTabsDraft(g.tabs == null ? [] : [...g.tabs]); setErr(''); setOk('');
+                        setTabsEdit(g.id); setTabsDraft(g.tabs == null ? null : [...g.tabs]); setErr(''); setOk('');
                     }}>{pickLang('Change tabs', 'تعديل التابات')}</button>
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setRmId(g.id)}>{tr('adm.t.remove')}</button>
                 </div>
@@ -845,7 +847,7 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={async () => {
                             setBusy(true); setErr(''); setOk('');
-                            if (tabsDraft.length === 0) {
+                            if (tabsDraft !== null && tabsDraft.length === 0) {
                                 setErr(pickLang('Pick at least one tab. To keep every tab, leave the tabs unchanged.', 'اختار تاب واحد على الأقل. لو عايز تسيبه على كل التابات، سيبه زي ما هو.')); return;
                             }
                             try {
