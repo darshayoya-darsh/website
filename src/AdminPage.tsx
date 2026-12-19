@@ -635,12 +635,12 @@ const SECTION_DEFS: { id: string; ar: string; en: string; items?: { id: string; 
 
 /* تابات اللوحة اللي السوبر أدمن بيحددها لمشرف. نفس المعرّفات المستخدمة في الشريط.
    تاب «المجتمع» (سباق الدراسة) مش هنا بقصد: للمالك بس. */
-export const TAB_DEFS: { group: string; tabs: { id: string; ar: string; en: string }[] }[] = [
-    { group: 'الرئيسية', tabs: [
+export const TAB_DEFS: { group: string; groupEn: string; tabs: { id: string; ar: string; en: string }[] }[] = [
+    { group: 'الرئيسية', groupEn: 'Home', tabs: [
         { id: 'overview', ar: 'نظرة عامة', en: 'Overview' },
         { id: 'stats', ar: 'لوحة الأرقام', en: 'Numbers board' },
     ] },
-    { group: 'المحتوى', tabs: [
+    { group: 'المحتوى', groupEn: 'Content', tabs: [
         { id: 'upload', ar: 'رفع ملف', en: 'File upload' },
         { id: 'files', ar: 'الملفات', en: 'Files' },
         { id: 'schedule', ar: 'رفع الجدول', en: 'Schedule upload' },
@@ -654,18 +654,18 @@ export const TAB_DEFS: { group: string; tabs: { id: string; ar: string; en: stri
         { id: 'rescats', ar: 'تصنيفات المصادر', en: 'Resource categories' },
         { id: 'adocs', ar: 'مستندات المساعد', en: 'Assistant documents' },
     ] },
-    { group: 'المجتمع', tabs: [
+    { group: 'المجتمع', groupEn: 'Community', tabs: [
         { id: 'community', ar: 'جروبات المجتمع', en: 'Community groups' },
         { id: 'actadm', ar: 'الأنشطة الطلابية', en: 'Student activities' },
         { id: 'alumadm', ar: 'الخريجين', en: 'Graduates' },
     ] },
-    { group: 'الفريق والطلبات', tabs: [
+    { group: 'الفريق والطلبات', groupEn: 'Team and requests', tabs: [
         { id: 'admins', ar: 'إضافة مشرف', en: 'Add an admin' },
         { id: 'team', ar: 'المشرفون الحاليون', en: 'Current supervisors' },
         { id: 'approvals', ar: 'الموافقات', en: 'Approvals' },
         { id: 'changes', ar: 'طلبات تغيير البيانات', en: 'Academic change requests' },
     ] },
-    { group: 'النظام', tabs: [
+    { group: 'النظام', groupEn: 'System', tabs: [
         { id: 'sugg', ar: 'المقترحات', en: 'Suggestions' },
         { id: 'msgs', ar: 'الرسائل', en: 'Messages' },
         { id: 'notifs', ar: 'الإشعارات', en: 'Notifications' },
@@ -708,7 +708,7 @@ function TabsPicker({ value, onChange }: { value: string[]; onChange: (v: string
             <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => onChange([])}>{pickLang('None', 'مسح')}</button>
         </div>
         {TAB_DEFS.map((grp) => <div key={grp.group} style={{ marginTop: 8 }}>
-            <p className="azu-admin-note" style={{ margin: '6px 0' }}>{grp.group}</p>
+            <p className="azu-admin-note" style={{ margin: '6px 0' }}>{pickLang(grp.groupEn, grp.group)}</p>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {grp.tabs.map((t) => <label key={t.id} className="azu-check" style={{ margin: 0 }}>
                     <input type="checkbox" checked={value.includes(t.id)} onChange={() => toggle(t.id)} />
