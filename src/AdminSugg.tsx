@@ -17,6 +17,17 @@ function fmtDate(iso: string): string {
     catch { return iso; }
 }
 
+/* سطر «صور المقاسات: 4× sugg/... | 10× sugg/...» → قايمة مقاسات ومفاتيح. */
+function sampleShots(desc: string): { label: string; key: string }[] {
+    const line = (desc || '').split(/\r?\n/).find((l) => l.includes('صور المقاسات'));
+    if (!line) return [];
+    const out: { label: string; key: string }[] = [];
+    const re = /(\d+)\s*×\s*(sugg\/[^\s|]+)/g;
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(line))) out.push({ label: `${m[1]}×`, key: m[2] });
+    return out;
+}
+
 export function SuggAdmin() {
     const [rows, setRows] = React.useState<SuggRow[] | null>(null);
     const [err, setErr] = React.useState('');
@@ -29,6 +40,7 @@ export function SuggAdmin() {
     const [openId, setOpenId] = React.useState<number | null>(null);
     const [notes, setNotes] = React.useState('');
     const [imgUrl, setImgUrl] = React.useState('');
+    const [thumbs, setThumbs] = React.useState<{ label: string; url: string }[]>([]);
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
 
     const [refreshing, setRefreshing] = React.useState(false);
@@ -53,6 +65,7 @@ export function SuggAdmin() {
         return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
     }, [refresh]);
     React.useEffect(() => () => { if (imgUrl) URL.revokeObjectURL(imgUrl); }, [imgUrl]);
+    React.useEffect(() => () => { thumbs.forEach((t) => URL.revokeObjectURL(t.url)); }, [thumbs]);
 
     const act = async (fn: () => Promise<void>, done: string) => {
         setBusy(true); setErr(''); setOk('');
@@ -62,10 +75,16 @@ export function SuggAdmin() {
     };
 
     const open = async (r: SuggRow) => {
-        if (openId === r.id) { setOpenId(null); if (imgUrl) { URL.revokeObjectURL(imgUrl); setImgUrl(''); } return; }
+        if (openId === r.id) { setOpenId(null); if (imgUrl) { URL.revokeObjectURL(imgUrl); setImgUrl(''); } setThumbs([]); return; }
         setOpenId(r.id); setNotes(r.admin_notes || '');
         if (imgUrl) { URL.revokeObjectURL(imgUrl); setImgUrl(''); }
+        setThumbs([]);
         if (r.attachment_key) { try { setImgUrl(await suggImageUrl(r.attachment_key)); } catch { /* attachment unavailable */ } }
+        /* صور المقاسات الأربع كصور مصغّرة بدل مسارات خام */
+        const shots = sampleShots(r.description);
+        const loaded: { label: string; url: string }[] = [];
+        for (const sh of shots) { try { loaded.push({ label: sh.label, url: await suggImageUrl(sh.key) }); } catch { /* skip */ } }
+        setThumbs(loaded);
     };
 
     const count = (s: SuggStatus) => (rows || []).filter((r) => r.status === s && !r.archived).length;
@@ -110,7 +129,7 @@ export function SuggAdmin() {
                 <span className="azu-admin-row-meta">{L(SUGG_CAT_AR[r.category] || r.category, CAT_AR_AR[r.category] || r.category)} · {r.target_section} · {L(SUGG_STATUS_AR[r.status] || r.status, ST_AR_AR[r.status] || r.status)} · {fmtDate(r.created_at)}</span>
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <div dir="auto" style={{ display: 'grid', gap: 4 }}>
-                        {r.description.split(/\r?\n/).filter((ln) => ln.trim()).map((ln, i) => <span key={i} className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap', unicodeBidi: 'plaintext', display: 'block', textAlign: 'start' }}>{ln}</span>)}
+                        {r.description.split(/\r?\n/).filter((ln) => ln.trim() && !ln.includes('صور المقاسات')).map((ln, i) => <span key={i} className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap', unicodeBidi: 'plaintext', display: 'block', textAlign: 'start' }}>{ln}</span>)}
                     </div>
                     <span className="azu-admin-row-meta">{L('Name: ', 'الاسم: ')}{r.contact_name} · {L('Email: ', 'الإيميل: ')}<span dir="ltr">{r.contact_email}</span></span>
                     {r.attachment_key && (() => {
@@ -119,6 +138,12 @@ export function SuggAdmin() {
                         const nm = m ? m[1] : '';
                         return <span className="azu-admin-row-meta">{L('Attachment name: ', 'اسم المرفق: ')}{nm || L('(no name was given)', '(مفيش اسم)')}</span>;
                     })()}
+                    {openId === r.id && thumbs.length > 0 && <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                        {thumbs.map((t) => <a key={t.label} href={t.url} target="_blank" rel="noopener noreferrer" style={{ display: 'grid', gap: 4, justifyItems: 'center', textDecoration: 'none' }}>
+                            <img src={t.url} alt={t.label} style={{ width: 96, height: 72, objectFit: 'cover', borderRadius: 8, border: '1px solid rgba(0,0,0,.12)' }} />
+                            <span className="azu-admin-row-meta" dir="ltr">{t.label}</span>
+                        </a>)}
+                    </div>}
                     {r.attachment_key && (imgUrl
                         ? <a href={imgUrl} target="_blank" rel="noopener noreferrer"><img src={imgUrl} alt={L('Suggestion attachment', 'مرفق المقترح')} style={{ maxWidth: '100%', borderRadius: 8 }} /></a>
                         : <span className="azu-admin-row-meta">{L('Opening the attachment…', 'بيفتح المرفق…')}</span>)}

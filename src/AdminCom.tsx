@@ -1,5 +1,6 @@
 import React from 'react';
 import { adminBoard, adminRemoveUser, type AdminBoardRow } from './studyRace';
+import { isRoot } from './admin';
 import { pickLang } from './labels';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
@@ -14,8 +15,13 @@ export function ComAdmin() {
     const [q, setQ] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const [confirm, setConfirm] = React.useState<string | null>(null);
-    const load = React.useCallback(() => { setRows(null); setErr(''); adminBoard().then(setRows).catch((e) => setErr(isPerm(e) ? L('This board is for the owner account only.', 'اللوحة دي للمالك بس.') : L('Could not load the board. Try again.', 'مش قادرين نحمل اللوحة. جرّب تاني.'))); }, []);
-    React.useEffect(() => { load(); }, [load]);
+    /* بنسأل is_root الأول: غير المالك بياخد نفس الرسالة من غير طلب فاشل (403) في الشبكة. */
+    const load = React.useCallback(async () => {
+        setRows(null); setErr('');
+        if (!(await isRoot())) { setErr(L('This board is for the owner account only.', 'اللوحة دي للمالك بس.')); return; }
+        adminBoard().then(setRows).catch((e) => setErr(isPerm(e) ? L('This board is for the owner account only.', 'اللوحة دي للمالك بس.') : L('Could not load the board. Try again.', 'مش قادرين نحمل اللوحة. جرّب تاني.')));
+    }, []);
+    React.useEffect(() => { void load(); }, [load]);
     const remove = async (id: string) => {
         setBusy(true); setErr(''); setOk('');
         try { const n = await adminRemoveUser(id); setOk(n > 0 ? L('The name was removed from the board.', 'الاسم اتمسح من اللوحة.') : L('The name does not exist.', 'الاسم مش موجود.')); setConfirm(null); load(); }
