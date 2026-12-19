@@ -77,7 +77,12 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
                كرابط في اللوحة، وباقي المقاسات بتتحفظ في وصف المقترح. */
             let attachment: string | null = null;
             const slug = (nameEn.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'sample').slice(0, 40);
-            try { attachment = await suggUploadImage(files[40] as File, `${slug}-40x`); } catch { attachment = null; }
+            try {
+                const k = await suggUploadImage(files[40] as File, `${slug}-40x`);
+                /* لو المفتاح مش بالشكل اللي جدول المقترحات بيقبله، سيبنا Attachment_key فاضي
+                   بدل ما الإرسال كله يفشل — مسارات الصور الأربعة محفوظة في الوصف. */
+                attachment = /^sugg\/[0-9a-f-]{36}\/[a-z0-9-]+\.(jpg|jpeg|png|webp)$/.test(k) ? k : null;
+            } catch { attachment = null; }
             const uname = (session.user as any)?.user_metadata?.full_name || (session.user as any)?.user_metadata?.name || nameEn.trim();
             const ref = await suggSubmit({
                 title: `${nameAr.trim()} — ${nameEn.trim()}`.slice(0, 120),
