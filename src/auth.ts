@@ -49,6 +49,8 @@ try {
     const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(LS_KEY) : null;
     if (raw) session = JSON.parse(raw);
 } catch { session = null; }
+/* مفيش جلسة محفوظة عند التحميل = مفيش تحقق: العلامة تتمسح مهما كان المسار اللي أنهى الجلسة. */
+if (!session) clearMfaMarker();
 
 const listeners = new Set<() => void>();
 function emit() { listeners.forEach((l) => l()); }
