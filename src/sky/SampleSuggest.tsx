@@ -124,7 +124,7 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
                     <p className="azu-suggest-lead">{L('Could not find your sample in the library? Suggest it with four photos, one for each magnification.', 'مش لاقي عينتك في المكتبة؟ اقترحها بأربع صور، صورة لكل تكبير.')}</p>
                     <label className="azu-field">
                         <span>{L('Sample name in Arabic', 'اسم العينة بالعربي')}</span>
-                        <input className="azu-input" dir="rtl" value={nameAr} maxLength={120} onChange={(e) => setNameAr(e.target.value)} placeholder={L('For example: onion epidermis', 'مثال: بشرة بصلة')} />
+                        <input className="azu-input" dir="rtl" value={nameAr} maxLength={120} onChange={(e) => setNameAr(e.target.value)} placeholder="مثال: بشرة بصلة" />
                     </label>
                     <label className="azu-field">
                         <span>{L('Sample name in English', 'اسم العينة بالإنجليزي')}</span>
@@ -132,8 +132,9 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
                     </label>
                     <div className="azu-suggest-imgs">
                         {MAGS.map((m) => <label key={m} className="azu-field azu-suggest-img">
-                            <span>{m}x {files[m] ? <b className="azu-suggest-ok">✓</b> : <b className="azu-suggest-req">*</b>}</span>
-                            <input className="azu-input" type="file" accept="image/*" onChange={(e) => pick(m, e.target.files?.[0] || null)} />
+                            <span>{m}× {files[m] ? <b className="azu-suggest-ok">✓</b> : <b className="azu-suggest-req">*</b>}</span>
+                            <input className="azu-input azu-suggest-file" id={`azu-suggest-${m}`} type="file" accept="image/*" onChange={(e) => pick(m, e.target.files?.[0] || null)} />
+                            <label className="azu-btn azu-btn-outline azu-suggest-pick" htmlFor={`azu-suggest-${m}`}>{L('Choose image', 'اختر صورة')}</label>
                             {files[m] && <small dir="auto">{files[m]!.name}</small>}
                         </label>)}
                     </div>

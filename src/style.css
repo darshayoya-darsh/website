@@ -5944,3 +5944,11 @@ html.pal-mid .azu-viewer .azu-btn.azu-btn-primary {
     color: var(--azu-soft) !important;
     border: 1px solid transparent !important;
 }
+
+/* اقتراح عينة: أعمدة المقاسات الأربعة بعرض واحد + زرار رفع بشكل المنصة */
+.azu-suggest-imgs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.azu-suggest-imgs .azu-suggest-img { min-width: 0; display: grid; gap: 6px; }
+.azu-suggest-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.azu-suggest-pick { display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; cursor: pointer; text-align: center; }
+.azu-suggest-imgs small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .azu-suggest-imgs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
