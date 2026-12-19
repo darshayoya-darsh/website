@@ -5,6 +5,7 @@ import { RESEARCH_DISCIPLINES, RESOURCES, KIND_LABEL, ACCESS_LABEL, LEVEL_LABEL 
 import type { ResKind, ResAccess, ResLevel } from './research';
 import { humanErr } from './errs';
 import { pickLang } from './labels';
+import { ConfirmDelete } from './ConfirmDelete';
 
 /* Super admin: research resources added from the panel. They join the built-in library,
    so they show on the resources page, the discipline pages and in search. */
@@ -118,8 +119,7 @@ export function ResAdmin() {
                 </button>
                 {confirm === r.id
                     ? <>
-                        <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => { setConfirm(null); void run(() => researchDelete(r.id), pickLang('The source was deleted.', 'المصدر اتحذف.')); }}>{pickLang('Confirm deletion', 'تأكيد الحذف')}</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{pickLang('Cancel', 'إلغاء')}</button>
+                        <ConfirmDelete name={r.ar} busy={busy} onConfirm={() => { setConfirm(null); void run(() => researchDelete(r.id), pickLang('The source was deleted.', 'المصدر اتحذف.')); }} onCancel={() => setConfirm(null)} />
                     </>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>{pickLang('Delete', 'حذف')}</button>}
             </div>

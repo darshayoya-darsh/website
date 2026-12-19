@@ -3,6 +3,7 @@ import { pickLang } from './labels';
 const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
 import { listExpAdmin, setExpStatus, deleteExp, type ExpAdminRow } from './admin';
+import { ConfirmDelete } from './ConfirmDelete';
 
 /* Super admin: moderate all experiences (pending, published, rejected). */
 const ST_AR: Record<string, string> = { pending: 'Waiting for review', published: 'Published', rejected: 'Rejected' };
@@ -50,9 +51,8 @@ export function ExpAdmin() {
                 {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), L('The experience was published.', 'التجربة اتنشرت.'))}>{L('Publish', 'نشر')}</button>}
                 {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), L('Rejected.', 'اترفضت.'))}>{L('Reject', 'رفض')}</button>}
                 {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), L('Unpublished.', 'اتلغى نشرها.'))}>{L('Unpublish', 'إلغاء النشر')}</button>}
-                {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => deleteExp(r.id), L('The experience was deleted.', 'التجربة اتمسحت.'))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{L('Cancel', 'إلغاء')}</button></>
+                {confirmDel === r.id ? <>
+                    <ConfirmDelete name={r.title} busy={busy} onConfirm={() => act(() => deleteExp(r.id), L('The experience was deleted.', 'التجربة اتمسحت.'))} onCancel={() => setConfirmDel(null)} /> </>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{L('Delete', 'مسح')}</button>}
             </div>
         </div>)}

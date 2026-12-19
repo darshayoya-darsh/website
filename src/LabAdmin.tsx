@@ -5,6 +5,7 @@ import { loadSite, resetSite } from './siteStore';
 import { SECTIONS } from './labData';
 import { humanErr } from './errs';
 import { pickLang } from './labels';
+import { ConfirmDelete } from './ConfirmDelete';
 
 /* Super admin: the virtual lab table. Adds a simulation to a topic on /tools/lab,
    hides it or deletes it. Built-in rows stay as they are; these rows are extra. */
@@ -123,8 +124,7 @@ export function LabAdmin() {
                 </button>
                 {confirm === r.id
                     ? <>
-                        <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => { setConfirm(null); void run(() => labDelete(r.id), pickLang('The simulation was deleted.', 'المحاكاة اتحذفت.')); }}>{pickLang('Confirm deletion', 'تأكيد الحذف')}</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{pickLang('Cancel', 'إلغاء')}</button>
+                        <ConfirmDelete name={r.topic} busy={busy} onConfirm={() => { setConfirm(null); void run(() => labDelete(r.id), pickLang('The simulation was deleted.', 'المحاكاة اتحذفت.')); }} onCancel={() => setConfirm(null)} />
                     </>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>{pickLang('Delete', 'حذف')}</button>}
             </div>

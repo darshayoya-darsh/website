@@ -6,6 +6,7 @@ import { listSchAdmin, saveSch, deleteSch } from './admin';
 import type { SchRow } from './schStore';
 import { SCH_SECTIONS } from './scholarships';
 import { t } from './i18n';
+import { ConfirmDelete } from './ConfirmDelete';
 
 /* Super admin: manage the scholarships list shown on /scholarships. Lists are typed one item per line. */
 
@@ -146,9 +147,8 @@ export function SchAdmin() {
             </div>
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => { setOpen(true); setIsNew(false); setOk(''); setErr(''); setV(toForm(r)); window.scrollTo({ top: 0 }); }}>{L('Edit', 'تعديل')}</button>
-                {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r)}>{L('Confirm deletion', 'تأكيد المسح')}</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{L('Cancel', 'إلغاء')}</button></>
+                {confirmDel === r.id ? <>
+                    <ConfirmDelete name={r.ar} busy={busy} onConfirm={() => remove(r)} onCancel={() => setConfirmDel(null)} /> </>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{L('Delete', 'مسح')}</button>}
             </div>
         </div>)}

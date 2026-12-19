@@ -7,6 +7,7 @@ import React from 'react';
 import { suggListAdmin, suggSetStatus, suggSaveNotes, suggSetArchived, suggDelete, suggImageUrl, SUGG_CAT_AR, SUGG_STATUS_AR, type SuggRow, type SuggStatus, type SuggCategory } from './sugg';
 import { humanErr } from './errs';
 import { dateLoc } from './i18n';
+import { ConfirmDelete } from './ConfirmDelete';
 
 /* لوحة Suggestion box — سوبر أدمن فقط (RLS يفرض ذلك أيضًا). */
 
@@ -161,9 +162,8 @@ export function SuggAdmin() {
                 {(r.status === 'received' || r.status === 'reviewing') && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetStatus(r.id, 'closed'), L('The request was closed.', 'الطلب اتقفل.'))}>{L('Close', 'قفل')}</button>}
                 {!r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, true), L('Archived.', 'اتأرشف.'))}>{L('Archive', 'أرشفة')}</button>}
                 {r.archived && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => suggSetArchived(r.id, false), L('Unarchived.', 'خرج من الأرشيف.'))}>{L('Unarchive', 'إلغاء الأرشفة')}</button>}
-                {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => suggDelete(r.id), L('The suggestion was permanently deleted.', 'المقترح اتمسح نهائيًا.'))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{L('Cancel', 'إلغاء')}</button></>
+                {confirmDel === r.id ? <>
+                    <ConfirmDelete name={r.title} busy={busy} onConfirm={() => act(() => suggDelete(r.id), L('The suggestion was permanently deleted.', 'المقترح اتمسح نهائيًا.'))} onCancel={() => setConfirmDel(null)} /> </>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{L('Delete', 'مسح')}</button>}
             </div>
         </div>)}

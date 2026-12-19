@@ -2,6 +2,7 @@ import React from 'react';
 import { adminBoard, adminRemoveUser, type AdminBoardRow } from './studyRace';
 import { isRoot } from './admin';
 import { pickLang } from './labels';
+import { ConfirmDelete } from './ConfirmDelete';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
 /* البورد ده للمالك بس (القاعدة بتتحقق). لو الحساب مش مالك، نقولها له بصراحة بدل «مش قادرين نحمل». */
@@ -43,9 +44,8 @@ export function ComAdmin() {
                 <span className="azu-admin-row-meta">{r.total_minutes} {L('minutes (total)', 'دقيقة (الإجمالي)')}</span>
             </div>
             <div className="azu-admin-row-actions">
-                {confirm === r.user_id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => remove(r.user_id)}>{L('Confirm deletion', 'تأكيد المسح')}</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{L('Cancel', 'إلغاء')}</button></>
+                {confirm === r.user_id ? <>
+                    <ConfirmDelete name={r.name} busy={busy} onConfirm={() => remove(r.user_id)} onCancel={() => setConfirm(null)} /> </>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.user_id)}>{L('Remove from board', 'شيله من اللوحة')}</button>}
             </div>
         </div>)}

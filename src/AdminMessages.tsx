@@ -4,6 +4,7 @@ const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
 import { msgList, msgSetRead, msgDelete, type MsgRow } from './msg';
 import { dateLoc } from './i18n';
+import { ConfirmDelete } from './ConfirmDelete';
 
 /* Messages from the Contact and Report forms. Super admin only (RLS enforces it too). */
 
@@ -58,9 +59,8 @@ export function MessagesAdmin() {
             <div className="azu-admin-row-actions">
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(r)}>{openId === r.id ? L('Hide', 'اقفل') : L('Open', 'افتح')}</button>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => msgSetRead(r.id, !r.read_at))}>{r.read_at ? L('Mark unread', 'علّمه غير مقروء') : L('Mark read', 'علّمه مقروء')}</button>
-                {confirmDel === r.id
-                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => act(() => msgDelete(r.id))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
-                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirmDel(null)}>{L('Cancel', 'إلغاء')}</button></>
+                {confirmDel === r.id ? <>
+                    <ConfirmDelete name={firstLine(r.body) || L('(empty)', '(فاضية)')} busy={busy} onConfirm={() => act(() => msgDelete(r.id))} onCancel={() => setConfirmDel(null)} /> </>
                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirmDel(r.id)}>{L('Delete', 'مسح')}</button>}
             </div>
         </div>)}

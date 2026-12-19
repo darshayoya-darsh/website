@@ -4,6 +4,7 @@ import { BYLAW, bylawTracksFromCode } from './bylaw';
 import { loadAcad, staticCatalogPilot } from './acadStore';
 import { pickLang, cityLabel } from './labels';
 import { acadSearch, acadList, acadAdd, acadEdit, acadDelete, acadRenameTrack, acadDeleteTrack, acadSetTrackPos, acadSwapPos, type AcadAdminRow } from './admin';
+import { ConfirmDelete } from './ConfirmDelete';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
 const deptLabel = (id: string) => {
@@ -188,9 +189,8 @@ export function AcadAdmin() {
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === 0} onClick={() => moveCourse(list, ci, -1)} aria-label={L('Move the course up', 'طلّع المقرر')}>{L('Up', 'فوق')}</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || ci === list.length - 1} onClick={() => moveCourse(list, ci, 1)} aria-label={L('Move the course down', 'نزّل المقرر')}>{L('Down', 'تحت')}</button>
                                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: c.id, code: c.code, name: c.name })}>{L('Edit', 'تعديل')}</button>
-                                {confirm === 'C' + c.id
-                                    ? <><button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => acadDelete(c.id), L('The course was deleted.', 'المقرر اتمسح.'))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
-                                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{L('Cancel', 'إلغاء')}</button></>
+                                {confirm === 'C' + c.id ? <>
+                                    <ConfirmDelete name={c.name} busy={busy} onConfirm={() => run(() => acadDelete(c.id), L('The course was deleted.', 'المقرر اتمسح.'))} onCancel={() => setConfirm(null)} /> </>
                                     : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm('C' + c.id)}>{L('Delete', 'مسح')}</button>}
                             </div></>}
                 </div>)}

@@ -3,6 +3,7 @@ import { Icon } from './Icon';
 import { resCatsList, resCatAdd, resCatUpdate, resCatDelete, resCatHasFiles, type ResCatRow } from './admin';
 import { loadResCats } from './resStore';
 import { pickLang } from './labels';
+import { ConfirmDelete } from './ConfirmDelete';
 
 const L = (en: string, ar: string) => pickLang(en, ar);
 
@@ -87,8 +88,7 @@ export function ResCatsAdmin() {
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, ar: r.ar, en: r.en || '', icon: r.icon })}>{L('Rename', 'تغيير الاسم')}</button>
                         {confirm === r.id
                             ? <>
-                                <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => run(() => resCatDelete(r.id), L('The category was deleted.', 'الفئة اتمسحت.'))}>{L('Confirm deletion', 'تأكيد المسح')}</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{L('Cancel', 'إلغاء')}</button>
+                                <ConfirmDelete name={r.ar} busy={busy} onConfirm={() => run(() => resCatDelete(r.id), L('The category was deleted.', 'الفئة اتمسحت.'))} onCancel={() => setConfirm(null)} />
                             </>
                             : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => void tryDelete(r.id)}>{L('Delete', 'مسح')}</button>}
                     </div>

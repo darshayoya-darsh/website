@@ -17,6 +17,7 @@ import { DictAdmin } from './DictAdmin';
 import { humanErr } from './errs';
 import { ConfirmDialog } from './ConfirmDialog';
 import { dateLoc } from './i18n';
+import { ConfirmDelete } from './ConfirmDelete';
 
 /* Super admin: edit the site's own text, contacts, FAQ, section switches and
    program open/close. Text edits are saved as a draft first, then published.
@@ -223,8 +224,7 @@ function FaqSection({ rows, busy, run }: { rows: FaqRow[] | null; busy: boolean;
                         <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setEdit({ id: r.id, q: r.q, a: r.a, pos: r.pos, status: r.status })}>{L('Edit', 'تعديل')}</button>
                         {confirm === r.id
                             ? <>
-                                <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy} onClick={() => { setConfirm(null); void run(() => faqDelete(r.id), L('The question was deleted.', 'السؤال اتمسح.')); }}>{L('Confirm deletion', 'تأكيد المسح')}</button>
-                                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setConfirm(null)}>{L('Cancel', 'إلغاء')}</button>
+                                <ConfirmDelete name={r.q} busy={busy} onConfirm={() => { setConfirm(null); void run(() => faqDelete(r.id), L('The question was deleted.', 'السؤال اتمسح.')); }} onCancel={() => setConfirm(null)} />
                             </>
                             : <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => setConfirm(r.id)}>{L('Delete', 'مسح')}</button>}
                     </div>
