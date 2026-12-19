@@ -1319,7 +1319,15 @@ function AuditPanel() {
             return `${d.title || ''} · ${sc} · ${pickLang('recipients', 'مستلم')}: ${d.recipients ?? '—'}`;
         }
         if (r.action === 'profiles.role_change') return `${d.email || ''} : ${d.from || ''}${pickLang(' to ', ' إلى ')}${d.to || ''}`;
-        return '';
+        /* احتياطي عام: العمليات اللي مالهاش سطر مخصص (تصنيفات، أسئلة شائعة، مقررات، منح،
+           رسائل، مقترحات…) كانت بتطلع بتفاصيل فاضية — السجل يقول مين عمل إيه وامتى،
+           ومش يقول على إيه. الاسم جاي من تفاصيل الصف نفسها، وإلا من الـtarget. */
+        const label = [d.ar, d.en, d.name, d.title, d.q, d.topic, d.subject, d.email]
+            .map((v) => (typeof v === 'string' ? v.trim() : ''))
+            .find((v) => v) || '';
+        const tgt = String(r.target || '').trim();
+        if (label && tgt && label !== tgt) return `${label} (${tgt})`;
+        return label || tgt;
     };
     const needle = q.trim().toLowerCase();
     /* تاريخ اليوم بتوقيت القاهرة، مش UTC — وإلا الصفوف بعد نص الليل بتتحسب على اليوم اللي قبله. */
