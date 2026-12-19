@@ -926,7 +926,9 @@ function totpTime(at: string): number {
 /* True when this admin must still enter an authenticator code now. A new
    browser tab or window always asks again, even inside the hour. */
 export function needsMfa(s: AuthSession | null): boolean {
-    if (!s || s.user.role !== 'admin') return false;
+    /* مفيش جلسة = مفيش تحقق: العلامة تتمسح مهما كان المسار اللي أنهى الجلسة. */
+    if (!s) { clearMfaMarker(); return false; }
+    if (s.user.role !== 'admin') return false;
     const t = totpTime(s.access_token);
     if (!t || Date.now() / 1000 - t > MFA_WINDOW_S) return true;
     try { return localStorage.getItem(MFA_OK_KEY) !== String(t); } catch { return true; }
