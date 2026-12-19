@@ -132,7 +132,7 @@ export function SampleSuggest({ onClose }: { onClose: () => void }) {
                     </label>
                     <div className="azu-suggest-imgs">
                         {MAGS.map((m) => <label key={m} className="azu-field azu-suggest-img">
-                            <span>{m}× {files[m] ? <b className="azu-suggest-ok">✓</b> : <b className="azu-suggest-req">*</b>}</span>
+                            <span dir="ltr" style={{ unicodeBidi: 'isolate' }}>{m}× {files[m] ? <b className="azu-suggest-ok">✓</b> : <b className="azu-suggest-req">*</b>}</span>
                             <input className="azu-input azu-suggest-file" id={`azu-suggest-${m}`} type="file" accept="image/*" onChange={(e) => pick(m, e.target.files?.[0] || null)} />
                             <label className="azu-btn azu-btn-outline azu-suggest-pick" htmlFor={`azu-suggest-${m}`}>{L('Choose image', 'اختر صورة')}</label>
                             {files[m] && <small dir="auto">{files[m]!.name}</small>}
