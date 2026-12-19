@@ -925,8 +925,10 @@ function totpTime(at: string): number {
     const t = c.amr.filter((a: any) => a?.method === 'totp').map((a: any) => Number(a.timestamp) || 0);
     return t.length ? Math.max(...t) : 0;
 }
-/* True when this admin must still enter an authenticator code now. A new
-   browser tab or window always asks again, even inside the hour. */
+/* True when this admin must still enter an authenticator code now. One code per
+   browser: a new tab or window inherits the verification, and the code is asked
+   again when the session is replaced (sign-out, password change, re-enrol) or
+   when the hour since the last code runs out. */
 export function needsMfa(s: AuthSession | null): boolean {
     /* مفيش جلسة = مفيش تحقق: العلامة تتمسح مهما كان المسار اللي أنهى الجلسة. */
     if (!s) { clearMfaMarker(); return false; }
