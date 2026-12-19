@@ -76,6 +76,16 @@ export const HAEMO_MODES: Record<Mode, {
     },
 };
 
+/* الطريقتين المسجّلتين لعدّ كرات الدم الحمراء والصفيحات في المربع الأوسط:
+   ٥ مربعات (القياسي) = ٨٠ مربع صغير = ٠.٠٢ ميكرولتر، أو الـ٢٥ مربع كلهم = ٠.١ ميكرولتر. */
+export type Squares = 5 | 25;
+const ALL25 = Array.from({ length: 25 }, (_, i) => ({ r: Math.floor(i / 5), c: i % 5 }));
+
+/* حجم السائل المعدود بالميكرولتر حسب المنطقة وعدد المربعات.
+   المربع المتوسط ٠.٢ مم = ٠.٠٤ مم²، والركن ١ مم²، والعمق ٠.١ مم. */
+export const haemoVolume = (mode: Mode, squares: Squares | 4) =>
+    mode === 'wbc' ? 4 * 1 * 0.1 : squares * 0.04 * 0.1;
+
 type Mark = { sq: number; x: number; y: number };
 
 const nf = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(n);
@@ -124,6 +134,8 @@ export function HaemoTool() {
     const [first, setFirst] = React.useState<{ cells: number; before: number; mode: Mode; dilution: number } | null>(null);
     const [saving, setSaving] = React.useState(false);
     const [saved, setSaved] = React.useState<{ ok: boolean; text: string } | null>(null);
+    /* اختيار عدد المربعات المعدودة في المربع الأوسط: ٥ (القياسي) أو ٢٥. */
+    const [squares, setSquares] = React.useState<Squares>(5);
     const session = useAuth();
     const box = React.useRef<HTMLDivElement>(null);
 
@@ -132,7 +144,9 @@ export function HaemoTool() {
     const dilRaw = dil[mode];
     const dilution = Number(dilRaw.replace(',', '.'));
     const dilOk = dilRaw.trim() !== '' && Number.isFinite(dilution) && dilution >= 1;
-    const perUl = 1 / spec.volUl;
+    const volUl = haemoVolume(mode, squares);
+    const perUl = 1 / volUl;
+    const activeSq = spec.region === 'centre' && squares === 25 ? ALL25 : spec.sq;
     const total = mine.length;
     const before = total * perUl;
     const after = before * (dilOk ? dilution : 0);
@@ -145,7 +159,7 @@ export function HaemoTool() {
 
     const cw = (GX1 - GX0) / COLS, ch = (GY1 - GY0) / ROWS;
     const cellRect = (r: number, c: number) => ({ x: GX0 + c * cw, y: GY0 + r * ch, w: cw, h: ch });
-    const sqOf = (r: number, c: number) => spec.sq.findIndex((s) => s.r === r && s.c === c);
+    const sqOf = (r: number, c: number) => activeSq.findIndex((s) => s.r === r && s.c === c);
     const cornerOf = (px: number, py: number) => CORNERS.findIndex((p) =>
         px >= p.x && px <= p.x + CORNER_SIDE && py >= p.y && py <= p.y + CORNER_SIDE);
 
@@ -194,6 +208,16 @@ export function HaemoTool() {
         if (m !== mode) { setFirst(null); setSlide(1); setSaved(null); }
     };
 
+    /* تغيير عدد المربعات بيلغي العدّ والمقارنة: عدّ الـ٥ مش هو عدّ الـ٢٥. */
+    const setSquaresSafe = (n: Squares) => {
+        if (n === squares) return;
+        setSquares(n);
+        setMarks((p) => ({ ...p, [mode]: [] }));
+        setExcluded((p) => ({ ...p, [mode]: 0 }));
+        setEdgeWarn(null);
+        setFirst(null); setSlide(1); setSaved(null);
+    };
+
     const startSecondSlide = () => {
         if (!complete) return;
         setFirst({ cells: total, before, mode, dilution });
@@ -218,6 +242,7 @@ export function HaemoTool() {
         try {
             await saveHaemo({
                 mode, dilution,
+                squares: mode === 'wbc' ? 4 : squares,
                 cells1: first ? first.cells : total,
                 result1: first ? first.before : before,
                 cells2: first ? total : null,
@@ -245,6 +270,18 @@ export function HaemoTool() {
                 {m === 'rbc' ? L('Red cells', 'كرات الدم الحمراء') : m === 'wbc' ? L('White cells', 'كرات الدم البيضاء') : L('Platelets', 'الصفائح الدموية')}
             </button>)}
         </div>
+
+        {spec.region === 'centre' && <div className="azu-haemo-span" role="group"
+            aria-label={L('How many squares are you counting?', 'بتعدّ كام مربع؟')}>
+            <button type="button" aria-pressed={squares === 5} onClick={() => setSquaresSafe(5)}
+                className={squares === 5 ? 'azu-haemo-spanbtn on' : 'azu-haemo-spanbtn'}>
+                {L('5 squares (standard) · 0.02 µL', '٥ مربعات (القياسي) · ٠.٠٢ ميكرولتر')}
+            </button>
+            <button type="button" aria-pressed={squares === 25} onClick={() => setSquaresSafe(25)}
+                className={squares === 25 ? 'azu-haemo-spanbtn on' : 'azu-haemo-spanbtn'}>
+                {L('25 squares · 0.1 µL', '٢٥ مربع · ٠.١ ميكرولتر')}
+            </button>
+        </div>}
 
         <div className="azu-haemo-maprow">
             <ChamberMap region={spec.region} />
@@ -303,7 +340,7 @@ export function HaemoTool() {
                                     className={medium ? 'azu-haemo-mline' : 'azu-haemo-sline'} />;
                             })}
                             <rect x={GX0} y={GY0} width={GX1 - GX0} height={GY1 - GY0} className="azu-haemo-outer" />
-                            {spec.sq.map((s, i) => {
+                            {activeSq.map((s, i) => {
                                 const rc = cellRect(s.r, s.c);
                                 const bw = rc.w * 0.12, bh = rc.h * 0.12;
                                 return <g key={i}>
@@ -334,8 +371,8 @@ export function HaemoTool() {
                 <h2 className="azu-haemo-h">{L('This mode', 'الوضع الحالي')}</h2>
                 <ul className="azu-haemo-facts">
                     <li><span>{L('Region counted', 'المنطقة المعدودة')}</span><b>{spec.region === 'corners' ? L('4 corner squares', '٤ أركان') : L('central square', 'المربع الأوسط')}</b></li>
-                    <li><span>{L('Counting squares', 'مربعات العدّ')}</span><b>{spec.region === 'corners' ? L('4 × 1 mm²', '٤ × ١ مم²') : L('5', '٥')}</b></li>
-                    <li><span>{L('Volume counted', 'الحجم المعدود')}</span><b>{nf2(spec.volUl)} µL</b></li>
+                    <li><span>{L('Counting squares', 'مربعات العدّ')}</span><b>{spec.region === 'corners' ? L('4 × 1 mm²', '٤ × ١ مم²') : nf(squares)}</b></li>
+                    <li><span>{L('Volume counted', 'الحجم المعدود')}</span><b>{nf2(volUl)} µL</b></li>
                     <li><span>{L('Standard dilution', 'التخفيف القياسي')}</span><b>{spec.std}</b></li>
                     <li><span>{L('Boundary rule', 'قاعدة الحدود')}</span><b>{L('count upper + left only', 'العلوي والشمال بس')}</b></li>
                     {excluded[mode] > 0 && <li><span>{L('Left out on a boundary', 'مستبعدة على الحد')}</span><b>{nf(excluded[mode])}</b></li>}
@@ -368,9 +405,9 @@ export function HaemoTool() {
                         </button>
                         : <ol className="azu-haemo-work" dir="auto">
                             <li>{L(`Cells counted = ${nf(total)}`, `الخلايا المعدودة = ${nf(total)}`)}</li>
-                            <li>{L(`Volume counted = ${nf2(spec.volUl)} µL`, `الحجم المعدود = ${nf2(spec.volUl)} ميكرولتر`)}</li>
-                            <li>{L(`Before dilution = ${nf(total)} ÷ ${nf2(spec.volUl)} µL = ${nf2(before)} cells/µL`,
-                                `قبل التخفيف = ${nf(total)} ÷ ${nf2(spec.volUl)} ميكرولتر = ${nf2(before)} خلية/ميكرولتر`)}</li>
+                            <li>{L(`Volume counted = ${nf2(volUl)} µL`, `الحجم المعدود = ${nf2(volUl)} ميكرولتر`)}</li>
+                            <li>{L(`Before dilution = ${nf(total)} ÷ ${nf2(volUl)} µL = ${nf2(before)} cells/µL`,
+                                `قبل التخفيف = ${nf(total)} ÷ ${nf2(volUl)} ميكرولتر = ${nf2(before)} خلية/ميكرولتر`)}</li>
                             <li>{L(`After dilution = ${nf2(before)} × ${nf(dilution)} = ${nf(after)} cells/µL`,
                                 `بعد التخفيف = ${nf2(before)} × ${nf(dilution)} = ${nf(after)} خلية/ميكرولتر`)}</li>
                         </ol>}

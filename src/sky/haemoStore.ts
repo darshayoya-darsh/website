@@ -7,6 +7,7 @@ export type HaemoMode = 'rbc' | 'wbc' | 'plt';
 export type HaemoRow = {
     id: number;
     mode: HaemoMode;
+    squares: number;
     dilution: number;
     cells1: number;
     cells2: number | null;
@@ -19,6 +20,7 @@ export type HaemoRow = {
 
 export type HaemoSaveInput = {
     mode: HaemoMode;
+    squares: number;
     dilution: number;
     cells1: number;
     result1: number;
@@ -30,6 +32,7 @@ export type HaemoSaveInput = {
 
 export const saveHaemo = (v: HaemoSaveInput) => rpc<number>('haemo_save', {
     p_mode: v.mode,
+    p_squares: v.squares,
     p_dilution: v.dilution,
     p_cells1: v.cells1,
     p_result1: v.result1,

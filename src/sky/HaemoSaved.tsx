@@ -9,7 +9,7 @@ import { pickLang } from '../labels';
 import { humanErr } from '../errs';
 import { FACULTIES, DEPARTMENTS, PROGRAMS, YEAR_NAMES } from '../data';
 import { listHaemo, deleteHaemo, type HaemoRow } from './haemoStore';
-import { HAEMO_MODES } from './Haemo';
+import { HAEMO_MODES, haemoVolume } from './Haemo';
 import { buildHaemoPdf, downloadBlob } from './haemoPdf';
 import './haemo.css';
 
@@ -20,6 +20,7 @@ const MODE_LABEL: Record<string, { en: string; ar: string }> = {
 };
 
 const nf = (n: number, d = 0) => new Intl.NumberFormat('en-US', { maximumFractionDigits: d }).format(n);
+const nf2 = (n: number) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n);
 
 /* التاريخ بأرقام لاتينية بترتيب ثابت (يوم/شهر/سنة - ساعة:دقيقة، ٢٤ ساعة). صيغة toLocaleString
    بتطلع مقلوبة أو مقطوعة جوه نص عربي RTL، فبنكتبها بإيدينا. */
@@ -58,8 +59,8 @@ export function HaemoSaved() {
                 region: spec.region === 'corners'
                     ? { en: '4 corner squares', ar: '٤ أركان' }
                     : { en: 'central square', ar: 'المربع الأوسط' },
-                squares: spec.region === 'corners' ? '4 × 1 mm²' : '5',
-                volumeUl: spec.volUl,
+                squares: spec.region === 'corners' ? '4 × 1 mm²' : String(r.squares),
+                volumeUl: haemoVolume(r.mode, r.squares as 5 | 25 | 4),
                 dilution: Number(r.dilution),
                 cells1: r.cells1,
                 result1: Number(r.result1),
@@ -119,6 +120,7 @@ export function HaemoSaved() {
                     <span className="azu-haemo-saved-date">{stamp(r.created_at)}</span>
                 </div>
                 <div className="azu-haemo-saved-body">
+                    <span>{L('Squares', 'المربعات')}: <b>{nf(r.squares)}</b> · {nf2(haemoVolume(r.mode, r.squares as 5 | 25 | 4))} µL</span>
                     <span>{L('Dilution', 'التخفيف')}: <b>×{nf(Number(r.dilution))}</b></span>
                     <span>{L('Cells', 'الخلايا')}: <b>{nf(r.cells1)}{r.cells2 != null ? ` · ${nf(r.cells2)}` : ''}</b></span>
                     <span>{L('Result', 'النتيجة')}: <b>{nf(Number(r.result_final))} {L('cells/µL', 'خلية/ميكرولتر')}</b></span>

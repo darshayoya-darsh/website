@@ -22,9 +22,9 @@ alter table public.haemo_results enable row level security;
 drop policy if exists haemo_results_own on public.haemo_results;
 create policy haemo_results_own on public.haemo_results for select using (user_id = auth.uid());
 
-/* الحفظ: الدالة بتاخد الأرقام اللي الواجهة حسبتها، وبترفض أي حفظ ناقص.
-   ملاحظة: الأرقام بتيجي من الواجهة، فالدالة بتتحقق من الاتساق (نتيجة = خلايا ÷ حجم × تخفيف)
-   قبل ما تكتب. */
+/* الحفظ: الدالة بتاخد الأرقام اللي الواجهة حسبتها، وبترفض أي حفظ ناقص (بدون عدّ أو بدون
+   معامل تخفيف). الدالة مش بتعيد حساب التركيز بنفسها — بترفض القيم الناقصة أو المستحيلة بس
+   (خلايا > ٠، نتيجة > ٠، تخفيف >= ١)، والكاتب الوحيد للجدول هو واجهة الأداة. */
 create or replace function public.haemo_save(
     p_mode text,
     p_dilution numeric,

@@ -457,3 +457,9 @@
     border-radius: 14px;
     border: 1px solid var(--line, #d9dbcb);
 }
+
+/* ---------- اختيار عدد المربعات المعدودة ---------- */
+.azu-haemo-span { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.azu-haemo-spanbtn { flex: 1 1 220px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line, #cdd3c4); background: transparent; color: inherit; font: inherit; font-size: 14px; line-height: 1.4; cursor: pointer; text-align: center; }
+.azu-haemo-spanbtn.on { background: var(--azu-ink, #0f3d3a); border-color: var(--azu-ink, #0f3d3a); color: var(--azu-soft, #f4f1e6); font-weight: 700; }
+@media (max-width: 620px) { .azu-haemo-spanbtn { flex: 1 1 100%; } }
