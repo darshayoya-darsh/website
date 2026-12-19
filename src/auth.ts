@@ -406,13 +406,17 @@ function apiError(d: Record<string, unknown>, status: number): Error & { code?: 
 }
 
 async function signInViaWorker(email: string, password: string, captchaToken = ''): Promise<Record<string, unknown> | null> {
+    /* محاولتين: أول طلب بعد سكون (سيرفر بارد) ممكن يعدّي المهلة، والتاني بيلاقي
+       الاتصال سخن وبينجح — بدل ما الطالب يشوف «مش قادر أوصل للسيرفر» من أول ضغطة. */
+    const post = () => fetchT(`${WORKER_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, ...(captchaToken ? { captcha_token: captchaToken } : {}) }),
+    }, 12000);
     let r: Response;
     try {
-        r = await fetchT(`${WORKER_BASE}/auth/login`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password, ...(captchaToken ? { captcha_token: captchaToken } : {}) }),
-        });
+        try { r = await post(); }
+        catch { await new Promise((res) => setTimeout(res, 400)); r = await post(); }
     } catch { return null; }
     const d = await r.json().catch(() => ({}));
     if (r.status === 404) return null;

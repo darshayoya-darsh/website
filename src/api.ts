@@ -21,7 +21,12 @@ async function send(path: string, init: RequestInit | undefined, authed: boolean
         } catch (e) {
             /* التجديد فشل قبل ما الطلب يطلع (جلسة مرفوضة): لازم يبان نفس شريط الدخول
                اللي بيظهر لما السيرفر يرجّع 401، مش رسالة في شاشة واحدة بس. */
-            if (authed) { try { window.dispatchEvent(new Event('azu:session-expired')); } catch { /* SSR */ } }
+            /* شريط «انتهت الجلسة» للجلسة اللي فعلاً انتهت بس. فشل التجديد بسبب شبكة
+               بطيئة مش معناه إن الجلسة ماتت (auth بيسيبها محفوظة)، وكان الشريط بيطلع
+               والأدمن شغال جوه اللوحة — وده بالظبط اللي بيحس إنه «مطّرود». */
+            if (authed && String((e as Error)?.message || '') === t('auth.err.session_expired')) {
+                try { window.dispatchEvent(new Event('azu:session-expired')); } catch { /* SSR */ }
+            }
             throw e;
         }
         const ctl = new AbortController();
@@ -47,6 +52,10 @@ async function send(path: string, init: RequestInit | undefined, authed: boolean
         }
     };
     let r = await attempt();
+    /* أي طلب مسجّل بينجح معناه الجلسة شغالة: الشريط اللي اتعرض قبل كده لازم يختفي. */
+    if (r.status !== 401 && authed) {
+        try { window.dispatchEvent(new Event('azu:session-ok')); } catch { /* SSR */ }
+    }
     if (r.status === 401 && authed) {
         /* Renew once, then try the same request again. If the renewal itself fails the
            session is already cleared by forceNewToken's caller path, so the second
