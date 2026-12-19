@@ -98,15 +98,19 @@ const WORKER_ORIGIN = 'https://azu-science-agent' + (LANE === 'test' ? '-test' :
    أو التوكن بتاعها مرفوض)، مش إن الطلب غلط. قبل كده كنا بنبص على رد الـWorker بس،
    وردود Supabase (PGRST301 / session_not_found / JWT expired) كانت بتعدي من غير ما
    حد ينضّف الجلسة، فالمشرف يفضل على شاشة مليانة أخطاء من غير ما يعرف يعمل إيه. */
-const DEAD_SESSION_RE = /session_not_found|session_id claim|session from session_id|jwt expired|none of the keys was able to decode|invalid jwt|pgrst301|session_expired|token has expired|انتهت الجلسة/i;
+/* جلسة ميتة = السيرفر بيقول إن الجلسة نفسها مش موجودة (اتشالت أو اتلغت). أما
+   «jwt expired» و«PGRST301» و«invalid jwt» فدي توكن منتهي قابل للتجديد — لو حسبناها
+   جلسة ميتة، أي تأخير في التجديد بيطرد الطالب من غير ما نجرّب نجدّد. */
+const DEAD_SESSION_RE = /session_not_found|session_id claim|session from session_id|session_expired|انتهت الجلسة/i;
 
 async function checkDeadSession(res: Response, url: string): Promise<void> {
     /* مسارات الدخول والتوكن مش داخلة هنا: 401 هناك معناه بيانات دخول غلط، مش جلسة ميتة. */
     if (/\/(auth|token|otp|recover|verify)\b/.test(url)) return;
     let body = '';
     try { body = (await res.clone().text()).slice(0, 800); } catch { /* الجسم اتقرأ خلاص */ }
-    const restRefused = url.startsWith(`${SUPA_URL}/rest/v1/`);
-    if (DEAD_SESSION_RE.test(body) || restRefused) {
+    /* مفيش «أي 401 من rest = جلسة ميتة» تاني: التوكن المنتهي بيرجّع 401 برضه،
+       والصح إننا نجرّب نجدّده (api.ts بيعمل كده) مش نطرد الطالب. */
+    if (DEAD_SESSION_RE.test(body)) {
         console.warn('[auth] session ended by the server:', res.status, url, body.slice(0, 200));
         endDeadSession();
     }
@@ -171,7 +175,9 @@ export function getAuth(): AuthSession | null { return session; }
    limited to reads and to the sign-in grant, which can safely be sent twice; anything
    that creates something (sign-up, a code, a password change) is never repeated here. */
 async function api(path: string, body?: Record<string, unknown>, token?: string) {
-    const tries = !body || path.startsWith('/auth/v1/token') ? 2 : 1;
+    /* تجديد التوكن مش بيتكرر: التوكن المرفوض مش هينجح في المحاولة التانية، والتكرار
+       بيطوّل انتظار الطالب من غير فايدة. الدخول العادي لسه بيتكرر مرة. */
+    const tries = path.includes('grant_type=refresh_token') ? 1 : (!body || path.startsWith('/auth/v1/token') ? 2 : 1);
     let r: Response | null = null;
     for (let attempt = 1; attempt <= tries; attempt++) {
         const ctl = new AbortController();
@@ -304,11 +310,30 @@ export const WORKER_BASE = WORKER_ORIGIN;
    route, so a Worker that is down never signs a student out. */
 const SESSION_ENDED_KEY = LANE === 'test' ? 'azu_test_session_ended' : 'azu_session_ended';
 
+/* كل نداء شبكة في الملف ده لازم ينتهي بمهلة. من غيرها، Worker معلّق (أو شبكة بتقطع
+   في نص الطلب) بيخلّي التجديد مستني للأبد، وزر الحفظ بيفضل واقف على «بيتحفظ…».
+   المهلة بتخلّي المسار يكمل للبديل المباشر أو يفشل برسالة واضحة. */
+async function fetchT(url: string, init: RequestInit, ms = 8000): Promise<Response> {
+    const ctl = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    /* السباق مع مؤقت مقصود: طلب لـWorker ساكت مش بيرجع حتى بعد abort
+       (اتأكدت ده على التجريبي: الطلب فضل معلّق أكتر من ٣٠ ثانية بعد الإلغاء).
+       فالضمان الحقيقي إن الوعد نفسه ينتهي، مش إن الطلب يتلغي. */
+    const timeout = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => { try { ctl.abort(); } catch { /* already done */ } reject(new Error('timeout')); }, ms);
+    });
+    try {
+        return await Promise.race([fetch(url, { ...init, signal: ctl.signal }), timeout]);
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
 async function refreshTokens(refreshToken: string): Promise<Record<string, unknown>> {
     let status = 0;
     let d: Record<string, unknown> | null = null;
     try {
-        const r = await fetch(`${WORKER_BASE}/auth/refresh`, {
+        const r = await fetchT(`${WORKER_BASE}/auth/refresh`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ refresh_token: refreshToken }),
@@ -350,7 +375,7 @@ function apiError(d: Record<string, unknown>, status: number): Error & { code?: 
 async function signInViaWorker(email: string, password: string, captchaToken = ''): Promise<Record<string, unknown> | null> {
     let r: Response;
     try {
-        r = await fetch(`${WORKER_BASE}/auth/login`, {
+        r = await fetchT(`${WORKER_BASE}/auth/login`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ email, password, ...(captchaToken ? { captcha_token: captchaToken } : {}) }),
@@ -395,7 +420,7 @@ async function authPost(workerPath: string, body: Record<string, unknown>, direc
     let status = 0;
     let d: Record<string, unknown> | null = null;
     try {
-        const r = await fetch(`${WORKER_BASE}${workerPath}`, {
+        const r = await fetchT(`${WORKER_BASE}${workerPath}`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(body),

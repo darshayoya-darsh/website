@@ -8,14 +8,43 @@ import { SUPA_URL, SUPA_KEY, ensureFreshToken, forceNewToken } from './auth';
 import { t } from './i18n';
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
+/* ٢٥ ثانية: أطول من أي طلب طبيعي في المنصة، وأقصر من إن الطالب يفضل مستني من غير ما يعرف. */
+const REQ_TIMEOUT_MS = 25000;
 
 async function send(path: string, init: RequestInit | undefined, authed: boolean, prefix: string): Promise<Response> {
+    /* مهلة على كل طلب: أي زر حفظ/إرسال لازم ينتهي بحالة (نجاح أو رسالة)، مايفضلش
+       معلّق للأبد لو السيرفر ساكت أو الشبكة بتقطّع. */
     const attempt = async () => {
-        const token = authed ? await ensureFreshToken() : SUPA_KEY;
-        return fetch(`${SUPA_URL}${prefix}${path}`, {
-            ...init,
-            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, ...JSON_HEADERS, ...((init && init.headers) || {}) },
+        let token: string;
+        try {
+            token = authed ? await ensureFreshToken() : SUPA_KEY;
+        } catch (e) {
+            /* التجديد فشل قبل ما الطلب يطلع (جلسة مرفوضة): لازم يبان نفس شريط الدخول
+               اللي بيظهر لما السيرفر يرجّع 401، مش رسالة في شاشة واحدة بس. */
+            if (authed) { try { window.dispatchEvent(new Event('azu:session-expired')); } catch { /* SSR */ } }
+            throw e;
+        }
+        const ctl = new AbortController();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        /* سباق مع مؤقت، مش abort لوحده: طلب ساكت مش بيرجع حتى بعد الإلغاء في بعض الحالات. */
+        const timeout = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+                try { ctl.abort(); } catch { /* already done */ }
+                reject(new Error(t('auth.err.timeout')));
+            }, REQ_TIMEOUT_MS);
         });
+        try {
+            return await Promise.race([
+                fetch(`${SUPA_URL}${prefix}${path}`, {
+                    ...init,
+                    signal: ctl.signal,
+                    headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, ...JSON_HEADERS, ...((init && init.headers) || {}) },
+                }),
+                timeout,
+            ]);
+        } finally {
+            if (timer) clearTimeout(timer);
+        }
     };
     let r = await attempt();
     if (r.status === 401 && authed) {
