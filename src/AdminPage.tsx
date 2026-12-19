@@ -841,12 +841,15 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 </div>
                 {tabsEdit === g.id && <div className="azu-admin-card" style={{ marginTop: 10 }}>
                     <TabsPicker value={tabsDraft} onChange={setTabsDraft} />
-                    <p className="azu-admin-note">{pickLang('Tick nothing to keep this supervisor unrestricted (all tabs).', 'لو مفيش ولا تاب متعلم، المشرف ده يفضل على كل التابات زي الأصل.')}</p>
+                    <p className="azu-admin-note">{pickLang('At least one tab is required. A supervisor with no tabs can be removed instead.', 'لازم تاب واحد على الأقل. المشرف اللي مالوش تابات يتشال بدل ما يتساب فاضي.')}</p>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={async () => {
                             setBusy(true); setErr(''); setOk('');
+                            if (tabsDraft.length === 0) {
+                                setErr(pickLang('Pick at least one tab. To keep every tab, leave the tabs unchanged.', 'اختار تاب واحد على الأقل. لو عايز تسيبه على كل التابات، سيبه زي ما هو.')); return;
+                            }
                             try {
-                                await setGrantTabs(g.id, tabsDraft.length ? tabsDraft : null);
+                                await setGrantTabs(g.id, tabsDraft);
                                 setOk(pickLang('Tabs updated.', 'التابات اتحدثت.')); setTabsEdit(null); await reload();
                             } catch { setErr(pickLang('Could not change the tabs. Try again.', 'مش قادرين نغيّر التابات. جرّب تاني.')); }
                             finally { setBusy(false); }
