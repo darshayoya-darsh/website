@@ -822,6 +822,9 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
                     <span className="azu-admin-row-meta">{scopeLabel(g)} · {permLabel(g.perms)}{canPublishColumn() ? ` · ${g.can_publish ? pickLang('can publish', 'يقدر ينشر') : pickLang('no publishing', 'مش بينشر')}` : ''}</span>
+                    <span className="azu-admin-row-meta" dir="auto">{g.tabs == null
+                        ? pickLang('All tabs (no restriction)', 'كل التابات (من غير تحديد)')
+                        : `${pickLang('Tabs', 'التابات')}: ${g.tabs.map((t) => TAB_LABEL(t)).join(' · ')}`}</span>
                 </div>
                 <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={async () => {
