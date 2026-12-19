@@ -1091,7 +1091,8 @@ async function handleSuggImageUpload(request, env) {
     if (rawName) {
         const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(rawName)))
             .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-        tag = `-n${b64.slice(0, 100)}`;
+        /* جدول المقترحات بيقبل مفاتيح [a-z0-9-] بس، فبننزّل الحروف ونحوّل _ لـ - */
+        tag = `-n${b64.slice(0, 100).toLowerCase().replace(/_/g, '-')}`;
     }
     const key = `sugg/${user.id}/${Date.now()}-${rnd}${tag}.${ext}`;
     try { await b2Upload(env, key, new File([await file.arrayBuffer()], key, { type: NEWS_MIME[ext] })); }

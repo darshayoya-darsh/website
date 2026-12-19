@@ -5935,3 +5935,12 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
     .azu-tq-page { padding-bottom: 30px; }
 }
 .azu-tq-entry { margin: 10px 0 4px; }
+
+/* زرار أساسي جوه نافذة العرض: قاعدة .azu-viewer كانت بتخليه شفاف ونصه فاتح */
+.azu-viewer .azu-btn.azu-btn-primary,
+html.pal-new .azu-viewer .azu-btn.azu-btn-primary,
+html.pal-mid .azu-viewer .azu-btn.azu-btn-primary {
+    background: linear-gradient(135deg, var(--azu-mid), var(--azu-deep)) !important;
+    color: var(--azu-soft) !important;
+    border: 1px solid transparent !important;
+}
