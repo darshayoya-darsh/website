@@ -178,8 +178,13 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
     /* تجديد التوكن مش بيتكرر: التوكن المرفوض مش هينجح في المحاولة التانية، والتكرار
        بيطوّل انتظار الطالب من غير فايدة. الدخول العادي لسه بيتكرر مرة. */
     const tries = path.includes('grant_type=refresh_token') ? 1 : (!body || path.startsWith('/auth/v1/token') ? 2 : 1);
+    /* سيرفر بارد (أول طلب بعد سكون) بيرد بعد المهلة، والقراءة اللي بتتقطع مش معناها إن
+       الحساب مالوش بيانات. القراءات (GET) بتتعاد مرة واحدة كمان لو القطع كان من المهلة —
+       مش لو الشبكة رفضت فورًا، عشان اللي مش متصل ما يستناش ٣٠ ثانية. */
+    const idempotent = !body;
+    let extra = 0;
     let r: Response | null = null;
-    for (let attempt = 1; attempt <= tries; attempt++) {
+    for (let attempt = 1; attempt <= tries + extra; attempt++) {
         const ctl = new AbortController();
         const timer = setTimeout(() => ctl.abort(), 15000);
         try {
@@ -194,8 +199,14 @@ async function api(path: string, body?: Record<string, unknown>, token?: string)
                 body: body ? JSON.stringify(body) : undefined,
             });
         } catch {
-            const last = attempt === tries;
-            if (last) throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
+            const timedOut = ctl.signal.aborted;
+            if (timedOut && idempotent && extra === 0 && attempt === tries) {
+                extra = 1;
+                await new Promise((res) => setTimeout(res, 500));
+                continue;
+            }
+            const last = attempt === tries + extra;
+            if (last) throw new Error(timedOut ? t('auth.err.timeout') : t('auth.err.offline'));
             await new Promise((res) => setTimeout(res, 700));
         } finally { clearTimeout(timer); }
         if (r) break;
@@ -233,6 +244,9 @@ function arError(code: string, msg: string, status = 0): string {
        Say plainly that signing out and back in is the way through. */
     if (has('reauthentication_needed', 'requires reauthentication')) return t('auth.err.reauth_needed');
     if (has('email_not_confirmed', 'not confirmed')) return t('auth.err.unconfirmed');
+    /* توكن جلسة منتهي بيقول «token is expired»، وكان ده بيتقري كأنه كود أوثنتيكيتر
+       منتهي — رسالة مضللة تمامًا في مودال الكود. بنفرّقهم قبل الفرع اللي تحت. */
+    if (has('jwt', 'token is expired', 'invalid claim')) return t('auth.err.session_expired');
     if (has('otp_expired', 'token has expired', 'expired')) return t('auth.err.code_expired');
     if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return t('auth.err.code_wrong');
     /* The 60 second wait and the project's hourly cap are different things and get different words:
@@ -273,9 +287,20 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
     try {
         const base = 'full_name,role,avatar_path,faculty,department,year,track';
         /* `status` exists after the no-guests migration; before it the first query fails and the plain one is used. */
-        const rows = await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status,email_verified_at`, undefined, access_token)
-            .catch(() => api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status`, undefined, access_token))
-            .catch(() => api(`/rest/v1/profiles?id=eq.${user.id}&select=${base}`, undefined, access_token));
+        const read = async () => {
+            try { return await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status,email_verified_at`, undefined, access_token); }
+            catch {
+                try { return await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status`, undefined, access_token); }
+                catch { return await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base}`, undefined, access_token); }
+            }
+        };
+        let rows: any;
+        try { rows = await read(); }
+        catch (e) {
+            /* محاولة تانية بعد لحظة: الرفض اللحظي في الشبكة مش معناه إن الحساب مالوش بروفايل. */
+            await new Promise((r) => setTimeout(r, 700));
+            rows = await read();
+        }
         if (Array.isArray(rows) && rows[0]) {
             role = rows[0].role || 'student';
             fullName = rows[0].full_name || fullName;
@@ -284,7 +309,15 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
             faculty = rows[0].faculty || null; department = rows[0].department || null; year = rows[0].year || null; track = rows[0].track || null;
             if ('email_verified_at' in rows[0]) emailVerified = !!rows[0].email_verified_at;
         }
-    } catch { /* profile row may lag the signup trigger by a beat */ }
+    } catch (e: any) {
+        /* صف البروفايل ممكن يتأخر لحظة بعد إنشاء الحساب، لكن فشل القراءة نفسها
+           (شبكة أو صلاحية) مش معناه «طالب». قبل كده كنا بنسقط على بروفايل طالب
+           فاضي، فالأدمن كان بيتحوّل طالب ويقفل من اللوحة من غير أي رسالة. */
+        const why = String((e && (e.message || e.code)) || 'profile read failed');
+        try { sessionStorage.setItem('azu_profile_err', `${Date.now()} ${why}`); } catch { /* private mode */ }
+        console.warn('[auth] profile read failed', why);
+        throw new Error(t('auth.err.profile_load'));
+    }
     /* A supervisor is a student account with a row in admin_grants. The data gate must let
        them in even when their own academic data is empty, exactly like the database rule,
        so the grant is read once here instead of on every render. */

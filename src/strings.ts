@@ -730,6 +730,7 @@ Object.assign(STRINGS, {
     'auth.err.generic': { en: 'Could not complete the request. Check your details and try again, and if it keeps happening, contact us from the Contact us page.', ar: 'مش قادرين نكمل الطلب. راجع بياناتك وجرّب تاني، ولو الموضوع اتكرر كلّمنا من صفحة تواصل معنا.' },
     'auth.err.timeout': { en: 'The connection is slow and the server did not respond. Try again in a moment.', ar: 'الاتصال بطيء والسيرفر مردّش. جرّب تاني بعد لحظة.' },
     'auth.err.offline': { en: 'Could not reach the server. Check your internet connection and try again.', ar: 'مش قادر أوصل للسيرفر. اتأكد من اتصال الإنترنت وجرّب تاني.' },
+    'auth.err.profile_load': { en: 'We could not load your account details. Check your connection and try again.', ar: 'مش قادرين نحمّل بيانات حسابك. اتأكد من الاتصال وجرّب تاني.' },
     'acad.cairo_note': { en: 'The bylaws and course data on this page are the Science Boys Cairo structure; the other faculties are still being added.', ar: 'اللوائح وبيانات المقررات في الصفحة دي على لائحة علوم بنين القاهرة؛ باقي الكليات لسه بتضاف.' },
     'acad.soon_details': { en: 'Full details for this programme are still being added.', ar: 'تفاصيل البرنامج ده لسه بتضاف.' },
     /* البرامج المميزة: الخطة الدراسية المعتمدة لسه مش منشورة. بنقولها صريحة بدل صفحة فاضية،
