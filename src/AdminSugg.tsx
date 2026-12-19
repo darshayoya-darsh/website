@@ -31,8 +31,27 @@ export function SuggAdmin() {
     const [imgUrl, setImgUrl] = React.useState('');
     const [confirmDel, setConfirmDel] = React.useState<number | null>(null);
 
-    const load = React.useCallback(() => suggListAdmin().then(setRows).catch(() => setErr(L('Could not load the suggestions. Try again.','مش قادرين نحمل المقترحات. جرّب تاني.'))), []);
+    const [refreshing, setRefreshing] = React.useState(false);
+    const [lastAt, setLastAt] = React.useState<number | null>(null);
+    const busyRef = React.useRef(false);
+    React.useEffect(() => { busyRef.current = busy; }, [busy]);
+
+    const load = React.useCallback(() => suggListAdmin().then((r) => { setRows(r); setLastAt(Date.now()); }).catch(() => setErr(L('Could not load the suggestions. Try again.','مش قادرين نحمل المقترحات. جرّب تاني.'))), []);
+    /* تحديث هادي كل دقيقة: بيغيّر الصفوف بس، فالفلاتر والبحث والصف المفتوح والملاحظات بتفضل زي ما هي. */
+    const refresh = React.useCallback(async () => {
+        if (busyRef.current) return;
+        setRefreshing(true);
+        try { const r = await suggListAdmin(); setRows(r); setLastAt(Date.now()); }
+        catch { /* الشبكة وقعت: نسيب القايمة الحالية زي ما هي */ }
+        finally { setRefreshing(false); }
+    }, []);
     React.useEffect(() => { load(); }, [load]);
+    React.useEffect(() => {
+        const id = setInterval(() => { void refresh(); }, 60_000);
+        const onVis = () => { if (document.visibilityState === 'visible') void refresh(); };
+        document.addEventListener('visibilitychange', onVis);
+        return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); };
+    }, [refresh]);
     React.useEffect(() => () => { if (imgUrl) URL.revokeObjectURL(imgUrl); }, [imgUrl]);
 
     const act = async (fn: () => Promise<void>, done: string) => {
@@ -59,7 +78,11 @@ export function SuggAdmin() {
     const total = (rows || []).filter((r) => !r.archived).length;
 
     return <div className="azu-admin-panel">
-        <h3 className="azu-admin-h">{L('Suggestion box', 'صندوق المقترحات')}{rows ? ` (${total})` : ''}</h3>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <h3 className="azu-admin-h" style={{ margin: 0 }}>{L('Suggestion box', 'صندوق المقترحات')}{rows ? ` (${total})` : ''}</h3>
+            <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={refreshing} onClick={() => { void refresh(); }}>{refreshing ? L('Refreshing…', 'بيحدّث…') : L('Refresh', 'تحديث')}</button>
+            {lastAt && <span className="azu-admin-note" style={{ margin: 0 }}>{L('Updated ', 'آخر تحديث ')}{new Date(lastAt).toLocaleTimeString(dateLoc(), { hour: 'numeric', minute: '2-digit' })}</span>}
+        </div>
         <p className="azu-admin-note">{L('For the super admin only. Replies to suggesters are sent manually to the email shown in the details.', 'للسوبر أدمن بس. الردود على أصحاب المقترحات بتتبعت يدوي على الإيميل اللي في التفاصيل.')}</p>
         {rows && <p className="azu-admin-note">{L('Statistics:', 'إحصائيات:')} {L('received', 'مستلم')} {count('received')} · {L('review', 'مراجعة')} {count('reviewing')} · {L('in progress', 'تنفيذ')} {count('working')} · {L('done', 'خلص')} {count('done')} · {L('Closed', 'مقفول')} {count('closed')} · {L('archived', 'مؤرشف')} {(rows || []).filter((r) => r.archived).length}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
