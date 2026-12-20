@@ -187,6 +187,9 @@ export function AdminActivities() {
                 <label className="azu-field">{L('Summary (Arabic)', 'الملخص (عربي)')}
                     <textarea className="azu-input" rows={2} value={form.summary_ar} onChange={(e) => setForm({ ...form, summary_ar: e.target.value })} maxLength={400} />
                 </label>
+                {(busy === 'save' || !form.title_en.trim()) && <p className="azu-admin-err" role="alert" style={{ marginBottom: 6 }}>
+                    {L('Still needed: ', 'لسه ناقص: ')}{!form.title_en.trim() && L('the English title', 'العنوان بالإنجليزي')}
+                </p>}
                 <button type="submit" className="azu-cbtn primary" disabled={busy === 'save' || !form.title_en.trim()}>
                     {busy === 'save' ? L('Saving…', 'بيحفظ…') : L('Save as draft', 'احفظ كمسودة')}
                 </button>
@@ -220,7 +223,10 @@ export function AdminActivities() {
                         {a.review_note && <p className="azu-comm-fine">{L('Review note', 'ملاحظة المراجعة')}: {a.review_note}</p>}
                         <div className="azu-comm-rowacts">
                             <button type="button" className="azu-cbtn sm" onClick={() => edit(a)}>{L('Edit', 'تعديل')}</button>
-                            {(a.status === 'draft' || a.status === 'rejected') && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'pending')}>{L('Send for review', 'ابعت للمراجعة')}</button>}
+                            {(a.status === 'draft' || a.status === 'rejected') && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => a.status === 'rejected'
+                                /* المرفوض لازم يرجع مسودة الأول: الـtrigger مسموح له draft/archived بس. */
+                                ? act(`st${a.id}`, async () => { await activityStatus(a.id, 'draft'); return activityStatus(a.id, 'pending'); }, L('Status updated.', 'الحالة اتحدثت.'))
+                                : decide(a, 'pending')}>{L('Send for review', 'ابعت للمراجعة')}</button>}
                             {(a.status === 'pending' || a.status === 'draft') && <button type="button" className="azu-cbtn sm primary" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'published')}>{L('Publish', 'انشر')}</button>}
                             {a.status === 'pending' && <button type="button" className="azu-cbtn sm danger" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'rejected')}>{L('Reject', 'ارفض')}</button>}
                             {a.status === 'published' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'archived')}>{L('Archive', 'أرشف')}</button>}
