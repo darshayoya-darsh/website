@@ -1,172 +1,278 @@
-# إعادة بناء قاعدة البيانات من الصفر — محاولة حقيقية ونتيجتها
+# إعادة بناء قاعدة البيانات من المستودع
 
-> مش خطة. ده تشغيل فعلي على ٢٠ ديسمبر ٢٠٢٦ على قاعدة **منفصلة تمامًا**، والنتيجة إن البناء **مش بيكتمل** حاليًا بسبب سطرين.
+> **الخلاصة بجملة واحدة:** **إعادة بناء الحي من المستودع غير ممكنة حاليًا**، لأن **٣١ كائنًا موجودًا في الحي غير معرَّف في المستودع أصلًا** (٨ جداول · ١٠ دوال · ١٢ سياسة · ١ مشغّل)، ولأن الميجريشنز **إضافية مش من الصفر** وفيها **٩٤ ملف rollback** بيتشغّلوا بالترتيب كأنهم ميجريشنز. المطلوب: تصدير الكائنات الناقصة كملفات، وتوليد سناب شوت جديد من الحي، وتحويل السلسلة لترتيب أمامي واحد نضيف.
 
-## الإعداد (حقيقي، مش مقترح)
+هذا الملف مش عن «نسبة إنجاز». هو عن **إن المستودع مش قادر يعيد إنتاج الحي**.
 
-بدل ما نطلب مشروع Supabase جديد (الحصة المجانية محدودة)، أنشأت قاعدة بيانات **جديدة فارغة** جوه مشروع التجريبي:
+---
 
-```sql
-CREATE DATABASE azu_rebuild_probe;   -- نجح
-```
+## ١. الدليل الأول: كائنات في الحي مش موجودة في المستودع
 
-دي قاعدة **مستقلة** — ليها `public` بتاعها، ومالهاش أي علاقة بـ`public` بتاع التجريبي. **صفر لمس** لبيانات التجريبي أو الحي.
+قارنت أسماء كل كائنات الحي مع الأسماء المعرَّفة في كل ملفات `db/` (بعد استبعاد ملفات الـrollback). النتيجة:
 
-## المحاولة الأولى — الملف الأساسي كما هو
+| النوع | في الحي | معرَّف في المستودع | **في الحي ومش في المستودع** |
+|---|---|---|---|
+| جداول | ٩٠ | ٨٢ | **٨** |
+| دوال | ٢٣١ | ٢٢٤ | **١٠** |
+| سياسات RLS | ١٧٠ | ١٦٨ | **١٢** |
+| مشغّلات | ٧٣ | ٧٦ | **١** |
 
-```bash
-psql -f db/0000-base-schema.sql
-```
+**الجداول الناقصة (٨):**
+`academic_calendar` · `classmate_notes` · `file_share_links` · `grade_scale` · `sample_suggestions` · `search_misses` · `student_activity` · `admin_grants_backup_20261220`
 
-**النتيجة: ٦٢٨ خطأ، صفر جداول.**
+**الدوال الناقصة (١٠):**
+`auto_exam_reminders` · `auto_scholarship_reminders` · `classmates` · `file_insert` · `file_share_create` · `file_share_open` · `file_share_revoke` · `files_insert_guard` · **`has_scope`** · `has_section`
 
-```
-ERROR:  schema "public" already exists
-ERROR:  current transaction is aborted, commands ignored until end of transaction block   × ٦٢٧
-```
+**السياسات الناقصة (١٢):**
+`academic_calendar_read@academic_calendar` · `cn_own_read@classmate_notes` · `cn_own_write@classmate_notes` · `cn_recipient_update@classmate_notes` · `gs_read@grade_scale` · `gs_write@grade_scale` · `sa_own_read@student_activity` · `sa_own_write@student_activity` · `sm_ins@search_misses` · `sm_read@search_misses` · `suggest_insert_own@sample_suggestions` · `suggest_select_own@sample_suggestions`
 
-**السبب الجذري:** الملف بيعمل `CREATE SCHEMA public;` **من غير `IF NOT EXISTS`** (سطر ٢٨). أي قاعدة Supabase جديدة بيكون فيها `public` أصلًا، فالسطر بيفشل، والملف كله ملفوف في ترانزأكشن واحدة، فكل الأوامر اللي بعده بتتلغي.
+**المشغّل الناقص (١):** `files_insert_guard`
 
-**الأثر:** سطر واحد بيمنع ١٠٠٪ من إعادة البناء. **الإصلاح:** `CREATE SCHEMA IF NOT EXISTS public;`
+**ليه ده أخطر من نقص جدول:** `has_scope` هي **قلب نموذج الصلاحيات** اللي اتبنى في المرحلة ١ و٢. ومش موجودة في المستودع. يعني أي إعادة بناء من المستودع بتطلع **بلا نموذج صلاحيات النطاقات** — والفلترة بـ`target_section`/`item` بتختفي معاها.
 
-## المحاولة الثانية — بعد إصلاح السطر (قبل إصلاحه في المستودع)
+**اللي مش موجود في الحي ومش مشكلة:** صفر جدول في المستودع مش موجود في الحي. المستودع **مجموعة فرعية** من الحي، مش نسخة منه.
 
-```bash
-sed '28s/CREATE SCHEMA public;/CREATE SCHEMA IF NOT EXISTS public;/' 0000-base-schema.sql
-```
+---
 
-**النتيجة: ٦٠٨ أخطاء، صفر جداول.**
+## ٢. الدليل الثاني: سلسلة الملفات نفسها
 
-```
-ERROR:  schema "auth" does not exist
-ERROR:  current transaction is aborted, commands ignored until end of transaction block   × ٦٠٧
-```
-
-**السبب الجذري:** الملف بيشاور على `auth.users` — سكيما `auth` بتاعة Supabase، مش جزء من الملف. على مشروع Supabase جديد `auth` بتكون موجودة أصلًا؛ لكن على قاعدة منشأة يدويًا (`CREATE DATABASE`) مفيش.
-
-**الخلاصة المهمة:** الميجريشنز **مش مكتفية بذاتها**. هي معتمدة على سكيما `auth` (و`storage`) اللي Supabase بتجهّزها. يعني «إعادة البناء من الملفات» مش ممكنة على Postgres عادي — لازم **مشروع Supabase جديد** أو سكيما `auth` مُهيّأة مسبقًا.
-
-## المحاولة الثالثة — بعد إصلاح السطر في المستودع + سكيما `auth` وهمية
-
-أصلحت السطر ٢٨ في `0000-base-schema.sql` نفسه (commit `57e95920`)، وأنشأت في قاعدة الـprobe:
-سكيما `auth` · سكيما `storage` · سكيما `extensions` · `auth.users(id, email, raw_user_meta_data)` · `auth.identities` · امتداد `pgcrypto`.
-الأدوار `anon` و`authenticated` و`service_role` موجودة أصلًا على مستوى العنقود.
-
-**النتيجة: ٣٢٥ خطأ، صفر جداول.**
-
-```
-ERROR:  function auth.uid() does not exist
-ERROR:  current transaction is aborted, commands ignored until end of transaction block   × ٣٢٤
-```
-
-**السبب الجذري:** الميجريشنز بتستخدم `auth.uid()` — دالة بتوفّرها Supabase جوه سكيما `auth`. هي مش جزء من الملف، وليها سلوك مرتبط بمحرك المصادقة.
-
-**قرار: وقفت هنا ومش هلفّقها.** كل ما هعمل stub لـ`auth.uid()` هيفتح اللي بعده (`auth.role()` · `auth.jwt()` · `storage.foldername()` …). النتيجة هتكون **إثبات إن الـstubs بتاعتي شغالة**، مش إن الميجريشنز بتبني قاعدة حقيقية. ده بالظبط اللي مصطفى رفضه.
-
-## الحالة النهائية
-
-| البند | النتيجة |
+| البند | العدد |
 |---|---|
-| قاعدة منفصلة اتعملت | ✅ `azu_rebuild_probe` |
-| الملف الأساسي كما هو | ❌ فشل على السطر ٢٨ |
-| بعد إصلاح السطر | ❌ فشل على `auth` |
-| جداول اتبنت | **صفر** |
-| بعد إصلاح السطر + stubs لـ`auth` | ❌ فشل على `auth.uid()` |
-| عدد الجداول المطلوب | ٩٣ (من `01-diagrams.md`) |
+| ملفات `.sql` في `db/` | **٢٤٨** |
+| منها rollback (اسمها فيه `ROLLBACK`) | **٩٤** |
+| منها undo مش مسمّى ROLLBACK (`live-undo-2026-12-18.sql`) | **١** |
+| **الملفات الأمامية الفعلية** | **١٥٣** |
 
-## المحاولة الرابعة — مشروع Supabase حقيقي (٢٠ ديسمبر ٢٠٢٦)
+**المشكلة:** الترتيب بيتحدد أبجديًا، فـ٩٤ ملف rollback بيتشغّلوا **في نص السلسلة** كأنهم ميجريشنز — بيلغوا تغييرات اتعملت قبلهم. ده اتأكد في تشغيل فعلي: `2026-11-29-s4-audit-log-ROLLBACK.sql` فشل لأنه حاول يحذف دالة عليها كائنات تابعة، والجدول اللي قبله كان لسه موجود.
 
-بعد تأكيد قيد الخطة المجانية (مشروعان)، اتوقف مشروع التجريبي مؤقتًا، واتعمل مشروع فاضي:
-**`azu-rebuild-probe` · ref `nghisbeccsltojkimkyw` · East US (Ohio) · pooler `aws-1-us-east-2`**.
+**كمان:** الترتيب الأبجدي مش دايمًا زمني — `live-changes-2026-12-18.sql` و`_main_new.sql` و`_rb_new.sql` مش بتواريخ ISO فبيقعوا في أماكن غير متوقعة.
 
-### النتيجة: البناء **مش بيكمّل** — والفرق موثّق بالأسماء
+---
+
+## ٣. تشغيل فعلي على مشروع Supabase حقيقي
+
+اتعمل مشروع فاضي مؤقت (`azu-rebuild-probe` · East US Ohio)، واتشغّلت الملفات عليه، وبعدها المشروع اتمسح.
 
 | المحاولة | النتيجة |
 |---|---|
 | `0000-base-schema.sql` لوحده | **٠ خطأ · ٦٠ جدولًا** |
 | الميجريشنز لوحدها على `public` فاضي | **فشل فورًا:** `relation "public.admin_grants" does not exist` |
-| السناب شوت + الـ٢٦٥ ملف بالترتيب | **٦٤ جدولًا · ١٥١ دالة · ١٤١ سياسة** |
+| السناب شوت + كل الملفات بالترتيب | **٦٤ جدولًا · ١٥١ دالة · ١٤١ سياسة** |
 
-**الحي للمقارنة: ٩٠ جدولًا · ٢٣١ دالة · ١٧٠ سياسة.**
+**الفرق عن الحي:** ٦٤/٩٠ جدولًا · ١٥١/٢٣١ دالة · ١٤١/١٧٠ سياسة.
+**الرقم ده مش إنجاز — ده مقياس فشل:** تشغيل المستودع كامل بينتج قاعدة **ناقصة ٢٦ جدولًا و٨٠ دالة و٢٩ سياسة**.
 
-| الكائن | إعادة البناء | الحي | الفرق |
-|---|---|---|---|
-| جداول | ٦٤ | ٩٠ | **-٢٦** |
-| دوال | ١٥١ | ٢٣١ | **-٨٠** |
-| سياسات RLS | ١٤١ | ١٧٠ | **-٢٩** |
+### عيبان حقيقيان اتصلحوا أثناء المحاولة
 
-**٢٦ جدولًا موجود في الحي ومش بيتبنى:**
-`academic_calendar` · `activities` · `activity_committees` · `activity_join_requests` · `admin_grants_backup_20261220` · `alumni_contact_requests` · `alumni_profiles` · `classmate_notes` · `community_group_link_history` · `community_group_reports` · `community_groups` · `deck_assets` · `decks` · `faculty_group_admins` · `file_share_links` · `grade_scale` · `haemo_results` · `lecture_links` · `login_guard` · `profile_change_requests` · `sample_suggestions` · `search_misses` · `session_activity` · `student_activity` · `term_answers` · `term_srs`
+1. **`CREATE SCHEMA public;`** من غير `IF NOT EXISTS` → كان بيفشل على أي قاعدة جديدة ويلغي الترانزأكشن كلها. **اتصلح** (`57e95920`).
+2. **مشغّلات `auth` بتنادي دوالًا غير مؤهّلة:** `EXECUTE FUNCTION handle_new_user()` بينما `pg_dump` بيفرّغ `search_path` (`set_config('search_path','',false)`). لازم `public.handle_new_user()`. **بدون الإصلاح ده: صفر جداول.** **اتصلح** في نفس المحاولة.
 
-### العيوب الحقيقية اللي اتصلحت أثناء المحاولة
-
-1. **`CREATE SCHEMA public;`** بدون `IF NOT EXISTS` → اتصلح · `57e95920`.
-2. **مشغّلات `auth` بتنادي دوالًا غير مؤهّلة:** `EXECUTE FUNCTION handle_new_user()` و`log_sign_in_session()` بينما `pg_dump` بيفرّغ `search_path` (`set_config('search_path','',false)`). اتصلحت بالتأهيل: `public.handle_new_user()`. **بدون الإصلاح ده: صفر جداول.**
-
-### العيوب اللي **لسه** موجودة (وتمنع البناء الكامل)
+### عيوب لسه موجودة
 
 | العيب | الأثر |
 |---|---|
-| السناب شوت `0000-base-schema.sql` **قديم** | ٦٠ جدولًا بدل ٩٠ — ٣٠ جدولًا اتعملوا في ميجريشنز مش داخلة فيه |
-| الميجريشنز **إضافية مش من الصفر** | أول ملف بيفشل على قاعدة فاضية (`admin_grants` مش موجود) |
-| ملفات `*-ROLLBACK.sql` **بتُشغَّل بالترتيب كأنها ميجريشنز** | بتلغي تغييرات قبلها — مثل `2026-11-29-s4-audit-log-ROLLBACK.sql` |
-| `role "backup_ro"` مش موجود | ٦ ملفات بتفشل |
-| `schema "cron"` (pg_cron) مش موجود | ملفان بيفشلان |
+| السناب شوت قديم (٦٠ جدولًا بدل ٩٠) | ٣٠ جدولًا اتعملوا بعده |
+| الميجريشنز إضافية مش من الصفر | أول ملف بيفشل على قاعدة فاضية |
+| ٩٤ ملف rollback داخل الترتيب | بيلغوا تغييرات |
+| `role "backup_ro"` مش موجود في المستودع | ٦ ملفات بتفشل — والدور موجود في الحي بس |
+| `schema "cron"` مش موجود | ملفان بيفشلان |
 | ٤ ملفات فيها `:` بتتفسّر كمتغير psql | أخطاء صياغة |
-| ترتيب غير مضمون | أسماء الملفات مش كلها ISO — الترتيب الأبجدي مش دايمًا زمني |
+| **٣١ كائنًا في الحي مش في المستودع** | **مستحيل يتبنوا من المستودع بأي ترتيب** |
 
-### الحالة النهائية للبيئة
+---
 
-- المشروع المؤقت **اتمسح** (اتأكدت: المؤسسة فيها مشروعان بس).
-- **التجريبي رجع وشغال:** اتصال القاعدة نجح (`profiles` = ٢٣ صفًا)، `/website/test/` بتحمّل، ودخول بحساب QA مع التحقق بخطوتين وصل لوحة الإشراف وأرقامها من القاعدة (١ ملف في النطاق · ١ مرفوع في ٧ أيام).
-- **الحي ما اتلمسش** — لا بيانات ولا إعدادات ولا نشر.
+## ٤. المطلوب — بالترتيب
 
-### الاستنتاج
+1. **تصدير الـ٣١ كائنًا الناقصة** من الحي كملفات ميجريشن (بالأسماء اللي فوق).
+2. **توليد `0000-base-schema.sql` جديد من الحي** بعد التصدير، أو شيله خالص والاعتماد على سلسلة من الصفر.
+3. **شيل الـ٩٤ ملف rollback** من مجلد الميجريشنز لمجلد `db/rollbacks/` (أو تسمية `.down.sql` واستبعادها من المشغّل).
+4. **إنشاء `backup_ro` و`schema cron`** كخطوة تجهيز موثّقة، أو إضافة `create role/schema if not exists` في أول ملف.
+5. **إعادة التشغيل من قاعدة فاضية** ومقارنة **بالأسماء والتعريفات**، مش بالأعداد.
+6. **اختبار مسارات حقيقية بعد البناء:** دخول · رفع · قراءة ملف · لوحة إشراف.
 
-**«إعادة البناء من الملفات» مش إجراء صالح حاليًا.** اللي موجود إعادة إنتاج **٦٤/٩٠** جدولًا — يعني ٧١٪. الإثبات الكامل محتاج إصلاح ستة عيوب فوق، وأولها إن السناب شوت يتولّد من الحي من جديد أو يتشال خالص وتتحوّل الميجريشنز لسلسلة من الصفر.
+**ملاحظة على الترتيب الأمامي:** الجدول في آخر الملف فيه ١٥٣ ملفًا بالترتيب الأبجدي مع **المتطلبات المسبقة المكتشفة لكل ملف** (دور · سكيما · extension). ٩٨ ملف منهم بيعتمد على حاجة لازم تكون موجودة قبله. ده **تشخيص**، مش ترتيبًا مصادقًا عليه — الترتيب الصح لازم يطلع من الحي نفسه.
 
-## اعتماد على المنصة — الاستنتاج اللي لازم يتقال للمراجع
+---
 
-**إعادة بناء القاعدة من الملفات مش ممكنة على Postgres عادي.** الميجريشنز بتعتمد على كائنات Supabase بتوفّرها المنصة ومش موجودة في أي قاعدة عادية:
+## ٥. النسخ الاحتياطي والاسترجاع — قسم منفصل تمامًا
 
-| الكائن | مين بيوفّره | استُخدم في |
+**ده مش بديل عن إعادة البناء، ومش متأثر بنتيجته.**
+
+- `.github/workflows/backup.yml` بياخد نسخة **مشفّرة بـGPG** كل سبت ٠١:١٧ UTC بحساب قراءة فقط `backup_ro`، بيرفعها لمستودع خاص منفصل (`azu-science-backups`).
+- **فيه اختبار استرجاع حقيقي** جوه نفس الـworkflow: بيقوم حاوية `postgres:17`، بيفك التشفير، بيرجع النسخة، وبيفشل لو النسخة فاضية.
+- النسخة بتشمل `public` بـ`pg_dump`، وجداول الدخول من دالتين مخصصتين `bk_auth_users()` و`bk_auth_identities()` (لأن `backup_ro` **مش** عنده صلاحية على سكيما `auth` — ده مقصود).
+
+**اللي أنا متأكد منه:** الـworkflow موجود ومكتوب فيه اختبار الاسترجاع، ومشغّل أسبوعيًا.
+**اللي مش متأكد منه:** إني شفت آخر تشغيل ناجح بنفسي في هذه الجلسة. **مش هقول «متحقق» على حاجة ما شفتهاش.**
+
+**الفرق الجوهري:** النسخة الاحتياطية بترجّع **الحالة** (بيانات + كائنات زي ما هي). إعادة البناء من المستودع المفروض ترجّع **الكود**. الاتنين مختلفين، وواحد منهم شغال والتاني لأ.
+
+---
+
+## ٦. ملاحظات على التنفيذ
+
+- المشروع المؤقت **اتمسح** بعد التجربة، والتجريبي **رجع وشغال** (اتأكدت: اتصال القاعدة · الموقع · دخول بحساب QA + تحقق بخطوتين · لوحة الإشراف بأرقامها).
+- **صفر لمس للحي** في كل ما سبق — كل الاستعلامات عليه كانت قراءة.
+- كل رقم في الملف ده من مخرجات فعلية (`psql` / `information_schema` / `pg_proc` / `pg_policies` / `pg_trigger`)، مش تقدير.
+
+---
+
+## ملحق: الترتيب الأمامي المكتشف (١٥٣ ملفًا)
+
+الترتيب أبجدي. عمود «متطلبات مسبقة» بيقول الحاجة اللي الملف محتاجها و**مش متعرّفة قبله في السلسلة** — يعني نقطة فشل محتملة.
+
+| # | الملف | متطلبات مسبقة |
 |---|---|---|
-| سكيما `auth` | Supabase | كل سياسات RLS |
-| `auth.uid()` · `auth.role()` · `auth.jwt()` | Supabase (مرتبطة بمحرك المصادقة) | كل سياسات RLS تقريبًا |
-| سكيما `storage` | Supabase | مسارات الملفات |
-| الأدوار `anon` · `authenticated` · `service_role` | Supabase | كل `GRANT` |
-
-**ده مش عيب في الميجريشنز — ده اعتماد مقصود على المنصة.** بس معناه إن الإثبات الحقيقي محتاج **مشروع Supabase فاضي**، مش قاعدة منشأة يدويًا.
-
-## القيد النهائي — اتأكدت منه من حساب Supabase نفسه
-
-فتحت صفحة إنشاء مشروع جديد جوه مؤسسة **AZU Science**، والمنصة رفضت بالنص ده:
-
-> **Unable to create project under Free Plan organization**
-> Owners and administrators are limited in how many active Free Plan projects they can have across all organizations.
-> Members exceeding limit: **darshaya@gmail.com (Limit: 2 free projects)**
-> To create a free project in this organization, you can:
-> 1. Upgrade any of the affected organizations listed above to a paid plan.
-> 2. Delete or pause any of the active Free Plan projects listed above.
-> 3. Transfer a project under this organization to a Free Plan organization and pause it.
-
-**يعني:** الخطة المجانية بتسمح بـ**مشروعين**، والاتنين مستخدمين (التجريبي والحي). **مفيش مشروع تالت** من غير ترقية لـPro أو إيقاف/مسح واحد من الاتنين.
-
-**قرار:** **مشروع تالت ماتعملش.** إيقاف التجريبي أو الحي مش حاجة تتعمل من غير موافقة مصطفى، ومش هطلبها دلوقتي.
-
-**الصورة:** `cloud-browser-20261220-080450.png` (سكرين شوت من صفحة الإنشاء).
-
-## اللي لسه مطلوب
-
-1. **مشروع Supabase فاضي** — **محجوب بالخطة المجانية** (الحد ٢، الاتنين مستخدمين). محتاج واحد من: ترقية لـPro · إيقاف مشروع مؤقتًا · حساب Supabase تاني.
-2. تشغيل الـ٢٦٦ ملف بالترتيب على المشروع الجديد.
-3. مقارنة **بالأسماء** مع الحي: الجداول · الأعمدة · المفاتيح · الفهارس · الدوال · الـTriggers · سياسات RLS.
-4. تسجيل أي فرق.
-
-**اللي اتحقق فعلًا في الجلسة دي:** إن السطر ٢٨ كان بيمنع ١٠٠٪ من البناء، واتصلح، والملف بقى idempotent.
-
-## ملاحظات
-
-- القاعدة المؤقتة `azu_rebuild_probe` اتشالت بعد التجربة. إعادة إنشائها بتاخد ثانيتين، والتجربة كلها بتاخد ~١٠٠ ثانية.
-- **صفر لمس** لقاعدة التجريبي (`jmasuuflxbpomzodiyqo` / `public`) أو الحي (`nhufspxzwbtvmamukpoa`). العملية كلها كانت على `azu_rebuild_probe` بس.
-- كل رقم فوق من مخرجات `psql` الفعلية، مش تقدير.
+| 1 | `0000-base-schema.sql` | role:anon, role:authenticated |
+| 2 | `2026-11-28-admin-roles.sql` | role:authenticated |
+| 3 | `2026-11-28-admin-tiers.sql` | role:authenticated |
+| 4 | `2026-11-28-admin-visibility.sql` | — |
+| 5 | `2026-11-28-assistant-v2.sql` | role:anon |
+| 6 | `2026-11-28-can-manage-category.sql` | role:authenticated |
+| 7 | `2026-11-28-indexes.sql` | — |
+| 8 | `2026-11-28-profile-track.sql` | role:authenticated |
+| 9 | `2026-11-28-schedules-exams.sql` | — |
+| 10 | `2026-11-28-schedules.sql` | role:anon, role:authenticated |
+| 11 | `2026-11-28-security-fixes.sql` | role:anon |
+| 12 | `2026-11-28-super-mfa.sql` | — |
+| 13 | `2026-11-29-admin-request-hardening.sql` | — |
+| 14 | `2026-11-29-assistant-feedback-review.sql` | role:authenticated |
+| 15 | `2026-11-29-backup-role.sql` | role:backup_ro |
+| 16 | `2026-11-29-batch-links.sql` | role:anon, role:authenticated |
+| 17 | `2026-11-29-dictionary-v2.sql` | role:anon, role:authenticated |
+| 18 | `2026-11-29-dictionary.sql` | role:anon, role:authenticated |
+| 19 | `2026-11-29-experiences.sql` | role:anon, role:authenticated |
+| 20 | `2026-11-29-revoke-anon-grants.sql` | — |
+| 21 | `2026-11-29-s1-revoke-admin-fn-anon.sql` | role:authenticated |
+| 22 | `2026-11-29-s4-audit-log.sql` | role:authenticated |
+| 23 | `2026-11-29-study-board-moderation.sql` | role:authenticated |
+| 24 | `2026-11-29-study-board.sql` | role:authenticated |
+| 25 | `2026-11-30-acad-admin-tightening.sql` | — |
+| 26 | `2026-11-30-acad-girls-geology-backup.sql` | — |
+| 27 | `2026-11-30-academic-seed.sql` | — |
+| 28 | `2026-11-30-academic.sql` | role:anon, role:authenticated |
+| 29 | `2026-11-30-anon-files-read-fix.sql` | role:anon |
+| 30 | `2026-11-30-exp-hearts.sql` | role:anon, role:authenticated |
+| 31 | `2026-11-30-news.sql` | role:anon, role:authenticated |
+| 32 | `2026-11-30-opportunities.sql` | role:anon, role:authenticated |
+| 33 | `2026-11-30-promote-grant-atomic.sql` | role:authenticated |
+| 34 | `2026-11-30-resource-categories.sql` | role:anon, role:authenticated |
+| 35 | `2026-11-30-scholarships-seed.sql` | — |
+| 36 | `2026-11-30-scholarships.sql` | role:anon, role:authenticated |
+| 37 | `2026-11-30-study-realname.sql` | role:authenticated |
+| 38 | `2026-11-30-suggestions.sql` | role:anon, role:authenticated |
+| 39 | `2026-12-01-files-sort-ext.sql` | role:anon, role:authenticated |
+| 40 | `2026-12-01-hours-138.sql` | — |
+| 41 | `2026-12-01-no-guests.sql` | role:authenticated |
+| 42 | `2026-12-04-editor-m1.sql` | role:authenticated |
+| 43 | `2026-12-04-editor-m2.sql` | role:authenticated |
+| 44 | `2026-12-04-editor-m3.sql` | role:authenticated |
+| 45 | `2026-12-04-editor-m4.sql` | role:authenticated |
+| 46 | `2026-12-04-editor-m5.sql` | role:authenticated |
+| 47 | `2026-12-04-guest-contact.sql` | role:anon |
+| 48 | `2026-12-04-notifications-events.sql` | — |
+| 49 | `2026-12-04-notifications.sql` | role:authenticated |
+| 50 | `2026-12-04-push-subscriptions.sql` | role:authenticated |
+| 51 | `2026-12-05-about-comments-test.sql` | — |
+| 52 | `2026-12-05-about-comments.sql` | role:anon, role:authenticated |
+| 53 | `2026-12-05-about-heart.sql` | role:anon, role:authenticated |
+| 54 | `2026-12-05-backup-push-secret.sql` | — |
+| 55 | `2026-12-05-backup-select.sql` | — |
+| 56 | `2026-12-05-backup-seq.sql` | — |
+| 57 | `2026-12-05-push-live.sql` | role:anon, role:authenticated |
+| 58 | `2026-12-05-year-transfer-v2-test.sql` | — |
+| 59 | `2026-12-05-year-transfer-v2.sql` | role:authenticated |
+| 60 | `2026-12-05-year-transfer.sql` | role:authenticated |
+| 61 | `2026-12-06-inbox-messages.sql` | role:authenticated |
+| 62 | `2026-12-06-news-chips-en.sql` | — |
+| 63 | `2026-12-06-portfolio-test.sql` | — |
+| 64 | `2026-12-06-portfolio-v2.sql` | role:authenticated |
+| 65 | `2026-12-06-portfolio.sql` | role:authenticated |
+| 66 | `2026-12-06-profiles-lang.sql` | role:authenticated |
+| 67 | `2026-12-06-scholarships-en.sql` | — |
+| 68 | `2026-12-06-weekly-notice.sql` | role:authenticated |
+| 69 | `2026-12-07-assistant-docs.sql` | role:authenticated |
+| 70 | `2026-12-07-course-progress-test.sql` | — |
+| 71 | `2026-12-07-course-progress.sql` | role:authenticated |
+| 72 | `2026-12-07-grant-guard.sql` | — |
+| 73 | `2026-12-07-login-log-aal2.sql` | role:authenticated |
+| 74 | `2026-12-07-login-log.sql` | role:authenticated |
+| 75 | `2026-12-07-profile-save.sql` | role:authenticated |
+| 76 | `2026-12-07-signin-trigger.sql` | — |
+| 77 | `2026-12-08-errors-log.sql` | role:anon, role:authenticated |
+| 78 | `2026-12-08-interest-suggestions.sql` | role:authenticated |
+| 79 | `2026-12-08-profiles-guard.sql` | — |
+| 80 | `2026-12-08-sec-perms-1.sql` | — |
+| 81 | `2026-12-08-sec-perms-1b.sql` | role:authenticated |
+| 82 | `2026-12-08-secret-hash.sql` | ext:pgcrypto |
+| 83 | `2026-12-09-faq-seed.sql` | — |
+| 84 | `2026-12-09-news-seed.sql` | — |
+| 85 | `2026-12-09-push-retry.sql` | role:anon, schema:extensions |
+| 86 | `2026-12-09-scheduled-notifications.sql` | role:authenticated |
+| 87 | `2026-12-09-suggestion-notify.sql` | role:anon |
+| 88 | `2026-12-10-content-needs-complete-profile.sql` | role:authenticated |
+| 89 | `2026-12-10-inbox-faculty-read.sql` | role:authenticated |
+| 90 | `2026-12-10-inbox-guard.sql` | — |
+| 91 | `2026-12-10-is-active-user-complete.sql` | — |
+| 92 | `2026-12-10-levels-allow-bachelor.sql` | — |
+| 93 | `2026-12-10-program-settings-lists-25.sql` | — |
+| 94 | `2026-12-10-push-recipient-guard.sql` | schema:extensions |
+| 95 | `2026-12-10-scholarships-bachelor.sql` | — |
+| 96 | `2026-12-10-scholarships-country-en.sql` | — |
+| 97 | `2026-12-10-scholarships-en-columns.sql` | — |
+| 98 | `2026-12-10-scholarships-en-fill.sql` | — |
+| 99 | `2026-12-10-scholarships-extra-label-en.sql` | — |
+| 100 | `2026-12-10-weekly-push-enable.sql` | — |
+| 101 | `2026-12-11-admin-content-api.sql` | role:authenticated |
+| 102 | `2026-12-11-admin-notifications.sql` | role:authenticated |
+| 103 | `2026-12-11-admin-overview.sql` | role:authenticated |
+| 104 | `2026-12-11-admin-writes.sql` | role:authenticated |
+| 105 | `2026-12-11-audit-content.sql` | — |
+| 106 | `2026-12-11-feedback-followup.sql` | role:authenticated |
+| 107 | `2026-12-11-notif-audience-count.sql` | role:authenticated |
+| 108 | `2026-12-11-notification-reads-cascade.sql` | — |
+| 109 | `2026-12-11-notify-affected-party.sql` | — |
+| 110 | `2026-12-11-publish-permission.sql` | role:authenticated |
+| 111 | `2026-12-11-resource-categories-en.sql` | — |
+| 112 | `2026-12-11-soft-delete-2.sql` | role:authenticated |
+| 113 | `2026-12-11-soft-delete.sql` | role:authenticated |
+| 114 | `2026-12-12-news-lang.sql` | role:authenticated |
+| 115 | `2026-12-13-calc-saves.sql` | role:authenticated |
+| 116 | `2026-12-13-opportunity-state-and-stats.sql` | role:anon |
+| 117 | `2026-12-14-rate-cleanup.sql` | role:service_role, schema:cron |
+| 118 | `2026-12-15-alumni-community.sql` | role:anon, role:authenticated |
+| 119 | `2026-12-15-community-report-link-27cff446.sql` | role:authenticated |
+| 120 | `2026-12-15-community-report-reopen-ea619dcc.sql` | role:authenticated |
+| 121 | `2026-12-15-exam-reminders.sql` | role:authenticated |
+| 122 | `2026-12-15-guest-read-policies.sql` | role:anon |
+| 123 | `2026-12-15-inbox-guard-definer.sql` | — |
+| 124 | `2026-12-15-news-signed-in-only.sql` | role:authenticated |
+| 125 | `2026-12-15-profile-save-guards.sql` | — |
+| 126 | `2026-12-15-profiles-cohort-guard.sql` | — |
+| 127 | `2026-12-15-profiles-guard-academic.sql` | — |
+| 128 | `2026-12-15-sync-functions-from-trial.sql` | — |
+| 129 | `2026-12-15-sync-tables-from-trial.sql` | role:authenticated |
+| 130 | `2026-12-16-admin-write.sql` | role:authenticated |
+| 131 | `2026-12-16-avatars-bucket.sql` | role:authenticated, schema:storage |
+| 132 | `2026-12-16-deck-assets.sql` | role:authenticated, schema:storage |
+| 133 | `2026-12-16-email-verified.sql` | role:authenticated |
+| 134 | `2026-12-16-errors-log-trim-anon.sql` | — |
+| 135 | `2026-12-16-login-guard.sql` | role:anon, schema:extensions |
+| 136 | `2026-12-16-new-tabs-live.sql` | role:anon, role:authenticated, schema:storage |
+| 137 | `2026-12-16-session-activity.sql` | role:anon, schema:extensions |
+| 138 | `2026-12-16-url-check-fix.sql` | — |
+| 139 | `2026-12-18-haemo-results.sql` | role:authenticated |
+| 140 | `2026-12-18-notif-audit-attribution.sql` | — |
+| 141 | `2026-12-18-term-quiz-notify.sql` | role:anon, role:authenticated |
+| 142 | `2026-12-18-term-quiz.sql` | role:authenticated |
+| 143 | `2026-12-19-admin-tabs-live2.sql` | — |
+| 144 | `2026-12-19-admin-tabs-live3.sql` | — |
+| 145 | `2026-12-19-admin-tabs-live4.sql` | — |
+| 146 | `2026-12-19-admin-tabs-live5.sql` | — |
+| 147 | `2026-12-19-admin-tabs.sql` | role:authenticated |
+| 148 | `2026-12-19-haemo-squares.sql` | role:authenticated |
+| 149 | `2026-12-19-sample-suggestion-category.sql` | — |
+| 150 | `_main_new.sql` | role:anon, role:authenticated |
+| 151 | `_rb_new.sql` | role:anon |
+| 152 | `live-changes-2026-12-18.sql` | role:anon, role:authenticated, schema:cron, schema:storage |
+| 153 | `security-watch.sql` | — |
