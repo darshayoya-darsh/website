@@ -46,12 +46,19 @@ export function AcadAdmin() {
         setSBusy(true); setErr('');
         acadSearch(term).then(setSRows).catch(() => setErr(ERR_SEARCH)).finally(() => setSBusy(false));
     }, [ERR_SEARCH]);
-    const load = React.useCallback(() => { setRows(null); setErr(''); acadList(fac, dept, year).then(setRows).catch(() => setErr(L('Could not load the courses. Try again.', 'مش قادرين نحمل المقررات. جرّب تاني.'))); }, [fac, dept, year]);
+    /* keepErr: بعد فشل الحفظ بنعيد التحميل من غير ما نمسح رسالة الخطأ اللي لسه اتقالت. */
+    const load = React.useCallback((keepErr = false) => { setRows(null); if (!keepErr) setErr(''); acadList(fac, dept, year).then(setRows).catch(() => setErr(L('Could not load the courses. Try again.', 'مش قادرين نحمل المقررات. جرّب تاني.'))); }, [fac, dept, year]);
     React.useEffect(() => { load(); setConfirm(null); setEdit(null); setAdd(null); setRen(null); }, [load]);
     const run = async (fn: () => Promise<void>, msg: string) => {
         setBusy(true); setErr(''); setOk('');
         try { await fn(); await loadAcad(true); setOk(msg); setConfirm(null); setEdit(null); setAdd(null); setRen(null); load(); }
-        catch { setErr(ERR_SAVE); load(); } finally { setBusy(false); }
+        catch (e) {
+            /* لو الفشل جاي من الكتابة، بنضيف الكود الرقمي جانب الرسالة عشان السبب يبان. */
+            const m = String((e as Error)?.message || '');
+            const code = /^acad-write \d+ (\S+)$/.exec(m)?.[1] || '';
+            setErr(code ? `${ERR_SAVE} (${code})` : ERR_SAVE);
+            load(true);
+        } finally { setBusy(false); }
     };
     const tracks: { name: string; pos: number; terms: Record<number, AcadAdminRow[]> }[] = [];
     for (const r of rows || []) {

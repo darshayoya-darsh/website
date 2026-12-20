@@ -565,7 +565,12 @@ export async function acadList(f: string, d: string, y: number): Promise<AcadAdm
 }
 async function acadWrite(path: string, method: string, body?: unknown): Promise<void> {
     const r = await rest(path, { method, body: body === undefined ? undefined : JSON.stringify(body), headers: { Prefer: 'return=minimal' } });
-    if (!r.ok) throw new Error('acad-write');
+    /* بنحتفظ بالكود الرقمي بس (زي 42501)، عشان الشاشة تورّي سبب الفشل من غير ما تسرّب نص الخطأ الخام. */
+    if (!r.ok) {
+        let code = '';
+        try { const j = await r.json(); code = String(j?.code || ''); } catch { /* الرد مش JSON */ }
+        throw new Error(`acad-write ${r.status}${code ? ` ${code}` : ''}`);
+    }
 }
 /* Flat search across every faculty, department and year. Super admin only screen. */
 export async function acadSearch(q: string, limit = 200): Promise<AcadAdminRow[]> {
