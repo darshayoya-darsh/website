@@ -6,7 +6,7 @@ import { AboutCommentsAdmin } from './AboutComments';
 import { Link, useLocation } from '@app/router';
 import { Icon } from './Icon';
 import { AdminDocs } from './AdminDocs';
-import { useAuth, mfaStatus, mfaEnroll, mfaVerify } from './auth';
+import { useAuth, mfaStatus, mfaEnroll, mfaVerify, sessionAal } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
@@ -257,10 +257,10 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             /* 401 في نص الرفع: المشرف لازم يفهم إن المشكلة في الجلسة مش في الملف،
                وإن اللي اختاره لسه موجود. الحالة (الملف والبيانات) مش بتتمسح على الخطأ. */
             const msg = String((ex as Error)?.message || '');
-            if (msg === 'AAL2_REQUIRED') {
+            if (msg === 'AAL2_REQUIRED' || (msg === 'ليس لديك صلاحية على هذا النطاق.' && sessionAal() !== 'aal2')) {
                 /* الجلسة سليمة — اللي ناقصها تأكيد بخطوتين. متقولش «انتهت». */
                 setErr(pickLang('Uploading needs two-step verification. Your session is fine. Open My account, confirm the code from your authenticator app, then press Upload file again — the file and details you picked are still here.', 'الرفع محتاج تأكيد بخطوتين. جلستك سليمة. افتح «حسابي»، أكّد الكود من تطبيق المصادقة، وبعدها اضغط «رفع الملف» تاني — الملف اللي اخترته وبياناتك لسه موجودين هنا.'));
-            } else if (msg === 'انتهت الجلسة؛ سجّل دخولك من جديد.' || /^session_expired$/i.test(msg)) {
+            } else if (/session|انتهت الجلسة/i.test(msg)) {
                 setErr(pickLang('Your session ended before the file was sent. Sign in again — the file and details you picked are still here, then press Upload file.', 'جلستك انتهت قبل ما الملف يتبعت. سجّل دخول من جديد — الملف اللي اخترته وبياناتك لسه موجودين هنا، وبعد الدخول اضغط «رفع الملف» تاني.'));
             } else {
                 setErr(humanErr(ex, tr('adm.t.could_not_upload')));

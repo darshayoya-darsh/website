@@ -957,8 +957,18 @@ function totpTime(at: string): number {
 }
 /* True when this admin must still enter an authenticator code now. A new
    browser tab or window always asks again, even inside the hour. */
+/* مستوى تأكيد الجلسة الحالية: 'aal2' لو اتأكدت بخطوتين، 'aal1' لو لسه. */
+export function sessionAal(): string {
+    return session ? String(claims(session.access_token).aal || '') : '';
+}
+
 export function needsMfa(s: AuthSession | null): boolean {
     if (!s || s.user.role !== 'admin') return false;
+    /* جلسة منتهية = مفيش تحقق ممكن. البوابة كانت بتظهر في الحالة دي فوق صفحة الدخول
+       برسالة متناقضة («اكتب الكود» و«الكود مش هيتحقق»)، والمطلوب إنه يسجّل دخول. */
+    const c = claims(s.access_token);
+    const exp = Number(c.exp) || 0;
+    if (!exp || exp * 1000 <= Date.now() + 5000) return false;
     const t = totpTime(s.access_token);
     if (!t || Date.now() / 1000 - t > MFA_WINDOW_S) return true;
     try { return sessionStorage.getItem(MFA_TAB_KEY) !== String(t); } catch { return true; }

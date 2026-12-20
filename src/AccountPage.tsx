@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signOut, signOutAllDevices, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError } from './auth';
+import { useAuth, signOut, signOutAllDevices, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, sessionAal } from './auth';
 import { isHeic, toDisplayable, HEIC_FAIL_EN, HEIC_FAIL_AR } from './heic';
 import { pwnedCount } from './pwned';
 import { bylawTracksFor } from './bylaw';
@@ -25,6 +25,7 @@ function avatarErrText(ex: unknown): string {
     if (code === 'AVATAR_STORAGE_DOWN') return pickLang('The photo service is not answering right now. Your account is fine. Try again in a few minutes, and if it keeps failing tell us from the Contact us page.', 'خدمة حفظ الصور مش متاحة دلوقتي. حسابك سليم. جرّب تاني بعد شوية، ولو المشكلة كملت كلّمنا من صفحة اتصل بنا.');
     if (code === 'AVATAR_TOO_BIG') return pickLang('The photo is too large for storage. Choose a smaller picture.', 'الصورة كبيرة على التخزين. اختار صورة أصغر.');
     if (code === 'AVATAR_TYPE') return pickLang('That picture type is not accepted. Use JPG, PNG or WebP. An iPhone HEIC photo is converted for you automatically.', 'نوع الصورة ده مش مقبول. استخدم JPG أو PNG أو WebP. وصور الـHEIC من الآيفون بتتحول لوحدها.');
+    if (code === 'AVATAR_AUTH' && sessionAal() !== 'aal2') return pickLang('Saving the photo needs two-step verification. Your session is fine. Confirm the code from your authenticator app, then try again.', 'حفظ الصورة محتاج تأكيد بخطوتين. جلستك سليمة. أكّد الكود من تطبيق المصادقة وجرّب تاني.');
     if (code === 'AVATAR_AUTH') return pickLang('Saving the photo was refused because of your session level, not because your session ended. If you are an admin, confirm the two-step code from your authenticator app and try again; otherwise sign in again and retry.', 'حفظ الصورة اترفض بسبب مستوى تأكيد الجلسة، مش لأنها خلصت. لو أنت أدمن، أكّد الكود من تطبيق المصادقة وجرّب تاني؛ غير كده سجّل دخول من جديد وجرّب.');
     if (code === 'AVATAR_SESSION') return pickLang('Your session ended. Sign in again to change your photo.', 'جلستك خلصت. ادخل تاني تغيّر صورتك.');
     return pickLang('The photo was not saved. Check your connection and try again, and if it keeps failing tell us from the Contact us page.', 'الصورة ماتحفظتش. اتأكد من النت وجرّب تاني، ولو المشكلة كملت كلّمنا من صفحة اتصل بنا.');
