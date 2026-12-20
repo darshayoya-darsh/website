@@ -813,7 +813,9 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         if (!ready || busy) return;
         setBusy(true); setErr(''); setOk('');
         try {
-            const base = { email: email.trim().toLowerCase(), perms, tabs, ...(canPublishColumn() ? { can_publish: canPub } : {}) };
+            /* can_create لازم يتبع «كامل»: من غير كده أي مشرف بيتضاف من اللوحة بياخد
+               can_create=false افتراضيًا، فبيشوف «حصلت مشكلة» على أي إنشاء محتوى. */
+            const base = { email: email.trim().toLowerCase(), perms, tabs, can_create: perms === 'full', ...(canPublishColumn() ? { can_publish: canPub } : {}) };
             /* نوع التعيين بيتحدد من القسم: أكاديمك = مشرف كلية، الأنشطة = مقرر أسرة،
                أي تاب تاني = مشرف تاب. والتابات بتتظبط تلقائي على تاب القسم. */
             const tabId = SECTION_TAB[section] || section;
