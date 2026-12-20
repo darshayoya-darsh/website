@@ -250,9 +250,11 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
                 course_code: course.trim(), title: title.trim(), kind,
                 sort_order: /^\d{1,4}$/.test(order.trim()) ? Number(order.trim()) : undefined,
             }, toSend);
+            /* الرفع خلص والصف اتعمل — من هنا ممنوع أي استثناء يتحوّل لرسالة فشل،
+               وإلا المشرف يرفع نفس الملف تاني ويبقى عندنا نسختين. */
             setOk(`«${row.title}» ${tr('adm.t.uploaded_ok')}${note}`);
             setFile(null); setTitle(''); setOrder(''); setCourse(''); setKind('');
-            onUploaded(row);
+            try { onUploaded(row); } catch { /* تحديث القائمة مش جزء من نجاح الرفع */ }
         } catch (ex) {
             /* 401 في نص الرفع: المشرف لازم يفهم إن المشكلة في الجلسة مش في الملف،
                وإن اللي اختاره لسه موجود. الحالة (الملف والبيانات) مش بتتمسح على الخطأ. */
