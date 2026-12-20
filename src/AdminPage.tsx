@@ -644,6 +644,9 @@ const SECTION_DEFS: { id: string; ar: string; en: string; items?: { id: string; 
 
 /* تاب كل قسم: عشان التعيين يفتح التاب الصح في اللوحة من غير اختيار يدوي. */
 const SECTION_TAB: Record<string, string> = {
+    /* 'acad' مش 'academic': القيد admin_grants_tabs_check بيسمح بـ'acad' بس،
+       فكان أي تعيين أكاديمي (كلية/قسم/دفعة) بيترفض بـ23514. */
+    academic: 'acad',
     activities: 'actadm', alumni: 'alumadm', scholarships: 'sch', research: 'rescats', tools: 'tools',
 };
 
