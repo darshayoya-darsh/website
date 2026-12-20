@@ -4,9 +4,13 @@ import { Icon } from './Icon';
 import './strings_labrpt';
 import { AddToDeck } from './deckAdd';
 import { TABLE_MAX_COLS, TABLE_MAX_ROWS } from './deckModel';
+import { ensureDeckFonts } from './deckModel';
 import { t, useLang, readLang } from './i18n';
 import { compile, fmtNum, linearFit, stats } from './plotMath';
 
+
+/* الموديول ده بيتحمّل وقت فتح أداة العروض بس، فده وقته الصح لتحميل خطوطها. */
+ensureDeckFonts();
 /* Lab report builder. The student fills a ready structure; the table's formula
    columns, the mean and standard deviation of every column, the least-squares line
    and the percentage error are worked out here in the browser. The PDF comes from the

@@ -18,6 +18,7 @@ import {
     cleanColors, type SlideColors,
     LOGO_PX, logoSize, logoRect, logoCircleData, imgShapeOf, shadowOf, imgPosOf, clampImg,
     MAX_SLIDE_IMAGES, IMAGE_NAME_MAX, IMG_CAP_H, imageGrid, nameFromFile, imgName, cleanCrop, cropImage, slideImages, cleanIcons, clampIcon, coverTextBand, coverDate, imagePlan, imgSideOf, imgScaleOf, type DeckCrop, type DeckIcon, type ImgSide,
+    ensureDeckFonts,
 } from './deckModel';
 import type { DeckSettings, DeckSlide, PlanSlide, DeckTable, TemplateId, FontId, DeckLang, ImgShape, ImgPos } from './deckModel';
 import { importFile, IMPORT_MAX_LINES, type ImportTables } from './deckImport';
@@ -25,6 +26,9 @@ import { STARTERS, buildFromStarter, type StarterId } from './deckStarters';
 import { ICON_SVG, ICON_GROUPS, ICON_ORDER, ICON_LABEL, type IconGroup } from './deckIcons';
 import './strings_deck';
 
+
+/* الموديول ده بيتحمّل وقت فتح أداة العروض بس، فده وقته الصح لتحميل خطوطها. */
+ensureDeckFonts();
 /* "منشئ العرض التقديمي": the student writes headings and points, picks a template,
    and gets a .pptx built in the browser. No server, no upload, nothing leaves the device.
 

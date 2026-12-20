@@ -11,6 +11,7 @@ import { useAuth } from './auth';
 import { readLang } from './i18n';
 import { saveDeck, listDecks, openDeck, DeckStoreError, type SavedDeck } from './deckStore';
 import type { DeckSettings, DeckSlide, DeckTable } from './deckModel';
+import { ensureDeckFonts } from './deckModel';
 
 function newId(): string {
     const c = globalThis.crypto as Crypto | undefined;

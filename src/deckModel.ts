@@ -509,6 +509,21 @@ export const FONTS: Record<FontId, { head: string; body: string; css: string }> 
     alexandria: { head: 'Alexandria', body: 'Alexandria', css: 'Alexandria, sans-serif' },
 };
 /* الخطوط اللي على أي جهاز أولًا — دول الافتراضي والآمن للعرض من جهاز تاني. */
+/* خطوط العروض بتتحمّل عند الحاجة بس: ١٠ عائلات كانت في <link> العام وبقت
+   تتحمّل أول ما حد يفتح صانع العروض. الموقع نفسه بيستخدم Marcellus/Almarai/Inter/Messiri. */
+const DECK_FONT_HREF = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;700;800&family=Alexandria:wght@400;700&family=Changa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;700&family=Lalezar&family=Mada:wght@400;700&family=Noto+Kufi+Arabic:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Readex+Pro:wght@400;700&family=Rubik:wght@400;700&family=Tajawal:wght@400;700&display=swap';
+let deckFontsAsked = false;
+export function ensureDeckFonts(): void {
+    if (deckFontsAsked || typeof document === 'undefined') return;
+    deckFontsAsked = true;
+    if (document.querySelector('link[data-azu-deck-fonts]')) return;
+    const l = document.createElement('link');
+    l.rel = 'stylesheet';
+    l.href = DECK_FONT_HREF;
+    l.setAttribute('data-azu-deck-fonts', '1');
+    document.head.appendChild(l);
+}
+
 export const SYSTEM_FONTS: FontId[] = ['office', 'tahoma'];
 export const FONT_ORDER: FontId[] = ['office', 'tahoma', 'cairo', 'tajawal', 'almarai', 'amiri', 'notokufi', 'notonaskh', 'readex', 'plex', 'messiri', 'changa', 'lalezar', 'mada', 'rubik', 'alexandria'];
 
