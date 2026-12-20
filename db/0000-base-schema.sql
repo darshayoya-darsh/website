@@ -7343,7 +7343,7 @@ ALTER TABLE public.yt_snapshot ENABLE ROW LEVEL SECURITY;
 
 
 -- triggers on auth schema objects (kept out of the public dump on purpose)
-CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION handle_new_user();
-CREATE TRIGGER log_sign_in_session AFTER INSERT ON auth.sessions FOR EACH ROW EXECUTE FUNCTION log_sign_in_session();
-CREATE TRIGGER log_sign_in_aal2 AFTER UPDATE ON auth.sessions FOR EACH ROW WHEN (((new.aal = 'aal2'::auth.aal_level) AND (old.aal IS DISTINCT FROM 'aal2'::auth.aal_level))) EXECUTE FUNCTION log_sign_in_session();
+CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+CREATE TRIGGER log_sign_in_session AFTER INSERT ON auth.sessions FOR EACH ROW EXECUTE FUNCTION public.log_sign_in_session();
+CREATE TRIGGER log_sign_in_aal2 AFTER UPDATE ON auth.sessions FOR EACH ROW WHEN (((new.aal = 'aal2'::auth.aal_level) AND (old.aal IS DISTINCT FROM 'aal2'::auth.aal_level))) EXECUTE FUNCTION public.log_sign_in_session();
 commit;
