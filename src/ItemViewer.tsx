@@ -19,7 +19,7 @@ async function loadPdfLib(): Promise<any> {
         /* مسار الـworker لازم يتبع مسار البناء: التجريبي تحت /website/test/ فالمسار
            الثابت /website/ كان بيرجع 404 وهناك كان العارض بيفشل. */
         const base = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.BASE_URL || '/website/';
-        pdfjs.GlobalWorkerOptions.workerSrc = `${base}pdf.worker.min.js`;
+        pdfjs.GlobalWorkerOptions.workerSrc = `${base}pdf.worker.min.mjs`;
         /* الخطوط القياسية (Helvetica وأخواتها) لازم تتحمّل من ملفاتها: من غيرها pdf.js
            بيرسم بخط بديل وناس بتشوف حروف ناقصة (i و I مثلاً) في الملفات اللي خطها مش مدمج. */
         pdfjs.__azuStandardFonts = `${base}standard_fonts/`;

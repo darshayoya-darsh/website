@@ -36,7 +36,7 @@ export default defineConfig({
             '@google/model-viewer': fileURLToPath(new URL('./node_modules/@google/model-viewer/dist/model-viewer.min.js', import.meta.url)),
             'pdf-lib': fileURLToPath(new URL('./node_modules/pdf-lib/es/index.js', import.meta.url)),
             'pptxgenjs': fileURLToPath(new URL('./node_modules/pptxgenjs/dist/pptxgen.es.js', import.meta.url)),
-            'pdfjs-lib': fileURLToPath(new URL('./node_modules/pdfjs-dist/build/pdf.min.js', import.meta.url)),
+            'pdfjs-lib': fileURLToPath(new URL('./node_modules/pdfjs-dist/build/pdf.min.mjs', import.meta.url)),
             '@app/router': fileURLToPath(new URL('./src/router-shim.tsx', import.meta.url)),
         },
     },

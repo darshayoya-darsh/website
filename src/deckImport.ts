@@ -144,7 +144,7 @@ async function loadPdfLib(): Promise<any> {
     const lib: any = await import('pdfjs-lib');
     const pdfjs = lib.default && lib.default.getDocument ? lib.default : lib;
     if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-        pdfjs.GlobalWorkerOptions.workerSrc = '/website/pdf.worker.min.js';
+        pdfjs.GlobalWorkerOptions.workerSrc = `${import.meta.env.BASE_URL}pdf.worker.min.mjs`;
     }
     return pdfjs;
 }
