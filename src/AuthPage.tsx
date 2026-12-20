@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, signIn, signUp, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, mailCapHit, takeSessionEnded } from './auth';
-import { CaptchaBox, captchaOn, captchaFailed } from './captcha';
+import { CaptchaBox, captchaOn, captchaFailed, captchaRequired } from './captcha';
 import { pwnedCount } from './pwned';
 import { Acad, EMPTY_ACAD, acadCoreError, savePending } from './academicBasics';
 import { humanErr, humanErrPair } from './errs';
@@ -95,6 +95,9 @@ export function AuthPage() {
     /* الماهية عند التسجيل: ستة اختيارات. مفيش أي فرق في الصلاحيات — الغرض إننا نعرف
        مين طالب جوه ومين بره، والخريج يبدأ ملفه من هنا. */
     const [acctType, setAcctType] = React.useState<AcctType>('student_azhar');
+    /* الأستاذ الجامعي بس: التخصص والدرجة، وبيتحفظوا في البروفايل. */
+    const [profSpec, setProfSpec] = React.useState('');
+    const [profRank, setProfRank] = React.useState('');
     const kind: 'student' | 'alumni' = acctType === 'alumni_azhar' || acctType === 'alumni_other' ? 'alumni' : 'student';
     const acadNeeded = acctType === 'student_azhar' || acctType === 'student_other' || acctType === 'alumni_azhar' || acctType === 'alumni_other';
     const [busy, setBusy] = React.useState(false);
@@ -146,7 +149,7 @@ export function AuthPage() {
         const sendCode = async (first: boolean) => {
             setErr(''); setCodeMsg('');
             if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr(pickLang('Enter a valid email address, such as name@gmail.com.', ACC_AR.errEmail)); return; }
-            if (captchaOn() && !capTok) {
+            if (captchaRequired() && !capTok) {
             setErr(captchaFailed()
                 ? pickLang('The verification box could not load. Check your connection and press "Try again" in the box above.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت واضغط «حاول تاني» في الصندوق فوق.')
                 : pickLang('Please complete the verification box first.', 'كمّل صندوق التحقق الأول.'));
@@ -329,8 +332,10 @@ export function AuthPage() {
             const ae = acadNeeded ? acadCoreError(acad) : '';
             if (ae) { setErr(ae); return; }
             if (acadNeeded && kind === 'alumni' && !acad.gradYear) { setErr(pickLang('Choose your graduation year.', 'اختار سنة التخرج.')); return; }
+            if (acctType === 'professor' && profSpec.trim().length < 2) { setErr(pickLang('Write your specialisation.', 'اكتب التخصص.')); return; }
+            if (acctType === 'professor' && !profRank) { setErr(pickLang('Choose your academic rank.', 'اختار الدرجة العلمية.')); return; }
         }
-        if (captchaOn() && !capTok) { setErr(''); setErrPair({ en: 'Please complete the verification box first.', ar: 'كمّل صندوق التحقق الأول.' }); return; }
+        if (captchaRequired() && !capTok) { setErr(''); setErrPair({ en: 'Please complete the verification box first.', ar: 'كمّل صندوق التحقق الأول.' }); return; }
         setBusy(true);
         try {
             /* A password seen in a breach is refused here, before anything is sent;
@@ -342,7 +347,7 @@ export function AuthPage() {
             if (mode === 'in') { await signIn(email.trim(), pw, capTok); clearSigninTries(); }
             else {
                 savePending(email.trim(), acad);
-                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acadNeeded ? acad.faculty : '', dept: acadNeeded ? acad.dept : '', year: acadNeeded ? acad.year : '', track: acadNeeded ? acad.track : '', gradYear: acadNeeded && kind === 'alumni' ? (acad.gradYear || '') : '', kind, type: acctType }, capTok);
+                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acadNeeded ? acad.faculty : '', dept: acadNeeded ? acad.dept : '', year: acadNeeded ? acad.year : '', track: acadNeeded ? acad.track : '', gradYear: acadNeeded && kind === 'alumni' ? (acad.gradYear || '') : '', kind, type: acctType, specialty: acctType === 'professor' ? profSpec.trim() : '', rank: acctType === 'professor' ? profRank : '' }, capTok);
                 if (r === 'in') { try { sessionStorage.setItem('azu_signed_up_v1', '1'); } catch { /* private mode */ } }
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') {
@@ -416,6 +421,21 @@ export function AuthPage() {
                     <input className="azu-input" type="password" autoComplete="new-password" dir="ltr" value={pw2} onChange={(e) => setPw2(e.target.value)} onKeyDown={onEnter} required minLength={8} />
                 </label>}
                 {mode === 'up' && acadNeeded && <React.Suspense fallback={<div className="azu-route-wait" aria-busy="true" />}><AcademicFields v={acad} set={setAcad} kind={kind} /></React.Suspense>}
+                {mode === 'up' && acctType === 'professor' && <>
+                    <label className="azu-field">{pickLang('Specialisation', 'التخصص')}
+                        <input className="azu-input" dir="auto" maxLength={120} required value={profSpec} onChange={(e) => setProfSpec(e.target.value)} />
+                    </label>
+                    <label className="azu-field">{pickLang('Academic rank', 'الدرجة العلمية')}
+                        <select className="azu-input" required value={profRank} onChange={(e) => setProfRank(e.target.value)}>
+                            <option value="">{pickLang('Choose…', 'اختار…')}</option>
+                            <option value="ta">{pickLang('Teaching assistant', 'معيد')}</option>
+                            <option value="ra">{pickLang('Assistant lecturer', 'مدرس مساعد')}</option>
+                            <option value="lect">{pickLang('Lecturer', 'مدرس')}</option>
+                            <option value="aprof">{pickLang('Assistant professor', 'أستاذ مساعد')}</option>
+                            <option value="prof">{pickLang('Professor', 'أستاذ')}</option>
+                        </select>
+                    </label>
+                </>}
                 {(err || errPair) && <div className="azu-auth-err" role="alert" dir="auto">{err || (errPair ? pickLang(errPair.en, errPair.ar) : "")}</div>}
                 {unconfirmed && <button type="button" className="azu-btn azu-btn-outline" disabled={busy}
                     onClick={async () => { setBusy(true); try { await resendConfirmation(email.trim()); setErr(''); setUnconfirmed(false); setConfirmSent(true); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend)); } finally { setBusy(false); } }}>

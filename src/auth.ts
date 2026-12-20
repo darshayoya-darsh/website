@@ -29,7 +29,7 @@ const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
 export const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
 const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
 
-export interface SignupAcad { faculty: string; dept: string; year: string; track: string; gradYear?: string; kind?: 'student' | 'alumni'; type?: string; }
+export interface SignupAcad { faculty: string; dept: string; year: string; track: string; gradYear?: string; kind?: 'student' | 'alumni'; type?: string; specialty?: string; rank?: string; }
 export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
     /* What the student picked at sign-up, carried on the account itself so it is still there
        when the email is confirmed on another device. */
@@ -284,6 +284,11 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
     let faculty: string | null = null, department: string | null = null, year: number | null = null, track: string | null = null;
     let status = 'active';
     let emailVerified: boolean | undefined;
+    /* طلب الـgrant بيبدأ في نفس لحظة قراءة البروفايل بدل ما يستنى وراها بالترتيب:
+       المسار الحرج بيقصر بحوالي ٣٠٠ مللي، والقرار النهائي لسه بيتاخد بعد ما نعرف الدور. */
+    const grantsP: Promise<unknown> | null = user.email
+        ? api(`/rest/v1/admin_grants?email=eq.${encodeURIComponent(user.email)}&select=id&limit=1`, undefined, access_token).catch(() => null)
+        : null;
     try {
         const base = 'full_name,role,avatar_path,faculty,department,year,track';
         /* `status` exists after the no-guests migration; before it the first query fails and the plain one is used. */
@@ -322,9 +327,9 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
        them in even when their own academic data is empty, exactly like the database rule,
        so the grant is read once here instead of on every render. */
     let supervisor = false;
-    if (role !== 'admin' && user.email) {
+    if (role !== 'admin' && grantsP) {
         try {
-            const g = await api(`/rest/v1/admin_grants?email=eq.${encodeURIComponent(user.email)}&select=id&limit=1`, undefined, access_token);
+            const g = await grantsP;
             supervisor = Array.isArray(g) && g.length > 0;
         } catch { /* no grant, or the row is not readable: treated as a student */ }
     }
@@ -512,6 +517,9 @@ export async function signUp(fullName: string, email: string, password: string, 
         /* The year a graduate finished, kept beside the study year (fixed at 4) rather than
            replacing it: the study year is what the bylaw and the level rules read. */
         ...(acad?.gradYear ? { acad_grad_year: acad.gradYear } : {}),
+        /* أستاذ جامعي: التخصص والدرجة بيتحفظوا مع بيانات التسجيل، والدالة handle_new_user بتنقلهم للبروفايل. */
+        ...(acad?.type === 'professor' && acad.specialty ? { prof_specialty: acad.specialty } : {}),
+        ...(acad?.type === 'professor' && acad.rank ? { prof_rank: acad.rank } : {}),
     };
     const data = await authPost(
         `/auth/signup${REDIRECT_Q}`,
