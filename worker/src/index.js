@@ -13,7 +13,7 @@ import { healthTick } from './health.js';
    Secrets (wrangler secret put): GEMINI_API_KEY, GROQ_API_KEY, B2_KEY_ID, B2_APPLICATION_KEY.
    Everything else lives in wrangler.toml [vars]. */
 
-import TERMS from './terms.json';
+import TERMS from './terms.json' with { type: 'json' };
 
 const SYSTEM_PROMPT = `أنت "مساعد AZU Science"، المساعد الذكي لمنصة AZU Science الطلابية لكليات العلوم بجامعة الأزهر.
 

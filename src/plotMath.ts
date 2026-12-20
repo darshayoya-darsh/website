@@ -133,11 +133,12 @@ function lex(src: string): { toks?: Tok[]; err?: ExprError } {
 
 /* ---------- parser ---------- */
 
-class Fail { constructor(readonly err: ExprError) {} }
+class Fail { readonly err: ExprError; constructor(err: ExprError) { this.err = err; } }
 
 class Parser {
     private i = 0;
-    constructor(private readonly toks: Tok[]) { }
+    private readonly toks: Tok[];
+    constructor(toks: Tok[]) { this.toks = toks; }
 
     peek(): Tok { return this.toks[this.i] ?? { t: 'end' }; }
     take(): Tok { return this.toks[this.i++] ?? { t: 'end' }; }
