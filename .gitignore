@@ -16,3 +16,6 @@ worker/.wrangler/
 web/dist-test/
 web/dist-local/
 web/dist-local2/
+
+# قالب أسماء المتغيرات لازم يبقى في المستودع (مفيش قيم جواه)
+!.env.example

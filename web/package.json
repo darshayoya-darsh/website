@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "build": "vite build && node scripts/make404.mjs && node scripts/makeSeo.mjs && node scripts/addCsp.mjs && node scripts/noindex.mjs && node scripts/stamp-sw.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node ../scripts/test.mjs"
   },
   "dependencies": {
     "@google/model-viewer": "^4.4.0",

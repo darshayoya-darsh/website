@@ -20,12 +20,26 @@ jobs:
         working-directory: web
         run: npm ci
 
+      - name: فحص ثغرات الاعتماديات (تقرير فقط)
+        # بيعرض الثغرات في سجل البناء من غير ما يوقف الـCI — لحد ما نقرر الترقيات.
+        # الحالة ٢٠ ديسمبر ٢٠٢٦: ١٠ ثغرات (٢ critical · ٥ high · ٣ moderate)،
+        # أخطرها pdfjs-dist (تنفيذ JavaScript عند فتح PDF خبيث) وvite (سيرفر التطوير).
+        # لما الترقيات تخلص، شيل continue-on-error عشان الخطوة تبقى حاجز.
+        continue-on-error: true
+        working-directory: web
+        run: npm audit --audit-level=high
+
       - name: فاحص فروق البيانات (المرحلة ٢ خطوة ٤)
         # قراءة فقط بمفتاح التجربة العام: بيفشل لو فيه صف في الكود مش موجود في القاعدة.
         env:
           SUPA_URL: https://jmasuuflxbpomzodiyqo.supabase.co
           SUPA_KEY: sb_publishable_l1dz5LarW7RJkrCdRH2-Ug_X5D0Orn_
         run: node scripts/data-diff.mjs
+
+      - name: توثيق الـAPI مطابق للكود
+        # التوثيق مولّد من db/*.sql و worker/src/index.js. لو حد عدّل دالة أو مسار
+        # ونسي يعيد التوليد، الخطوة دي بتفشل بدل ما التوثيق يقدم على الكود.
+        run: node scripts/gen-api-docs.mjs --check
 
       - name: بناء نسخة الاختبار والتأكد من منع الأرشفة
         working-directory: web
