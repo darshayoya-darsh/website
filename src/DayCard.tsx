@@ -6,8 +6,9 @@ import { useAuth } from './auth';
 import { t, useLang, dateLoc } from './i18n';
 import { pickLang } from './labels';
 import { DEPARTMENTS, PROGRAMS, YEAR_NAMES } from './data';
-import { DAY_AR, fmtTime, getSaved, isoDay, loadSchedule, loadCalendarExams } from './schedule';
+import { DAY_AR, fmtTime, getSaved, isoDay, loadSchedule, loadCalendarExams, loadScheduleFiles } from './schedule';
 import type { SlotRow } from './schedule';
+import { fileUrl } from './admin';
 
 /* «يومي» — the student's own day, on the home page.
    Real data only: today's lectures and the next exam come from the schedule of the
@@ -51,6 +52,8 @@ export function DayCard() {
     const [cohort, setCohort] = React.useState<{ faculty: string; category: 'basic' | 'special'; department: string; year: number; track: string | null } | null>(null);
     const [rows, setRows] = React.useState<SlotRow[] | null>(null);
     const [calExams, setCalExams] = React.useState<SlotRow[]>([]);
+    /* جدول مرفوع كملف (PDF/صورة) بدل صفوف منظمة — أكتر حاجة المشرفين بيعملوها فعلًا. */
+    const [schedFile, setSchedFile] = React.useState<{ id: number; title: string } | null>(null);
 
     React.useEffect(() => {
         if (!session) { setCohort(null); setRows(null); return; }
@@ -67,6 +70,15 @@ export function DayCard() {
         loadSchedule({ faculty: cohort.faculty, category: cohort.category, department: cohort.department, year: cohort.year })
             .then((r) => { if (live) setRows(r.filter((x) => !x.track || x.track === cohort.track)); })
             .catch(() => { if (live) setRows(null); });
+        return () => { live = false; };
+    }, [cohort?.faculty, cohort?.category, cohort?.department, cohort?.year, cohort?.track]);
+
+    React.useEffect(() => {
+        if (!cohort) { setSchedFile(null); return; }
+        let live = true;
+        loadScheduleFiles({ faculty: cohort.faculty, category: cohort.category, department: cohort.department, year: cohort.year }, 'lecture', cohort.track || '')
+            .then((fs) => { if (live) setSchedFile(fs.length ? { id: fs[0].id, title: fs[0].title } : null); })
+            .catch(() => { if (live) setSchedFile(null); });
         return () => { live = false; };
     }, [cohort?.faculty, cohort?.category, cohort?.department, cohort?.year, cohort?.track]);
 
@@ -116,6 +128,14 @@ export function DayCard() {
                 <div className="azu-day-date">{dateLabel(today.iso)}</div>
             </div>
             <div className="azu-day-grid">
+                {schedFile && <div className="azu-day-block azu-day-wide">
+                    <div className="azu-day-label"><Icon name="clock" size={16} /> {L('Lecture schedule', 'جدول المحاضرات')}</div>
+                    <div className="azu-day-year">{schedFile.title}</div>
+                    <a className="azu-day-link" href="#" onClick={async (e) => {
+                        e.preventDefault();
+                        try { window.open(await fileUrl(schedFile.id), '_blank', 'noopener'); } catch { /* الرابط الموقّع فشل — المستخدم يجرّب من صفحة الجدول */ }
+                    }}>{L('Open the uploaded schedule', 'افتح الجدول المرفوع')} <Icon name="arrow" size={14} /></a>
+                </div>}
                 <div className="azu-day-block azu-day-wide">
                     <div className="azu-day-label"><Icon name="cap" size={16} /> {t('day.year_status')}</div>
                     <div className="azu-day-year">{yearLine}</div>
@@ -137,7 +157,9 @@ export function DayCard() {
             <div className="azu-day-block">
                 <div className="azu-day-label"><Icon name="clock" size={16} /> {t('day.today_lectures')}</div>
                 {todayLectures.length === 0
-                    ? <div className="azu-day-empty">{t('day.no_lectures')}</div>
+                    ? <div className="azu-day-empty">{!rows || rows.length === 0
+                        ? L('No timetable has been uploaded for your batch yet.', 'مفيش جدول مرفوع لدفعتك لسه.')
+                        : t('day.no_lectures')}</div>
                     : <ul className="azu-day-list">
                         {todayLectures.map((r) => <li key={r.id} className="azu-day-item">
                             <span className="azu-day-time" dir="ltr">{fmtTime(r.start_time)}–{fmtTime(r.end_time)}</span>
@@ -145,6 +167,7 @@ export function DayCard() {
                             <span className="azu-day-meta">{[r.room, r.instructor].filter(Boolean).join(' · ')}</span>
                         </li>)}
                     </ul>}
+                <Link to="/tools/schedule" className="azu-day-link">{t('day.open_schedule')} <Icon name="arrow" size={14} /></Link>
             </div>
             {nextExam && <div className="azu-day-block">
                 <div className="azu-day-label"><Icon name="target" size={16} /> {t('day.next_exam')}</div>
