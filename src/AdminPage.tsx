@@ -1743,6 +1743,15 @@ const IDENTITY_AR: { id: string; ar: string; en: string }[] = [
     { id: 'professor', ar: 'أستاذ جامعي', en: 'University professor' },
 ];
 
+/* درجات الأستاذ الجامعي بالترتيب العلمي، بنفس مفاتيح التسجيل. */
+const PROF_RANKS: { id: string; ar: string; en: string }[] = [
+    { id: 'ta', ar: 'معيد', en: 'Teaching assistant' },
+    { id: 'ra', ar: 'مدرس مساعد', en: 'Assistant lecturer' },
+    { id: 'lect', ar: 'مدرس', en: 'Lecturer' },
+    { id: 'aprof', ar: 'أستاذ مساعد', en: 'Assistant professor' },
+    { id: 'prof', ar: 'أستاذ', en: 'Professor' },
+];
+
 function StatsBoard() {
     useLang();
     const L = pickLang;
@@ -1764,11 +1773,17 @@ function StatsBoard() {
                 {IDENTITY_AR.map((k) => {
                     const n = byType(k.id);
                     const pct = rows.length ? Math.round((n / rows.length) * 100) : 0;
-                    return <div className="azu-admin-bar-row" key={k.id}>
+                    return <React.Fragment key={k.id}>
+                    <div className="azu-admin-bar-row">
                         <span className="azu-admin-bar-label">{L(k.en, k.ar)}</span>
                         <span className="azu-admin-bar-track"><span className="azu-admin-bar-fill" style={{ width: `${pct}%` }} /></span>
                         <b className="azu-admin-badge">{n}</b>
-                    </div>;
+                    </div>
+                    {/* الأساتذة: تقسيم بالدرجة العلمية تحت السطر نفسه. */}
+                    {k.id === 'professor' && n > 0 && <div className="azu-admin-note" style={{ marginInlineStart: 12 }} dir="auto">
+                        {PROF_RANKS.map((r) => `${L(r.en, r.ar)}: ${rows.filter((x) => typeOf(x) === 'professor' && (x.prof_rank || '') === r.id).length}`).join(' · ')}
+                    </div>}
+                    </React.Fragment>;
                 })}
                 <div className="azu-admin-bar-row">
                     <span className="azu-admin-bar-label">{L('Total accounts', 'إجمالي الحسابات')}</span>

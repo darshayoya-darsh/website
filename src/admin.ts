@@ -53,9 +53,9 @@ export interface FileRow {
 export type OverviewCounts = { files_scope: number; files_week: number; team: number; pending: number; by_kind: { kind: string; n: number }[]; by_faculty: { faculty: string; n: number }[] };
 /* لوحة الأرقام: بنقرا الحسابات مرة واحدة ونجمّعها في المتصفح، فالأرقام دايمة
    متطابقة مع profiles من غير ما نحتاج RPC جديد على قاعدة الحي. */
-export type StatRow = { account_type: string | null; faculty: string | null; department: string | null };
+export type StatRow = { account_type: string | null; faculty: string | null; department: string | null; prof_rank?: string | null };
 export async function adminStats(): Promise<StatRow[]> {
-    const r = await rest('/profiles?select=account_type,faculty,department&limit=5000');
+    const r = await rest('/profiles?select=account_type,faculty,department,prof_rank&limit=5000');
     if (!r.ok) throw new Error('stats');
     return r.json();
 }

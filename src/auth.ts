@@ -36,7 +36,10 @@ export interface AuthUser { id: string; email: string; fullName: string; role: s
     signupAcad?: SignupAcad | null;
     /* false when the address was never proven with the code from the confirmation email.
        undefined means the answer is unknown (older profile row), so nothing is shown. */
-    emailVerified?: boolean; }
+    emailVerified?: boolean;
+    /* أستاذ جامعي: التخصص والدرجة اللي اتكتبوا وقت التسجيل. */
+    profSpecialty?: string | null;
+    profRank?: string | null; }
 export interface AuthSession { access_token: string; refresh_token: string; user: AuthUser; justConfirmed?: boolean; }
 
 let session: AuthSession | null = null;
@@ -333,7 +336,8 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
             supervisor = Array.isArray(g) && g.length > 0;
         } catch { /* no grant, or the row is not readable: treated as a student */ }
     }
-    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, supervisor, signupAcad, emailVerified };
+    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, supervisor, signupAcad, emailVerified,
+        profSpecialty: str(meta.prof_specialty) || null, profRank: str(meta.prof_rank) || null };
 }
 
 /* Sign-in goes through the Worker, which locks an account for fifteen minutes

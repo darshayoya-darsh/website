@@ -9,6 +9,16 @@ import { Icon } from './Icon';
 import { dateLoc } from './i18n';
 import { fullPath, rpc } from './api';
 
+/* درجة الأستاذ الجامعي: المفتاح بيتحفظ في البروفايل، والعرض بلغة الواجهة. */
+const RANK_LABELS: Record<string, [string, string]> = {
+    ta: ['Teaching assistant', 'معيد'],
+    ra: ['Assistant lecturer', 'مدرس مساعد'],
+    lect: ['Lecturer', 'مدرس'],
+    aprof: ['Assistant professor', 'أستاذ مساعد'],
+    prof: ['Professor', 'أستاذ'],
+};
+const rankLabel = (k: string) => { const v = RANK_LABELS[k]; return v ? pickLang(v[0], v[1]) : k; };
+
 /* طلب تغيير البيانات الأكاديمية.
    القاعدة: الطالب مش بيعدّل كليته أو قسمه أو سنته أو شعبته بنفسه — القفل في الداتابيز
    (public.profile_save بيرفض التغيير). لو محتاج تصحيح، بيبعت طلب من هنا، ومشرف الكلية
@@ -144,6 +154,13 @@ export function MyAcademicChange() {
 
         {ok && <div className="azu-admin-ok" role="status">{ok}</div>}
         {err && <div className="azu-auth-err" role="alert">{err}</div>}
+
+        {!pending && !open && session?.user.profRank && <div className="azu-admin-row" dir="auto">
+            <span className="azu-admin-row-meta">
+                {pickLang('Specialisation', 'التخصص')}: {session.user.profSpecialty || '—'}
+                {' · '}{pickLang('Academic rank', 'الدرجة العلمية')}: {rankLabel(session.user.profRank)}
+            </span>
+        </div>}
 
         {!pending && !open && <div className="azu-account-actions">
             <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setOpen(true); setOk(''); setErr(''); }}>
