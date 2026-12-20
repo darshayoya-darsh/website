@@ -157,9 +157,17 @@ export function DayCard() {
             <div className="azu-day-block">
                 <div className="azu-day-label"><Icon name="clock" size={16} /> {t('day.today_lectures')}</div>
                 {todayLectures.length === 0
-                    ? <div className="azu-day-empty">{!rows || rows.length === 0
-                        ? L('No timetable has been uploaded for your batch yet.', 'مفيش جدول مرفوع لدفعتك لسه.')
-                        : t('day.no_lectures')}</div>
+                    ? (schedFile
+                        ? <div className="azu-day-file">
+                            <div className="azu-day-course">{schedFile.title}</div>
+                            <a className="azu-day-link" href="#" onClick={async (e) => {
+                                e.preventDefault();
+                                try { window.open(await fileUrl(schedFile.id), '_blank', 'noopener'); } catch { /* يجرّب من صفحة الجدول */ }
+                            }}>{L('Open the uploaded timetable', 'افتح الجدول المرفوع')} <Icon name="arrow" size={14} /></a>
+                        </div>
+                        : <div className="azu-day-empty">{!rows || rows.length === 0
+                            ? L('No timetable has been uploaded for your batch yet.', 'مفيش جدول مرفوع لدفعتك لسه.')
+                            : t('day.no_lectures')}</div>)
                     : <ul className="azu-day-list">
                         {todayLectures.map((r) => <li key={r.id} className="azu-day-item">
                             <span className="azu-day-time" dir="ltr">{fmtTime(r.start_time)}–{fmtTime(r.end_time)}</span>
