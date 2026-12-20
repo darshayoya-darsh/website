@@ -20,11 +20,12 @@ function goAdminTab(tab: string): void {
     try { window.dispatchEvent(new CustomEvent('azu-admin-goto', { detail: { tab } })); } catch { /* بيئة بلا window */ }
 }
 
-export function AdminBell() {
+export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
     useLang();
     const nav = useNavigate();
     const session = useAuth();
-    const [unread, setUnread] = React.useState(0);
+    /* الجرس بيرسم جوه الهيدر اللي أصلاً جاب الحالة، فبنبدأ بالرقم ده بدل نداء تاني فوري. */
+    const [unread, setUnread] = React.useState(initialUnread ?? 0);
     const [studentUnread, setStudentUnread] = React.useState(0);
     const [open, setOpen] = React.useState(false);
     const [rows, setRows] = React.useState<AdminNotifRow[] | null>(null);
@@ -42,8 +43,11 @@ export function AdminBell() {
     }, []);
 
     React.useEffect(() => {
-        if (!session) return;
-        loadCount();
+        /* بنعتمد على هوية المستخدم مش على كائن الجلسة: تجديد التوكن بيعمل كائن جديد
+           بنفس المستخدم، وكان بيخلي الجرس يعيد النداء من غير داعي. */
+        if (!uid) return;
+        /* لو الهيدر ما جابلناش الرقم بعد، بنجيبه مرة واحدة. */
+        if (initialUnread === undefined) loadCount();
         const t = window.setInterval(loadCount, 180000);
         const on = () => loadCount();
         window.addEventListener('focus', on);
@@ -53,7 +57,12 @@ export function AdminBell() {
             window.removeEventListener('focus', on);
             window.removeEventListener(ADMIN_NOTIF_CHANGED, on);
         };
-    }, [session, loadCount]);
+    }, [uid, loadCount, initialUnread]);
+
+    /* الرقم اللي الهيدر جابه بيوصل بعد أول رندر؛ بناخده من غير نداء جديد. */
+    React.useEffect(() => {
+        if (typeof initialUnread === 'number') setUnread(initialUnread);
+    }, [initialUnread]);
 
     React.useEffect(() => {
         if (!open) return;
@@ -177,18 +186,19 @@ export function HeaderBell() {
     const session = useAuth();
     const uid = session?.user.id;
     const [isAdmin, setIsAdmin] = React.useState<boolean | null>(() => cachedAdminFlag(uid));
+    const [adminUnread, setAdminUnread] = React.useState<number | undefined>(undefined);
 
     React.useEffect(() => {
-        if (!session) { setIsAdmin(false); return; }
+        if (!uid) { setIsAdmin(false); return; }
         let alive = true;
         setIsAdmin(cachedAdminFlag(uid));
         adminNotifState()
-            .then((s) => { if (!alive) return; rememberAdminFlag(uid, s.is_admin); setIsAdmin(s.is_admin); })
+            .then((s) => { if (!alive) return; rememberAdminFlag(uid, s.is_admin); setIsAdmin(s.is_admin); setAdminUnread(s.unread); })
             .catch(() => { /* نسيب الحالة اللي في الذاكرة */ });
         return () => { alive = false; };
-    }, [session, uid]);
+    }, [uid]);
 
     if (!session) return null;
     if (isAdmin === null) return null;
-    return isAdmin ? <AdminBell /> : <NotifBell />;
+    return isAdmin ? <AdminBell initialUnread={adminUnread} /> : <NotifBell />;
 }
