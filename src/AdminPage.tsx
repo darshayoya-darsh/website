@@ -40,6 +40,7 @@ import { SiteContentAdmin } from './SiteContentAdmin';
 import { NotifAdmin } from './NotifAdmin';
 import { useResCats, getResCats, loadResCats, catLabel } from './resStore';
 import { humanErr } from './errs';
+import { TOOLS } from './tools';
 
 /* قائمة الأقسام/البرامج المتاحة لكل كلية ونوع — تستخدم في كل النماذج اللي فيها كلية ← نوع ← قسم. */
 const deptListFor = (fac: string, cat: 'basic' | 'special') => (cat === 'special'
@@ -256,7 +257,10 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
             /* 401 في نص الرفع: المشرف لازم يفهم إن المشكلة في الجلسة مش في الملف،
                وإن اللي اختاره لسه موجود. الحالة (الملف والبيانات) مش بتتمسح على الخطأ. */
             const msg = String((ex as Error)?.message || '');
-            if (/انتهت الجلسة|session|401/.test(msg)) {
+            if (msg === 'AAL2_REQUIRED') {
+                /* الجلسة سليمة — اللي ناقصها تأكيد بخطوتين. متقولش «انتهت». */
+                setErr(pickLang('Uploading needs two-step verification. Your session is fine. Open My account, confirm the code from your authenticator app, then press Upload file again — the file and details you picked are still here.', 'الرفع محتاج تأكيد بخطوتين. جلستك سليمة. افتح «حسابي»، أكّد الكود من تطبيق المصادقة، وبعدها اضغط «رفع الملف» تاني — الملف اللي اخترته وبياناتك لسه موجودين هنا.'));
+            } else if (msg === 'انتهت الجلسة؛ سجّل دخولك من جديد.' || /^session_expired$/i.test(msg)) {
                 setErr(pickLang('Your session ended before the file was sent. Sign in again — the file and details you picked are still here, then press Upload file.', 'جلستك انتهت قبل ما الملف يتبعت. سجّل دخول من جديد — الملف اللي اخترته وبياناتك لسه موجودين هنا، وبعد الدخول اضغط «رفع الملف» تاني.'));
             } else {
                 setErr(humanErr(ex, tr('adm.t.could_not_upload')));
@@ -351,6 +355,18 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         </label>}
         {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
         {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
+        {/* زر مقفول من غير سبب = «الموقع بايظ». بنقول ناقص إيه بالظبط قبل الضغط. */}
+        {!ready && !busy && <p className="azu-admin-err" role="alert" style={{ marginBottom: 6 }}>
+            {pickLang('Still needed: ', 'لسه ناقص: ')}{[
+                !faculty && pickLang('faculty', 'الكلية'),
+                !department && pickLang('department', 'القسم'),
+                !year && pickLang('year', 'السنة'),
+                !course.trim() && pickLang('course code', 'كود المقرر'),
+                !kind && pickLang('what the file is (lectures, exams…)', 'نوع الملف (محاضرات، امتحانات…)'),
+                !file && pickLang('the file itself', 'الملف نفسه'),
+                !title.trim() && pickLang('the file title', 'اسم الملف'),
+            ].filter(Boolean).join(pickLang(' · ', ' · '))}
+        </p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready} onClick={upload}>
             <Icon name="upload" size={15} /> {busy ? (prog || tr('adm.t.uploading')) : tr('adm.t.upload_file')}
         </button>
@@ -620,18 +636,14 @@ const SECTION_DEFS: { id: string; ar: string; en: string; items?: { id: string; 
     { id: 'activities', ar: 'اكتيفيتيز', en: 'Activities', items: COMMITTEES.map((c) => ({ id: c.id, ar: c.ar, en: c.en })) },
     { id: 'alumni', ar: 'خريجين', en: 'Alumni' },
     /* الأدوات اللي مصطفى سمّاها + اللي عليها طلب، وأسماؤها من مساراتها الحقيقية. */
-    { id: 'tools', ar: 'تولز', en: 'Tools', items: [
-        { id: 'microscope', ar: 'الميكروسكوب', en: 'Microscope' },
-        { id: 'sky', ar: 'السكاي تلسكوب', en: 'Sky telescope' },
-        { id: 'dictionary', ar: 'الديكشنري', en: 'Dictionary' },
-        { id: 'periodic', ar: 'الجدول الدوري', en: 'Periodic table' },
-        { id: 'models', ar: 'المجسمات ثلاثية الأبعاد', en: '3D models' },
-        { id: 'calculator', ar: 'الحاسبة الأكاديمية', en: 'Academic calculator' },
-        { id: 'grapher', ar: 'الجرافر', en: 'Grapher' },
-        { id: 'deck', ar: 'صانع العرض', en: 'Deck maker' },
-    ] },
+    { id: 'tools', ar: 'تولز', en: 'Tools', items: TOOLS.map((t) => ({ id: t.id, ar: t.titleAr, en: t.title })) },
 ];
 
+
+/* تاب كل قسم: عشان التعيين يفتح التاب الصح في اللوحة من غير اختيار يدوي. */
+const SECTION_TAB: Record<string, string> = {
+    activities: 'actadm', alumni: 'alumadm', scholarships: 'sch', research: 'rescats', tools: 'tools',
+};
 
 /* تابات اللوحة اللي السوبر أدمن بيحددها لمشرف. نفس المعرّفات المستخدمة في الشريط.
    تاب «المجتمع» (سباق الدراسة) مش هنا بقصد: للمالك بس. */
@@ -664,6 +676,9 @@ export const TAB_DEFS: { group: string; groupEn: string; tabs: { id: string; ar:
         { id: 'team', ar: 'المشرفون الحاليون', en: 'Current supervisors' },
         { id: 'approvals', ar: 'الموافقات', en: 'Approvals' },
         { id: 'changes', ar: 'طلبات تغيير البيانات', en: 'Academic change requests' },
+    ] },
+    { group: 'الأدوات', groupEn: 'Tools', tabs: [
+        { id: 'tools', ar: 'الأدوات', en: 'Tools' },
     ] },
     { group: 'النظام', groupEn: 'System', tabs: [
         { id: 'sugg', ar: 'المقترحات', en: 'Suggestions' },
@@ -722,6 +737,22 @@ function TabsPicker({ value, onChange }: { value: string[] | null; onChange: (v:
     </div>;
 }
 
+
+/* تاب «الأدوات»: هدف إشراف. القايمة بتيجي من نفس مصدر صفحة الأدوات العامة
+   (tools.ts) عشان محدش يكتب لستة بالإيد تفرق عن الموقع. */
+function ToolsPanel() {
+    return <div className="azu-admin-card" dir="auto">
+        <h3 style={{ marginTop: 0 }}>{pickLang('Tools', 'الأدوات')}</h3>
+        <p className="azu-admin-note">
+            {pickLang(`${TOOLS.length} tools live on the site. This list is the same source the public tools page uses.`,
+                `${TOOLS.length} أداة على الموقع. القايمة دي هي نفس المصدر اللي صفحة الأدوات العامة بتستخدمه، فمفيش أداة تظهر هناك وتغيب هنا.`)}
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+            {TOOLS.map((t) => <span key={t.id} className="azu-btn azu-btn-outline azu-btn-sm" style={{ cursor: 'default' }} title={t.id}>{pickLang(t.title, t.titleAr)}</span>)}
+        </div>
+    </div>;
+}
+
 function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Promise<void> }) {
     const [email, setEmail] = React.useState('');
     /* القسم بيتختار الأول (زي ما مصطفى طلب)، والكلية/المستوى بتظهر جواه بس لو القسم أكاديمك. */
@@ -750,16 +781,45 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         ? !!faculty && (scope === 'faculty' || (department && (scope === 'track' || year)))
         : (!SEC.items || !!item)) && (tabs === null || tabs.length > 0);
 
+    /* معاينة بالاسم: بتقول بالظبط التعيين ده إيه قبل الحفظ.
+       كل لغة بتاخد أسماءها: مفيش عربي جوه جملة إنجليزي ولا العكس، عشان الحروف
+       ما تترتبش غلط في العرض. */
+    const preview = (() => {
+        const secDef = SECTION_DEFS.find((x) => x.id === section);
+        if (section === 'academic') {
+            const en = scope === 'faculty' ? 'whole faculty'
+                : scope === 'track' ? `track ${department}` : `level ${year} in ${department}`;
+            const ar = scope === 'faculty' ? 'الكلية كلها'
+                : scope === 'track' ? `تراك ${department}` : `مستوى ${year} في ${department}`;
+            return pickLang(`Faculty supervisor — ${en}`, `مشرف كلية — ${ar}`);
+        }
+        const it = SEC.items?.find((x) => x.id === item);
+        if (section === 'activities') {
+            return it ? pickLang(`Family officer — ${it.en}`, `مقرر أسرة — ${it.ar}`)
+                : pickLang('Family officer — all committees', 'مقرر أسرة — كل اللجان');
+        }
+        const tabEn = secDef?.en || section;
+        const tabAr = secDef?.ar || section;
+        return it ? pickLang(`Tab supervisor — ${tabEn} — ${it.en}`, `مشرف تاب — ${tabAr} — ${it.ar}`)
+            : pickLang(`Tab supervisor — ${tabEn} (whole tab)`, `مشرف تاب — ${tabAr} (التاب كله)`);
+    })();
+
     const add = async () => {
         if (!ready || busy) return;
         setBusy(true); setErr(''); setOk('');
         try {
             const base = { email: email.trim().toLowerCase(), perms, tabs, ...(canPublishColumn() ? { can_publish: canPub } : {}) };
-            await addGrant(section === 'academic'
-                ? { ...base, scope, faculty, category, section: 'academic', item: null,
+            /* نوع التعيين بيتحدد من القسم: أكاديمك = مشرف كلية، الأنشطة = مقرر أسرة،
+               أي تاب تاني = مشرف تاب. والتابات بتتظبط تلقائي على تاب القسم. */
+            const tabId = SECTION_TAB[section] || section;
+            const autoTabs = tabs && tabs.length ? tabs : [tabId];
+            await addGrant((section === 'academic'
+                ? { ...base, tabs: autoTabs, kind: 'faculty_admin', scope, faculty, category, section: 'academic', item: null,
                     track: scope === 'faculty' ? null : department,
                     year: scope === 'cohort' ? Number(year) : null }
-                : { ...base, scope: 'section' as Scope, section, item: item || null, faculty: '', category: 'basic' as const, track: null, year: null });
+                : section === 'activities'
+                ? { ...base, tabs: autoTabs, kind: 'family_officer', scope: 'committee', faculty, section, committee: item || null, item: item || null, category: 'basic' as const, track: null, year: null }
+                : { ...base, tabs: autoTabs, kind: 'tab_admin', scope: (item ? 'item' : 'all') as Scope, faculty: '', section, item: item || null, committee: null, category: 'basic' as const, track: null, year: null }) as any);
             setOk(`${email.trim()} was added as a supervisor.`);
             setEmail('');
             setTabs(null);
@@ -816,6 +876,18 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         <p className="azu-admin-note">{pickLang('Leave it off and this supervisor edits and uploads only; a super admin can give publish later.', 'لو سبتها مقفولة، المشرف ده بيعدّل ويرفع بس؛ والسوبر أدمن يقدر يديه صلاحية النشر بعدين.')}</p>
         {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
         {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
+        {!ready && !busy && <p className="azu-admin-err" role="alert" style={{ marginBottom: 6 }}>
+            {pickLang('Still needed: ', 'لسه ناقص: ')}{[
+                !email.includes('@') && pickLang('the supervisor email', 'إيميل المشرف'),
+                section === 'academic' && !faculty && pickLang('faculty', 'الكلية'),
+                section === 'academic' && scope !== 'faculty' && !department && pickLang('department or track', 'القسم أو التراك'),
+                section === 'academic' && scope === 'cohort' && !year && pickLang('year', 'السنة'),
+                !!SEC.items && !item && pickLang('the item', 'العنصر'),
+            ].filter(Boolean).join(pickLang(' · ', ' · '))}
+        </p>}
+        {email.includes('@') && <p className="azu-admin-note" dir="auto" style={{ fontWeight: 600 }}>
+            {pickLang('This will be: ', 'هيبقى: ')}{preview}
+        </p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={add}>
             <Icon name="user" size={15} /> {busy ? pickLang('Adding…', 'بيتضاف…') : pickLang('Add supervisor', 'إضافة مشرف')}
         </button>
@@ -936,6 +1008,14 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
         <PermsPicker scope={scope} value={perms} onChange={setPerms} />
         {err && <NoteLine kind="err" text={err} onClose={() => setErr('')} />}
         {ok && <NoteLine kind="ok" text={ok} onClose={() => setOk('')} />}
+        {!ready && !busy && <p className="azu-admin-err" role="alert" style={{ marginBottom: 6 }}>
+            {pickLang('Still needed: ', 'لسه ناقص: ')}{[
+                !email.includes('@') && pickLang('the email', 'الإيميل'),
+                !faculty && pickLang('faculty', 'الكلية'),
+                (scope === 'track' || scope === 'cohort') && !department && pickLang('department or track', 'القسم أو التراك'),
+                scope === 'cohort' && !year && pickLang('year', 'السنة'),
+            ].filter(Boolean).join(pickLang(' · ', ' · '))}
+        </p>}
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={send}>
             <Icon name="user" size={15} /> {busy ? pickLang('Sending…', 'بيتبعت…') : pickLang('Send an add request', 'ابعت طلب إضافة')}
         </button>
@@ -2172,7 +2252,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'misses' | 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes';
+type Tab = 'misses' | 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes' | 'tools';
 
 export function AdminPage() {
     useLang();
@@ -2277,7 +2357,10 @@ export function AdminPage() {
         ...(mgr ? ['cohort' as Tier] : []),
     ];
     type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
+    /* تاب «الأدوات» بيظهر لمالك/مدير اللوحة، ولأي مشرف متعيّن عليه في تاباتـه. */
+    const showToolsTab = mgr || sections.has('tools') || g.some((x) => (x.tabs || []).includes('tools'));
     const groups: { ar: string; tabs: TabDef[] }[] = [
+        ...(showToolsTab ? [{ ar: pickLang('Tools', 'الأدوات'), tabs: [{ id: 'tools' as Tab, ar: pickLang('Tools', 'الأدوات'), icon: 'spark' }] }] : []),
         { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }, ...(isSuper ? [{ id: 'stats' as Tab, ar: pickLang('Numbers board', 'لوحة الأرقام'), icon: 'target' }] : [])] },
         ...((mgr || sections.has('community') || sections.has('activities') || sections.has('alumni')) ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
             ...((mgr || sections.has('community')) ? [{ id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' }] : []),
@@ -2404,6 +2487,7 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
                 {cur === 'exp' && isSuper && <ExpAdmin />}
                 {cur === 'sugg' && isSuper && <SuggAdmin />}
                 {cur === 'msgs' && isSuper && <MessagesAdmin />}
+                {cur === 'tools' && <ToolsPanel />}
                 {cur === 'community' && <AdminCommunity />}
                 {cur === 'actadm' && <AdminActivities />}
                 {cur === 'alumadm' && <AdminAlumni />}

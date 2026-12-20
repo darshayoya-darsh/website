@@ -492,6 +492,16 @@ function bearer(request) {
     return h.startsWith('Bearer ') ? h.slice(7) : null;
 }
 
+/* مستوى تأكيد الجلسة من التوكن: 'aal1' أو 'aal2'. التوكن متحقق منه بالفعل في verifyUser. */
+function aalOf(token) {
+    try {
+        const part = String(token).split('.')[1] || '';
+        const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+        const payload = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+        return payload && payload.aal ? String(payload.aal) : '';
+    } catch { return ''; }
+}
+
 /* Magic-byte check. Signature families: PDF, OOXML/zip, legacy OLE Office, JPEG, PNG, WebP. */
 async function magicOk(file) {
     const b = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
@@ -730,6 +740,9 @@ async function handleUploadTicket(request, env) {
         return json({ error: 'أكمل كل الحقول المطلوبة.' }, 400);
     }
     if (!(await canManage(env, token, faculty, department, year, 'can_manage_cat', category))) {
+        /* aal1: التوكن صالح والجلسة قايمة، بس مش متأكدة بخطوتين — لازم رسالة تقول ده،
+           مش «انتهت الجلسة» ومش «مالكش صلاحية» (المشرف عنده صلاحية، ناقصه تأكيد). */
+        if (aalOf(token) !== 'aal2') return json({ error: 'AAL2_REQUIRED' }, 403);
         return json({ error: 'ليس لديك صلاحية على هذا النطاق.' }, 403);
     }
     const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
