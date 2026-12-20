@@ -63,14 +63,18 @@ export async function adminStats(): Promise<StatRow[]> {
 /* مقياس التقديرات: القراءة للكل، والحفظ للسوبر أدمن (RLS). */
 export type GradeRow = { letter: string; label_en: string | null; label_ar: string | null; pts: number; min_pct: number; pos: number };
 export async function listGradeScale(): Promise<GradeRow[]> {
-    const r = await rest('/grade_scale?select=letter,label_en,label_ar,pts,min_pct,pos&order=pos.asc');
-    return (await r.json()) as GradeRow[];
+    /* الأعمدة الحقيقية في الجدول: points و min_percent. الأسماء القديمة (pts / min_pct / pos)
+       كانت بترجع 400 على الحي، فالمقياس الموجود في القاعدة عمره ما اتطبق. */
+    const r = await rest('/grade_scale?select=letter,label_en,label_ar,points,min_percent&order=min_percent.desc');
+    if (!r.ok) return [];
+    const raw = await r.json() as { letter: string; label_en: string | null; label_ar: string | null; points: number | string; min_percent: number | string }[];
+    return raw.map((x, i) => ({ letter: x.letter, label_en: x.label_en, label_ar: x.label_ar, pts: Number(x.points), min_pct: Number(x.min_percent), pos: i }));
 }
 export async function saveGradeScale(rows: { letter: string; pts: number; min_pct: number }[]): Promise<void> {
     for (const row of rows) {
         await rest(`/grade_scale?letter=eq.${encodeURIComponent(row.letter)}`, {
             method: 'PATCH',
-            body: JSON.stringify({ pts: row.pts, min_pct: row.min_pct, updated_at: new Date().toISOString() }),
+            body: JSON.stringify({ points: row.pts, min_percent: row.min_pct }),
             headers: { Prefer: 'return=minimal' },
         });
     }
