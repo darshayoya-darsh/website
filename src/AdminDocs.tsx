@@ -50,7 +50,11 @@ export function AdminDocs() {
             const out = await readDocFile(file);
             const clean = out.text.replace(/\s+/g, ' ').trim();
             if (clean.length < 200) {
-                setErr(L('No readable text in this file. A scanned PDF or a file of images has nothing to read; export it as text first.','مفيش نص مقروء في الملف ده. الـPDF الممسوح أو ملف الصور مالوش نص؛ حوّله لنص الأول.'));
+                /* الرسالة بتفرّق بين ملف مالوش نص أصلًا (ممسوح/صور) وملف نصه قصير:
+                   الاتنين بيترفضوا، بس السبب مختلف والرسالة لازم تقول السبب الصح. */
+                setErr(clean.length === 0
+                    ? L('No readable text in this file. A scanned PDF or a file of images has nothing to read; export it as text first.','مفيش نص مقروء في الملف ده. الـPDF الممسوح أو ملف الصور مالوش نص؛ حوّله لنص الأول.')
+                    : L(`The text in this file is too short (${clean.length} characters). The assistant needs at least 200 characters to answer from it.`,`النص اللي في الملف قصير أوي (${clean.length} حرف). المساعد محتاج ٢٠٠ حرف على الأقل عشان يجاوب منه.`));
                 return;
             }
             setText(clean);
@@ -101,6 +105,12 @@ export function AdminDocs() {
                     <Icon name="upload" size={16} /> {fileName || L('Choose a file (PDF, DOCX, TXT)', 'اختار ملف (PDF أو DOCX أو TXT)')}
                     <input ref={fileRef} type="file" accept={DOC_ACCEPT} hidden onChange={(e) => void onFile(e.target.files?.[0])} disabled={busy || reading} />
                 </label>
+                {(busy || reading || !text || !title.trim()) && <p className="azu-admin-err" role="alert" style={{ marginBottom: 6 }}>
+                    {L('Still needed: ', 'لسه ناقص: ')}{[
+                        !text && L('a file with readable text', 'ملف فيه نص مقروء'),
+                        !title.trim() && L('the document name', 'اسم المستند'),
+                    ].filter(Boolean).join(' · ')}
+                </p>}
                 <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy || reading || !text || !title.trim()}>
                     {busy ? L('Saving…', 'بيتحفظ…') : L('Save document', 'حفظ المستند')}
                 </button>
