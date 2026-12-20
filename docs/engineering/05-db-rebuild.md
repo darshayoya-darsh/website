@@ -87,9 +87,27 @@ ERROR:  current transaction is aborted, commands ignored until end of transactio
 
 **ده مش عيب في الميجريشنز — ده اعتماد مقصود على المنصة.** بس معناه إن الإثبات الحقيقي محتاج **مشروع Supabase فاضي**، مش قاعدة منشأة يدويًا.
 
+## القيد النهائي — اتأكدت منه من حساب Supabase نفسه
+
+فتحت صفحة إنشاء مشروع جديد جوه مؤسسة **AZU Science**، والمنصة رفضت بالنص ده:
+
+> **Unable to create project under Free Plan organization**
+> Owners and administrators are limited in how many active Free Plan projects they can have across all organizations.
+> Members exceeding limit: **darshaya@gmail.com (Limit: 2 free projects)**
+> To create a free project in this organization, you can:
+> 1. Upgrade any of the affected organizations listed above to a paid plan.
+> 2. Delete or pause any of the active Free Plan projects listed above.
+> 3. Transfer a project under this organization to a Free Plan organization and pause it.
+
+**يعني:** الخطة المجانية بتسمح بـ**مشروعين**، والاتنين مستخدمين (التجريبي والحي). **مفيش مشروع تالت** من غير ترقية لـPro أو إيقاف/مسح واحد من الاتنين.
+
+**قرار:** **مشروع تالت ماتعملش.** إيقاف التجريبي أو الحي مش حاجة تتعمل من غير موافقة مصطفى، ومش هطلبها دلوقتي.
+
+**الصورة:** `cloud-browser-20261220-080450.png` (سكرين شوت من صفحة الإنشاء).
+
 ## اللي لسه مطلوب
 
-1. **مشروع Supabase فاضي** (الحصة المجانية: مشروعان مستخدمين — التجريبي والحي). لو الحصة مش بتسمح بمشروع تالت، ده **قيد** لازم يتقال لمصطفى صريح، مش يتخبى.
+1. **مشروع Supabase فاضي** — **محجوب بالخطة المجانية** (الحد ٢، الاتنين مستخدمين). محتاج واحد من: ترقية لـPro · إيقاف مشروع مؤقتًا · حساب Supabase تاني.
 2. تشغيل الـ٢٦٦ ملف بالترتيب على المشروع الجديد.
 3. مقارنة **بالأسماء** مع الحي: الجداول · الأعمدة · المفاتيح · الفهارس · الدوال · الـTriggers · سياسات RLS.
 4. تسجيل أي فرق.
