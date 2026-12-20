@@ -1,20 +1,10 @@
--- ============================================================================
--- ⚠️  سناب شوت قديم — مش مرجعًا للحقيقة.
--- اتصدّر وقت كان فيه ٦٠ جدولًا. الحي فيه ٩٠ جدولًا (فرق ٣٠).
--- ٣١ كائنًا في الحي (٨ جداول · ١٠ دوال · ١٢ سياسة · ١ مشغّل) **مش معرَّف في أي
--- ملف في المستودع**. يعني تشغيل السلسلة كلها بينتج قاعدة ناقصة.
--- شوف docs/engineering/05-db-rebuild.md.
--- الإصلاح: يتولّد سناب جديد من الحي (محتاج pg_dump 17)، أو يتشال خالص وتتحوّل
--- الميجريشنز لسلسلة من الصفر.
--- ============================================================================
-
--- AZU Science base schema, generated 2026-12-09T00:21Z from the live project (schema only, no data)
+-- AZU Science base schema, generated 2026-12-20T11:07Z from the live project (schema only, no data)
 begin;
 --
 -- PostgreSQL database dump
 --
 
-\restrict iK2zlugSM03DEFscvasoMmaspls1eONe5b34yugSr8qVVxxyLmFzeekCayGvBvz
+\restrict sUA0aA188WkR5il6pzr7F7QaldXFcAofYDGBNWsNbh9NmoMqgcGltCU3ApruiNW
 
 -- Dumped from database version 17.12
 -- Dumped by pg_dump version 18.7 (Ubuntu 18.7-1.pgdg26.04+5)
@@ -279,6 +269,508 @@ begin new.updated_at := now(); return new; end $$;
 
 
 --
+-- Name: activity_join_cancel(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.activity_join_cancel(p_id bigint) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare r public.activity_join_requests;
+begin
+  select * into r from public.activity_join_requests where id = p_id;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  if r.profile_id <> auth.uid() then raise exception 'forbidden' using errcode='42501'; end if;
+  if r.status not in ('pending','waitlisted') then
+    raise exception 'cannot_cancel_after_decision' using errcode='22000';
+  end if;
+  update public.activity_join_requests set status = 'canceled', decided_at = now() where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id, 'status', 'canceled');
+end $$;
+
+
+--
+-- Name: activity_join_decide(bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.activity_join_decide(p_id bigint, p_status text, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare r public.activity_join_requests; a public.activities; v_live int;
+begin
+  if p_status not in ('approved','rejected','waitlisted') then
+    raise exception 'bad_status' using errcode='22000';
+  end if;
+  select * into r from public.activity_join_requests where id = p_id;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  if r.status <> 'pending' then
+    raise exception 'already_decided' using errcode='22000';
+  end if;
+  select * into a from public.activities where id = r.activity_id;
+  if not (public.is_faculty_admin(a.faculty) or public.is_super()) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  if p_status = 'approved' and a.seats is not null then
+    perform 1 from public.activities where id = a.id for update;
+    select count(*) into v_live from public.activity_join_requests
+     where activity_id = a.id and status = 'approved' and id <> r.id;
+    if v_live >= a.seats then raise exception 'activity_full' using errcode='22000'; end if;
+  end if;
+  update public.activity_join_requests
+     set status = p_status, decided_by = auth.uid(), decided_at = now(),
+         decision_note = nullif(trim(coalesce(p_note,'')),'')
+   where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id, 'status', p_status);
+end $$;
+
+
+--
+-- Name: activity_join_list(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.activity_join_list(p_activity_id bigint) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc), '[]'::jsonb)
+    from (
+      select r.id, r.profile_id, r.status, r.note, r.created_at,
+             pr.full_name, pr.email, pr.faculty, pr.year
+        from public.activity_join_requests r
+        join public.activities a on a.id = r.activity_id
+        left join public.profiles pr on pr.id = r.profile_id
+       where r.activity_id = p_activity_id
+         and (public.is_faculty_admin(a.faculty) or public.is_super())
+    ) x
+$$;
+
+
+--
+-- Name: activity_join_request(bigint, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.activity_join_request(p_activity_id bigint, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare a public.activities; v_me public.profiles; v_live int; v_today int; v_id bigint;
+begin
+  select * into a from public.activities where id = p_activity_id;
+  if not found or a.deleted_at is not null then raise exception 'not_found' using errcode='P0002'; end if;
+  if a.status <> 'published' then raise exception 'activity_not_open' using errcode='22000'; end if;
+  if a.join_mode <> 'request' then raise exception 'activity_no_requests' using errcode='22000'; end if;
+  if a.starts_at is not null and a.starts_at < now() then raise exception 'activity_started' using errcode='22000'; end if;
+
+  select * into v_me from public.profiles where id = auth.uid();
+  if v_me.id is null then raise exception 'signin_required' using errcode='42501'; end if;
+
+  -- حد بسيط ضد الإغراق: ٣ طلبات في اليوم.
+  select count(*) into v_today from public.activity_join_requests
+   where profile_id = auth.uid() and created_at > now() - interval '1 day';
+  if v_today >= 3 then raise exception 'too_many_requests' using errcode='22000'; end if;
+
+  if a.seats is not null then
+    /* قفل صف النشاط: طلبان في نفس اللحظة مبيعدّيوش السعة سوا. */
+    perform 1 from public.activities where id = a.id for update;
+    select count(*) into v_live from public.activity_join_requests
+     where activity_id = a.id and status in ('approved','pending');
+    if v_live >= a.seats then raise exception 'activity_full' using errcode='22000'; end if;
+  end if;
+
+  insert into public.activity_join_requests (activity_id, profile_id, note)
+  values (a.id, auth.uid(), nullif(trim(coalesce(p_note,'')),''))
+  returning id into v_id;
+
+  return jsonb_build_object('ok', true, 'id', v_id, 'status', 'pending');
+exception when unique_violation then
+  raise exception 'already_requested' using errcode = '23505';
+end $$;
+
+
+--
+-- Name: activity_reorder(text, text, bigint[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.activity_reorder(p_faculty text, p_committee text, p_ids bigint[]) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare i int := 0; v_id bigint;
+begin
+  if not (public.is_faculty_admin(p_faculty) or public.is_super()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  foreach v_id in array p_ids loop
+    update public.activities set sort_order = i, updated_at = now()
+     where id = v_id and faculty = p_faculty and committee = p_committee;
+    i := i + 1;
+  end loop;
+  return jsonb_build_object('ok', true, 'count', i);
+end $$;
+
+
+--
+-- Name: activity_save(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.activity_save(p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_id bigint := nullif(p_payload->>'id','')::bigint; a public.activities;
+begin
+  if v_id is null then
+    if p_payload->>'faculty' is null
+       or not public.can_create_content(p_payload->>'faculty') then
+      raise exception 'create_forbidden' using errcode = '42501';
+    end if;
+    if nullif(p_payload->>'owner_id','') is not null
+       and not public.can_own_content(p_payload->>'faculty', (p_payload->>'owner_id')::uuid) then
+      raise exception 'owner_not_allowed' using errcode = '42501';
+    end if;
+    insert into public.activities (
+      faculty, committee, title_en, title_ar, summary_en, summary_ar, body_en, body_ar,
+      starts_at, ends_at, all_day, place, is_online, meeting_url, cover_path, seats,
+      join_mode, join_url, contact_name, contact_email, owner_id, sort_order, is_shared)
+    values (
+      p_payload->>'faculty', p_payload->>'committee', p_payload->>'title_en',
+      nullif(p_payload->>'title_ar',''), nullif(p_payload->>'summary_en',''),
+      nullif(p_payload->>'summary_ar',''), nullif(p_payload->>'body_en',''),
+      nullif(p_payload->>'body_ar',''),
+      nullif(p_payload->>'starts_at','')::timestamptz, nullif(p_payload->>'ends_at','')::timestamptz,
+      coalesce((p_payload->>'all_day')::boolean, false), nullif(p_payload->>'place',''),
+      coalesce((p_payload->>'is_online')::boolean, false), nullif(p_payload->>'meeting_url',''),
+      nullif(p_payload->>'cover_path',''), nullif(p_payload->>'seats','')::smallint,
+      coalesce(nullif(p_payload->>'join_mode',''),'none'), nullif(p_payload->>'join_url',''),
+      nullif(p_payload->>'contact_name',''), nullif(p_payload->>'contact_email',''),
+      case when nullif(p_payload->>'owner_id','') is null then auth.uid()
+           when public.can_own_content(p_payload->>'faculty', (p_payload->>'owner_id')::uuid)
+             then (p_payload->>'owner_id')::uuid
+           else null end,
+      coalesce(nullif(p_payload->>'sort_order','')::int, 0),
+      coalesce((p_payload->>'is_shared')::boolean, false))
+    returning * into a;
+    return jsonb_build_object('ok', true, 'id', a.id, 'status', a.status);
+  end if;
+
+  select * into a from public.activities where id = v_id;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+  if not (public.can_create_content(a.faculty) or a.owner_id = auth.uid() or public.is_super()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if a.status = 'published' and not public.can_publish(a.faculty) then
+    raise exception 'edit_published_forbidden' using errcode = '42501';
+  end if;
+
+  update public.activities set
+    committee     = coalesce(nullif(p_payload->>'committee',''), committee),
+    title_en      = coalesce(nullif(p_payload->>'title_en',''), title_en),
+    title_ar      = case when p_payload ? 'title_ar' then nullif(p_payload->>'title_ar','') else title_ar end,
+    summary_en    = case when p_payload ? 'summary_en' then nullif(p_payload->>'summary_en','') else summary_en end,
+    summary_ar    = case when p_payload ? 'summary_ar' then nullif(p_payload->>'summary_ar','') else summary_ar end,
+    body_en       = case when p_payload ? 'body_en' then nullif(p_payload->>'body_en','') else body_en end,
+    body_ar       = case when p_payload ? 'body_ar' then nullif(p_payload->>'body_ar','') else body_ar end,
+    starts_at     = case when p_payload ? 'starts_at' then nullif(p_payload->>'starts_at','')::timestamptz else starts_at end,
+    ends_at       = case when p_payload ? 'ends_at' then nullif(p_payload->>'ends_at','')::timestamptz else ends_at end,
+    place         = case when p_payload ? 'place' then nullif(p_payload->>'place','') else place end,
+    all_day       = coalesce((p_payload->>'all_day')::boolean, all_day),
+    is_online     = coalesce((p_payload->>'is_online')::boolean, is_online),
+    meeting_url   = case when p_payload ? 'meeting_url' then nullif(p_payload->>'meeting_url','') else meeting_url end,
+    cover_path    = case when p_payload ? 'cover_path' then nullif(p_payload->>'cover_path','') else cover_path end,
+    seats         = case when p_payload ? 'seats' then nullif(p_payload->>'seats','')::smallint else seats end,
+    join_mode     = coalesce(nullif(p_payload->>'join_mode',''), join_mode),
+    join_url      = case when p_payload ? 'join_url' then nullif(p_payload->>'join_url','') else join_url end,
+    contact_name  = case when p_payload ? 'contact_name' then nullif(p_payload->>'contact_name','') else contact_name end,
+    contact_email = case when p_payload ? 'contact_email' then nullif(p_payload->>'contact_email','') else contact_email end,
+    owner_id      = case when nullif(p_payload->>'owner_id','') is null then owner_id
+                         when public.can_own_content(a.faculty, (p_payload->>'owner_id')::uuid)
+                           then (p_payload->>'owner_id')::uuid
+                         else owner_id end,
+    sort_order    = coalesce(nullif(p_payload->>'sort_order','')::int, sort_order),
+    is_shared     = coalesce((p_payload->>'is_shared')::boolean, is_shared),
+    updated_at    = now(), updated_by = auth.uid()
+  where id = v_id
+  returning * into a;
+
+  return jsonb_build_object('ok', true, 'id', a.id, 'status', a.status);
+end $$;
+
+
+--
+-- Name: activity_status(bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.activity_status(p_id bigint, p_status text, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare a public.activities;
+begin
+  if p_status not in ('draft','pending','published','rejected','archived') then
+    raise exception 'bad_status' using errcode = '22000';
+  end if;
+  select * into a from public.activities where id = p_id;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+
+  /* الصلاحية بتتأكد من الحالة المطلوبة نفسها، حتى لو هي الحالة الحالية
+     (مثال: إعادة تعليم «مرفوض» عشان تتغير ملاحظة الرفض). */
+  if p_status in ('published','archived','draft') then
+    if not public.can_publish(a.faculty) then
+      raise exception 'publish_forbidden' using errcode = '42501';
+    end if;
+  elsif p_status = 'rejected' then
+    if not public.can_review_content(a.faculty) then
+      raise exception 'review_forbidden' using errcode = '42501';
+    end if;
+  elsif p_status = 'pending' then
+    if not (a.owner_id = auth.uid() or public.can_create_content(a.faculty) or public.is_super()) then
+      raise exception 'submit_forbidden' using errcode = '42501';
+    end if;
+  end if;
+
+  update public.activities
+     set status = p_status,
+         review_note = case when p_status in ('rejected') then nullif(trim(coalesce(p_note,'')),'') else review_note end,
+         updated_at = now(), updated_by = auth.uid()
+   where id = p_id
+  returning * into a;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+  return jsonb_build_object('ok', true, 'id', a.id, 'status', a.status);
+end $$;
+
+
+--
+-- Name: admin_audit_ip(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_audit_ip() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v text := public.audit_ip();
+begin
+  if v is not null then
+    new.detail := coalesce(new.detail, '{}'::jsonb) || jsonb_build_object('ip', v);
+  end if;
+  return new;
+end $$;
+
+
+--
+-- Name: admin_audit_service(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_audit_service() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+begin
+  if new.actor is null and new.actor_email is null then
+    new.actor_email := 'service';
+  end if;
+  return new;
+end $$;
+
+
+--
+-- Name: admin_content(text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_content(p_op text, p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_id bigint;
+  v_n integer;
+  v_key text;
+begin
+  if not public.is_super() then raise exception 'forbidden'; end if;
+  if not ((p_op like 'news.%' and public.has_tab('news')) or (p_op like 'opp.%' and public.has_tab('opps')) or (p_op like 'content.%' and public.has_tab('content'))) then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_op is null then raise exception 'op_required'; end if;
+
+  if p_op = 'news.save' then
+    if (p_payload->>'id') is null or (p_payload->>'id') = '' then
+      insert into public.news(chip, title, body, points, image_key, image_alt, source_label, source_href, news_date, status, lang)
+      values (p_payload->>'chip', p_payload->>'title', p_payload->>'body',
+              coalesce((select array_agg(x) from jsonb_array_elements_text(coalesce(p_payload->'points','[]'::jsonb)) x), '{}'),
+              nullif(p_payload->>'image_key',''), nullif(p_payload->>'image_alt',''),
+              nullif(p_payload->>'source_label',''), nullif(p_payload->>'source_href',''),
+              coalesce((p_payload->>'news_date')::date, current_date),
+              coalesce(nullif(p_payload->>'status',''), 'live'),
+              coalesce(nullif(p_payload->>'lang',''), 'ar'))
+      returning id into v_id;
+    else
+      v_id := (p_payload->>'id')::bigint;
+      update public.news set
+        chip = coalesce(nullif(p_payload->>'chip',''), chip),
+        title = coalesce(nullif(p_payload->>'title',''), title),
+        body = coalesce(nullif(p_payload->>'body',''), body),
+        points = case when p_payload ? 'points' then coalesce((select array_agg(x) from jsonb_array_elements_text(p_payload->'points') x), '{}') else points end,
+        image_key = case when p_payload ? 'image_key' then nullif(p_payload->>'image_key','') else image_key end,
+        image_alt = case when p_payload ? 'image_alt' then nullif(p_payload->>'image_alt','') else image_alt end,
+        source_label = case when p_payload ? 'source_label' then nullif(p_payload->>'source_label','') else source_label end,
+        source_href = case when p_payload ? 'source_href' then nullif(p_payload->>'source_href','') else source_href end,
+        news_date = coalesce(nullif(p_payload->>'news_date','')::date, news_date),
+        status = coalesce(nullif(p_payload->>'status',''), status),
+        lang = coalesce(nullif(p_payload->>'lang',''), lang)
+      where id = v_id;
+      if not found then raise exception 'not_found'; end if;
+    end if;
+    return jsonb_build_object('id', v_id);
+
+  elsif p_op = 'news.delete' then
+    v_id := (p_payload->>'id')::bigint;
+    delete from public.news where id = v_id;
+    return jsonb_build_object('deleted', v_id);
+
+  elsif p_op = 'opp.save' then
+    if (p_payload->>'id') is null or (p_payload->>'id') = '' then
+      insert into public.opportunities(section, title, org, kind, description, specialties, audience, conditions, opens_at, closes_at, apply_url, source_url, last_verified, status)
+      values (p_payload->>'section', p_payload->>'title', p_payload->>'org', nullif(p_payload->>'kind',''),
+              p_payload->>'description',
+              coalesce((select array_agg(x) from jsonb_array_elements_text(coalesce(p_payload->'specialties','[]'::jsonb)) x), '{}'),
+              nullif(p_payload->>'audience',''), nullif(p_payload->>'conditions',''),
+              nullif(p_payload->>'opens_at','')::date, nullif(p_payload->>'closes_at','')::date,
+              nullif(p_payload->>'apply_url',''), p_payload->>'source_url',
+              coalesce(nullif(p_payload->>'last_verified','')::date, current_date),
+              coalesce(nullif(p_payload->>'status',''), 'published'))
+      returning id into v_id;
+    else
+      v_id := (p_payload->>'id')::bigint;
+      update public.opportunities set
+        section = coalesce(nullif(p_payload->>'section',''), section),
+        title = coalesce(nullif(p_payload->>'title',''), title),
+        org = coalesce(nullif(p_payload->>'org',''), org),
+        kind = case when p_payload ? 'kind' then nullif(p_payload->>'kind','') else kind end,
+        description = coalesce(nullif(p_payload->>'description',''), description),
+        specialties = case when p_payload ? 'specialties' then coalesce((select array_agg(x) from jsonb_array_elements_text(p_payload->'specialties') x), '{}') else specialties end,
+        audience = case when p_payload ? 'audience' then nullif(p_payload->>'audience','') else audience end,
+        conditions = case when p_payload ? 'conditions' then nullif(p_payload->>'conditions','') else conditions end,
+        opens_at = case when p_payload ? 'opens_at' then nullif(p_payload->>'opens_at','')::date else opens_at end,
+        closes_at = case when p_payload ? 'closes_at' then nullif(p_payload->>'closes_at','')::date else closes_at end,
+        apply_url = case when p_payload ? 'apply_url' then nullif(p_payload->>'apply_url','') else apply_url end,
+        source_url = coalesce(nullif(p_payload->>'source_url',''), source_url),
+        last_verified = coalesce(nullif(p_payload->>'last_verified','')::date, last_verified),
+        status = coalesce(nullif(p_payload->>'status',''), status)
+      where id = v_id;
+      if not found then raise exception 'not_found'; end if;
+    end if;
+    return jsonb_build_object('id', v_id);
+
+  elsif p_op = 'opp.delete' then
+    v_id := (p_payload->>'id')::bigint;
+    delete from public.opportunities where id = v_id;
+    return jsonb_build_object('deleted', v_id);
+
+  elsif p_op = 'content.save' then
+    v_key := p_payload->>'key';
+    if v_key is null then raise exception 'key_required'; end if;
+    insert into public.site_content_draft(key, value) values (v_key, coalesce(p_payload->>'value',''))
+    on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = auth.uid();
+    return jsonb_build_object('key', v_key);
+
+  elsif p_op = 'content.discard' then
+    v_key := p_payload->>'key';
+    delete from public.site_content_draft where key = v_key;
+    return jsonb_build_object('discarded', v_key);
+
+  elsif p_op = 'content.publish' then
+    v_n := public.content_publish();
+    return jsonb_build_object('published', v_n);
+  end if;
+
+  raise exception 'unknown_op:%', p_op;
+end $$;
+
+
+--
+-- Name: admin_exp(text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_exp(p_op text, p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_id bigint := nullif(p_payload->>'id','')::bigint; v_status text := p_payload->>'status'; v_n int;
+begin
+  if not public.is_super() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if not public.has_tab('exp') then raise exception 'forbidden' using errcode = '42501'; end if;
+  if v_id is null then raise exception 'id_required'; end if;
+  if p_op = 'status' then
+    if v_status is null or v_status not in ('pending','published','rejected') then raise exception 'bad_status'; end if;
+    update public.experiences set status = v_status, reviewed_at = now() where id = v_id;
+  elsif p_op = 'delete' then
+    delete from public.experiences where id = v_id;
+  else
+    raise exception 'bad_op';
+  end if;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then raise exception 'not_found'; end if;
+  return jsonb_build_object('ok', true, 'id', v_id, 'op', p_op);
+end $$;
+
+
+--
+-- Name: admin_file(text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_file(p_op text, p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_id bigint := nullif(p_payload->>'id','')::bigint; f public.files; v_n int; v_status text := p_payload->>'status';
+begin
+  if not public.has_any_tab(array['files','upload','batch']) then raise exception 'forbidden' using errcode = '42501'; end if;
+  if v_id is null then raise exception 'id_required'; end if;
+  select * into f from public.files where id = v_id;
+  if not found then raise exception 'not_found'; end if;
+  if p_op = 'patch' then
+    if not public.can_manage_cat(f.faculty, f.category, f.department, f.year) then
+      raise exception 'forbidden' using errcode = '42501';
+    end if;
+    if v_status is not null and v_status is distinct from f.status
+       and not public.can_publish(f.faculty, f.category, f.department, f.year) then
+      raise exception 'publish_forbidden' using errcode = '42501';
+    end if;
+    update public.files set
+      title      = case when p_payload ? 'title'      then p_payload->>'title' else title end,
+      sort_order = case when p_payload ? 'sort_order' then (p_payload->>'sort_order')::int else sort_order end,
+      status     = case when p_payload ? 'status'     then p_payload->>'status' else status end
+    where id = v_id;
+  elsif p_op = 'delete' then
+    if not public.can_manage_full_cat(f.faculty, f.category, f.department, f.year) then
+      raise exception 'forbidden' using errcode = '42501';
+    end if;
+    delete from public.files where id = v_id;
+  else
+    raise exception 'bad_op';
+  end if;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then raise exception 'not_found'; end if;
+  return jsonb_build_object('ok', true, 'id', v_id, 'op', p_op);
+end $$;
+
+
+--
+-- Name: admin_file_move(bigint, text, text, smallint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_file_move(p_id bigint, p_faculty text, p_department text, p_year smallint) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$ declare f public.files; begin
+  if not public.has_any_tab(array['files','upload','batch']) then raise exception 'forbidden' using errcode='42501'; end if;
+  select * into f from public.files where id = p_id; if not found then raise exception 'not_found'; end if;
+  if not public.can_manage_cat(f.faculty, f.category, f.department, f.year) then raise exception 'forbidden' using errcode='42501'; end if;
+  if not public.can_manage_cat(p_faculty, f.category, p_department, p_year) then raise exception 'target_forbidden' using errcode='42501'; end if;
+  update public.files set faculty = p_faculty, department = p_department, year = p_year where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id); end $$;
+
+
+--
 -- Name: admin_grants_guard(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -318,6 +810,282 @@ end $$;
 
 
 --
+-- Name: admin_notif_feed(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_notif_feed(p_limit integer DEFAULT 40) RETURNS TABLE(notif_key text, kind text, tab text, meta jsonb, created_at timestamp with time zone, is_read boolean)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select i.notif_key, i.kind, i.tab, i.meta, i.created_at,
+         exists (select 1 from public.admin_notif_reads r
+                  where r.user_id = auth.uid() and r.notif_key = i.notif_key) as is_read
+  from public.admin_notif_items() i
+  order by i.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 40), 100));
+$$;
+
+
+--
+-- Name: admin_notif_is_admin(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_notif_is_admin() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select public.is_super()
+      or exists (select 1 from public.admin_grants g where lower(g.email) = lower(public.my_email()));
+$$;
+
+
+--
+-- Name: admin_notif_items(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_notif_items() RETURNS TABLE(notif_key text, kind text, tab text, meta jsonb, created_at timestamp with time zone)
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_super boolean := public.is_super();
+  v_uid   uuid := auth.uid();
+begin
+  if v_uid is null then return; end if;
+  if not public.admin_notif_is_admin() then return; end if;
+
+  return query
+  -- طلبات تعيين/إزالة مشرفين: السوبر أدمن هو اللي بيقرر
+  select 'grant:' || r.id::text, 'grant_request', 'approvals',
+         jsonb_build_object(
+           'action', r.action, 'target_email', r.target_email, 'scope', r.scope,
+           'faculty', r.faculty, 'category', r.category, 'track', r.track, 'year', r.year,
+           'perms', r.perms, 'requester', coalesce(pr.full_name, pr.email)),
+         r.created_at
+  from public.admin_requests r
+  left join public.profiles pr on pr.id = r.requested_by
+  where v_super and public.has_tab('approvals') and r.status = 'pending'
+
+  union all
+  -- نتيجة طلب قدّمه الأدمن نفسه (آخر ٣٠ يوم)
+  select 'grantres:' || r.id::text, 'grant_result', 'approvals',
+         jsonb_build_object(
+           'status', r.status, 'action', r.action, 'target_email', r.target_email,
+           'faculty', r.faculty, 'track', r.track, 'year', r.year),
+         coalesce(r.decided_at, r.created_at)
+  from public.admin_requests r
+  where r.requested_by = v_uid
+    and r.status in ('approved', 'rejected')
+    and coalesce(r.decided_at, r.created_at) > now() - interval '30 days'
+
+  union all
+  -- طلبات تغيير البيانات الأكاديمية: السوبر أدمن أو مشرف الكلية صاحبة الطلب
+  select 'change:' || c.id::text, 'change_request', 'changes',
+         jsonb_build_object(
+           'student', coalesce(p.full_name, p.email), 'email', p.email,
+           'faculty', p.faculty, 'department', p.department, 'year', p.year, 'track', p.track,
+           'req_faculty', c.req_faculty, 'req_department', c.req_department,
+           'req_year', c.req_year, 'req_track', c.req_track, 'note', c.note),
+         c.created_at
+  from public.profile_change_requests c
+  join public.profiles p on p.id = c.profile_id
+  where c.status = 'pending'
+    and ((v_super and public.has_tab('changes')) or public.is_faculty_admin(p.faculty))
+
+  union all
+  -- رسائل وبلاغات نموذج التواصل
+  select 'inbox:' || m.id::text, 'inbox', 'msgs',
+         jsonb_build_object('kind', m.kind, 'name', m.name, 'subject', m.subject, 'page', m.page),
+         m.created_at
+  from public.inbox_messages m
+  where v_super and public.has_tab('msgs') and m.read_at is null
+
+  union all
+  -- مقترحات جديدة في صندوق المقترحات
+  select 'sugg:' || s.id::text, 'suggestion', 'sugg',
+         jsonb_build_object('ref', s.ref, 'title', s.title, 'category', s.category),
+         s.created_at
+  from public.suggestions s
+  where v_super and public.has_tab('sugg') and s.status = 'received' and s.archived = false and s.deleted_at is null
+
+  union all
+  -- تعليقات عليها بلاغ (إشعار واحد لكل تعليق)
+  select 'creport:' || ac.id::text, 'comment_report', 'overview',
+         jsonb_build_object('body', left(ac.body, 160), 'reports', count(*)::int),
+         max(rep.created_at)
+  from public.about_comment_reports rep
+  join public.about_comments ac on ac.id = rep.comment_id
+  where v_super and public.has_tab('acad') and ac.status = 'live'
+  group by ac.id, ac.body
+
+  union all
+  -- ردود المساعد اللي اتقيّمت سلبيًا ولسه محدش راجعها
+  select 'feedback:' || f.id::text, 'feedback_down', 'feedback',
+         jsonb_build_object('question', left(f.question, 160), 'comment', f.comment),
+         f.created_at
+  from public.agent_feedback f
+  where v_super and public.has_tab('feedback') and f.rating = 'down' and f.handled_at is null;
+end $$;
+
+
+--
+-- Name: admin_notif_mark_all_read(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_notif_mark_all_read() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_uid uuid := auth.uid(); v_n int := 0;
+begin
+  if v_uid is null then raise exception 'forbidden'; end if;
+  insert into public.admin_notif_reads(user_id, notif_key)
+  select v_uid, i.notif_key from public.admin_notif_items() i
+  on conflict (user_id, notif_key) do nothing;
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+
+
+--
+-- Name: admin_notif_mark_read(text[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_notif_mark_read(p_keys text[]) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_uid uuid := auth.uid(); v_n int := 0;
+begin
+  if v_uid is null then raise exception 'forbidden'; end if;
+  if p_keys is null or array_length(p_keys, 1) is null then return 0; end if;
+  insert into public.admin_notif_reads(user_id, notif_key)
+  select v_uid, i.notif_key
+  from public.admin_notif_items() i
+  where i.notif_key = any(p_keys)
+  on conflict (user_id, notif_key) do nothing;
+  get diagnostics v_n = row_count;
+  -- تنظيف: علامات قديمة لأدمن مش هيرجع لها
+  delete from public.admin_notif_reads r
+   where r.user_id = v_uid and r.read_at < now() - interval '90 days';
+  return v_n;
+end $$;
+
+
+--
+-- Name: admin_notif_state(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_notif_state() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_admin boolean := public.admin_notif_is_admin(); v_n int;
+begin
+  if auth.uid() is null then return jsonb_build_object('is_admin', false, 'unread', 0); end if;
+  if not v_admin then return jsonb_build_object('is_admin', false, 'unread', 0); end if;
+  select count(*)::int into v_n from public.admin_notif_feed(100) f where not f.is_read;
+  return jsonb_build_object('is_admin', true, 'unread', coalesce(v_n, 0));
+end $$;
+
+
+--
+-- Name: admin_overview(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_overview() RETURNS jsonb
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_super bool := public.is_super(); v_email text := public.my_email(); j jsonb;
+begin
+  if not v_super and not exists (select 1 from public.admin_grants g where g.email = v_email) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+
+  select jsonb_build_object(
+    'files_scope', (
+      select count(*) from public.files f
+       where f.deleted_at is null and (v_super or public.can_manage(f.faculty, f.department, f.year))),
+    'files_week', (
+      select count(*) from public.files f
+       where f.deleted_at is null and f.created_at > now() - interval '7 days'
+         and (v_super or public.can_manage(f.faculty, f.department, f.year))),
+    'team', case
+      when v_super then (select count(*) from public.admin_grants)
+      else (select count(*) from public.admin_grants g
+             where g.scope <> 'faculty'
+               and exists (select 1 from public.admin_grants me where me.email = v_email and me.faculty = g.faculty))
+    end,
+    'pending', (select count(*) from public.admin_requests r where r.status = 'pending'),
+    'by_kind', (
+      select coalesce(jsonb_agg(jsonb_build_object('kind', t.k, 'n', t.n) order by t.n desc, t.k), '[]'::jsonb)
+        from (select f.kind as k, count(*) as n from public.files f
+               where f.deleted_at is null and (v_super or public.can_manage(f.faculty, f.department, f.year))
+               group by 1) t),
+    'by_faculty', (
+      select coalesce(jsonb_agg(jsonb_build_object('faculty', t.k, 'n', t.n) order by t.n desc, t.k), '[]'::jsonb)
+        from (select f.faculty as k, count(*) as n from public.files f
+               where f.deleted_at is null and (v_super or public.can_manage(f.faculty, f.department, f.year))
+               group by 1) t)
+  ) into j;
+  return j;
+end $$;
+
+
+--
+-- Name: admin_sch(text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_sch(p_op text, p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare r public.scholarships; v_new boolean := coalesce((p_payload->>'is_new')::boolean, false); v_n int;
+begin
+  if not public.is_super() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if not public.has_tab('sch') then raise exception 'forbidden' using errcode = '42501'; end if;
+  r := jsonb_populate_record(null::public.scholarships, p_payload - 'is_new');
+  if p_op = 'save' then
+    if v_new then
+      if coalesce(r.id,'') = '' then raise exception 'id_required'; end if;
+      insert into public.scholarships (id, sort, name, ar, country, cc, levels, fields, coverage, eligibility, conditions, deadline, status_note, url, extra_label, extra_url, pub)
+      values (r.id, coalesce(r.sort,0), r.name, r.ar, r.country, coalesce(r.cc,'{}'), coalesce(r.levels,'{}'), coalesce(r.fields,'{}'), coalesce(r.coverage,'{}'), coalesce(r.eligibility,'{}'), coalesce(r.conditions,'{}'), coalesce(r.deadline,''), r.status_note, r.url, r.extra_label, r.extra_url, coalesce(r.pub,'published'));
+    else
+      if coalesce(r.id,'') = '' then raise exception 'id_required'; end if;
+      update public.scholarships s set
+        sort        = case when p_payload ? 'sort'        then coalesce(r.sort, s.sort) else s.sort end,
+        name        = case when p_payload ? 'name'        then r.name else s.name end,
+        ar          = case when p_payload ? 'ar'          then r.ar else s.ar end,
+        country     = case when p_payload ? 'country'     then r.country else s.country end,
+        cc          = case when p_payload ? 'cc'          then coalesce(r.cc, '{}') else s.cc end,
+        levels      = case when p_payload ? 'levels'      then coalesce(r.levels, '{}') else s.levels end,
+        fields      = case when p_payload ? 'fields'      then coalesce(r.fields, '{}') else s.fields end,
+        coverage    = case when p_payload ? 'coverage'    then coalesce(r.coverage, '{}') else s.coverage end,
+        eligibility = case when p_payload ? 'eligibility' then coalesce(r.eligibility, '{}') else s.eligibility end,
+        conditions  = case when p_payload ? 'conditions'  then coalesce(r.conditions, '{}') else s.conditions end,
+        deadline    = case when p_payload ? 'deadline'    then coalesce(r.deadline, '') else s.deadline end,
+        status_note = case when p_payload ? 'status_note' then r.status_note else s.status_note end,
+        url         = case when p_payload ? 'url'         then r.url else s.url end,
+        extra_label = case when p_payload ? 'extra_label' then r.extra_label else s.extra_label end,
+        extra_url   = case when p_payload ? 'extra_url'   then r.extra_url else s.extra_url end,
+        pub         = case when p_payload ? 'pub'         then coalesce(r.pub, 'published') else s.pub end,
+        updated_at  = now()
+      where s.id = r.id;
+    end if;
+  elsif p_op = 'delete' then
+    if coalesce(r.id,'') = '' then raise exception 'id_required'; end if;
+    delete from public.scholarships s where s.id = r.id;
+  else
+    raise exception 'bad_op';
+  end if;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then raise exception 'not_found'; end if;
+  return jsonb_build_object('ok', true, 'id', r.id, 'op', p_op);
+end $$;
+
+
+--
 -- Name: admin_sessions_cleanup(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -327,6 +1095,8 @@ CREATE FUNCTION public.admin_sessions_cleanup(p_hours integer DEFAULT 12) RETURN
     AS $$
 declare n int;
 begin
+  if not public.is_super() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if not public.has_tab('logins') then raise exception 'forbidden' using errcode = '42501'; end if;
     with admins as (
         select r.user_id from public.root_admins r
         union
@@ -345,16 +1115,861 @@ end $$;
 
 
 --
+-- Name: admin_sugg(text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_sugg(p_op text, p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_id bigint := nullif(p_payload->>'id','')::bigint; v_n int; v_status text := p_payload->>'status';
+begin
+  if not public.is_super() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if not public.has_tab('sugg') then raise exception 'forbidden' using errcode = '42501'; end if;
+  if v_id is null then raise exception 'id_required'; end if;
+  if p_op = 'status' then
+    if v_status is null or v_status not in ('received','reviewing','working','done','closed') then raise exception 'bad_status'; end if;
+    update public.suggestions set status = v_status, updated_at = now() where id = v_id;
+  elsif p_op = 'notes' then
+    update public.suggestions set admin_notes = nullif(trim(coalesce(p_payload->>'admin_notes','')), ''), updated_at = now() where id = v_id;
+  elsif p_op = 'archive' then
+    update public.suggestions set archived = coalesce((p_payload->>'archived')::boolean, true), updated_at = now() where id = v_id;
+  elsif p_op = 'delete' then
+    delete from public.suggestions where id = v_id;
+  else
+    raise exception 'bad_op';
+  end if;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then raise exception 'not_found'; end if;
+  return jsonb_build_object('ok', true, 'id', v_id, 'op', p_op);
+end $$;
+
+
+--
+-- Name: admin_trash(text, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_trash(p_op text, p_kind text, p_id text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_n int; f public.files; j jsonb;
+begin
+  if not public.has_tab('trash') then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_kind is null or p_kind not in ('news','opportunity','scholarship','experience','suggestion','file') then raise exception 'bad_kind'; end if;
+
+  if p_kind = 'file' then
+    if p_id is not null then
+      select * into f from public.files where id = p_id::bigint;
+      if not found then raise exception 'not_found'; end if;
+      if not public.can_manage_full_cat(f.faculty, f.category, f.department, f.year) then raise exception 'forbidden' using errcode='42501'; end if;
+    end if;
+  else
+    if not public.is_super() then raise exception 'forbidden' using errcode='42501'; end if;
+  end if;
+
+  if p_op = 'trash' then
+    if p_id is null then raise exception 'id_required'; end if;
+    if p_kind = 'news' then
+      update public.news set deleted_prev_status = coalesce(deleted_prev_status, status), deleted_at = now(), deleted_by = auth.uid(), status = 'hidden'
+       where id = p_id::bigint and deleted_at is null;
+    elsif p_kind = 'file' then
+      update public.files set deleted_prev_status = coalesce(deleted_prev_status, status), deleted_at = now(), deleted_by = auth.uid(), status = 'hidden'
+       where id = p_id::bigint and deleted_at is null;
+    elsif p_kind = 'opportunity' then update public.opportunities set deleted_at = now(), deleted_by = auth.uid() where id = p_id::bigint and deleted_at is null;
+    elsif p_kind = 'scholarship' then update public.scholarships set deleted_at = now(), deleted_by = auth.uid() where id = p_id and deleted_at is null;
+    elsif p_kind = 'experience' then update public.experiences set deleted_at = now(), deleted_by = auth.uid() where id = p_id::bigint and deleted_at is null;
+    else update public.suggestions set deleted_at = now(), deleted_by = auth.uid() where id = p_id::bigint and deleted_at is null;
+    end if;
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('ok', true, 'op', 'trash', 'kind', p_kind, 'id', p_id);
+  elsif p_op = 'restore' then
+    if p_id is null then raise exception 'id_required'; end if;
+    if p_kind = 'news' then
+      update public.news set status = coalesce(deleted_prev_status, 'live'), deleted_prev_status = null, deleted_at = null, deleted_by = null where id = p_id::bigint;
+    elsif p_kind = 'file' then
+      update public.files set status = coalesce(deleted_prev_status, 'live'), deleted_prev_status = null, deleted_at = null, deleted_by = null where id = p_id::bigint;
+    elsif p_kind = 'opportunity' then update public.opportunities set deleted_at = null, deleted_by = null where id = p_id::bigint;
+    elsif p_kind = 'scholarship' then update public.scholarships set deleted_at = null, deleted_by = null where id = p_id;
+    elsif p_kind = 'experience' then update public.experiences set deleted_at = null, deleted_by = null where id = p_id::bigint;
+    else update public.suggestions set deleted_at = null, deleted_by = null where id = p_id::bigint;
+    end if;
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('ok', true, 'op', 'restore', 'kind', p_kind, 'id', p_id);
+  elsif p_op = 'list' then
+    if p_kind = 'news' then
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into j from (select id::text, title as label, deleted_at from public.news where deleted_at is not null order by deleted_at desc limit 200) x;
+    elsif p_kind = 'opportunity' then
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into j from (select id::text, title as label, deleted_at from public.opportunities where deleted_at is not null order by deleted_at desc limit 200) x;
+    elsif p_kind = 'scholarship' then
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into j from (select id, ar as label, deleted_at from public.scholarships where deleted_at is not null order by deleted_at desc limit 200) x;
+    elsif p_kind = 'experience' then
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into j from (select id::text, title as label, deleted_at from public.experiences where deleted_at is not null order by deleted_at desc limit 200) x;
+    elsif p_kind = 'suggestion' then
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into j from (select id::text, title as label, deleted_at from public.suggestions where deleted_at is not null order by deleted_at desc limit 200) x;
+    else
+      select coalesce(jsonb_agg(x), '[]'::jsonb) into j from (select id::text, title as label, deleted_at from public.files where deleted_at is not null order by deleted_at desc limit 200) x;
+    end if;
+    return j;
+  else
+    raise exception 'bad_op';
+  end if;
+end $$;
+
+
+--
+-- Name: admin_write(text, jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.admin_write(p_op text, p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_id    bigint;
+  v_n     integer;
+  v_key   text;
+begin
+  if not public.is_super() then raise exception 'forbidden'; end if;
+  if not (
+       (p_op like 'faq.%'    and public.has_tab('content'))
+    or (p_op like 'switch.%' and public.has_tab('content'))
+    or (p_op like 'prog.%'   and public.has_tab('content'))
+    or (p_op like 'lab.%'    and public.has_tab('content'))
+    or (p_op like 'res.%'    and public.has_tab('content'))
+    or (p_op like 'dict.%'   and public.has_tab('content'))
+    or (p_op like 'el.%'     and public.has_tab('content'))
+    or (p_op like 'cat.%'    and public.has_tab('rescats'))
+    or (p_op like 'doc.%'    and public.has_tab('adocs'))
+  ) then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_op is null then raise exception 'op_required'; end if;
+
+  ---------------------------------------------------------------- FAQ
+  if p_op = 'faq.save' then
+    if coalesce(p_payload->>'id', '') = '' then
+      insert into public.site_faq (pos, q, a, status, updated_at, updated_by)
+      select coalesce(v.pos, 0), v.q, v.a, coalesce(v.status, 'live'), now(), auth.uid()
+        from (select * from jsonb_populate_record(null::public.site_faq, p_payload)) v
+      returning id into v_id;
+    else
+      v_id := (p_payload->>'id')::bigint;
+      update public.site_faq t set
+        pos        = coalesce(v.pos, t.pos),
+        q          = coalesce(v.q, t.q),
+        a          = coalesce(v.a, t.a),
+        status     = coalesce(v.status, t.status),
+        updated_at = now(),
+        updated_by = auth.uid()
+        from (select * from jsonb_populate_record(null::public.site_faq, p_payload)) v
+       where t.id = v_id;
+      if not found then raise exception 'not_found'; end if;
+    end if;
+    return jsonb_build_object('id', v_id);
+
+  elsif p_op = 'faq.delete' then
+    delete from public.site_faq where id = (p_payload->>'id')::bigint;
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('deleted', v_n);
+
+  ------------------------------------------------- switches (upsert by key)
+  elsif p_op = 'switch.save' then
+    update public.site_switches t set
+      enabled    = coalesce(v.enabled, t.enabled),
+      updated_at = now(),
+      updated_by = auth.uid()
+      from (select * from jsonb_populate_record(null::public.site_switches, p_payload)) v
+     where t.key = p_payload->>'key';
+    if found then return jsonb_build_object('key', p_payload->>'key'); end if;
+    insert into public.site_switches (key, enabled, updated_at, updated_by)
+    select v.key, coalesce(v.enabled, true), now(), auth.uid()
+      from (select * from jsonb_populate_record(null::public.site_switches, p_payload)) v;
+    return jsonb_build_object('key', p_payload->>'key');
+
+  elsif p_op = 'prog.save' then
+    update public.program_settings t set
+      is_open         = case when jsonb_exists(p_payload, 'is_open')         then v.is_open         else t.is_open         end,
+      hours           = case when jsonb_exists(p_payload, 'hours')           then v.hours           else t.hours           end,
+      lang            = case when jsonb_exists(p_payload, 'lang')            then v.lang            else t.lang            end,
+      duration        = case when jsonb_exists(p_payload, 'duration')        then v.duration        else t.duration        end,
+      about           = case when jsonb_exists(p_payload, 'about')           then v.about           else t.about           end,
+      highlight_title = case when jsonb_exists(p_payload, 'highlight_title') then v.highlight_title else t.highlight_title end,
+      highlight_text  = case when jsonb_exists(p_payload, 'highlight_text')  then v.highlight_text  else t.highlight_text  end,
+      why             = case when jsonb_exists(p_payload, 'why')             then v.why             else t.why             end,
+      careers         = case when jsonb_exists(p_payload, 'careers')         then v.careers         else t.careers         end,
+      gains           = case when jsonb_exists(p_payload, 'gains')           then v.gains           else t.gains           end,
+      updated_at      = now(),
+      updated_by      = auth.uid()
+      from (select * from jsonb_populate_record(null::public.program_settings, p_payload)) v
+     where t.program_id = p_payload->>'program_id';
+    if found then return jsonb_build_object('program_id', p_payload->>'program_id'); end if;
+    insert into public.program_settings
+      (program_id, is_open, hours, lang, duration, about,
+       highlight_title, highlight_text, why, careers, gains, updated_at, updated_by)
+    select v.program_id, v.is_open, v.hours, v.lang, v.duration, v.about,
+           v.highlight_title, v.highlight_text, v.why, v.careers, v.gains, now(), auth.uid()
+      from (select * from jsonb_populate_record(null::public.program_settings, p_payload)) v;
+    return jsonb_build_object('program_id', p_payload->>'program_id');
+
+  elsif p_op = 'lab.save' then
+    if coalesce(p_payload->>'id', '') = '' then
+      insert into public.lab_sims
+        (pos, section_id, sub_id, topic, kind, sim_id, label, url, source, status, updated_at, updated_by)
+      select coalesce(v.pos, 0), v.section_id, coalesce(v.sub_id, ''), v.topic, v.kind,
+             v.sim_id, v.label, v.url, v.source, coalesce(v.status, 'live'), now(), auth.uid()
+        from (select * from jsonb_populate_record(null::public.lab_sims, p_payload)) v
+      returning id into v_id;
+    else
+      v_id := (p_payload->>'id')::bigint;
+      update public.lab_sims t set
+        pos        = coalesce(v.pos, t.pos),
+        section_id = coalesce(v.section_id, t.section_id),
+        sub_id     = coalesce(v.sub_id, t.sub_id),
+        topic      = coalesce(v.topic, t.topic),
+        kind       = coalesce(v.kind, t.kind),
+        sim_id     = case when jsonb_exists(p_payload, 'sim_id') then v.sim_id else t.sim_id end,
+        label      = coalesce(v.label, t.label),
+        url        = case when jsonb_exists(p_payload, 'url')    then v.url    else t.url    end,
+        source     = case when jsonb_exists(p_payload, 'source') then v.source else t.source end,
+        status     = coalesce(v.status, t.status),
+        updated_at = now(),
+        updated_by = auth.uid()
+        from (select * from jsonb_populate_record(null::public.lab_sims, p_payload)) v
+       where t.id = v_id;
+      if not found then raise exception 'not_found'; end if;
+    end if;
+    return jsonb_build_object('id', v_id);
+
+  elsif p_op = 'lab.delete' then
+    delete from public.lab_sims where id = (p_payload->>'id')::bigint;
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('deleted', v_n);
+
+  ------------------------------------------------- research resources
+  elsif p_op = 'res.save' then
+    if coalesce(p_payload->>'id', '') <> '' then
+      v_key := p_payload->>'id';
+      update public.research_resources t set
+        pos        = coalesce(v.pos, t.pos),
+        name       = coalesce(v.name, t.name),
+        ar         = coalesce(v.ar, t.ar),
+        url        = coalesce(v.url, t.url),
+        kind       = coalesce(v.kind, t.kind),
+        access     = coalesce(v.access, t.access),
+        level      = coalesce(v.level, t.level),
+        disc       = coalesce(v.disc, t.disc),
+        about      = coalesce(v.about, t.about),
+        uses       = coalesce(v.uses, t.uses),
+        note       = case when jsonb_exists(p_payload, 'note') then v.note else t.note end,
+        status     = coalesce(v.status, t.status),
+        updated_at = now(),
+        updated_by = auth.uid()
+        from (select * from jsonb_populate_record(null::public.research_resources, p_payload)) v
+       where t.id = v_key;
+      if found then return jsonb_build_object('id', v_key); end if;
+    end if;
+    insert into public.research_resources
+      (id, pos, name, ar, url, kind, access, level, disc, about, uses, note, status, updated_at, updated_by)
+    select v.id, coalesce(v.pos, 0), v.name, v.ar, v.url, v.kind,
+           coalesce(v.access, 'free'), coalesce(v.level, 'beginner'), v.disc, v.about,
+           coalesce(v.uses, '{}'), v.note, coalesce(v.status, 'live'), now(), auth.uid()
+      from (select * from jsonb_populate_record(null::public.research_resources, p_payload)) v;
+    return jsonb_build_object('id', p_payload->>'id');
+
+  elsif p_op = 'res.delete' then
+    delete from public.research_resources where id = p_payload->>'id';
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('deleted', v_n);
+
+  ------------------------------------- resource categories (upsert by id)
+  elsif p_op = 'cat.save' then
+    if coalesce(p_payload->>'id', '') <> '' then
+      v_key := p_payload->>'id';
+      update public.resource_categories t set
+        ar   = coalesce(v.ar, t.ar),
+        en   = case when jsonb_exists(p_payload, 'en') then v.en else t.en end,
+        icon = coalesce(v.icon, t.icon),
+        pos  = coalesce(v.pos, t.pos)
+        from (select * from jsonb_populate_record(null::public.resource_categories, p_payload)) v
+       where t.id = v_key;
+      if found then return jsonb_build_object('id', v_key); end if;
+    end if;
+    insert into public.resource_categories (id, ar, en, icon, pos)
+    select v.id, v.ar, v.en, coalesce(v.icon, 'books'), coalesce(v.pos, 0)
+      from (select * from jsonb_populate_record(null::public.resource_categories, p_payload)) v;
+    return jsonb_build_object('id', p_payload->>'id');
+
+  elsif p_op = 'cat.delete' then
+    delete from public.resource_categories where id = p_payload->>'id';
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('deleted', v_n);
+
+  ---------------------------------------------------------- dictionary
+  elsif p_op = 'dict.save' then
+    if coalesce(p_payload->>'id', '') = '' then
+      insert into public.site_dict (pos, en, ar, def, subject, area, status, updated_at, updated_by)
+      select coalesce(v.pos, 0), v.en, v.ar, v.def, v.subject, coalesce(v.area, 'عام'),
+             coalesce(v.status, 'live'), now(), auth.uid()
+        from (select * from jsonb_populate_record(null::public.site_dict, p_payload)) v
+      returning id into v_id;
+    else
+      v_id := (p_payload->>'id')::bigint;
+      update public.site_dict t set
+        pos        = coalesce(v.pos, t.pos),
+        en         = coalesce(v.en, t.en),
+        ar         = coalesce(v.ar, t.ar),
+        def        = coalesce(v.def, t.def),
+        subject    = coalesce(v.subject, t.subject),
+        area       = coalesce(v.area, t.area),
+        status     = coalesce(v.status, t.status),
+        updated_at = now(),
+        updated_by = auth.uid()
+        from (select * from jsonb_populate_record(null::public.site_dict, p_payload)) v
+       where t.id = v_id;
+      if not found then raise exception 'not_found'; end if;
+    end if;
+    return jsonb_build_object('id', v_id);
+
+  elsif p_op = 'dict.delete' then
+    delete from public.site_dict where id = (p_payload->>'id')::bigint;
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('deleted', v_n);
+
+  ------------------------------------------- element names (upsert by z)
+  elsif p_op = 'el.save' then
+    update public.el_names t set
+      ar         = coalesce(v.ar, t.ar),
+      status     = coalesce(v.status, t.status),
+      updated_at = now(),
+      updated_by = auth.uid()
+      from (select * from jsonb_populate_record(null::public.el_names, p_payload)) v
+     where t.z = (p_payload->>'z')::int;
+    if found then return jsonb_build_object('z', p_payload->>'z'); end if;
+    insert into public.el_names (z, ar, status, updated_at, updated_by)
+    select v.z, v.ar, coalesce(v.status, 'live'), now(), auth.uid()
+      from (select * from jsonb_populate_record(null::public.el_names, p_payload)) v;
+    return jsonb_build_object('z', p_payload->>'z');
+
+  elsif p_op = 'el.delete' then
+    delete from public.el_names where z = (p_payload->>'z')::int;
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('deleted', v_n);
+
+  ------------------------------------------ assistant documents
+  elsif p_op = 'doc.save' then
+    if coalesce(p_payload->>'id', '') = '' then
+      insert into public.knowledge_docs (slug, title, body, source_url, updated_at)
+      select v.slug, v.title, v.body, v.source_url, now()
+        from (select * from jsonb_populate_record(null::public.knowledge_docs, p_payload)) v
+      returning id into v_id;
+    else
+      v_id := (p_payload->>'id')::bigint;
+      update public.knowledge_docs t set
+        slug       = coalesce(v.slug, t.slug),
+        title      = coalesce(v.title, t.title),
+        body       = coalesce(v.body, t.body),
+        source_url = case when jsonb_exists(p_payload, 'source_url') then v.source_url else t.source_url end,
+        updated_at = now()
+        from (select * from jsonb_populate_record(null::public.knowledge_docs, p_payload)) v
+       where t.id = v_id;
+      if not found then raise exception 'not_found'; end if;
+    end if;
+    return jsonb_build_object('id', v_id);
+
+  elsif p_op = 'doc.delete' then
+    delete from public.knowledge_docs where id = (p_payload->>'id')::bigint;
+    get diagnostics v_n = row_count;
+    if v_n = 0 then raise exception 'not_found'; end if;
+    return jsonb_build_object('deleted', v_n);
+  end if;
+
+  raise exception 'unknown_op:%', p_op;
+end $$;
+
+
+--
 -- Name: agent_feedback_counts(); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.agent_feedback_counts() RETURNS TABLE(up bigint, down bigint)
+CREATE FUNCTION public.agent_feedback_counts() RETURNS TABLE(up bigint, down bigint, open_up bigint, open_down bigint)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
 begin
   if not public.is_super() then raise exception 'للسوبر أدمن فقط' using errcode = '42501'; end if;
-  return query select count(*) filter (where rating='up'), count(*) filter (where rating='down') from public.agent_feedback;
+  return query select
+    count(*) filter (where rating='up'),
+    count(*) filter (where rating='down'),
+    count(*) filter (where rating='up' and handled_at is null),
+    count(*) filter (where rating='down' and handled_at is null)
+  from public.agent_feedback;
+end $$;
+
+
+--
+-- Name: agent_feedback_handle(bigint, text, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.agent_feedback_handle(p_id bigint, p_note text DEFAULT NULL::text, p_handled boolean DEFAULT true) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_note text := nullif(trim(coalesce(p_note,'')), '');
+begin
+  if not public.is_super() then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_id is null then raise exception 'id_required'; end if;
+  if v_note is not null and char_length(v_note) > 1000 then raise exception 'note_too_long'; end if;
+  update public.agent_feedback set
+    handled_at = case when p_handled then now() else null end,
+    handled_by = case when p_handled then auth.uid() else null end,
+    note = v_note
+  where id = p_id;
+  if not found then raise exception 'not_found'; end if;
+  return jsonb_build_object('id', p_id, 'handled', p_handled);
+end $$;
+
+
+--
+-- Name: alumni_admin_add(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_admin_add(p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_id bigint;
+        v_faculty text := nullif(p_payload->>'faculty','');
+        v_email   text := nullif(p_payload->>'email','');
+begin
+  if not (public.is_faculty_admin(v_faculty) or public.is_super()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if not public.has_tab('alumadm') then raise exception 'forbidden' using errcode = '42501'; end if;
+  -- مفيش إضافة من غير إقرار المشرف إن الخريج موافق على ظهور اسمه.
+  if coalesce(p_payload->>'consent','false') <> 'true' then
+    raise exception 'consent_required' using errcode = '22000';
+  end if;
+  if nullif(p_payload->>'full_name','') is null or v_email is null then
+    raise exception 'name_and_email_required' using errcode = '22000';
+  end if;
+  if exists (select 1 from public.alumni_profiles where lower(email) = lower(v_email) and deleted_at is null) then
+    raise exception 'already_exists' using errcode = '23505';
+  end if;
+  -- بيدخل مسودة دايماً: النشر من القائمة، وبيعدي على نفس حارس المحتوى.
+  insert into public.alumni_profiles (
+    full_name, faculty, department, grad_year, job_title, employer, city, country,
+    linkedin_url, portfolio_url, email, phone, owner_id, status,
+    consent_at, consent_version, visibility, open_to_mentoring, open_to_contact)
+  values (
+    p_payload->>'full_name', v_faculty, nullif(p_payload->>'department',''),
+    nullif(p_payload->>'grad_year','')::smallint, nullif(p_payload->>'job_title',''),
+    nullif(p_payload->>'employer',''), nullif(p_payload->>'city',''),
+    coalesce(nullif(p_payload->>'country',''),'Egypt'), nullif(p_payload->>'linkedin_url',''),
+    nullif(p_payload->>'portfolio_url',''), v_email, nullif(p_payload->>'phone',''),
+    auth.uid(), 'draft', now(), 'admin-v1',
+    coalesce(nullif(p_payload->>'visibility',''),'members'), false, false)
+  returning id into v_id;
+  return jsonb_build_object('ok', true, 'id', v_id, 'status', 'draft');
+end $$;
+
+
+--
+-- Name: alumni_admin_review(bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_admin_review(p_id bigint, p_status text, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare a public.alumni_profiles;
+begin
+  if p_status not in ('draft','pending','published','rejected','archived') then
+    raise exception 'bad_status' using errcode='22000';
+  end if;
+  if not public.has_tab('alumadm') then raise exception 'forbidden' using errcode = '42501'; end if;
+  select * into a from public.alumni_profiles where id = p_id;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  if p_status in ('published','archived','draft') then
+    if not public.can_publish(a.faculty) then
+      raise exception 'publish_forbidden' using errcode='42501';
+    end if;
+  elsif p_status = 'rejected' then
+    if not public.can_review_content(a.faculty) then
+      raise exception 'review_forbidden' using errcode='42501';
+    end if;
+  end if;
+  update public.alumni_profiles
+     set status = p_status,
+         review_note = case when p_status = 'rejected'
+           then nullif(trim(coalesce(p_note,'')),'') else review_note end,
+         updated_at = now(), updated_by = auth.uid()
+   where id = p_id
+  returning * into a;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  return jsonb_build_object('ok', true, 'id', a.id, 'status', a.status);
+end $$;
+
+
+--
+-- Name: alumni_contact_decide(bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_contact_decide(p_id bigint, p_status text, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare r public.alumni_contact_requests; a public.alumni_profiles;
+begin
+  if p_status not in ('approved','declined') then raise exception 'bad_status' using errcode='22000'; end if;
+  select * into r from public.alumni_contact_requests where id = p_id;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  select * into a from public.alumni_profiles where id = r.alumni_id;
+  if not (a.profile_id = auth.uid() or public.is_faculty_admin(a.faculty) or public.is_super()) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  if r.status = 'pending' and r.expires_at < now() then
+    update public.alumni_contact_requests set status = 'expired' where id = p_id;
+    raise exception 'request_expired' using errcode='22000';
+  end if;
+  if r.status <> 'pending' then raise exception 'already_decided' using errcode='22000'; end if;
+  update public.alumni_contact_requests
+     set status = p_status, decided_at = now(), decided_by = auth.uid(),
+         decision_note = nullif(trim(coalesce(p_note,'')),'')
+   where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id, 'status', p_status);
+end $$;
+
+
+--
+-- Name: alumni_contact_list(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_contact_list(p_alumni_id bigint) RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.created_at desc), '[]'::jsonb)
+    from (
+      select r.id, r.alumni_id, r.from_profile_id, r.purpose, r.message, r.status,
+             r.decision_note as note, r.created_at, r.expires_at,
+             pr.full_name, pr.email, pr.faculty, pr.year
+        from public.alumni_contact_requests r
+        join public.alumni_profiles a on a.id = r.alumni_id
+        left join public.profiles pr on pr.id = r.from_profile_id
+       where r.alumni_id = p_alumni_id
+         and (a.profile_id = auth.uid() or public.is_faculty_admin(a.faculty) or public.is_super())
+    ) x
+$$;
+
+
+--
+-- Name: alumni_contact_request(bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_contact_request(p_alumni_id bigint, p_purpose text, p_message text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare a public.alumni_profiles; v_today int; v_id bigint;
+begin
+  select * into a from public.alumni_profiles where id = p_alumni_id;
+  if not found or a.status <> 'published' or a.deleted_at is not null then
+    raise exception 'not_found' using errcode='P0002';
+  end if;
+  if not a.open_to_contact then raise exception 'not_open_to_contact' using errcode='22000'; end if;
+  if a.profile_id = auth.uid() then raise exception 'self_request' using errcode='22000'; end if;
+
+  select count(*) into v_today from public.alumni_contact_requests
+   where from_profile_id = auth.uid() and created_at > now() - interval '1 day';
+  if v_today >= 3 then raise exception 'too_many_requests' using errcode='22000'; end if;
+
+  begin
+    insert into public.alumni_contact_requests (alumni_id, from_profile_id, purpose, message)
+    values (a.id, auth.uid(), p_purpose, trim(p_message))
+    returning id into v_id;
+  exception when unique_violation then
+    raise exception 'already_requested' using errcode='23505';
+  end;
+
+  /* صاحب الملف بس هو اللي بيوصله إشعار، ومفيش اسم الطالب في نص الإشعار. */
+  if a.profile_id is not null then
+    perform public.notif_user(a.profile_id, 'alumni.contact',
+      'طلب تواصل جديد', 'حد طلب يتواصل معاك من دليل الخريجين. افتح تاب الخريجين ووافق أو ارفض.',
+      '/alumni', 'alumni.contact:' || v_id::text);
+  end if;
+
+  return jsonb_build_object('ok', true, 'id', v_id, 'status', 'pending',
+                            'reaches_alumni_in_app', a.profile_id is not null);
+end $$;
+
+
+--
+-- Name: alumni_contacts_expire(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_contacts_expire(p_secret text DEFAULT NULL::text) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare n integer; v_hash text;
+begin
+  v_hash := (select ps.token_hash from public.push_secret ps where ps.id);
+  /* sha256() المدمجة في pg_catalog — مش محتاجة امتداد ولا search_path خاص. */
+  if p_secret is null or v_hash is null
+     or encode(sha256(convert_to(p_secret, 'UTF8')), 'hex') <> v_hash then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  update public.alumni_contact_requests
+     set status = 'expired'
+   where status = 'pending' and expires_at < now();
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+
+--
+-- Name: alumni_post_opportunity(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_post_opportunity(p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $_$
+declare
+    a public.alumni_profiles;
+    v_id bigint;
+    v_url text;
+    v_section text;
+begin
+    if auth.uid() is null then raise exception 'signin_required' using errcode = '42501'; end if;
+    select * into a from public.alumni_profiles where profile_id = auth.uid() and deleted_at is null;
+    if a.id is null then raise exception 'profile_not_found' using errcode = 'P0002'; end if;
+    if a.status <> 'published' then raise exception 'not_verified' using errcode = '42501'; end if;
+
+    v_url := nullif(trim(coalesce(p_payload->>'apply_url', '')), '');
+    if v_url is null or v_url !~ '^https://[^\s]{4,250}$' then
+        raise exception 'bad_url' using errcode = '23514';
+    end if;
+    v_section := coalesce(nullif(trim(coalesce(p_payload->>'section', '')), ''), 'jobs');
+    if v_section not in ('jobs', 'career', 'scholarships_training') then
+        raise exception 'bad_section' using errcode = '22000';
+    end if;
+    if char_length(trim(coalesce(p_payload->>'title', ''))) < 4
+       or char_length(trim(coalesce(p_payload->>'org', ''))) < 2
+       or char_length(trim(coalesce(p_payload->>'description', ''))) < 20 then
+        raise exception 'too_short' using errcode = '22000';
+    end if;
+
+    insert into public.opportunities (
+        section, title, org, kind, description, specialties, audience, conditions,
+        opens_at, closes_at, apply_url, source_url, last_verified, status, alumni_id, created_by)
+    values (
+        v_section, trim(p_payload->>'title'), trim(p_payload->>'org'),
+        nullif(trim(coalesce(p_payload->>'kind', '')), ''),
+        trim(p_payload->>'description'),
+        coalesce((select array_agg(t) from jsonb_array_elements_text(coalesce(p_payload->'specialties', '[]'::jsonb)) t), '{}'::text[]),
+        nullif(trim(coalesce(p_payload->>'audience', '')), ''),
+        nullif(trim(coalesce(p_payload->>'conditions', '')), ''),
+        nullif(p_payload->>'opens_at', '')::date,
+        nullif(p_payload->>'closes_at', '')::date,
+        v_url, v_url, current_date, 'pending', a.id, auth.uid())
+    returning id into v_id;
+
+    return jsonb_build_object('ok', true, 'id', v_id, 'section', v_section, 'status', 'pending');
+end $_$;
+
+
+--
+-- Name: alumni_register(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_register(p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_id bigint; v_token text;
+begin
+  if auth.uid() is null then raise exception 'signin_required' using errcode='42501'; end if;
+  if coalesce(p_payload->>'consent','false') <> 'true' then
+    raise exception 'consent_required' using errcode='22000';
+  end if;
+  if exists (select 1 from public.alumni_profiles where profile_id = auth.uid() and deleted_at is null) then
+    raise exception 'already_registered' using errcode='23505';
+  end if;
+
+  /* توكن عشوائي ١٢٢ بت من مولّد UUID المدمج، من غير أي إضافة خارجية. */
+  v_token := replace(gen_random_uuid()::text, '-', '');
+
+  /* سجل قديم محذوف ناعم؟ بنرجّعه بدل ما نعمل صف تاني، عشان قيد الفريد ومنع التكرار. */
+  update public.alumni_profiles set
+    full_name = p_payload->>'full_name', faculty = p_payload->>'faculty',
+    department = nullif(p_payload->>'department',''), grad_year = nullif(p_payload->>'grad_year','')::smallint,
+    job_title = nullif(p_payload->>'job_title',''), employer = nullif(p_payload->>'employer',''),
+    city = nullif(p_payload->>'city',''), country = coalesce(nullif(p_payload->>'country',''),'Egypt'),
+    linkedin_url = nullif(p_payload->>'linkedin_url',''), portfolio_url = nullif(p_payload->>'portfolio_url',''),
+    email = p_payload->>'email', phone = nullif(p_payload->>'phone',''),
+    status = 'pending', deleted_at = null, deleted_by = null, deleted_prev_status = null,
+    consent_at = now(), consent_version = coalesce(nullif(p_payload->>'consent_version',''),'v1'),
+    verify_token_hash = md5(v_token), verify_sent_at = now(), verify_expires_at = now() + interval '7 days', email_verified_at = null,
+    verification = 'unverified', updated_at = now(), updated_by = auth.uid()
+   where profile_id = auth.uid() and deleted_at is not null
+  returning id into v_id;
+  if v_id is not null then
+    return jsonb_build_object('ok', true, 'id', v_id, 'status', 'pending', 'verify_token', v_token);
+  end if;
+  insert into public.alumni_profiles (
+    profile_id, full_name, faculty, department, grad_year, job_title, employer,
+    city, country, linkedin_url, portfolio_url, email, phone, owner_id,
+    consent_at, consent_version, verify_token_hash, verify_sent_at, verify_expires_at, status)
+  values (
+    auth.uid(), p_payload->>'full_name', p_payload->>'faculty',
+    nullif(p_payload->>'department',''), nullif(p_payload->>'grad_year','')::smallint,
+    nullif(p_payload->>'job_title',''), nullif(p_payload->>'employer',''),
+    nullif(p_payload->>'city',''), coalesce(nullif(p_payload->>'country',''),'Egypt'),
+    nullif(p_payload->>'linkedin_url',''), nullif(p_payload->>'portfolio_url',''),
+    p_payload->>'email', nullif(p_payload->>'phone',''), auth.uid(),
+    now(), coalesce(nullif(p_payload->>'consent_version',''),'v1'),
+    md5(v_token), now(), now() + interval '7 days', 'pending')
+  returning id into v_id;
+
+  -- التوكن بيرجع مرة واحدة بس للواجهة اللي بتبعت الإيميل. مش بيتخزن صريح.
+  return jsonb_build_object('ok', true, 'id', v_id, 'status', 'pending', 'verify_token', v_token);
+end $$;
+
+
+--
+-- Name: alumni_save(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_save(p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare a public.alumni_profiles;
+begin
+  select * into a from public.alumni_profiles
+   where id = nullif(p_payload->>'id','')::bigint;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  if not (a.profile_id = auth.uid() or public.is_faculty_admin(a.faculty) or public.is_super()) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  update public.alumni_profiles set
+    full_name    = coalesce(nullif(p_payload->>'full_name',''), full_name),
+    department   = case when p_payload ? 'department' then nullif(p_payload->>'department','') else department end,
+    grad_year    = case when p_payload ? 'grad_year' then nullif(p_payload->>'grad_year','')::smallint else grad_year end,
+    job_title = case when p_payload ? 'job_title' then nullif(p_payload->>'job_title','') else job_title end,
+    employer     = case when p_payload ? 'employer' then nullif(p_payload->>'employer','') else employer end,
+    city         = case when p_payload ? 'city' then nullif(p_payload->>'city','') else city end,
+    country      = coalesce(nullif(p_payload->>'country',''), country),
+    linkedin_url = case when p_payload ? 'linkedin_url' then nullif(p_payload->>'linkedin_url','') else linkedin_url end,
+    portfolio_url= case when p_payload ? 'portfolio_url' then nullif(p_payload->>'portfolio_url','') else portfolio_url end,
+    phone        = case when p_payload ? 'phone' then nullif(p_payload->>'phone','') else phone end,
+    visibility   = coalesce(nullif(p_payload->>'visibility',''), visibility),
+    open_to_mentoring = coalesce((p_payload->>'open_to_mentoring')::boolean, open_to_mentoring),
+    mentoring_topics  = case when p_payload ? 'mentoring_topics'
+      then (select coalesce(array_agg(t), '{}'::text[])
+              from jsonb_array_elements_text(p_payload->'mentoring_topics') t)
+      else mentoring_topics end,
+    open_to_contact   = coalesce((p_payload->>'open_to_contact')::boolean, open_to_contact),
+    updated_at = now(), updated_by = auth.uid()
+  where id = a.id;
+
+  /* أي تعديل على حقول ظاهرة في سجل منشور من شخص مش عنده نشر: يرجع للمراجعة. */
+  if a.status = 'published' and not public.can_publish(a.faculty)
+     and (p_payload ? 'full_name' or p_payload ? 'department' or p_payload ? 'grad_year'
+       or p_payload ? 'job_title' or p_payload ? 'employer' or p_payload ? 'city'
+       or p_payload ? 'country' or p_payload ? 'linkedin_url' or p_payload ? 'portfolio_url'
+       or p_payload ? 'visibility' or p_payload ? 'open_to_mentoring' or p_payload ? 'mentoring_topics') then
+    update public.alumni_profiles set status = 'pending', updated_at = now() where id = a.id;
+    return jsonb_build_object('ok', true, 'id', a.id, 'status', 'pending');
+  end if;
+  return jsonb_build_object('ok', true, 'id', a.id, 'status', a.status);
+end $$;
+
+
+--
+-- Name: alumni_set_links(bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_set_links(p_id bigint, p_dept text, p_program text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare a public.alumni_profiles;
+begin
+  select * into a from public.alumni_profiles where id = p_id;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+  if not (a.profile_id = auth.uid() or public.is_faculty_admin(a.faculty) or public.is_super()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if nullif(p_dept, '') is not null and not exists (
+       select 1 from public.academic_courses where faculty = a.faculty and dept = p_dept) then
+    raise exception 'dept_not_in_faculty' using errcode = '22000';
+  end if;
+  if nullif(p_program, '') is not null and not exists (
+       select 1 from public.program_settings where program_id = p_program) then
+    raise exception 'program_not_in_catalogue' using errcode = '22000';
+  end if;
+  update public.alumni_profiles
+     set dept_id = nullif(p_dept, ''), program_id = nullif(p_program, ''),
+         updated_at = now(), updated_by = auth.uid()
+   where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id);
+end $$;
+
+
+--
+-- Name: alumni_set_names(bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_set_names(p_id bigint, p_name_ar text, p_name_en text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare a public.alumni_profiles;
+begin
+  select * into a from public.alumni_profiles where id = p_id;
+  if not found then raise exception 'not_found' using errcode = 'P0002'; end if;
+  if not (a.profile_id = auth.uid() or public.is_faculty_admin(a.faculty) or public.is_super()) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  update public.alumni_profiles
+     set full_name_ar = nullif(p_name_ar, ''), full_name_en = nullif(p_name_en, ''),
+         updated_at = now(), updated_by = auth.uid()
+   where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id);
+end $$;
+
+
+--
+-- Name: alumni_verify(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.alumni_verify(p_token text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_id bigint;
+begin
+  update public.alumni_profiles
+     set email_verified_at = now(), verification = 'email', verify_token_hash = null,
+         verify_expires_at = null, updated_at = now()
+   where verify_token_hash = md5(p_token)
+     and email_verified_at is null
+     and verify_expires_at is not null
+     and verify_expires_at > now()
+   returning id into v_id;
+  if v_id is null then
+    raise exception 'invalid_token' using errcode='22000';
+  end if;
+  return jsonb_build_object('ok', true, 'id', v_id, 'verification', 'email');
 end $$;
 
 
@@ -396,6 +2011,30 @@ end $$;
 
 
 --
+-- Name: audit_ip(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.audit_ip() RETURNS text
+    LANGUAGE plpgsql STABLE
+    SET search_path TO 'public'
+    AS $_$
+declare
+  v text;
+begin
+  begin
+    v := coalesce(current_setting('request.headers', true)::json ->> 'x-forwarded-for', '');
+  exception when others then
+    v := '';
+  end;
+  v := btrim(split_part(v, ',', 1));
+  if v !~ '^[0-9a-fA-F:.]{3,45}$' then
+    return null;
+  end if;
+  return v;
+end $_$;
+
+
+--
 -- Name: audit_trg(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -403,33 +2042,162 @@ CREATE FUNCTION public.audit_trg() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-declare r jsonb; o jsonb; a uuid; d jsonb; act text; tgt text;
+declare
+  r jsonb; o jsonb; a uuid; d jsonb; act text; tgt text; chg text[];
 begin
   r := case when tg_op = 'DELETE' then to_jsonb(old) else to_jsonb(new) end;
   o := case when tg_op = 'UPDATE' then to_jsonb(old) else null end;
-  a := coalesce(auth.uid(), nullif(r->>'uploaded_by','')::uuid, nullif(r->>'requested_by','')::uuid);
+  a := coalesce(auth.uid(),
+                nullif(r->>'uploaded_by','')::uuid,
+                nullif(r->>'updated_by','')::uuid,
+                nullif(r->>'created_by','')::uuid,
+                nullif(r->>'requested_by','')::uuid);
   act := lower(tg_table_name || '.' || tg_op);
+
   if tg_table_name = 'files' then
     d := jsonb_build_object('id', r->'id','faculty', r->'faculty','dept', r->'department','year', r->'year','course', r->'course_code','title', r->'title','kind', r->'kind','status', r->'status');
     tgt := 'file ' || (r->>'id');
+
   elsif tg_table_name = 'admin_grants' then
     d := jsonb_build_object('email', r->'email','scope', r->'scope','faculty', r->'faculty','category', r->'category','track', r->'track','year', r->'year','perms', r->'perms');
     tgt := 'grant ' || (r->>'id');
+
   elsif tg_table_name = 'admin_requests' then
     d := jsonb_build_object('action', r->'action','target', r->'target_email','scope', r->'scope','faculty', r->'faculty','track', r->'track','year', r->'year','perms', r->'perms','status', r->'status');
     tgt := 'request ' || (r->>'id');
+
   elsif tg_table_name = 'profiles' then
     if tg_op <> 'UPDATE' or (o->>'role') is not distinct from (r->>'role') then return coalesce(new, old); end if;
-    d := jsonb_build_object('email', r->'email','from', o->'role','to', r->'role');
+    d := jsonb_build_object('email', r->>'email','from', o->>'role','to', r->>'role');
     tgt := 'profile ' || (r->>'id'); act := 'profiles.role_change';
-  elsif tg_table_name = 'batch_links' then
-    d := jsonb_build_object('faculty', r->'faculty','dept', r->'department','year', r->'year','section', r->'track','has_whatsapp', (r->>'whatsapp_url') is not null,'has_telegram', (r->>'telegram_url') is not null); tgt := 'batch_links ' || coalesce(r->>'id','');
+
   elsif tg_table_name = 'schedules' then
     d := jsonb_build_object('id', r->'id'); tgt := 'schedule ' || coalesce(r->>'id','');
+
+  elsif tg_table_name = 'news' then
+    if tg_op = 'UPDATE' then
+      chg := array_remove(array[
+        case when (o->>'title') is distinct from (r->>'title') then 'title' end,
+        case when (o->>'body') is distinct from (r->>'body') then 'body' end,
+        case when (o->'points') is distinct from (r->'points') then 'points' end,
+        case when (o->>'chip') is distinct from (r->>'chip') then 'chip' end,
+        case when (o->>'status') is distinct from (r->>'status') then 'status' end,
+        case when (o->>'image_key') is distinct from (r->>'image_key') then 'image' end,
+        case when (o->>'source_href') is distinct from (r->>'source_href') then 'source' end
+      ], null);
+      d := jsonb_build_object('id', r->'id','title', r->'title','status', r->'status','changed', to_jsonb(chg),
+                              'from_status', o->'status','to_status', r->'status');
+    else
+      d := jsonb_build_object('id', r->'id','title', r->'title','status', r->'status','chip', r->'chip');
+    end if;
+    tgt := 'news ' || coalesce(r->>'id','');
+    if tg_op = 'UPDATE' and (o->>'status') is distinct from (r->>'status') then
+      act := case when r->>'status' = 'live' then 'news.publish' else 'news.hide' end;
+    end if;
+
+  elsif tg_table_name = 'opportunities' then
+    d := jsonb_build_object('id', r->'id','title', r->'title','org', r->'org','section', r->'section','status', r->'status',
+                            'from_status', o->'status','to_status', r->'status');
+    tgt := 'opportunity ' || coalesce(r->>'id','');
+    if tg_op = 'UPDATE' and (o->>'status') is distinct from (r->>'status') then
+      act := case when r->>'status' = 'published' then 'opportunities.publish' else 'opportunities.hide' end;
+    end if;
+
+  elsif tg_table_name = 'site_content' then
+    d := jsonb_build_object('key', r->>'key',
+                            'from', case when tg_op = 'INSERT' then null else o->>'value' end,
+                            'to', case when tg_op = 'DELETE' then null else r->>'value' end);
+    tgt := 'content ' || coalesce(r->>'key','');
+    act := 'site_content.' || case when tg_op = 'INSERT' then 'publish_new' when tg_op = 'DELETE' then 'delete' else 'publish' end;
+
+  elsif tg_table_name = 'notifications' then
+    if coalesce(r->>'source','') <> 'manual' then return coalesce(new, old); end if;
+    d := jsonb_build_object('id', r->'id','title', r->'title','faculty', r->'faculty','department', r->'department','year', r->'year',
+      'recipients', (select count(*) from public.profiles p
+                     where p.role = 'student'
+                       and (r->>'faculty' is null or p.faculty = r->>'faculty')
+                       and (r->>'department' is null or p.department = r->>'department')
+                       and (r->>'year' is null or p.year = (r->>'year')::smallint)));
+    tgt := 'notification ' || coalesce(r->>'id','');
+    act := 'notifications.send';
   end if;
+
   insert into public.admin_audit(actor, actor_email, action, target, detail)
   values (a, (select email from public.profiles where id = a), act, tgt, coalesce(d,'{}'::jsonb));
   return coalesce(new, old);
+end $$;
+
+
+--
+-- Name: auto_exam_reminders(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.auto_exam_reminders() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare n integer := 0; r record;
+begin
+  for r in
+    select id, faculty, coalesce(nullif(title_ar,''), title_en, '') as t_ar, coalesce(nullif(title_en,''), title_ar, '') as t_en,
+           starts_on, (starts_on - current_date) as days
+    from public.academic_calendar
+    where (kind ilike '%exam%' or kind ilike '%امتحان%')
+      and (starts_on - current_date) in (3, 1)
+  loop
+    insert into public.notifications (source, event_key, title, body, link, faculty, dedupe_key, lang)
+    values ('auto', 'exam_reminder',
+      case when r.days = 3 then 'امتحان بعد ٣ أيام' else 'امتحان بكرة' end,
+      case when r.days = 3 then format('%s — بعد ٣ أيام (%s). خصّص ساعة النهاردة تراجع فيها.', r.t_ar, to_char(r.starts_on, 'DD/MM'))
+           else format('%s — بكرة (%s). راجع النقط اللي واقفة عليك ونام بدري.', r.t_ar, to_char(r.starts_on, 'DD/MM')) end,
+      '/notifications', r.faculty, 'exam-' || r.days || 'd-' || r.id || '-ar', 'ar')
+    on conflict (dedupe_key) do nothing;
+    insert into public.notifications (source, event_key, title, body, link, faculty, dedupe_key, lang)
+    values ('auto', 'exam_reminder',
+      case when r.days = 3 then 'Exam in 3 days' else 'Exam tomorrow' end,
+      case when r.days = 3 then format('%s — in 3 days (%s). Set aside an hour today to review.', r.t_en, to_char(r.starts_on, 'DD/MM'))
+           else format('%s — tomorrow (%s). Review what still feels shaky and get some sleep.', r.t_en, to_char(r.starts_on, 'DD/MM')) end,
+      '/notifications', r.faculty, 'exam-' || r.days || 'd-' || r.id || '-en', 'en')
+    on conflict (dedupe_key) do nothing;
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+
+--
+-- Name: auto_scholarship_reminders(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.auto_scholarship_reminders() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare n integer := 0; r record;
+begin
+  for r in
+    select id, name, coalesce(nullif(deadline_en,''), deadline, '') as dl, deadline_on, (deadline_on - current_date) as days
+    from public.scholarships
+    where deadline_on is not null and coalesce(pub, 'true') <> 'false'
+      and (deadline_on - current_date) in (7, 1)
+  loop
+    insert into public.notifications (source, event_key, title, body, link, dedupe_key, lang)
+    values ('auto', 'scholarship_reminder',
+      case when r.days = 7 then 'منحة قرب موعدها' else 'آخر يوم بكرة' end,
+      case when r.days = 7 then format('%s — آخر موعد بعد ٧ أيام (%s). راجع الشروط والملفات المطلوبة.', r.name, to_char(r.deadline_on, 'DD/MM'))
+           else format('%s — آخر موعد بكرة (%s). كمّل تقديمك النهاردة.', r.name, to_char(r.deadline_on, 'DD/MM')) end,
+      '/scholarships/' || r.id, 'sch-' || r.days || 'd-' || r.id || '-ar', 'ar')
+    on conflict (dedupe_key) do nothing;
+    insert into public.notifications (source, event_key, title, body, link, dedupe_key, lang)
+    values ('auto', 'scholarship_reminder',
+      case when r.days = 7 then 'A scholarship deadline is close' else 'Last day tomorrow' end,
+      case when r.days = 7 then format('%s — the deadline is in 7 days (%s). Check the conditions and the documents.', r.dl, to_char(r.deadline_on, 'DD/MM'))
+           else format('%s — the deadline is tomorrow (%s). Finish your application today.', r.dl, to_char(r.deadline_on, 'DD/MM')) end,
+      '/scholarships/' || r.id, 'sch-' || r.days || 'd-' || r.id || '-en', 'en')
+    on conflict (dedupe_key) do nothing;
+    n := n + 1;
+  end loop;
+  return n;
 end $$;
 
 
@@ -462,6 +2230,28 @@ CREATE FUNCTION public.bk_auth_users() RETURNS SETOF auth.users
     LANGUAGE sql SECURITY DEFINER
     SET search_path TO ''
     AS $$ select * from auth.users $$;
+
+
+--
+-- Name: can_create_content(text, text, text, smallint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.can_create_content(p_faculty text, p_category text DEFAULT NULL::text, p_track text DEFAULT NULL::text, p_year smallint DEFAULT NULL::smallint) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select public.is_super() or exists (
+    select 1 from public.admin_grants g
+    where g.email = public.my_email()
+      and g.faculty = p_faculty
+      and coalesce(g.can_create, false)
+      and (g.scope = 'faculty'
+           or (g.scope = 'track' and g.track = p_track
+               and (p_category is null or g.category = coalesce(p_category,'basic')))
+           or (g.scope = 'cohort' and g.track = p_track and g.year = p_year
+               and (p_category is null or g.category = coalesce(p_category,'basic'))))
+  )
+$$;
 
 
 --
@@ -543,6 +2333,69 @@ $$;
 
 
 --
+-- Name: can_own_content(text, uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.can_own_content(p_faculty text, p_profile uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  /* المحتوى في التابات دي على مستوى الكلية، فالملكية محتاجة صلاحية إنشاء
+     على مستوى الكلية نفسها (scope='faculty')، مش قسم أو دفعة. */
+  select public.is_super() or exists (
+    select 1 from public.profiles pr
+    join public.admin_grants g on g.email = lower(pr.email)
+    where pr.id = p_profile
+      and g.faculty = p_faculty
+      and g.scope = 'faculty'
+      and coalesce(g.can_create, false)
+  )
+$$;
+
+
+--
+-- Name: can_publish(text, text, text, smallint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.can_publish(p_faculty text, p_category text DEFAULT NULL::text, p_track text DEFAULT NULL::text, p_year smallint DEFAULT NULL::smallint) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select public.is_super() or exists (
+    select 1 from public.admin_grants g
+    where g.email = public.my_email()
+      and g.faculty = p_faculty
+      and coalesce(g.can_publish, false)
+      and (g.scope = 'faculty'
+           or (g.scope = 'track' and g.track = p_track and (p_category is null or g.category = coalesce(p_category,'basic')))
+           or (g.scope = 'cohort' and g.track = p_track and g.year = p_year and (p_category is null or g.category = coalesce(p_category,'basic'))))
+  )
+$$;
+
+
+--
+-- Name: can_review_content(text, text, text, smallint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.can_review_content(p_faculty text, p_category text DEFAULT NULL::text, p_track text DEFAULT NULL::text, p_year smallint DEFAULT NULL::smallint) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select public.is_super() or exists (
+    select 1 from public.admin_grants g
+    where g.email = public.my_email()
+      and g.faculty = p_faculty
+      and coalesce(g.can_review, false)
+      and (g.scope = 'faculty'
+           or (g.scope = 'track' and g.track = p_track
+               and (p_category is null or g.category = coalesce(p_category,'basic')))
+           or (g.scope = 'cohort' and g.track = p_track and g.year = p_year
+               and (p_category is null or g.category = coalesce(p_category,'basic'))))
+  )
+$$;
+
+
+--
 -- Name: can_review_terms(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -554,6 +2407,16 @@ CREATE FUNCTION public.can_review_terms() RETURNS boolean
     select 1 from public.admin_grants g
     where g.email = public.my_email() and g.scope = 'faculty' and g.perms = 'full')
 $$;
+
+
+--
+-- Name: classmates(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.classmates() RETURNS TABLE(id uuid, name text)
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$ select p.id, coalesce(nullif(p.full_name,''),'زميل') as name from public.profiles p join public.profiles me on me.id = auth.uid() where p.id <> auth.uid() and p.faculty = me.faculty and coalesce(p.department,'') = coalesce(me.department,'') and p.year = me.year order by 2 limit 200 $$;
 
 
 --
@@ -576,6 +2439,319 @@ begin
         return;
     end if;
     delete from public.pending_profiles where email = v_email;
+end $$;
+
+
+--
+-- Name: community_assign_admin(text, uuid, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_assign_admin(p_faculty text, p_profile_id uuid, p_role text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+begin
+  if not public.is_super() then raise exception 'forbidden' using errcode='42501'; end if;
+  if not public.has_tab('community') then raise exception 'forbidden' using errcode = '42501'; end if;
+  if p_role not in ('primary','backup') then raise exception 'bad_role' using errcode='22000'; end if;
+  if not exists (select 1 from public.profiles where id = p_profile_id) then
+    raise exception 'profile_not_found' using errcode='P0002';
+  end if;
+  insert into public.faculty_group_admins (faculty, profile_id, role)
+  values (p_faculty, p_profile_id, p_role)
+  on conflict (faculty, role) do update
+    set profile_id = excluded.profile_id, assigned_at = now(), assigned_by = auth.uid();
+  return jsonb_build_object('ok', true, 'faculty', p_faculty, 'role', p_role);
+end $$;
+
+
+--
+-- Name: community_create_group(text, text, text, smallint, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_create_group(p_faculty text, p_kind text, p_invite_url text, p_capacity smallint DEFAULT 1000, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_seq smallint; v_label text; v_id bigint; v_code text;
+begin
+  if not public.is_faculty_group_admin(p_faculty) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  if p_kind not in ('students','admins') then raise exception 'bad_kind' using errcode='22000'; end if;
+  -- قرار ٢ مفتوح: جروبات الطالبات مش بتتفتح غير لما المفتاح يتشغّل.
+  if p_kind = 'students' and p_faculty like 'girls-%' and not public.switch_on('girls') then
+    raise exception 'girls_groups_off' using errcode='22000';
+  end if;
+
+  if p_kind = 'admins'
+     and exists (select 1 from public.community_groups
+                  where faculty = p_faculty and kind = 'admins' and status <> 'archived') then
+    raise exception 'admins_group_exists' using errcode = '22000';
+  end if;
+
+  select coalesce(max(seq), 0) + 1 into v_seq from public.community_groups
+   where faculty = p_faculty and kind = p_kind;
+
+  v_code := case p_faculty
+    when 'boys-cairo' then 'SBC' when 'girls-cairo' then 'SGC'
+    when 'boys-assiut' then 'SBA' else 'SGA' end;
+  v_label := 'AZU-' || v_code || case when p_kind = 'admins' then '-ADMINS' else '-' || v_seq end;
+
+  insert into public.community_groups
+    (faculty, kind, seq, label, invite_url, capacity, note)
+  values (p_faculty, p_kind, v_seq, v_label, p_invite_url, p_capacity,
+          nullif(trim(coalesce(p_note,'')),''))
+  returning id into v_id;
+
+  return jsonb_build_object('ok', true, 'id', v_id, 'seq', v_seq, 'label', v_label);
+end $$;
+
+
+--
+-- Name: community_group_status(bigint, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_group_status(p_id bigint, p_status text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare g public.community_groups; v_count smallint; v_cleared int := 0; v_lowered boolean := false;
+begin
+  select * into g from public.community_groups where id = p_id;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  if not public.is_faculty_group_admin(g.faculty) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  if p_status not in ('open','full','paused','archived') then
+    raise exception 'bad_status' using errcode='22000';
+  end if;
+  if g.status = 'archived' and p_status <> 'archived' then
+    raise exception 'archived_is_final' using errcode='22000';
+  end if;
+
+  if p_status = 'open' then
+    /* A group that comes back is not shielded by the reports that closed it. */
+    delete from public.community_group_reports r
+     where r.group_id = p_id and r.report_day = (now() at time zone 'utc')::date;
+    get diagnostics v_cleared = row_count;
+    v_count := g.member_count;
+    if v_count >= g.capacity then
+      v_count := greatest(g.capacity - 1, 0)::smallint;
+      v_lowered := true;
+    end if;
+    update public.community_groups
+       set status = 'open', member_count = v_count,
+           updated_at = now(), updated_by = auth.uid()
+     where id = p_id;
+    return jsonb_build_object('ok', true, 'id', p_id, 'status', 'open',
+                              'member_count', v_count, 'count_lowered', v_lowered,
+                              'reports_cleared', v_cleared);
+  end if;
+
+  update public.community_groups
+     set status = p_status,
+         archived_at = case when p_status = 'archived' then now() else archived_at end,
+         updated_at = now(), updated_by = auth.uid()
+   where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id, 'status', p_status,
+                            'member_count', g.member_count, 'count_lowered', false,
+                            'reports_cleared', 0);
+end $$;
+
+
+--
+-- Name: community_my_link(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_my_link() RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_me public.profiles; g public.community_groups; v_open int;
+begin
+  select * into v_me from public.profiles where id = auth.uid();
+  if v_me.id is null then raise exception 'signin_required' using errcode='42501'; end if;
+
+  select count(*) into v_open from public.community_groups
+   where faculty = v_me.faculty and kind = 'students' and status = 'open'
+     and member_count < capacity;
+
+  select * into g from public.community_groups
+   where faculty = v_me.faculty and kind = 'students' and status = 'open'
+     and member_count < capacity
+   order by seq
+   limit 1;
+
+  if g.id is null then
+    return jsonb_build_object('ok', true, 'has_group', false, 'faculty', v_me.faculty,
+                              'open_count', v_open);
+  end if;
+  return jsonb_build_object('ok', true, 'has_group', true, 'faculty', v_me.faculty,
+    'id', g.id, 'label', g.label, 'seq', g.seq, 'invite_url', g.invite_url,
+    'member_count', g.member_count, 'capacity', g.capacity, 'open_count', v_open);
+end $$;
+
+
+--
+-- Name: community_panel(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_panel(p_faculty text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare j jsonb; k jsonb; p jsonb;
+begin
+  if not public.is_faculty_group_admin(p_faculty) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  select coalesce(jsonb_agg(to_jsonb(x) order by x.kind, x.seq), '[]'::jsonb) into j
+    from (select g.id, g.faculty, g.kind, g.seq, g.label, g.invite_url, g.capacity,
+                 g.member_count, g.count_source, g.status, g.note, g.opened_at, g.updated_at,
+                 (select count(distinct r.reporter_id) from public.community_group_reports r
+                   where r.group_id = g.id and r.created_at > now() - interval '24 hours') as report_count
+            from public.community_groups g where g.faculty = p_faculty) x;
+  select coalesce(jsonb_agg(to_jsonb(y)), '[]'::jsonb) into k
+    from (select f.role, f.profile_id, pr.full_name, pr.email
+            from public.faculty_group_admins f
+            left join public.profiles pr on pr.id = f.profile_id
+           where f.faculty = p_faculty) y;
+  select coalesce(jsonb_agg(to_jsonb(z) order by z.changed_at desc), '[]'::jsonb) into p
+    from (select h.group_id, h.old_url, h.new_url, h.reason, h.changed_at
+            from public.community_group_link_history h
+            join public.community_groups g on g.id = h.group_id
+           where g.faculty = p_faculty limit 50) z;
+  return jsonb_build_object('faculty', p_faculty, 'groups', j, 'admins', k, 'link_history', p);
+end $$;
+
+
+--
+-- Name: community_reorder(text, text, bigint[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_reorder(p_faculty text, p_kind text, p_ids bigint[]) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare i smallint := 0; v_id bigint;
+begin
+  if not public.is_faculty_group_admin(p_faculty) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  foreach v_id in array p_ids loop
+    i := i + 1;
+    update public.community_groups set seq = i, updated_at = now()
+     where id = v_id and faculty = p_faculty and kind = p_kind;
+  end loop;
+  return jsonb_build_object('ok', true, 'count', i);
+end $$;
+
+
+--
+-- Name: community_report_link(bigint, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_report_link(p_id bigint, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_me public.profiles; g public.community_groups; n int; v_closed boolean := false;
+begin
+  select * into v_me from public.profiles where id = auth.uid();
+  if v_me.id is null then raise exception 'signin_required' using errcode='42501'; end if;
+  select * into g from public.community_groups where id = p_id;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  if g.faculty is distinct from v_me.faculty then raise exception 'forbidden' using errcode='42501'; end if;
+  if g.status <> 'open' then
+    return jsonb_build_object('ok', true, 'already_closed', true, 'reports', 0, 'closed', false);
+  end if;
+
+  insert into public.community_group_reports (group_id, reporter_id, faculty, note)
+  values (p_id, v_me.id, g.faculty, nullif(btrim(coalesce(p_note, '')), ''))
+  on conflict (group_id, reporter_id, report_day) do nothing;
+  if not found then
+    raise exception 'already_reported_today' using errcode='23505';
+  end if;
+
+  select count(distinct reporter_id) into n
+    from public.community_group_reports
+   where group_id = p_id and created_at > now() - interval '24 hours';
+
+  if n >= 3 then
+    update public.community_groups
+       set status = 'full', updated_at = now(), updated_by = auth.uid()
+     where id = p_id and status = 'open';
+    if found then
+      v_closed := true;
+      perform public.notif_user(
+        f.profile_id,
+        'group_full',
+        'جروب واتساب اتملى',
+        'الجروب ' || g.label || ' اتقفل بعد ' || n::text || ' بلاغات من حسابات مختلفة في ٢٤ ساعة. الطلبة بيشوفوا الجروب اللي بعده دلوقتي.',
+        '/admin',
+        'group_full:' || p_id::text || ':' || f.profile_id::text
+      )
+      from public.faculty_group_admins f
+      where f.faculty = g.faculty;
+    end if;
+  end if;
+
+  return jsonb_build_object('ok', true, 'reports', n, 'closed', v_closed, 'already_closed', false);
+end $$;
+
+
+--
+-- Name: community_rotate_link(bigint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_rotate_link(p_id bigint, p_new_url text, p_reason text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare g public.community_groups;
+begin
+  select * into g from public.community_groups where id = p_id;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  if not public.is_faculty_group_admin(g.faculty) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  if p_new_url = g.invite_url then raise exception 'same_url' using errcode='22000'; end if;
+  insert into public.community_group_link_history (group_id, old_url, new_url, reason)
+  values (g.id, g.invite_url, p_new_url, nullif(trim(coalesce(p_reason,'')),''));
+  update public.community_groups
+     set invite_url = p_new_url, updated_at = now(), updated_by = auth.uid(),
+         status = case when status = 'full' then status else 'open' end
+   where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id);
+end $$;
+
+
+--
+-- Name: community_set_count(bigint, smallint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.community_set_count(p_id bigint, p_count smallint) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare g public.community_groups; v_status text;
+begin
+  select * into g from public.community_groups where id = p_id;
+  if not found then raise exception 'not_found' using errcode='P0002'; end if;
+  if not public.is_faculty_group_admin(g.faculty) then
+    raise exception 'forbidden' using errcode='42501';
+  end if;
+  if p_count < 0 or p_count > g.capacity then raise exception 'bad_count' using errcode='22000'; end if;
+  -- لما العدد ينزل تحت السعة، الجروب يرجع مفتوح تلقائيًا (لو مكانش موقوف).
+  v_status := case when p_count >= g.capacity then 'full'
+                   when g.status = 'full' then 'open'
+                   else g.status end;
+  update public.community_groups
+     set member_count = p_count, status = v_status, count_source = 'manual',
+         updated_at = now(), updated_by = auth.uid()
+   where id = p_id;
+  return jsonb_build_object('ok', true, 'id', p_id, 'member_count', p_count, 'status', v_status);
 end $$;
 
 
@@ -604,6 +2780,104 @@ end $$;
 
 
 --
+-- Name: content_lifecycle_guard(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.content_lifecycle_guard() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare allowed text[]; who uuid := auth.uid();
+begin
+  if tg_op = 'INSERT' then
+    if new.status is null then new.status := 'draft'; end if;
+    -- 'draft' أو 'pending' بس عند الإنشاء (الطالب بيرفع خريج للاعتماد على طول).
+    if new.status = 'published' and not public.is_super() then
+      raise exception 'content_starts_draft' using errcode = '42501';
+    end if;
+    new.submitted_at := case when new.status = 'pending' then now() else null end;
+    new.submitted_by := case when new.status = 'pending' then who else null end;
+    new.reviewed_at := null; new.published_at := null;
+    return new;
+  end if;
+
+  /* استرجاع صف محذوف ناعم مش انتقال حالة: بيدخل من الأول draft أو pending بس. */
+  if old.deleted_at is not null and new.deleted_at is null then
+    if new.status not in ('draft','pending') and not public.is_super() then
+      raise exception 'restore_needs_review' using errcode = '42501';
+    end if;
+    new.submitted_at := case when new.status = 'pending' then now() else null end;
+    new.submitted_by := case when new.status = 'pending' then who else null end;
+    return new;
+  end if;
+
+  if new.status is distinct from old.status then
+    allowed := case old.status
+      when 'draft'     then array['pending','published','rejected','archived']
+      when 'pending'   then array['published','rejected','draft']
+      when 'rejected'  then array['draft','archived']
+      when 'published' then array['archived','draft','pending']
+      when 'archived'  then array['draft']
+      else array[]::text[] end;
+
+    -- المراجعة مطفية؟ النشر المباشر من المسودة مسموح لأصحاب can_publish بس.
+    if old.status = 'draft' and new.status = 'published'
+       and public.switch_on('review') then
+      raise exception 'review_required' using errcode = '42501';
+    end if;
+    if old.status = 'draft' and new.status = 'published'
+       and not public.can_publish(new.faculty) then
+      raise exception 'publish_forbidden' using errcode = '42501';
+    end if;
+    if not (new.status = any(allowed)) then
+      raise exception 'bad_transition:%->%', old.status, new.status using errcode = '22000';
+    end if;
+
+    if new.status = 'pending' then
+      if not (who = new.owner_id
+              or (to_jsonb(new)->>'profile_id')::uuid = who
+              or public.is_super()
+              or public.can_create_content(new.faculty)) then
+        raise exception 'submit_forbidden' using errcode = '42501';
+      end if;
+      new.submitted_at := now(); new.submitted_by := who;
+    elsif new.status in ('published','rejected') then
+      if not public.can_review_content(new.faculty) then
+        raise exception 'review_forbidden' using errcode = '42501';
+      end if;
+      new.reviewed_at := now(); new.reviewed_by := who;
+      if new.status = 'published' then
+        new.published_at := now(); new.published_by := who;
+      end if;
+    elsif new.status = 'archived' then
+      if not public.can_publish(new.faculty) then
+        raise exception 'archive_forbidden' using errcode = '42501';
+      end if;
+      new.archived_at := now(); new.archived_by := who;
+    elsif new.status = 'draft' and old.status in ('published','archived') then
+      /* سحب محتوى منشور أو مؤرشف من العرض = صلاحية نشر، مش صلاحية كتابة. */
+      if not public.can_publish(new.faculty) then
+        raise exception 'unpublish_forbidden' using errcode = '42501';
+      end if;
+      new.published_at := null; new.published_by := null;
+    end if;
+  end if;
+
+  -- التعديل على محتوى منشور مسموح لصاحب صلاحية النشر بس؛ غيره بيترفض.
+  -- (jsonb عشان الحارس يشتغل على أي جدول محتوى، مش على جدول الأنشطة بس.)
+  /* تعديل عنوان أو ملخص محتوى منشور من غير صلاحية نشر = رفض صريح، مش تحويل صامت لمسودة. */
+  if tg_op = 'UPDATE' and new.status = old.status and new.status = 'published'
+     and ((to_jsonb(new)->>'title_en') is distinct from (to_jsonb(old)->>'title_en')
+       or (to_jsonb(new)->>'summary_en') is distinct from (to_jsonb(old)->>'summary_en')) then
+    if not public.can_publish(new.faculty) then
+      raise exception 'edit_published_forbidden' using errcode = '42501';
+    end if;
+  end if;
+  return new;
+end $$;
+
+
+--
 -- Name: content_publish(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -614,6 +2888,7 @@ CREATE FUNCTION public.content_publish() RETURNS integer
 declare n int;
 begin
   if not public.is_super() then raise exception 'forbidden'; end if;
+  if not public.has_tab('content') then raise exception 'forbidden' using errcode = '42501'; end if;
   insert into public.site_content(key, value, updated_at, updated_by)
     select key, value, now(), auth.uid() from public.site_content_draft
     on conflict (key) do update set value = excluded.value, updated_at = now(), updated_by = auth.uid();
@@ -644,6 +2919,7 @@ CREATE FUNCTION public.content_undo(p_id bigint) RETURNS jsonb
 declare h public.content_history;
 begin
   if not public.is_super() then raise exception 'forbidden'; end if;
+  if not public.has_tab('content') then raise exception 'forbidden' using errcode = '42501'; end if;
   select * into h from public.content_history where id = p_id;
   if h.id is null then raise exception 'not_found'; end if;
   if h.undone then raise exception 'already_undone'; end if;
@@ -808,23 +3084,122 @@ end $$;
 
 
 --
+-- Name: deck_asset_cap(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.deck_asset_cap() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+declare n integer;
+begin
+    select count(*) into n from public.deck_assets where user_id = new.user_id;
+    if n >= 20 then
+        raise exception 'deck_asset_cap' using errcode = 'check_violation';
+    end if;
+    return new;
+end $$;
+
+
+--
+-- Name: deck_storage_used(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.deck_storage_used() RETURNS integer
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public', 'storage'
+    AS $$
+    select count(*)::int
+      from storage.objects o
+     where o.bucket_id = 'deck-assets'
+       and (storage.foldername(o.name))[1] = auth.uid()::text;
+$$;
+
+
+--
+-- Name: decks_touch(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.decks_touch() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+begin
+    new.updated_at = now();
+    return new;
+end $$;
+
+
+--
+-- Name: dict_set_linkable(bigint, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.dict_set_linkable(p_id bigint, p_linkable boolean) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$ begin
+  if not public.is_super() then raise exception 'forbidden' using errcode='42501'; end if;
+  if not public.has_tab('content') then raise exception 'forbidden' using errcode='42501'; end if;
+  update public.site_dict set linkable = p_linkable where id = p_id; if not found then raise exception 'not_found'; end if; end $$;
+
+
+--
+-- Name: email_verified(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.email_verified() RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+    select exists (
+        select 1 from public.profiles p
+         where p.id = auth.uid() and p.email_verified_at is not null
+    );
+$$;
+
+
+--
+-- Name: email_verify_mark(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.email_verify_mark() RETURNS timestamp with time zone
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+    v_uid uuid := auth.uid();
+    v_at  timestamp with time zone;
+begin
+    if v_uid is null then
+        raise exception 'سجّل دخولك أولًا' using errcode = '42501';
+    end if;
+    update public.profiles
+       set email_verified_at = coalesce(email_verified_at, now())
+     where id = v_uid
+     returning email_verified_at into v_at;
+    return v_at;
+end;
+$$;
+
+
+--
 -- Name: error_log_add(text, integer, text, uuid, text); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.error_log_add(p_route text, p_status integer DEFAULT 500, p_msg text DEFAULT NULL::text, p_user uuid DEFAULT NULL::uuid, p_ua text DEFAULT NULL::text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'extensions'
     AS $$
-declare v_route text := left(coalesce(p_route,'?'),120);
+declare
+  v_route text := left(coalesce(p_route,'?'),120);
+  v_hdr text := coalesce(current_setting('request.headers', true), '{}')::json->>'x-azu-rl';
 begin
-  if (select count(*) from public.error_logs where ts > now() - interval '1 minute' and route = v_route) > 120 then
-    return;
+  if v_hdr is null or encode(digest(v_hdr,'sha256'),'hex') is distinct from (select token_hash from public.rate_secret where id = 1) then
+    raise exception 'forbidden' using errcode = '42501';
   end if;
+  if (select count(*) from public.error_logs where ts > now() - interval '1 minute' and route = v_route) > 120 then return; end if;
   insert into public.error_logs(route, status, user_id, msg, ua)
   values (v_route, coalesce(p_status,500), p_user, left(coalesce(p_msg,''),900), left(coalesce(p_ua,''),200));
-  if random() < 0.02 then
-    delete from public.error_logs where ts < now() - interval '30 days';
-  end if;
+  if random() < 0.02 then delete from public.error_logs where ts < now() - interval '30 days'; end if;
 end $$;
 
 
@@ -924,6 +3299,108 @@ end $$;
 
 
 --
+-- Name: faculty_ids(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.faculty_ids() RETURNS text[]
+    LANGUAGE sql IMMUTABLE
+    AS $$ select array['boys-cairo','girls-cairo','boys-assiut','girls-assiut']::text[] $$;
+
+
+--
+-- Name: file_insert(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.file_insert(p_payload jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_id bigint;
+  v_status text := coalesce(nullif(p_payload->>'status',''), 'live');
+  v_faculty text := nullif(p_payload->>'faculty','');
+  v_category text := coalesce(nullif(p_payload->>'category',''), 'basic');
+  v_department text := nullif(p_payload->>'department','');
+  v_year smallint := nullif(p_payload->>'year','')::smallint;
+begin
+  if not (public.is_super() or public.can_manage_cat(v_faculty, v_category, v_department, v_year)) then
+    raise exception 'ليس لديك صلاحية على هذا النطاق.' using errcode = '42501';
+  end if;
+  if v_status = 'live' and not public.can_publish(v_faculty, v_category, v_department, v_year) then
+    v_status := 'hidden';
+  end if;
+  insert into public.files(faculty, category, department, year, course_code, title, kind, ext, b2_key, size_bytes, status, sort_order, uploaded_by)
+  values (v_faculty, v_category, v_department, v_year,
+          nullif(p_payload->>'course_code',''), nullif(p_payload->>'title',''), nullif(p_payload->>'kind',''),
+          nullif(p_payload->>'ext',''), nullif(p_payload->>'b2_key',''), nullif(p_payload->>'size_bytes','')::bigint,
+          v_status, coalesce(nullif(p_payload->>'sort_order','')::int, 1), auth.uid())
+  returning id into v_id;
+  return jsonb_build_object('ok', true, 'id', v_id, 'status', v_status);
+end $$;
+
+
+--
+-- Name: file_share_create(bigint, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.file_share_create(p_file_id bigint, p_days integer DEFAULT 7) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$ declare f public.files; v_token text; v_exp timestamptz; v_days int; begin select * into f from public.files where id = p_file_id; if not found then raise exception 'not_found'; end if; if not public.can_manage_cat(f.faculty, f.category, f.department, f.year) then raise exception 'forbidden' using errcode='42501'; end if; v_days := greatest(1, least(coalesce(p_days,7), 90)); v_exp := now() + (v_days || ' days')::interval; v_token := replace(gen_random_uuid()::text,'-','') || substr(replace(gen_random_uuid()::text,'-',''),1,8); insert into public.file_share_links (file_id, token, days, expires_at, created_by) values (p_file_id, v_token, v_days, v_exp, auth.uid()); return jsonb_build_object('token', v_token, 'expires_at', v_exp, 'days', v_days); end $$;
+
+
+--
+-- Name: file_share_open(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.file_share_open(p_token text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$ declare l public.file_share_links; f public.files; begin select * into l from public.file_share_links where token = p_token; if not found then raise exception 'not_found'; end if; if l.revoked_at is not null or l.expires_at < now() then raise exception 'expired'; end if; select * into f from public.files where id = l.file_id; if not found or f.status <> 'live' then raise exception 'not_found'; end if; return jsonb_build_object('b2_key', f.b2_key, 'title', f.title, 'expires_at', l.expires_at); end $$;
+
+
+--
+-- Name: file_share_revoke(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.file_share_revoke(p_token text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$ declare l public.file_share_links; f public.files; begin select * into l from public.file_share_links where token = p_token; if not found then raise exception 'not_found'; end if; select * into f from public.files where id = l.file_id; if not public.can_manage_cat(f.faculty, f.category, f.department, f.year) then raise exception 'forbidden' using errcode='42501'; end if; update public.file_share_links set revoked_at = now() where token = p_token; end $$;
+
+
+--
+-- Name: files_insert_guard(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.files_insert_guard() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_pref text;
+begin
+  if new.faculty is null or new.department is null or new.year is null or new.category is null or new.kind is null then
+    raise exception 'أكمل كل الحقول المطلوبة.' using errcode = '22023';
+  end if;
+  if not public.is_super() then
+    if not public.can_manage_cat(new.faculty, new.category, new.department, new.year) then
+      raise exception 'ليس لديك صلاحية على هذا النطاق.' using errcode = '42501';
+    end if;
+    v_pref := regexp_replace(new.faculty||'/'||new.category||'/'||new.department||'/y'||new.year::text||'/','[^A-Za-z0-9_./-]','_','g');
+    if regexp_replace(coalesce(new.b2_key,''),'[^A-Za-z0-9_./-]','_','g') not like v_pref||'%' then
+      raise exception 'مسار الملف لازم يكون داخل نطاقك.' using errcode = '42501';
+    end if;
+    if new.status = 'live' and not public.can_publish(new.faculty, new.category, new.department, new.year) then
+      new.status := 'hidden';
+    end if;
+  end if;
+  if new.uploaded_by is null then new.uploaded_by := auth.uid(); end if;
+  return new;
+end $$;
+
+
+--
 -- Name: get_pending_profile(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -963,6 +3440,69 @@ end $$;
 
 
 --
+-- Name: haemo_delete(bigint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.haemo_delete(p_id bigint) RETURNS boolean
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare me uuid := auth.uid(); n int;
+begin
+    if me is null then raise exception 'auth_required'; end if;
+    delete from public.haemo_results where id = p_id and user_id = me;
+    get diagnostics n = row_count;
+    return n > 0;
+end $$;
+
+
+--
+-- Name: haemo_list(integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.haemo_list(p_limit integer DEFAULT 50) RETURNS jsonb
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+    select coalesce(jsonb_agg(jsonb_build_object(
+        'id', r.id, 'mode', r.mode, 'squares', r.squares, 'dilution', r.dilution,
+        'cells1', r.cells1, 'cells2', r.cells2,
+        'result1', r.result1, 'result2', r.result2, 'result_final', r.result_final,
+        'note', r.note, 'created_at', r.created_at) order by r.created_at desc), '[]'::jsonb)
+      from (select * from public.haemo_results
+             where user_id = auth.uid()
+             order by created_at desc
+             limit greatest(1, least(coalesce(p_limit, 50), 200))) r;
+$$;
+
+
+--
+-- Name: haemo_save(text, integer, numeric, integer, numeric, integer, numeric, numeric, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.haemo_save(p_mode text, p_squares integer, p_dilution numeric, p_cells1 integer, p_result1 numeric, p_cells2 integer DEFAULT NULL::integer, p_result2 numeric DEFAULT NULL::numeric, p_result_final numeric DEFAULT NULL::numeric, p_note text DEFAULT NULL::text) RETURNS bigint
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare me uuid := auth.uid(); new_id bigint;
+begin
+    if me is null then raise exception 'auth_required'; end if;
+    if p_mode not in ('rbc', 'wbc', 'plt') then raise exception 'bad_mode'; end if;
+    if p_squares is null or p_squares not in (4, 5, 25) then raise exception 'bad_squares'; end if;
+    if (p_mode = 'wbc') <> (p_squares = 4) then raise exception 'squares_mode_mismatch'; end if;
+    if p_dilution is null or p_dilution < 1 then raise exception 'dilution_required'; end if;
+    if p_cells1 is null or p_cells1 <= 0 or p_result1 is null or p_result1 <= 0 then raise exception 'count_required'; end if;
+    if p_cells2 is not null and (p_cells2 <= 0 or p_result2 is null or p_result2 <= 0) then raise exception 'bad_second_count'; end if;
+
+    insert into public.haemo_results(user_id, mode, squares, dilution, cells1, cells2, result1, result2, result_final, note)
+    values (me, p_mode, p_squares, p_dilution, p_cells1, p_cells2, p_result1, p_result2,
+            coalesce(p_result_final, p_result1), nullif(left(coalesce(p_note, ''), 300), ''))
+    returning id into new_id;
+    return new_id;
+end $$;
+
+
+--
 -- Name: handle_new_user(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -970,9 +3510,214 @@ CREATE FUNCTION public.handle_new_user() RETURNS trigger
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
+declare
+  v_kind text := coalesce(new.raw_user_meta_data->>'account_kind', 'student');
+  v_type text := coalesce(new.raw_user_meta_data->>'account_type', '');
 begin
-  insert into public.profiles (id, full_name, email, role)
-  values (new.id, coalesce(new.raw_user_meta_data->>'full_name',''), new.email, 'student');
+  if v_kind not in ('student', 'alumni') then v_kind := 'student'; end if;
+  if v_type not in ('student_azhar','student_other','alumni_azhar','alumni_other','parent','professor') then
+    v_type := case when v_kind = 'alumni' then 'alumni_azhar' else 'student_azhar' end;
+  end if;
+  insert into public.profiles (id, full_name, email, role, account_kind, account_type)
+  values (new.id, coalesce(new.raw_user_meta_data->>'full_name',''), new.email, 'student', v_kind, v_type);
+  return new;
+end $$;
+
+
+--
+-- Name: has_any_tab(text[]); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.has_any_tab(p_tabs text[]) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select case
+    when public.is_root() then true
+    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_super()
+    when exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs is null) then true
+    else exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs && p_tabs)
+  end
+$$;
+
+
+--
+-- Name: has_scope(text, text, text, smallint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.has_scope(p_tab text, p_faculty text DEFAULT NULL::text, p_track text DEFAULT NULL::text, p_year smallint DEFAULT NULL::smallint, p_committee text DEFAULT NULL::text, p_item text DEFAULT NULL::text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select case
+    when public.is_root() then true
+    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_super()
+    else exists (
+      select 1 from public.admin_grants g
+      where g.email = public.my_email()
+        and (g.tabs is null or p_tab = any(g.tabs))
+        and (
+          case
+            when p_tab = 'actadm' then
+              g.kind = 'family_officer'
+              and g.faculty = p_faculty
+              and (g.scope = 'faculty' or (g.scope = 'committee' and p_committee is not null and g.committee = p_committee))
+            else
+              g.kind in ('faculty_admin','tab_admin')
+              and (
+                (g.scope = 'all' and g.kind = 'tab_admin')
+                or (g.scope = 'faculty' and p_faculty is not null and g.faculty = p_faculty)
+                or (g.scope = 'track' and p_faculty is not null and g.faculty = p_faculty and p_track is not null and g.track = p_track)
+                or (g.scope = 'cohort' and p_faculty is not null and g.faculty = p_faculty and p_track is not null and g.track = p_track and p_year is not null and g.year = p_year)
+                or (g.scope = 'item' and g.kind = 'tab_admin' and p_item is not null and g.item = p_item)
+              )
+          end
+        )
+    )
+  end
+$$;
+
+
+--
+-- Name: has_section(text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.has_section(p_section text, p_item text DEFAULT NULL::text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$ select exists (select 1 from public.admin_grants g join public.profiles p on p.email = g.email where p.id = auth.uid() and g.scope = 'section' and g.section = p_section and (p_item is null or g.item is null or g.item = p_item)) $$;
+
+
+--
+-- Name: has_tab(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.has_tab(p_tab text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select case
+    when public.is_root() then true
+    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_super()
+    when exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs is null) then true
+    else exists (select 1 from public.admin_grants g where g.email = public.my_email() and p_tab = any(g.tabs))
+  end
+$$;
+
+
+--
+-- Name: home_stats(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.home_stats() RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+    select jsonb_build_object(
+        'faculties', (select count(distinct faculty) from public.academic_courses),
+        'departments', (select count(distinct dept) from public.academic_courses),
+        'programs', (select count(*) from public.program_settings),
+        'students', (select count(*) from public.profiles where role = 'student' and account_kind = 'student'),
+        'alumni', (select count(*) from public.alumni_profiles
+                    where status = 'published' and deleted_at is null
+                      and visibility in ('public','members') and public.switch_on('alumnidir'))
+    );
+$$;
+
+
+--
+-- Name: hook_password_verification_attempt(jsonb); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.hook_password_verification_attempt(event jsonb) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+    v_uid   text := coalesce(event ->> 'user_id', '');
+    v_valid boolean := coalesce((event ->> 'valid')::boolean, false);
+    v_wait  integer;
+begin
+    if v_uid = '' then
+        return jsonb_build_object('decision', 'continue');
+    end if;
+
+    if v_valid then
+        delete from public.login_guard where key = 'u:' || v_uid;
+        return jsonb_build_object('decision', 'continue');
+    end if;
+
+    v_wait := public.login_guard_bump('u:' || v_uid, 5, 900, 900);
+
+    if v_wait > 0 then
+        return jsonb_build_object(
+            'decision', 'reject',
+            'message', 'عدد محاولات كلمة السر الغلط كبير. استنى ١٥ دقيقة وجرّب تاني.',
+            'should_logout_user', false
+        );
+    end if;
+
+    return jsonb_build_object('decision', 'continue');
+end $$;
+
+
+--
+-- Name: inbox_faculty_of(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.inbox_faculty_of(p_user uuid) RETURNS text
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_uid uuid := auth.uid();
+  v_fac text;
+begin
+  if v_uid is null or p_user is null then
+    return null;
+  end if;
+  select p.faculty into v_fac from public.profiles p where p.id = p_user;
+  if v_fac is null then
+    return null;
+  end if;
+  if v_uid = p_user then
+    return v_fac;
+  end if;
+  if public.is_super() or public.is_faculty_admin(v_fac) then
+    return v_fac;
+  end if;
+  return null;
+end $$;
+
+
+--
+-- Name: inbox_guard(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.inbox_guard() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_count int;
+begin
+  if new.hp is not null and btrim(new.hp) <> '' then
+    raise exception 'الرسالة اترفضت.' using errcode = '42501';
+  end if;
+
+  if new.body ~* '(https?://|www\.|\bt\.me/|\bwa\.me/)' then
+    raise exception 'الرسالة فيها رابط. شيل الروابط وابعت تاني.' using errcode = '22023';
+  end if;
+
+  select count(*) into v_count
+    from public.inbox_messages
+   where user_id = new.user_id
+     and created_at > now() - interval '1 day';
+
+  if v_count >= 5 then
+    raise exception 'وصلت لحد الرسائل في اليوم. جرّب تاني بكرة.' using errcode = '22023';
+  end if;
+
   return new;
 end $$;
 
@@ -1019,7 +3764,16 @@ CREATE FUNCTION public.is_active_user() RETURNS boolean
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
-  select exists (select 1 from public.profiles where id = auth.uid() and status = 'active')
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid()
+      and p.status = 'active'
+      and (
+        p.role = 'admin'
+        or exists (select 1 from public.admin_grants g where lower(g.email) = lower(p.email))
+        or (p.faculty is not null and p.department is not null and p.year is not null)
+      )
+  )
 $$;
 
 
@@ -1036,6 +3790,33 @@ CREATE FUNCTION public.is_faculty_admin(p_faculty text) RETURNS boolean
     where g.email = public.my_email() and g.faculty = p_faculty
       and g.scope = 'faculty' and g.perms = 'full'
   )
+$$;
+
+
+--
+-- Name: is_faculty_admin_of(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.is_faculty_admin_of(p_profile_id uuid) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select exists (select 1 from public.profiles p where p.id = p_profile_id and public.is_faculty_admin(p.faculty))
+$$;
+
+
+--
+-- Name: is_faculty_group_admin(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.is_faculty_group_admin(p_faculty text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select public.is_super()
+      or public.is_faculty_admin(p_faculty)
+      or exists (select 1 from public.faculty_group_admins f
+                  where f.faculty = p_faculty and f.profile_id = auth.uid())
 $$;
 
 
@@ -1089,16 +3870,41 @@ $$;
 -- Name: list_agent_feedback(text, integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.list_agent_feedback(p_rating text DEFAULT NULL::text, p_limit integer DEFAULT 50) RETURNS TABLE(id bigint, created_at timestamp with time zone, rating text, question text, answer text, comment text)
+CREATE FUNCTION public.list_agent_feedback(p_rating text DEFAULT NULL::text, p_limit integer DEFAULT 50) RETURNS TABLE(id bigint, created_at timestamp with time zone, rating text, question text, answer text, comment text, handled_at timestamp with time zone, note text)
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
 begin
   if not public.is_super() then raise exception 'للسوبر أدمن فقط' using errcode = '42501'; end if;
-  return query select f.id, f.created_at, f.rating, f.question, f.answer, f.comment
+  return query select f.id, f.created_at, f.rating, f.question, f.answer, f.comment, f.handled_at, f.note
     from public.agent_feedback f
     where (p_rating is null or f.rating = p_rating)
     order by f.created_at desc limit least(greatest(p_limit,1),200);
+end $$;
+
+
+--
+-- Name: log_login(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.log_login() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_role text;
+  v_email text;
+  v_grants int;
+begin
+  if auth.uid() is null then return; end if;
+  select p.role, p.email into v_role, v_email from public.profiles p where p.id = auth.uid();
+  if v_role is null then return; end if;
+  select count(*) into v_grants from public.admin_grants g where g.email = v_email;
+  -- students with no admin grant are not logged; everyone with an admin role or a grant is.
+  if v_role = 'student' and v_grants = 0 then return; end if;
+  insert into public.admin_audit(actor, actor_email, action, target, detail)
+  values (auth.uid(), v_email, 'sign_in', 'admin panel',
+          jsonb_build_object('role', v_role, 'grants', v_grants));
 end $$;
 
 
@@ -1161,6 +3967,107 @@ end $$;
 
 
 --
+-- Name: login_guard_bump(text, integer, integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.login_guard_bump(p_key text, p_cap integer, p_window_s integer, p_lock_s integer) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+    v_now timestamptz := now();
+    v_row public.login_guard;
+begin
+    if p_key is null or length(p_key) > 200 then return 0; end if;
+
+    -- تنظيف قديم رخيص: صفوف ساكنة من أكتر من أسبوع
+    delete from public.login_guard
+     where window_start < v_now - interval '7 days'
+       and (locked_until is null or locked_until < v_now);
+
+    insert into public.login_guard(key) values (p_key) on conflict (key) do nothing;
+    select * into v_row from public.login_guard where key = p_key for update;
+
+    -- مقفول دلوقتي؟ رجّع المتبقي وما تزوّدش
+    if v_row.locked_until is not null and v_row.locked_until > v_now then
+        return ceil(extract(epoch from (v_row.locked_until - v_now)))::int;
+    end if;
+
+    -- النافذة خلصت: ابدأ واحدة جديدة
+    if v_row.window_start < v_now - make_interval(secs => p_window_s) then
+        v_row.fails := 0;
+        v_row.window_start := v_now;
+    end if;
+
+    v_row.fails := v_row.fails + 1;
+
+    if v_row.fails >= p_cap then
+        update public.login_guard
+           set fails = 0, window_start = v_now,
+               locked_until = v_now + make_interval(secs => p_lock_s)
+         where key = p_key;
+        return p_lock_s;
+    end if;
+
+    update public.login_guard
+       set fails = v_row.fails, window_start = v_row.window_start, locked_until = null
+     where key = p_key;
+    return 0;
+end $$;
+
+
+--
+-- Name: login_guard_clear(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.login_guard_clear(p_key text) RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_hdr text := coalesce(current_setting('request.headers', true), '{}')::json ->> 'x-azu-rl';
+begin
+  if v_hdr is null or encode(extensions.digest(v_hdr, 'sha256'), 'hex') <> (select token_hash from public.rate_secret where id = 1) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  delete from public.login_guard where key = p_key;
+end $$;
+
+
+--
+-- Name: login_guard_hit(text, integer, integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.login_guard_hit(p_key text, p_cap integer, p_window_s integer, p_lock_s integer) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_hdr text := coalesce(current_setting('request.headers', true), '{}')::json ->> 'x-azu-rl';
+begin
+  if v_hdr is null or encode(extensions.digest(v_hdr, 'sha256'), 'hex') <> (select token_hash from public.rate_secret where id = 1) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if p_cap < 1 or p_cap > 1000 or p_window_s < 60 or p_window_s > 86400 or p_lock_s < 1 or p_lock_s > 86400 then
+    raise exception 'bad args';
+  end if;
+  return public.login_guard_bump(p_key, p_cap, p_window_s, p_lock_s);
+end $$;
+
+
+--
+-- Name: login_guard_wait(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.login_guard_wait(p_key text) RETURNS integer
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+    select coalesce(max(greatest(0, ceil(extract(epoch from (locked_until - now())))::int)), 0)
+      from public.login_guard
+     where key = p_key and locked_until is not null and locked_until > now();
+$$;
+
+
+--
 -- Name: my_email(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1168,6 +4075,18 @@ CREATE FUNCTION public.my_email() RETURNS text
     LANGUAGE sql STABLE SECURITY DEFINER
     SET search_path TO 'public'
     AS $$ select email from public.profiles where id = auth.uid() $$;
+
+
+--
+-- Name: my_faculty(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.my_faculty() RETURNS text
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select nullif(trim(faculty), '') from public.profiles where id = auth.uid()
+$$;
 
 
 --
@@ -1210,6 +4129,99 @@ CREATE FUNCTION public.news_touch() RETURNS trigger
     LANGUAGE plpgsql
     AS $$
 begin new.updated_at := now(); return new; end $$;
+
+
+--
+-- Name: notif_activity(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notif_activity() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+begin
+  if new.status = 'published' and coalesce(old.status,'') <> 'published' then
+    perform public.notif_auto('activity.new', 'نشاط جديد: '||coalesce(new.title_ar, new.title_en, ''),
+      '', '/activities', 'activities:'||new.id::text, new.faculty, null, null);
+  end if;
+  return new;
+end $$;
+
+
+--
+-- Name: notif_alumni_new(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notif_alumni_new() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare r record;
+begin
+  if new.status <> 'pending' then return new; end if;
+  for r in
+    select p.id from public.profiles p
+     where p.role = 'admin'
+        or exists (select 1 from public.admin_grants g
+                    where lower(g.email) = lower(p.email)
+                      and g.faculty = new.faculty
+                      and g.scope = 'faculty' and g.perms = 'full')
+  loop
+    perform public.notif_user(r.id, 'alumni.signup', 'خريج جديد مستني الموافقة',
+      coalesce(new.full_name, '') || ' سجّل في دليل الخريجين ومستني المراجعة.',
+      '/admin', 'alumni.signup:' || new.id::text || ':' || r.id::text);
+  end loop;
+  return new;
+end $$;
+
+
+--
+-- Name: notif_audience_count(text, text, smallint); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notif_audience_count(p_faculty text DEFAULT NULL::text, p_department text DEFAULT NULL::text, p_year smallint DEFAULT NULL::smallint) RETURNS integer
+    LANGUAGE plpgsql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare n integer;
+begin
+  if not public.is_super() then raise exception 'forbidden'; end if;
+  select count(*) into n
+  from public.profiles p
+  where p.role = 'student'
+    and (p_faculty is null or p.faculty = p_faculty)
+    and (p_department is null or p.department = p_department)
+    and (p_year is null or p.year = p_year);
+  return coalesce(n, 0);
+end $$;
+
+
+--
+-- Name: notif_audit_auto(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notif_audit_auto() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  act text := 'notifications.auto';
+  tgt text;
+  d jsonb;
+begin
+  if coalesce(new.source, 'manual') = 'manual' then return new; end if;
+  d := jsonb_build_object('id', new.id, 'title', new.title, 'source', new.source,
+    'faculty', new.faculty, 'department', new.department, 'year', new.year,
+    'event_key', new.event_key,
+    'recipients', (select count(*) from public.profiles p where p.role = 'student'
+      and (new.faculty is null or p.faculty = new.faculty)
+      and (new.department is null or p.department = new.department)
+      and (new.year is null or p.year = new.year)));
+  tgt := 'notification ' || coalesce(new.id::text, '');
+  insert into public.admin_audit(actor, actor_email, action, target, detail)
+  values (null, 'النظام', act, tgt, d);
+  return new;
+end $$;
 
 
 --
@@ -1283,7 +4295,7 @@ end $$;
 
 CREATE FUNCTION public.notif_digest_run(p_secret text) RETURNS integer
     LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'extensions'
     AS $$
 declare s public.notify_settings; wk text; n integer := 0;
 begin
@@ -1313,6 +4325,78 @@ end $$;
 
 
 --
+-- Name: notif_exam_ensure(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notif_exam_ensure() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  today_c date := (now() at time zone 'Africa/Cairo')::date;
+  cfg public.notif_exam_settings;
+  r record;
+  days int;
+  due_at timestamptz;
+  lg text;
+  ttl text;
+  bdy text;
+begin
+  select * into cfg from public.notif_exam_settings where id;
+  if cfg.id is null or not cfg.enabled then return; end if;
+  for r in
+    select s.id, s.faculty, s.department, s.year, s.track, s.course, s.exam_date, s.start_time, s.room
+      from public.schedules s
+     where s.sched_type = 'exam' and s.exam_date is not null
+       and s.exam_date between today_c and today_c + 3
+  loop
+    days := r.exam_date - today_c;
+    if days not in (1, 3) then continue; end if;
+    due_at := ((r.exam_date - days)::timestamp + cfg.due_hour) at time zone 'Africa/Cairo';
+    if now() < due_at then continue; end if;
+    foreach lg in array array['ar','en'] loop
+      if lg = 'ar' then
+        ttl := case when days = 3 then 'امتحانك بعد ٣ أيام' else 'امتحانك بكرة' end;
+        bdy := 'امتحان ' || r.course || case when days = 3 then ' يوم ' else ' بكرة ' end || to_char(r.exam_date, 'DD/MM/YYYY')
+               || ' الساعة ' || substr(r.start_time::text, 1, 5) || coalesce(' في ' || r.room, '') || '. راجع من صفحة المادة.';
+      else
+        ttl := case when days = 3 then 'Exam in 3 days' else 'Exam tomorrow' end;
+        bdy := r.course || case when days = 3 then ' exam in 3 days — ' else ' exam tomorrow — ' end || to_char(r.exam_date, 'DD/MM/YYYY')
+               || ' at ' || substr(r.start_time::text, 1, 5) || coalesce(', ' || r.room, '') || '. Review from the course page.';
+      end if;
+      insert into public.notifications (source, event_key, title, body, link, faculty, department, year, track, lang, dedupe_key, created_by, created_at, pushed_at)
+      values ('auto', 'exam', ttl, bdy, '/tools/schedule', r.faculty, r.department, r.year, r.track, lg,
+              'exam:' || r.id || ':d' || days || ':' || lg, null, due_at, now())
+      on conflict (dedupe_key) do nothing;
+    end loop;
+  end loop;
+end $$;
+
+
+--
+-- Name: notif_exp_status(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notif_exp_status() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_state text; v_title text;
+begin
+  if new.status is not distinct from old.status then return new; end if;
+  v_state := case new.status when 'published' then 'اتنشرت' when 'rejected' then 'اترفضت' else new.status end;
+  v_title := case new.status when 'published' then 'تجربتك اتنشرت' when 'rejected' then 'تجربتك اترفضت' else 'تحديث على تجربتك' end;
+  perform public.notif_user(
+    new.user_id, 'experience', v_title,
+    'تجربة «' || left(new.title, 60) || '» ' || v_state || '.',
+    '/experiences',
+    'exp:' || new.id::text || ':' || new.status
+  );
+  return new;
+end $$;
+
+
+--
 -- Name: notif_feed(integer); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1324,6 +4408,8 @@ begin
   if auth.uid() is null then raise exception 'forbidden'; end if;
   perform public.notif_digest_ensure();
   perform public.notif_weekly_ensure();
+  perform public.notif_scheduled_ensure();
+  perform public.notif_exam_ensure();
   return query
     select n.id, n.created_at, n.source, n.event_key, n.title, n.body, n.link,
            (r.user_id is not null) as is_read
@@ -1398,8 +4484,11 @@ CREATE TABLE public.notifications (
     status text DEFAULT 'live'::text NOT NULL,
     pushed_at timestamp with time zone,
     user_id uuid,
+    push_attempts integer DEFAULT 0 NOT NULL,
+    lang text,
     CONSTRAINT notifications_body_check CHECK ((char_length(body) <= 600)),
     CONSTRAINT notifications_event_key_check CHECK (((char_length(event_key) >= 2) AND (char_length(event_key) <= 40))),
+    CONSTRAINT notifications_lang_check CHECK (((lang IS NULL) OR (lang = ANY (ARRAY['ar'::text, 'en'::text])))),
     CONSTRAINT notifications_link_check CHECK (((link IS NULL) OR ((char_length(link) <= 200) AND (link ~~ '/%'::text)))),
     CONSTRAINT notifications_source_check CHECK ((source = ANY (ARRAY['manual'::text, 'auto'::text, 'digest'::text]))),
     CONSTRAINT notifications_status_check CHECK ((status = ANY (ARRAY['live'::text, 'deleted'::text]))),
@@ -1423,6 +4512,7 @@ CREATE FUNCTION public.notif_matches(n public.notifications) RETURNS boolean
       and (n.department is null or n.department = p.department)
       and (n.year is null or n.year = p.year)
       and (n.track is null or n.track = coalesce(p.track, ''))
+      and (n.lang is null or n.lang = coalesce(p.lang, 'ar'))
   );
 $$;
 
@@ -1441,6 +4531,69 @@ begin
       'program:'||new.program_id||':open', null, null, null);
   end if;
   return new;
+end $$;
+
+
+--
+-- Name: notif_req_status(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notif_req_status() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare v_decision text; v_target uuid;
+begin
+  if new.status is not distinct from old.status or new.status = 'pending' then return new; end if;
+  v_decision := case new.status when 'approved' then 'اتوافق عليه' when 'rejected' then 'اترفض' else new.status end;
+
+  perform public.notif_user(
+    new.requested_by, 'admin_request',
+    case new.status when 'approved' then 'طلبك اتوافق عليه' else 'طلبك اترفض' end,
+    'طلب «' || case new.action when 'add' then 'إضافة مشرف' else 'إزالة مشرف' end || '» لـ' || new.target_email || ' ' || v_decision || '.',
+    '/admin',
+    'req:' || new.id::text || ':' || new.status
+  );
+
+  if new.status = 'approved' then
+    select p.id into v_target from public.profiles p where lower(p.email) = lower(new.target_email) limit 1;
+    if v_target is not null then
+      perform public.notif_user(
+        v_target, 'grant_change',
+        case new.action when 'add' then 'اتضافت لك صلاحيات إشراف' else 'اتشالت صلاحياتك الإشرافية' end,
+        'التغيير ده اتعمل من إدارة المنصة. لو مش متوقع، كلّم فريق المنصة.',
+        '/admin',
+        'grantchg:' || new.id::text
+      );
+    end if;
+  end if;
+  return new;
+end $$;
+
+
+--
+-- Name: notif_scheduled_ensure(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.notif_scheduled_ensure() RETURNS void
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare r public.scheduled_notifications; nid bigint;
+begin
+  for r in select * from public.scheduled_notifications
+            where status = 'pending' and send_at <= now()
+            order by send_at loop
+    nid := null;
+    insert into public.notifications (source, event_key, title, body, link, faculty, department, year, dedupe_key, created_by, created_at, pushed_at)
+    values ('manual', 'sched.' || r.id, r.title, r.body, r.link, r.faculty, r.department, r.year,
+            'sched:' || r.id, r.created_by, r.send_at, now())
+    on conflict (dedupe_key) do nothing
+    returning id into nid;
+    update public.scheduled_notifications
+       set status = 'sent', sent_at = now(), sent_notification_id = coalesce(nid, sent_notification_id)
+     where id = r.id;
+  end loop;
 end $$;
 
 
@@ -1587,6 +4740,8 @@ declare c int;
 begin
   if auth.uid() is null then return 0; end if;
   perform public.notif_weekly_ensure();
+  perform public.notif_scheduled_ensure();
+  perform public.notif_exam_ensure();
   select count(*) into c from public.notifications n
    where n.status = 'live' and public.notif_matches(n)
      and not exists (select 1 from public.notification_reads r where r.notification_id = n.id and r.user_id = auth.uid());
@@ -1732,6 +4887,30 @@ begin
           jsonb_build_object('title', r->'title', 'status', r->'status'));
   return coalesce(new, old);
 end $$;
+
+
+--
+-- Name: opp_state(date, date, date); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.opp_state(p_opens date, p_closes date, p_today date DEFAULT ((now() AT TIME ZONE 'Africa/Cairo'::text))::date) RETURNS text
+    LANGUAGE sql IMMUTABLE
+    AS $$
+    select case
+        when p_closes is not null and p_closes < p_today then 'closed'
+        when p_opens is not null and p_opens > p_today then 'upcoming'
+        when p_closes is null then 'review'
+        when p_closes - p_today <= 7 then 'closing'
+        else 'open'
+    end;
+$$;
+
+
+--
+-- Name: FUNCTION opp_state(p_opens date, p_closes date, p_today date); Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON FUNCTION public.opp_state(p_opens date, p_closes date, p_today date) IS 'open / closing (7 days or fewer) / closed / upcoming / review. Cairo date unless a date is passed.';
 
 
 --
@@ -1898,6 +5077,137 @@ end $$;
 
 
 --
+-- Name: profile_admin_set(uuid, text, text, smallint, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.profile_admin_set(p_profile_id uuid, p_faculty text DEFAULT NULL::text, p_department text DEFAULT NULL::text, p_year smallint DEFAULT NULL::smallint, p_track text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  s public.profiles;
+  v_fac text := nullif(btrim(coalesce(p_faculty,'')), '');
+  v_dept text := nullif(btrim(coalesce(p_department,'')), '');
+  v_track text := nullif(btrim(coalesce(p_track,'')), '');
+begin
+  select * into s from public.profiles where id = p_profile_id;
+  if s.id is null then raise exception 'الطالب غير موجود' using errcode = '22023'; end if;
+  if not (public.is_super() or public.is_faculty_admin(s.faculty)) then
+    raise exception 'مالكش صلاحية على الكلية دي' using errcode = '42501';
+  end if;
+  if not public.has_tab('accounts') then raise exception 'forbidden' using errcode = '42501'; end if;
+  if v_fac is not null and not (v_fac = any (public.faculty_ids())) then
+    raise exception 'الكلية غير معروفة' using errcode = '22023';
+  end if;
+  if v_dept is not null and (char_length(v_dept) > 60 or v_dept ~ '[@<>\\]' or v_dept ~ '[[:cntrl:]]') then
+    raise exception 'بيانات القسم غير مقبولة' using errcode = '22023';
+  end if;
+  if p_year is not null and (p_year < 1 or p_year > 4) then raise exception 'السنة غير مقبولة' using errcode = '22023'; end if;
+  update public.profiles set
+    faculty = coalesce(v_fac, faculty), department = coalesce(v_dept, department),
+    year = coalesce(p_year, year), track = coalesce(v_track, track)
+  where id = p_profile_id;
+  return (select jsonb_build_object('id', p.id, 'faculty', p.faculty, 'department', p.department,
+            'year', p.year, 'track', p.track) from public.profiles p where p.id = p_profile_id);
+end $$;
+
+
+--
+-- Name: profile_change_decide(bigint, boolean, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.profile_change_decide(p_id bigint, p_approve boolean, p_note text DEFAULT NULL::text) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  r public.profile_change_requests;
+  s public.profiles;
+  u uuid := auth.uid();
+begin
+  select * into r from public.profile_change_requests where id = p_id for update;
+  if r.id is null then raise exception 'الطلب غير موجود' using errcode = '22023'; end if;
+  if r.status <> 'pending' then raise exception 'الطلب اتحسم قبل كده' using errcode = '22023'; end if;
+  select * into s from public.profiles where id = r.profile_id;
+  if not (public.is_super() or public.is_faculty_admin(s.faculty)) then
+    raise exception 'مالكش صلاحية على الكلية دي' using errcode = '42501';
+  end if;
+  if p_approve then
+    update public.profiles set
+      faculty = coalesce(r.req_faculty, faculty), department = coalesce(r.req_department, department),
+      year = coalesce(r.req_year, year), track = coalesce(r.req_track, track)
+    where id = r.profile_id;
+  end if;
+  update public.profile_change_requests set
+    status = case when p_approve then 'approved' else 'rejected' end,
+    decided_by = u, decided_at = now(), decision_note = left(coalesce(p_note,''), 500)
+  where id = p_id;
+  return jsonb_build_object('id', p_id, 'status', case when p_approve then 'approved' else 'rejected' end);
+end $$;
+
+
+--
+-- Name: profile_change_list(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.profile_change_list() RETURNS jsonb
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', r.id, 'profile_id', r.profile_id,
+    'student_name', p.full_name, 'student_email', p.email,
+    'faculty', p.faculty, 'department', p.department, 'year', p.year, 'track', p.track,
+    'req_faculty', r.req_faculty, 'req_department', r.req_department, 'req_year', r.req_year,
+    'req_track', r.req_track, 'note', r.note, 'status', r.status,
+    'created_at', r.created_at, 'decision_note', r.decision_note) order by r.created_at desc), '[]'::jsonb)
+  from public.profile_change_requests r join public.profiles p on p.id = r.profile_id
+  where public.is_super() or public.is_faculty_admin(p.faculty)
+$$;
+
+
+--
+-- Name: profile_change_request(text, text, smallint, text, text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.profile_change_request(p_faculty text DEFAULT NULL::text, p_department text DEFAULT NULL::text, p_year smallint DEFAULT NULL::smallint, p_track text DEFAULT NULL::text, p_note text DEFAULT NULL::text) RETURNS bigint
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+  u uuid := auth.uid();
+  v_fac text := nullif(btrim(coalesce(p_faculty,'')), '');
+  v_dept text := nullif(btrim(coalesce(p_department,'')), '');
+  v_track text := nullif(btrim(coalesce(p_track,'')), '');
+  v_id bigint;
+begin
+  if u is null then raise exception 'سجّل دخولك أولًا' using errcode = '42501'; end if;
+  if not exists (select 1 from public.profiles p where p.id = u and p.status = 'active') then
+    raise exception 'الحساب غير متاح' using errcode = '42501';
+  end if;
+  if v_fac is not null and not (v_fac = any (public.faculty_ids())) then
+    raise exception 'الكلية غير معروفة' using errcode = '22023';
+  end if;
+  if v_dept is not null and (char_length(v_dept) > 60 or v_dept ~ '[@<>\\]' or v_dept ~ '[[:cntrl:]]') then
+    raise exception 'بيانات القسم غير مقبولة' using errcode = '22023';
+  end if;
+  if v_track is not null and (char_length(v_track) > 60 or v_track ~ '[@<>\\]' or v_track ~ '[[:cntrl:]]') then
+    raise exception 'بيانات الشعبة غير مقبولة' using errcode = '22023';
+  end if;
+  if p_year is not null and (p_year < 1 or p_year > 4) then raise exception 'السنة غير مقبولة' using errcode = '22023'; end if;
+  if v_fac is null and v_dept is null and p_year is null and v_track is null then
+    raise exception 'مفيش تغيير مطلوب' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.profile_change_requests r where r.profile_id = u and r.status = 'pending') then
+    raise exception 'عندك طلب مفتوح بالفعل' using errcode = '22023';
+  end if;
+  insert into public.profile_change_requests (profile_id, req_faculty, req_department, req_year, req_track, note)
+  values (u, v_fac, v_dept, p_year, v_track, left(coalesce(p_note,''), 500)) returning id into v_id;
+  return v_id;
+end $$;
+
+
+--
 -- Name: profile_save(text, text, text, smallint, text, text, text, text[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -1907,35 +5217,36 @@ CREATE FUNCTION public.profile_save(p_full_name text DEFAULT NULL::text, p_facul
     AS $$
 declare
   u uuid := auth.uid();
-  v_name  text := nullif(btrim(coalesce(p_full_name,'')), '');
-  v_fac   text := nullif(btrim(coalesce(p_faculty,'')), '');
-  v_dept  text := nullif(btrim(coalesce(p_department,'')), '');
+  v_name text := nullif(btrim(coalesce(p_full_name,'')), '');
+  v_fac text := nullif(btrim(coalesce(p_faculty,'')), '');
+  v_dept text := nullif(btrim(coalesce(p_department,'')), '');
   v_track text := nullif(btrim(coalesce(p_track,'')), '');
-  v_lang  text := nullif(btrim(coalesce(p_lang,'')), '');
-  v_av    text := nullif(btrim(coalesce(p_avatar_path,'')), '');
+  v_lang text := nullif(btrim(coalesce(p_lang,'')), '');
+  v_av text := nullif(btrim(coalesce(p_avatar_path,'')), '');
+  cur public.profiles;
 begin
-  -- الهوية من الجلسة بس. مفيش id جاي من العميل.
   if u is null then raise exception 'سجّل دخولك أولًا' using errcode = '42501'; end if;
-  if not exists (select 1 from public.profiles p where p.id = u and p.status = 'active') then
-    raise exception 'الحساب غير متاح' using errcode = '42501';
-  end if;
+  select * into cur from public.profiles p where p.id = u;
+  if cur.id is null or cur.status <> 'active' then raise exception 'الحساب غير متاح' using errcode = '42501'; end if;
 
-  -- أسماء الأعمدة المسموح تفريغها، ومفيش غيرها.
-  if p_clear is not null and exists (
-       select 1 from unnest(p_clear) k
-       where k not in ('full_name','faculty','department','year','track','lang','avatar_path')) then
+  if p_clear is not null and exists (select 1 from unnest(p_clear) k
+     where k not in ('full_name','faculty','department','year','track','lang','avatar_path')) then
     raise exception 'طلب غير صالح' using errcode = '22023';
   end if;
 
-  -- الاسم: 2..80 حرف، بدون رموز أو روابط أو رموز تحكم.
+  -- مسح البيانات الأكاديمية معناه إنه يقدر يعيد كتابتها من جديد، فممنوع على غير الأدمن.
+  if p_clear is not null and p_clear && array['faculty','department','year','track']::text[]
+     and not (public.is_super() or public.is_faculty_admin(cur.faculty)) then
+    raise exception 'مش مسموح تمسح بياناتك الدراسية — ابعت طلب تغيير' using errcode = '42501';
+  end if;
+
   if p_full_name is not null and (v_name is null or char_length(v_name) < 2 or char_length(v_name) > 80
      or v_name ~ '[@<>/\\]' or v_name ~* 'https?:|www\.' or v_name ~ '[[:cntrl:]]') then
     raise exception 'الاسم غير مقبول' using errcode = '22023';
   end if;
 
-  -- الكلية والقسم والشعبة نص حر من قوائم الفرونت، فالتقق شكلي: طول 60، بدون رموز أو روابط أو تحكم.
-  if v_fac is not null and (char_length(v_fac) > 60 or v_fac ~ '[@<>\\]' or v_fac ~* 'https?:|www\.' or v_fac ~ '[[:cntrl:]]') then
-    raise exception 'بيانات الكلية غير مقبولة' using errcode = '22023';
+  if v_fac is not null and not (v_fac = any (public.faculty_ids())) then
+    raise exception 'الكلية غير معروفة' using errcode = '22023';
   end if;
   if v_dept is not null and (char_length(v_dept) > 60 or v_dept ~ '[@<>\\]' or v_dept ~* 'https?:|www\.' or v_dept ~ '[[:cntrl:]]') then
     raise exception 'بيانات القسم غير مقبولة' using errcode = '22023';
@@ -1943,33 +5254,99 @@ begin
   if v_track is not null and (char_length(v_track) > 60 or v_track ~ '[@<>\\]' or v_track ~* 'https?:|www\.' or v_track ~ '[[:cntrl:]]') then
     raise exception 'بيانات الشعبة غير مقبولة' using errcode = '22023';
   end if;
-
-  if v_lang is not null and v_lang not in ('ar','en') then
-    raise exception 'اللغة غير مقبولة' using errcode = '22023';
-  end if;
-  if p_year is not null and (p_year < 1 or p_year > 4) then
-    raise exception 'السنة غير مقبولة' using errcode = '22023';
-  end if;
-
-  -- صورة الحساب: مسار داخل مجلد صاحب الطلب بس، بدون رجوع للخلف.
+  if v_lang is not null and v_lang not in ('ar','en') then raise exception 'اللغة غير مقبولة' using errcode = '22023'; end if;
+  if p_year is not null and (p_year < 1 or p_year > 4) then raise exception 'السنة غير مقبولة' using errcode = '22023'; end if;
   if v_av is not null and (v_av not like u::text || '/%' or v_av ~ '\.\.' or v_av ~ '[[:cntrl:]]') then
     raise exception 'مسار الصورة غير مقبول' using errcode = '22023';
   end if;
 
+    if v_fac is not null and cur.faculty is not null and v_fac <> cur.faculty then
+      raise exception 'تغيير الكلية محتاج موافقة الكلية — اطلب تغيير من صفحة حسابك' using errcode = '42501';
+    end if;
+    if v_dept is not null and cur.department is not null and v_dept <> cur.department then
+      raise exception 'تغيير القسم محتاج موافقة الكلية — اطلب تغيير من صفحة حسابك' using errcode = '42501';
+    end if;
+    if v_track is not null and cur.track is not null and v_track <> cur.track then
+      raise exception 'تغيير الشعبة محتاج موافقة الكلية — اطلب تغيير من صفحة حسابك' using errcode = '42501';
+    end if;
+    if p_year is not null and cur.year is not null and p_year <> cur.year then
+      raise exception 'تغيير السنة محتاج موافقة الكلية — اطلب تغيير من صفحة حسابك' using errcode = '42501';
+    end if;
+
   update public.profiles set
-    full_name   = case when 'full_name'   = any(p_clear) then null else coalesce(v_name,  full_name)   end,
-    faculty     = case when 'faculty'     = any(p_clear) then null else coalesce(v_fac,   faculty)     end,
-    department  = case when 'department'  = any(p_clear) then null else coalesce(v_dept,  department)  end,
-    year        = case when 'year'        = any(p_clear) then null else coalesce(p_year,  year)        end,
-    track       = case when 'track'       = any(p_clear) then null else coalesce(v_track, track)       end,
-    lang        = case when 'lang'        = any(p_clear) then null else coalesce(v_lang,  lang)        end,
-    avatar_path = case when 'avatar_path' = any(p_clear) then null else coalesce(v_av,    avatar_path) end
+    full_name = case when 'full_name' = any(p_clear) then null else coalesce(v_name, full_name) end,
+    faculty = case when 'faculty' = any(p_clear) then null else coalesce(v_fac, faculty) end,
+    department = case when 'department' = any(p_clear) then null else coalesce(v_dept, department) end,
+    year = case when 'year' = any(p_clear) then null else coalesce(p_year, year) end,
+    track = case when 'track' = any(p_clear) then null else coalesce(v_track, track) end,
+    lang = case when 'lang' = any(p_clear) then null else coalesce(v_lang, lang) end,
+    avatar_path = case when 'avatar_path' = any(p_clear) then null else coalesce(v_av, avatar_path) end
   where id = u;
 
-  return (select jsonb_build_object(
-            'id', p.id, 'full_name', p.full_name, 'faculty', p.faculty, 'department', p.department,
-            'year', p.year, 'track', p.track, 'lang', p.lang, 'avatar_path', p.avatar_path)
-          from public.profiles p where p.id = u);
+  return (select jsonb_build_object('id', p.id, 'full_name', p.full_name, 'faculty', p.faculty,
+            'department', p.department, 'year', p.year, 'track', p.track, 'lang', p.lang,
+            'avatar_path', p.avatar_path) from public.profiles p where p.id = u);
+end $$;
+
+
+--
+-- Name: profiles_audit_academic(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.profiles_audit_academic() RETURNS trigger
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+begin
+  if (old.faculty, old.department, old.year, old.track)
+     is distinct from (new.faculty, new.department, new.year, new.track) then
+    insert into public.admin_audit(actor, actor_email, action, target, detail)
+    values (auth.uid(), (select p.email from public.profiles p where p.id = auth.uid()),
+            'profiles.academic_change', 'profile ' || new.id,
+            jsonb_build_object(
+              'from', jsonb_build_object('faculty',old.faculty,'department',old.department,'year',old.year,'track',old.track),
+              'to', jsonb_build_object('faculty',new.faculty,'department',new.department,'year',new.year,'track',new.track)));
+  end if;
+  return new;
+end $$;
+
+
+--
+-- Name: profiles_guard_academic(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.profiles_guard_academic() RETURNS trigger
+    LANGUAGE plpgsql
+    SET search_path TO 'public'
+    AS $$
+declare
+  v_uid uuid := auth.uid();
+begin
+  if new.faculty    is not distinct from old.faculty
+     and new.department is not distinct from old.department
+     and new.year     is not distinct from old.year
+     and new.track    is not distinct from old.track then
+    return new;
+  end if;
+
+  if v_uid is null then
+    return new;
+  end if;
+
+  if public.is_super() or public.is_faculty_admin(old.faculty) then
+    return new;
+  end if;
+
+  if v_uid = new.id
+     and (old.faculty    is null or new.faculty    is not distinct from old.faculty)
+     and (old.department is null or new.department is not distinct from old.department)
+     and (old.year       is null or new.year       is not distinct from old.year)
+     and (old.track      is null or new.track      is not distinct from old.track) then
+    return new;
+  end if;
+
+  raise exception 'academic details can only be changed through a change request'
+    using errcode = '42501';
 end $$;
 
 
@@ -2028,21 +5405,39 @@ end $$;
 
 
 --
--- Name: push_done(text, bigint, bigint[], bigint[]); Type: FUNCTION; Schema: public; Owner: -
+-- Name: push_done(text, bigint, bigint[], bigint[], bigint[]); Type: FUNCTION; Schema: public; Owner: -
 --
 
-CREATE FUNCTION public.push_done(p_secret text, p_notification_id bigint, p_ok bigint[] DEFAULT '{}'::bigint[], p_dead bigint[] DEFAULT '{}'::bigint[]) RETURNS void
+CREATE FUNCTION public.push_done(p_secret text, p_notification_id bigint, p_ok bigint[] DEFAULT '{}'::bigint[], p_dead bigint[] DEFAULT '{}'::bigint[], p_gone bigint[] DEFAULT '{}'::bigint[]) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
     SET search_path TO 'public'
     AS $$
 begin
-  if p_secret is null or encode(digest(p_secret,'sha256'),'hex') <> (select ps.token_hash from public.push_secret ps where ps.id) then
+  if p_secret is null or coalesce((select ps.token_hash from public.push_secret ps where ps.id), '') <> encode(extensions.digest(p_secret,'sha256'),'hex') then
     raise exception 'forbidden';
   end if;
-  update public.notifications set pushed_at = now() where notifications.id = p_notification_id and notifications.pushed_at is null;
-  update public.push_subscriptions set last_ok_at = now(), failed_count = 0 where push_subscriptions.id = any(coalesce(p_ok, '{}'));
-  update public.push_subscriptions set failed_count = push_subscriptions.failed_count + 1 where push_subscriptions.id = any(coalesce(p_dead, '{}'));
+
+  update public.notifications
+     set pushed_at = now(), push_attempts = push_attempts + 1
+   where notifications.id = p_notification_id and notifications.pushed_at is null
+     and coalesce(array_length(p_ok, 1), 0) > 0;
+
+  update public.notifications
+     set push_attempts = push_attempts + 1
+   where notifications.id = p_notification_id and notifications.pushed_at is null;
+
+  update public.notifications
+     set pushed_at = now()
+   where notifications.id = p_notification_id and notifications.pushed_at is null and notifications.push_attempts >= 5;
+
+  delete from public.push_subscriptions where push_subscriptions.id = any(coalesce(p_gone, '{}'::bigint[]));
+
+  update public.push_subscriptions set failed_count = push_subscriptions.failed_count + 1
+   where push_subscriptions.id = any(coalesce(p_dead, '{}'::bigint[]));
   delete from public.push_subscriptions where push_subscriptions.failed_count >= 5;
+
+  update public.push_subscriptions set last_ok_at = now(), failed_count = 0
+   where push_subscriptions.id = any(coalesce(p_ok, '{}'::bigint[]));
 end $$;
 
 
@@ -2055,13 +5450,13 @@ CREATE FUNCTION public.push_pending(p_secret text, p_limit integer DEFAULT 20) R
     SET search_path TO 'public'
     AS $$
 begin
-  if p_secret is null or encode(digest(p_secret,'sha256'),'hex') <> (select ps.token_hash from public.push_secret ps where ps.id) then
+  if p_secret is null or coalesce((select ps.token_hash from public.push_secret ps where ps.id), '') <> encode(extensions.digest(p_secret,'sha256'),'hex') then
     raise exception 'forbidden';
   end if;
   return query
     select n.id, n.title, n.body, n.link
     from public.notifications n
-    where n.status = 'live' and n.pushed_at is null
+    where n.status = 'live' and n.pushed_at is null and n.push_attempts < 5
     order by n.id
     limit greatest(1, least(coalesce(p_limit, 20), 100));
 end $$;
@@ -2076,22 +5471,48 @@ CREATE FUNCTION public.push_targets(p_secret text, p_notification_id bigint) RET
     SET search_path TO 'public'
     AS $$
 begin
-  if p_secret is null or p_secret <> (select token from public.push_secret where id) then
-    raise exception 'forbidden';
+  if p_secret is null or coalesce((select ps.token_hash from public.push_secret ps where ps.id), '') <> encode(extensions.digest(p_secret,'sha256'),'hex') then
+    raise exception 'forbidden' using errcode = '42501';
   end if;
   return query
     select s.id, s.endpoint, s.p256dh, s.auth_key
-    from public.push_subscriptions s
-    join public.profiles pr on pr.id = s.user_id
-    join public.notifications n on n.id = p_notification_id
-    where n.status = 'live'
-      and (n.user_id is null or pr.id = n.user_id)
+    from public.notifications n
+    join public.profiles pr on n.user_id is null or pr.id = n.user_id
+    join public.push_subscriptions s on s.user_id = pr.id
+    where n.id = p_notification_id
+      and n.status = 'live'
+      and pr.status = 'active'
+      and s.failed_count < 5
       and (n.faculty is null or pr.faculty = n.faculty)
       and (n.department is null or pr.department = n.department)
       and (n.year is null or pr.year = n.year)
       and (n.track is null or pr.track = n.track)
-      and s.failed_count < 5;
+      and (n.user_id is not null or (
+        n.event_key not in ('suggestion','push.canary')
+        and n.event_key not like 'private.%'
+        and n.event_key not like 'push.canary.%'
+      ));
 end $$;
+
+
+--
+-- Name: rate_cleanup(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.rate_cleanup() RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+DECLARE removed integer;
+BEGIN
+    UPDATE public.rate_buckets b
+       SET hits = COALESCE((SELECT array_agg(h) FROM unnest(b.hits) AS h WHERE h > now() - interval '24 hours'), '{}'::timestamptz[])
+     WHERE cardinality(b.hits) > 0;
+
+    DELETE FROM public.rate_buckets WHERE cardinality(hits) = 0;
+    GET DIAGNOSTICS removed = ROW_COUNT;
+    RETURN removed;
+END $$;
 
 
 --
@@ -2100,7 +5521,7 @@ end $$;
 
 CREATE FUNCTION public.rate_hit(p_key text, p_cap integer, p_window_ms integer) RETURNS boolean
     LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'extensions'
     AS $$
 declare
   v_now timestamptz := now();
@@ -2346,6 +5767,52 @@ begin new.updated_at := now(); return new; end $$;
 
 
 --
+-- Name: session_touch(uuid, uuid, integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.session_touch(p_session uuid, p_user uuid, p_idle_days integer, p_max_days integer) RETURNS text
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare
+    v_row public.session_activity;
+    v_now timestamptz := now();
+    v_hdr text := coalesce(current_setting('request.headers', true), '{}')::json ->> 'x-azu-rl';
+begin
+    if v_hdr is null or encode(extensions.digest(v_hdr, 'sha256'), 'hex') <> (select token_hash from public.rate_secret where id = 1) then
+        raise exception 'forbidden' using errcode = '42501';
+    end if;
+    if p_session is null or p_user is null then return 'ok'; end if;
+    if p_idle_days < 1 or p_idle_days > 365 or p_max_days < 1 or p_max_days > 3650 then
+        raise exception 'bad args';
+    end if;
+
+    -- تنظيف قديم رخيص
+    delete from public.session_activity where last_seen < v_now - interval '400 days';
+
+    select * into v_row from public.session_activity where session_id = p_session;
+    if not found then
+        insert into public.session_activity(session_id, user_id) values (p_session, p_user)
+        on conflict (session_id) do nothing;
+        return 'ok';
+    end if;
+
+    if v_now - v_row.last_seen > make_interval(days => p_idle_days) then
+        delete from public.session_activity where session_id = p_session;
+        return 'idle';
+    end if;
+
+    if v_now - v_row.first_seen > make_interval(days => p_max_days) then
+        delete from public.session_activity where session_id = p_session;
+        return 'max';
+    end if;
+
+    update public.session_activity set last_seen = v_now, user_id = p_user where session_id = p_session;
+    return 'ok';
+end $$;
+
+
+--
 -- Name: set_super(text, boolean); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2356,6 +5823,7 @@ CREATE FUNCTION public.set_super(p_email text, p_on boolean) RETURNS void
 declare t public.profiles;
 begin
   if not public.is_root() then raise exception 'هذا الإجراء للسوبر أدمن الأساسي فقط'; end if;
+  if not public.has_tab('admins') then raise exception 'forbidden' using errcode = '42501'; end if;
   select * into t from public.profiles where lower(email) = lower(trim(p_email));
   if t.id is null then raise exception 'لا يوجد حساب بهذا البريد. يجب أن يسجّل أولًا.'; end if;
   if exists(select 1 from public.root_admins where user_id = t.id) then
@@ -2363,6 +5831,16 @@ begin
   end if;
   update public.profiles set role = case when p_on then 'admin' else 'student' end where id = t.id;
 end $$;
+
+
+--
+-- Name: student_count(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.student_count() RETURNS bigint
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$ select count(*)::bigint from public.profiles $$;
 
 
 --
@@ -2375,6 +5853,7 @@ CREATE FUNCTION public.study_admin_board() RETURNS TABLE(user_id uuid, name text
     AS $$
 begin
   if not public.is_root() then raise exception 'للسوبر أدمن فقط' using errcode = '42501'; end if;
+  if not public.has_tab('community') then raise exception 'forbidden' using errcode = '42501'; end if;
   return query select b.user_id, coalesce(public.study_name_of(b.user_id), b.nickname), coalesce((select sum(d.seconds) from public.study_daily d where d.user_id = b.user_id), 0) / 60
     from public.study_board b order by 3 desc, 2 limit 500;
 end $$;
@@ -2391,6 +5870,7 @@ CREATE FUNCTION public.study_admin_remove(p_nick text) RETURNS integer
 declare n int;
 begin
   if not public.is_root() then raise exception 'للسوبر أدمن فقط' using errcode = '42501'; end if;
+  if not public.has_tab('community') then raise exception 'forbidden' using errcode = '42501'; end if;
   delete from public.study_board where lower(nickname) = lower(btrim(p_nick));
   get diagnostics n = row_count;
   return n;
@@ -2408,6 +5888,7 @@ CREATE FUNCTION public.study_admin_remove_user(p_user uuid) RETURNS integer
 declare n int;
 begin
   if not public.is_root() then raise exception 'للسوبر أدمن فقط' using errcode = '42501'; end if;
+  if not public.has_tab('community') then raise exception 'forbidden' using errcode = '42501'; end if;
   delete from public.study_board where user_id = p_user;
   get diagnostics n = row_count; return n;
 end $$;
@@ -2557,11 +6038,11 @@ end $$;
 
 CREATE FUNCTION public.submit_agent_feedback(p_rating text, p_question text, p_answer text, p_comment text DEFAULT NULL::text) RETURNS void
     LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
+    SET search_path TO 'public', 'extensions'
     AS $$
 declare v_hdr text := coalesce(current_setting('request.headers', true), '{}')::json->>'x-azu-rl';
 begin
-  if v_hdr is null or v_hdr <> (select v from public.rate_secret where id = 1) then
+  if v_hdr is null or encode(digest(v_hdr,'sha256'),'hex') is distinct from (select token_hash from public.rate_secret where id = 1) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   insert into public.agent_feedback(rating, question, answer, comment)
@@ -2646,6 +6127,217 @@ begin new.updated_at := now(); return new; end $$;
 
 
 --
+-- Name: switch_on(text); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.switch_on(p_key text) RETURNS boolean
+    LANGUAGE sql STABLE SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+  select coalesce((select enabled from public.site_switches where key = p_key), false)
+$$;
+
+
+--
+-- Name: term_answer(integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.term_answer(p_term integer, p_choice integer) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare me uuid := auth.uid(); ok boolean; st smallint; nxt date; pts smallint := 0;
+begin
+    if me is null then raise exception 'auth_required'; end if;
+    ok := (p_choice = p_term);
+    select stage into st from public.term_srs where user_id = me and term_id = p_term;
+    st := coalesce(st, 0);
+    /* ١٠ نقط صح، ٢ نقط لو حاول وغلط — النقط ماتضيعش أبدًا. */
+    pts := case when ok then 10 else 2 end;
+    st := case when ok then least(st + 1, 4) else 0 end;
+    nxt := current_date + (array[1,3,7,21,45])[st + 1];
+    insert into public.term_srs(user_id, term_id, stage, due_on, asked, correct, answered_at)
+    values (me, p_term, st, nxt, 1, case when ok then 1 else 0 end, now())
+    on conflict (user_id, term_id) do update
+       set stage = excluded.stage, due_on = excluded.due_on,
+           asked = public.term_srs.asked + 1,
+           correct = public.term_srs.correct + excluded.correct,
+           answered_at = now();
+    insert into public.term_answers(user_id, term_id, correct, points) values (me, p_term, ok, pts);
+    return jsonb_build_object('correct', ok, 'points', pts,
+        'total', (select coalesce(sum(points),0) from public.term_answers where user_id = me));
+end $$;
+
+
+--
+-- Name: term_board(text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.term_board(p_period text DEFAULT 'week'::text, p_limit integer DEFAULT 20) RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare me uuid := auth.uid(); wk timestamptz := public.term_week_start();
+begin
+    if me is null then raise exception 'auth_required'; end if;
+    return coalesce((
+        select jsonb_agg(jsonb_build_object('name', x.name, 'points', x.points, 'me', x.id = me) order by x.points desc, x.name)
+          from (
+            select p.id, coalesce(nullif(trim(p.full_name), ''), '—') as name,
+                   coalesce(sum(a.points) filter (where p_period <> 'week' or a.answered_at >= wk), 0)::int as points
+              from public.term_answers a
+              join public.profiles p on p.id = a.user_id
+             where (p_period <> 'week' or a.answered_at >= wk)
+             group by p.id, p.full_name
+             having coalesce(sum(a.points) filter (where p_period <> 'week' or a.answered_at >= wk), 0) > 0
+             order by points desc, name
+             limit greatest(1, least(coalesce(p_limit, 20), 100))
+          ) x
+    ), '[]'::jsonb);
+end $$;
+
+
+--
+-- Name: term_notify_run(text, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.term_notify_run(p_secret text, p_max integer DEFAULT 500) RETURNS integer
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare cap int; sent int := 0; r record; today_cnt int;
+begin
+    /* sha256() من pg_catalog: مش محتاجين امتداد pgcrypto، وموجود في كل نسخ Postgres. */
+    if p_secret is null or encode(sha256(convert_to(p_secret, 'UTF8')), 'hex') <> (select ps.token_hash from public.push_secret ps where ps.id) then
+        raise exception 'forbidden';
+    end if;
+    select daily_cap into cap from public.notify_settings where id;
+    cap := coalesce(cap, 5);
+
+    for r in
+        with cand as (
+            select a.user_id,
+                   max(a.answered_at) as last_answer,
+                   (select max(n.created_at) from public.notifications n
+                     where n.user_id = a.user_id and n.event_key = 'term.review') as last_sent,
+                   (select count(*) from public.notifications n
+                     where n.user_id = a.user_id and n.event_key = 'term.review'
+                       and n.created_at >= now() - interval '7 days') as week_sent
+              from public.term_answers a
+             group by a.user_id
+        )
+        select c.user_id, c.last_answer, c.last_sent, c.week_sent, p.faculty, p.department, p.year
+          from cand c
+          join public.profiles p on p.id = c.user_id
+         /* اللي تجاهل آخر إشعار مالوش إشعار تاني */
+         where (c.last_sent is null or c.last_answer > c.last_sent)
+           /* ٣ في الأسبوع بالكتير، وبفاصل ٤٨ ساعة على الأقل */
+           and c.week_sent < 3
+           and (c.last_sent is null or c.last_sent < now() - interval '48 hours')
+           /* لازم يكون فيه حاجة نسأله عنها: مصطلح مستحق أو مصطلح لسه ماشافهوش */
+           and (exists (select 1 from public.term_srs s
+                         where s.user_id = c.user_id and s.due_on <= current_date)
+                or exists (select 1 from public.site_dict d
+                            where d.status = 'live'
+                              and not exists (select 1 from public.term_srs s2
+                                               where s2.user_id = c.user_id and s2.term_id = d.id)))
+         order by c.last_answer asc
+         limit greatest(1, least(coalesce(p_max, 500), 2000))
+    loop
+        select count(*) into today_cnt
+          from public.notifications n
+         where n.status = 'live'
+           and n.created_at >= date_trunc('day', now())
+           and (n.user_id = r.user_id
+                or (n.user_id is null
+                    and coalesce(n.faculty, r.faculty) = r.faculty
+                    and (n.department is null or n.department = r.department)
+                    and (n.year is null or n.year = r.year)));
+        continue when today_cnt >= cap;
+
+        insert into public.notifications(source, event_key, title, body, link, user_id, dedupe_key, created_by)
+        values ('auto', 'term.review',
+                'سؤال مصطلح مستني إجابتك · A term question is waiting',
+                'جاوب سؤال النهاردة من معجم المنصة واكسب ١٠ نقط · Answer today''s term question and earn 10 points',
+                '/review', r.user_id,
+                'term:' || r.user_id::text || ':' || to_char(now(), 'IYYY-IW') || ':' || r.week_sent,
+                null)
+        on conflict (dedupe_key) do nothing;
+        if found then sent := sent + 1; end if;
+    end loop;
+    return sent;
+end $$;
+
+
+--
+-- Name: term_points_me(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.term_points_me() RETURNS jsonb
+    LANGUAGE sql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+    select jsonb_build_object(
+        'total', coalesce(sum(points), 0),
+        'answered', count(*),
+        'correct', count(*) filter (where correct),
+        'week', coalesce(sum(points) filter (where answered_at >= public.term_week_start()), 0))
+      from public.term_answers where user_id = auth.uid();
+$$;
+
+
+--
+-- Name: term_question_next(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.term_question_next() RETURNS jsonb
+    LANGUAGE plpgsql SECURITY DEFINER
+    SET search_path TO 'public'
+    AS $$
+declare me public.profiles; row public.site_dict; alt jsonb;
+begin
+    if auth.uid() is null then raise exception 'auth_required'; end if;
+    select * into me from public.profiles where id = auth.uid();
+    if me.id is null then raise exception 'profile_required'; end if;
+
+    /* الأولوية لمصطلحات مجال/مادة قسم الطالب، ولو مفيش تطابق نرجع للمعجم كله. */
+    select d.* into row
+      from public.site_dict d
+      left join public.term_srs s on s.term_id = d.id and s.user_id = me.id
+     where coalesce(s.due_on, current_date) <= current_date
+       and (d.area ilike '%' || coalesce(me.department,'') || '%' or d.subject ilike '%' || coalesce(me.department,'') || '%')
+     order by coalesce(s.asked, 0) asc, coalesce(s.due_on, current_date) asc, d.pos asc
+     limit 1;
+    if row.id is null then
+        select d.* into row
+          from public.site_dict d
+          left join public.term_srs s on s.term_id = d.id and s.user_id = me.id
+         where coalesce(s.due_on, current_date) <= current_date
+         order by coalesce(s.asked, 0) asc, coalesce(s.due_on, current_date) asc, d.pos asc
+         limit 1;
+    end if;
+    if row.id is null then return null; end if;
+
+    /* ثلاثة اختيارات: المصطلح الصح + اتنين من نفس المجال لو أمكن. */
+    select jsonb_agg(x) into alt from (
+        select jsonb_build_object('id', o.id, 'ar', o.ar, 'en', o.en) as x
+          from public.site_dict o
+         where o.id <> row.id
+         order by (o.area = row.area) desc, o.pos asc
+         limit 2
+    ) q;
+
+    insert into public.term_srs(user_id, term_id, stage, due_on, asked)
+    values (me.id, row.id, 0, current_date, 0)
+    on conflict (user_id, term_id) do nothing;
+
+    return jsonb_build_object(
+        'term_id', row.id, 'en', row.en, 'ar', row.ar, 'def', row.def,
+        'subject', row.subject, 'area', row.area, 'options', coalesce(alt, '[]'::jsonb));
+end $$;
+
+
+--
 -- Name: term_reports_limit(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2677,6 +6369,18 @@ begin
   new.status := 'pending'; new.reviewed_by := null; new.reviewed_at := null;
   return new;
 end $$;
+
+
+--
+-- Name: term_week_start(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.term_week_start() RETURNS timestamp with time zone
+    LANGUAGE sql STABLE
+    AS $$
+    select ((date_trunc('week', (now() at time zone 'Africa/Cairo') - interval '2 days') + interval '2 days')
+            at time zone 'Africa/Cairo');
+$$;
 
 
 --
@@ -2967,6 +6671,42 @@ CREATE TABLE public.about_hearts (
 
 
 --
+-- Name: academic_calendar; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.academic_calendar (
+    id bigint NOT NULL,
+    faculty text NOT NULL,
+    kind text NOT NULL,
+    title_ar text NOT NULL,
+    title_en text NOT NULL,
+    starts_on date NOT NULL,
+    ends_on date,
+    is_approximate boolean DEFAULT false NOT NULL,
+    note_ar text,
+    source_ar text DEFAULT 'الخريطة الزمنية للسنة الدراسية — جامعة الأزهر'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    note_en text,
+    CONSTRAINT academic_calendar_check CHECK (((ends_on IS NULL) OR (ends_on >= starts_on))),
+    CONSTRAINT academic_calendar_kind_check CHECK ((kind = ANY (ARRAY['study'::text, 'exam'::text, 'holiday'::text])))
+);
+
+
+--
+-- Name: academic_calendar_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.academic_calendar ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.academic_calendar_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: academic_courses; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3001,6 +6741,130 @@ CREATE TABLE public.academic_courses (
 
 ALTER TABLE public.academic_courses ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
     SEQUENCE NAME public.academic_courses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: activities; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.activities (
+    id bigint NOT NULL,
+    faculty text NOT NULL,
+    committee text NOT NULL,
+    title_en text NOT NULL,
+    title_ar text,
+    summary_en text,
+    summary_ar text,
+    body_en text,
+    body_ar text,
+    starts_at timestamp with time zone,
+    ends_at timestamp with time zone,
+    all_day boolean DEFAULT false NOT NULL,
+    place text,
+    is_online boolean DEFAULT false NOT NULL,
+    meeting_url text,
+    cover_path text,
+    seats smallint,
+    join_mode text DEFAULT 'none'::text NOT NULL,
+    join_url text,
+    contact_name text,
+    contact_email text,
+    owner_id uuid,
+    status text DEFAULT 'draft'::text NOT NULL,
+    sort_order integer DEFAULT 0 NOT NULL,
+    submitted_at timestamp with time zone,
+    submitted_by uuid,
+    reviewed_at timestamp with time zone,
+    reviewed_by uuid,
+    review_note text,
+    published_at timestamp with time zone,
+    published_by uuid,
+    archived_at timestamp with time zone,
+    archived_by uuid,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    deleted_prev_status text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    is_shared boolean DEFAULT false NOT NULL,
+    CONSTRAINT activities_body_en_check CHECK (((body_en IS NULL) OR (char_length(body_en) <= 6000))),
+    CONSTRAINT activities_check CHECK (((ends_at IS NULL) OR (starts_at IS NULL) OR (ends_at >= starts_at))),
+    CONSTRAINT activities_check1 CHECK (((status <> 'published'::text) OR ((starts_at IS NOT NULL) AND (place IS NOT NULL) AND (summary_en IS NOT NULL) AND (char_length(summary_en) >= 20)))),
+    CONSTRAINT activities_contact_email_check CHECK (((contact_email IS NULL) OR (contact_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$'::text))),
+    CONSTRAINT activities_faculty_check CHECK ((faculty = ANY (ARRAY['boys-cairo'::text, 'girls-cairo'::text, 'boys-assiut'::text, 'girls-assiut'::text]))),
+    CONSTRAINT activities_join_mode_check CHECK ((join_mode = ANY (ARRAY['none'::text, 'request'::text, 'link'::text]))),
+    CONSTRAINT activities_join_url_check CHECK (((join_url IS NULL) OR (join_url ~ '^https://[^\s]{4,300}$'::text))),
+    CONSTRAINT activities_meeting_url_check CHECK (((meeting_url IS NULL) OR (meeting_url ~ '^https://[^\s]{4,300}$'::text))),
+    CONSTRAINT activities_seats_check CHECK (((seats IS NULL) OR ((seats >= 1) AND (seats <= 1000)))),
+    CONSTRAINT activities_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'pending'::text, 'published'::text, 'rejected'::text, 'archived'::text]))),
+    CONSTRAINT activities_summary_en_check CHECK (((summary_en IS NULL) OR (char_length(summary_en) <= 400))),
+    CONSTRAINT activities_title_en_check CHECK (((char_length(title_en) >= 4) AND (char_length(title_en) <= 160)))
+);
+
+
+--
+-- Name: activities_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.activities ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.activities_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: activity_committees; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.activity_committees (
+    id text NOT NULL,
+    name_en text NOT NULL,
+    name_ar text NOT NULL,
+    sort smallint NOT NULL,
+    active boolean DEFAULT true NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT activity_committees_id_check CHECK ((id = ANY (ARRAY['scientific'::text, 'cultural'::text, 'artistic'::text, 'sports'::text, 'social'::text, 'scouts'::text])))
+);
+
+
+--
+-- Name: activity_join_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.activity_join_requests (
+    id bigint NOT NULL,
+    activity_id bigint NOT NULL,
+    profile_id uuid NOT NULL,
+    note text,
+    status text DEFAULT 'pending'::text NOT NULL,
+    decided_by uuid,
+    decided_at timestamp with time zone,
+    decision_note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT activity_join_requests_note_check CHECK (((note IS NULL) OR (char_length(note) <= 300))),
+    CONSTRAINT activity_join_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text, 'waitlisted'::text, 'canceled'::text])))
+);
+
+
+--
+-- Name: activity_join_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.activity_join_requests ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.activity_join_requests_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -3053,8 +6917,43 @@ CREATE TABLE public.admin_grants (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     category text DEFAULT 'basic'::text NOT NULL,
     perms text DEFAULT 'full'::text NOT NULL,
+    can_create boolean DEFAULT false NOT NULL,
+    can_review boolean DEFAULT false NOT NULL,
+    can_publish boolean DEFAULT false NOT NULL,
+    section text,
+    item text,
+    tabs text[],
+    kind text DEFAULT 'faculty_admin'::text NOT NULL,
+    committee text,
+    CONSTRAINT admin_grants_kind_chk CHECK ((kind = ANY (ARRAY['faculty_admin'::text, 'family_officer'::text, 'tab_admin'::text]))),
     CONSTRAINT admin_grants_perms_check CHECK ((perms = ANY (ARRAY['full'::text, 'upload_only'::text]))),
-    CONSTRAINT admin_grants_scope_check CHECK ((scope = ANY (ARRAY['cohort'::text, 'track'::text, 'faculty'::text])))
+    CONSTRAINT admin_grants_scope_check CHECK ((scope = ANY (ARRAY['cohort'::text, 'track'::text, 'faculty'::text, 'section'::text, 'committee'::text, 'item'::text, 'all'::text]))),
+    CONSTRAINT admin_grants_scope_kind_chk CHECK ((((kind = 'faculty_admin'::text) AND (scope = ANY (ARRAY['faculty'::text, 'track'::text, 'cohort'::text, 'section'::text]))) OR ((kind = 'family_officer'::text) AND (scope = ANY (ARRAY['faculty'::text, 'committee'::text, 'section'::text]))) OR ((kind = 'tab_admin'::text) AND (scope = ANY (ARRAY['all'::text, 'faculty'::text, 'track'::text, 'cohort'::text, 'item'::text, 'section'::text]))))),
+    CONSTRAINT admin_grants_tabs_check CHECK (((tabs IS NULL) OR ((cardinality(tabs) >= 1) AND (tabs <@ ARRAY['overview'::text, 'stats'::text, 'community'::text, 'actadm'::text, 'alumadm'::text, 'upload'::text, 'files'::text, 'schedule'::text, 'batch'::text, 'admins'::text, 'team'::text, 'approvals'::text, 'changes'::text, 'grades'::text, 'misses'::text, 'content'::text, 'news'::text, 'opps'::text, 'sch'::text, 'exp'::text, 'sugg'::text, 'msgs'::text, 'notifs'::text, 'acad'::text, 'rescats'::text, 'accounts'::text, 'feedback'::text, 'adocs'::text, 'trash'::text, 'audit'::text, 'logins'::text, 'tools'::text]))))
+);
+
+
+--
+-- Name: admin_grants_backup_20261220; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.admin_grants_backup_20261220 (
+    id bigint,
+    email text,
+    scope text,
+    faculty text,
+    track text,
+    year smallint,
+    created_by uuid,
+    created_at timestamp with time zone,
+    category text,
+    perms text,
+    can_create boolean,
+    can_review boolean,
+    can_publish boolean,
+    section text,
+    item text,
+    tabs text[]
 );
 
 
@@ -3069,6 +6968,18 @@ ALTER TABLE public.admin_grants ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY
     NO MINVALUE
     NO MAXVALUE
     CACHE 1
+);
+
+
+--
+-- Name: admin_notif_reads; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.admin_notif_reads (
+    user_id uuid NOT NULL,
+    notif_key text NOT NULL,
+    read_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT admin_notif_reads_notif_key_check CHECK (((char_length(notif_key) >= 3) AND (char_length(notif_key) <= 80)))
 );
 
 
@@ -3125,8 +7036,12 @@ CREATE TABLE public.agent_feedback (
     question text NOT NULL,
     answer text NOT NULL,
     comment text,
+    handled_at timestamp with time zone,
+    handled_by uuid,
+    note text,
     CONSTRAINT agent_feedback_answer_check CHECK ((length(answer) <= 4000)),
     CONSTRAINT agent_feedback_comment_check CHECK (((comment IS NULL) OR (length(comment) <= 600))),
+    CONSTRAINT agent_feedback_note_check CHECK (((note IS NULL) OR (char_length(note) <= 1000))),
     CONSTRAINT agent_feedback_question_check CHECK ((length(question) <= 600)),
     CONSTRAINT agent_feedback_rating_check CHECK ((rating = ANY (ARRAY['up'::text, 'down'::text])))
 );
@@ -3149,6 +7064,127 @@ CREATE SEQUENCE public.agent_feedback_id_seq
 --
 
 ALTER SEQUENCE public.agent_feedback_id_seq OWNED BY public.agent_feedback.id;
+
+
+--
+-- Name: alumni_contact_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.alumni_contact_requests (
+    id bigint NOT NULL,
+    alumni_id bigint NOT NULL,
+    from_profile_id uuid NOT NULL,
+    purpose text NOT NULL,
+    message text NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    decided_at timestamp with time zone,
+    decided_by uuid,
+    decision_note text,
+    relayed_at timestamp with time zone,
+    relayed_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    expires_at timestamp with time zone DEFAULT (now() + '14 days'::interval) NOT NULL,
+    CONSTRAINT alumni_contact_requests_message_check CHECK (((char_length(message) >= 10) AND (char_length(message) <= 600))),
+    CONSTRAINT alumni_contact_requests_purpose_check CHECK ((purpose = ANY (ARRAY['job'::text, 'mentoring'::text, 'question'::text, 'collaboration'::text]))),
+    CONSTRAINT alumni_contact_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'declined'::text, 'expired'::text, 'canceled'::text])))
+);
+
+
+--
+-- Name: alumni_contact_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.alumni_contact_requests ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.alumni_contact_requests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: alumni_profiles; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.alumni_profiles (
+    id bigint NOT NULL,
+    profile_id uuid,
+    full_name text NOT NULL,
+    faculty text NOT NULL,
+    department text,
+    grad_year smallint,
+    job_title text,
+    employer text,
+    city text,
+    country text DEFAULT 'Egypt'::text,
+    linkedin_url text,
+    portfolio_url text,
+    email text NOT NULL,
+    phone text,
+    email_verified_at timestamp with time zone,
+    verify_token_hash text,
+    verify_sent_at timestamp with time zone,
+    verification text DEFAULT 'unverified'::text NOT NULL,
+    verified_by uuid,
+    verified_at timestamp with time zone,
+    visibility text DEFAULT 'members'::text NOT NULL,
+    open_to_mentoring boolean DEFAULT false NOT NULL,
+    mentoring_topics text[] DEFAULT '{}'::text[] NOT NULL,
+    open_to_contact boolean DEFAULT true NOT NULL,
+    consent_at timestamp with time zone,
+    consent_version text,
+    status text DEFAULT 'pending'::text NOT NULL,
+    owner_id uuid,
+    submitted_at timestamp with time zone,
+    submitted_by uuid,
+    reviewed_at timestamp with time zone,
+    reviewed_by uuid,
+    review_note text,
+    published_at timestamp with time zone,
+    published_by uuid,
+    archived_at timestamp with time zone,
+    archived_by uuid,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    deleted_prev_status text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    verify_expires_at timestamp with time zone,
+    dept_id text,
+    program_id text,
+    full_name_ar text,
+    full_name_en text,
+    CONSTRAINT alumni_profiles_check CHECK (((status <> 'published'::text) OR (consent_at IS NOT NULL))),
+    CONSTRAINT alumni_profiles_email_check CHECK ((email ~ '^[^@\s]+@[^@\s]+\.[^@\s]{2,}$'::text)),
+    CONSTRAINT alumni_profiles_faculty_check CHECK ((faculty = ANY (ARRAY['boys-cairo'::text, 'girls-cairo'::text, 'boys-assiut'::text, 'girls-assiut'::text]))),
+    CONSTRAINT alumni_profiles_full_name_check CHECK (((char_length(full_name) >= 3) AND (char_length(full_name) <= 120))),
+    CONSTRAINT alumni_profiles_grad_year_check CHECK (((grad_year IS NULL) OR ((grad_year >= 1990) AND (grad_year <= 2035)))),
+    CONSTRAINT alumni_profiles_linkedin_url_check CHECK (((linkedin_url IS NULL) OR (linkedin_url ~ '^https://([a-z]{2,3}\.)?linkedin\.com/[^\s]{2,200}$'::text))),
+    CONSTRAINT alumni_profiles_mentoring_topics_check CHECK ((COALESCE(array_length(mentoring_topics, 1), 0) <= 8)),
+    CONSTRAINT alumni_profiles_phone_check CHECK (((phone IS NULL) OR (phone ~ '^\+?[0-9][0-9 \-]{7,18}$'::text))),
+    CONSTRAINT alumni_profiles_portfolio_url_check CHECK (((portfolio_url IS NULL) OR (portfolio_url ~ '^https://[^\s]{4,250}$'::text))),
+    CONSTRAINT alumni_profiles_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'pending'::text, 'published'::text, 'rejected'::text, 'archived'::text]))),
+    CONSTRAINT alumni_profiles_verification_check CHECK ((verification = ANY (ARRAY['unverified'::text, 'email'::text, 'manual'::text]))),
+    CONSTRAINT alumni_profiles_visibility_check CHECK ((visibility = ANY (ARRAY['public'::text, 'members'::text, 'private'::text])))
+);
+
+
+--
+-- Name: alumni_profiles_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.alumni_profiles ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.alumni_profiles_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
 
 
 --
@@ -3180,6 +7216,180 @@ CREATE TABLE public.batch_links (
 
 ALTER TABLE public.batch_links ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
     SEQUENCE NAME public.batch_links_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: calc_saves; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.calc_saves (
+    id bigint NOT NULL,
+    user_id uuid DEFAULT auth.uid() NOT NULL,
+    kind text NOT NULL,
+    summary text NOT NULL,
+    detail jsonb DEFAULT '{}'::jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT calc_saves_kind_check CHECK ((kind = ANY (ARRAY['gpa'::text, 'target'::text])))
+);
+
+
+--
+-- Name: calc_saves_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.calc_saves_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: calc_saves_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.calc_saves_id_seq OWNED BY public.calc_saves.id;
+
+
+--
+-- Name: classmate_notes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.classmate_notes (
+    id bigint NOT NULL,
+    from_user uuid NOT NULL,
+    to_user uuid NOT NULL,
+    body text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    read_at timestamp with time zone,
+    CONSTRAINT classmate_notes_body_check CHECK (((char_length(body) >= 1) AND (char_length(body) <= 500)))
+);
+
+
+--
+-- Name: classmate_notes_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.classmate_notes_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: classmate_notes_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.classmate_notes_id_seq OWNED BY public.classmate_notes.id;
+
+
+--
+-- Name: community_group_link_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.community_group_link_history (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    old_url text NOT NULL,
+    new_url text,
+    reason text,
+    changed_at timestamp with time zone DEFAULT now() NOT NULL,
+    changed_by uuid DEFAULT auth.uid()
+);
+
+
+--
+-- Name: community_group_link_history_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.community_group_link_history ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.community_group_link_history_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: community_group_reports; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.community_group_reports (
+    id bigint NOT NULL,
+    group_id bigint NOT NULL,
+    reporter_id uuid NOT NULL,
+    faculty text NOT NULL,
+    note text,
+    report_day date DEFAULT ((now() AT TIME ZONE 'utc'::text))::date NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: community_group_reports_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.community_group_reports ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.community_group_reports_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: community_groups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.community_groups (
+    id bigint NOT NULL,
+    faculty text NOT NULL,
+    kind text NOT NULL,
+    seq smallint NOT NULL,
+    label text NOT NULL,
+    invite_url text NOT NULL,
+    capacity smallint DEFAULT 1000 NOT NULL,
+    member_count smallint DEFAULT 0 NOT NULL,
+    count_source text DEFAULT 'manual'::text NOT NULL,
+    status text DEFAULT 'open'::text NOT NULL,
+    note text,
+    opened_at timestamp with time zone DEFAULT now() NOT NULL,
+    archived_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_by uuid DEFAULT auth.uid(),
+    CONSTRAINT community_groups_capacity_check CHECK (((capacity >= 10) AND (capacity <= 1024))),
+    CONSTRAINT community_groups_check CHECK (((member_count >= 0) AND (member_count <= capacity))),
+    CONSTRAINT community_groups_count_source_check CHECK ((count_source = ANY (ARRAY['manual'::text, 'estimate'::text]))),
+    CONSTRAINT community_groups_faculty_check CHECK ((faculty = ANY (ARRAY['boys-cairo'::text, 'girls-cairo'::text, 'boys-assiut'::text, 'girls-assiut'::text]))),
+    CONSTRAINT community_groups_invite_url_check CHECK (((char_length(invite_url) <= 300) AND (invite_url ~ '^https://(chat\.whatsapp\.com|www\.whatsapp\.com|whatsapp\.com)/[A-Za-z0-9_/?=&.%-]+$'::text))),
+    CONSTRAINT community_groups_kind_check CHECK ((kind = ANY (ARRAY['students'::text, 'admins'::text]))),
+    CONSTRAINT community_groups_label_check CHECK (((char_length(label) >= 3) AND (char_length(label) <= 60))),
+    CONSTRAINT community_groups_seq_check CHECK (((seq >= 1) AND (seq <= 99))),
+    CONSTRAINT community_groups_status_check CHECK ((status = ANY (ARRAY['open'::text, 'full'::text, 'paused'::text, 'archived'::text])))
+);
+
+
+--
+-- Name: community_groups_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.community_groups ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.community_groups_id_seq
     START WITH 1
     INCREMENT BY 1
     NO MINVALUE
@@ -3243,6 +7453,37 @@ CREATE TABLE public.course_progress (
 --
 
 COMMENT ON TABLE public.course_progress IS 'المقررات اللي الطالب علّم إنه خلصها. الطالب هو اللي بيعلّم بنفسه، والمنصة مش بتتحقق من الدرجات.';
+
+
+--
+-- Name: deck_assets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.deck_assets (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid DEFAULT auth.uid() NOT NULL,
+    deck_id uuid,
+    path text NOT NULL,
+    bytes integer DEFAULT 0 NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT deck_assets_bytes_check CHECK ((bytes >= 0))
+);
+
+
+--
+-- Name: decks; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.decks (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    user_id uuid DEFAULT auth.uid() NOT NULL,
+    title text DEFAULT ''::text NOT NULL,
+    data jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT decks_data_size CHECK ((length((data)::text) <= 262144)),
+    CONSTRAINT decks_title_len CHECK ((char_length(title) <= 200))
+);
 
 
 --
@@ -3322,6 +7563,8 @@ CREATE TABLE public.experiences (
     author_kind text DEFAULT 'student'::text NOT NULL,
     status text DEFAULT 'pending'::text NOT NULL,
     reviewed_at timestamp with time zone,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
     CONSTRAINT experiences_author_kind_check CHECK ((author_kind = ANY (ARRAY['student'::text, 'graduate'::text]))),
     CONSTRAINT experiences_author_name_check CHECK (((author_name IS NULL) OR (char_length(author_name) <= 60))),
     CONSTRAINT experiences_body_check CHECK (((char_length(body) >= 40) AND (char_length(body) <= 4000))),
@@ -3352,6 +7595,56 @@ ALTER SEQUENCE public.experiences_id_seq OWNED BY public.experiences.id;
 
 
 --
+-- Name: faculty_group_admins; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.faculty_group_admins (
+    faculty text NOT NULL,
+    profile_id uuid NOT NULL,
+    role text NOT NULL,
+    assigned_at timestamp with time zone DEFAULT now() NOT NULL,
+    assigned_by uuid DEFAULT auth.uid(),
+    CONSTRAINT fga_faculty_chk CHECK ((faculty = ANY (ARRAY['boys-cairo'::text, 'girls-cairo'::text, 'boys-assiut'::text, 'girls-assiut'::text]))),
+    CONSTRAINT fga_role_chk CHECK ((role = ANY (ARRAY['primary'::text, 'backup'::text])))
+);
+
+
+--
+-- Name: file_share_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.file_share_links (
+    id bigint NOT NULL,
+    file_id bigint NOT NULL,
+    token text NOT NULL,
+    days integer DEFAULT 7 NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    revoked_at timestamp with time zone,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: file_share_links_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.file_share_links_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: file_share_links_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.file_share_links_id_seq OWNED BY public.file_share_links.id;
+
+
+--
 -- Name: files; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3370,7 +7663,10 @@ CREATE TABLE public.files (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     category text DEFAULT 'basic'::text NOT NULL,
     sort_order integer DEFAULT 0 NOT NULL,
-    ext text
+    ext text,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    deleted_prev_status text
 );
 
 
@@ -3389,6 +7685,85 @@ ALTER TABLE public.files ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
 
 
 --
+-- Name: grade_scale; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.grade_scale (
+    id bigint NOT NULL,
+    letter text NOT NULL,
+    points numeric(3,1) NOT NULL,
+    min_percent numeric(5,2) NOT NULL,
+    max_percent numeric(5,2) NOT NULL,
+    label_en text,
+    label_ar text
+);
+
+
+--
+-- Name: grade_scale_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.grade_scale_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: grade_scale_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.grade_scale_id_seq OWNED BY public.grade_scale.id;
+
+
+--
+-- Name: haemo_results; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.haemo_results (
+    id bigint NOT NULL,
+    user_id uuid NOT NULL,
+    mode text NOT NULL,
+    dilution numeric NOT NULL,
+    cells1 integer NOT NULL,
+    cells2 integer,
+    result1 numeric NOT NULL,
+    result2 numeric,
+    result_final numeric NOT NULL,
+    note text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    squares integer DEFAULT 5 NOT NULL,
+    CONSTRAINT haemo_results_cells1_check CHECK ((cells1 > 0)),
+    CONSTRAINT haemo_results_dilution_check CHECK ((dilution >= (1)::numeric)),
+    CONSTRAINT haemo_results_mode_check CHECK ((mode = ANY (ARRAY['rbc'::text, 'wbc'::text, 'plt'::text]))),
+    CONSTRAINT haemo_results_result1_check CHECK ((result1 > (0)::numeric)),
+    CONSTRAINT haemo_results_result_final_check CHECK ((result_final > (0)::numeric)),
+    CONSTRAINT haemo_results_squares_check CHECK ((squares = ANY (ARRAY[4, 5, 25])))
+);
+
+
+--
+-- Name: haemo_results_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.haemo_results_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: haemo_results_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.haemo_results_id_seq OWNED BY public.haemo_results.id;
+
+
+--
 -- Name: inbox_messages; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3404,6 +7779,7 @@ CREATE TABLE public.inbox_messages (
     page text,
     user_id uuid,
     read_at timestamp with time zone,
+    hp text,
     CONSTRAINT inbox_messages_body_check CHECK (((char_length(body) >= 1) AND (char_length(body) <= 5000))),
     CONSTRAINT inbox_messages_email_check CHECK (((email IS NULL) OR (char_length(email) <= 160))),
     CONSTRAINT inbox_messages_kind_check CHECK ((kind = ANY (ARRAY['contact'::text, 'report'::text, 'suggestion'::text]))),
@@ -3521,7 +7897,7 @@ CREATE TABLE public.lab_sims (
     CONSTRAINT lab_sims_status_check CHECK ((status = ANY (ARRAY['live'::text, 'hidden'::text]))),
     CONSTRAINT lab_sims_sub_id_check CHECK (((sub_id = ''::text) OR (sub_id ~ '^[a-z0-9_-]{1,40}$'::text))),
     CONSTRAINT lab_sims_topic_check CHECK (((char_length(topic) >= 3) AND (char_length(topic) <= 200))),
-    CONSTRAINT lab_sims_url_check CHECK (((url IS NULL) OR (url ~ '^https://[^\s]{4,300}$'::text)))
+    CONSTRAINT lab_sims_url_check CHECK (((url IS NULL) OR (url ~ '^https://[^\s]{4,255}$'::text)))
 );
 
 
@@ -3542,6 +7918,67 @@ CREATE SEQUENCE public.lab_sims_id_seq
 --
 
 ALTER SEQUENCE public.lab_sims_id_seq OWNED BY public.lab_sims.id;
+
+
+--
+-- Name: lecture_links; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lecture_links (
+    id bigint NOT NULL,
+    faculty text NOT NULL,
+    department text NOT NULL,
+    year smallint NOT NULL,
+    term smallint NOT NULL,
+    track_index smallint DEFAULT 0 NOT NULL,
+    course_index smallint NOT NULL,
+    course_name text NOT NULL,
+    lecture_no smallint NOT NULL,
+    title text,
+    drive_url text NOT NULL,
+    status text DEFAULT 'live'::text NOT NULL,
+    broken boolean DEFAULT false NOT NULL,
+    checked_at timestamp with time zone,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT lecture_links_no_chk CHECK (((lecture_no >= 1) AND (lecture_no <= 60))),
+    CONSTRAINT lecture_links_title_chk CHECK (((title IS NULL) OR (char_length(title) <= 120))),
+    CONSTRAINT lecture_links_url_chk CHECK ((drive_url ~ '^https://(drive|docs)\.google\.com/'::text))
+);
+
+
+--
+-- Name: lecture_links_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.lecture_links ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY (
+    SEQUENCE NAME public.lecture_links_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
+-- Name: login_guard; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.login_guard (
+    key text NOT NULL,
+    fails integer DEFAULT 0 NOT NULL,
+    window_start timestamp with time zone DEFAULT now() NOT NULL,
+    locked_until timestamp with time zone
+);
+
+
+--
+-- Name: TABLE login_guard; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.login_guard IS 'عدّاد محاولات الدخول الفاشلة وقفلها المؤقت. لا يُقرأ من المتصفح: الدوال فقط.';
 
 
 --
@@ -3582,6 +8019,9 @@ CREATE TABLE public.news (
     source_href text,
     status text DEFAULT 'live'::text NOT NULL,
     lang text DEFAULT 'ar'::text NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    deleted_prev_status text,
     CONSTRAINT news_body_check CHECK (((char_length(body) >= 10) AND (char_length(body) <= 4000))),
     CONSTRAINT news_chip_check CHECK (((char_length(chip) >= 2) AND (char_length(chip) <= 40))),
     CONSTRAINT news_image_alt_check CHECK (((image_alt IS NULL) OR (char_length(image_alt) <= 300))),
@@ -3618,6 +8058,19 @@ CREATE SEQUENCE public.news_id_seq
 --
 
 ALTER SEQUENCE public.news_id_seq OWNED BY public.news.id;
+
+
+--
+-- Name: notif_exam_settings; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.notif_exam_settings (
+    id boolean DEFAULT true NOT NULL,
+    enabled boolean DEFAULT true NOT NULL,
+    due_hour time without time zone DEFAULT '09:00:00'::time without time zone NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT notif_exam_settings_id_check CHECK (id)
+);
 
 
 --
@@ -3704,6 +8157,9 @@ CREATE TABLE public.opportunities (
     source_url text NOT NULL,
     last_verified date DEFAULT CURRENT_DATE NOT NULL,
     status text DEFAULT 'published'::text NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    alumni_id bigint,
     CONSTRAINT opportunities_apply_url_check CHECK (((apply_url IS NULL) OR (apply_url ~ '^https://[^\s]{4,250}$'::text))),
     CONSTRAINT opportunities_audience_check CHECK (((audience IS NULL) OR (char_length(audience) <= 200))),
     CONSTRAINT opportunities_check CHECK (((opens_at IS NULL) OR (closes_at IS NULL) OR (closes_at >= opens_at))),
@@ -3714,7 +8170,7 @@ CREATE TABLE public.opportunities (
     CONSTRAINT opportunities_section_check CHECK ((section = ANY (ARRAY['scholarships_training'::text, 'jobs'::text, 'conferences_competitions'::text, 'career'::text]))),
     CONSTRAINT opportunities_source_url_check CHECK ((source_url ~ '^https://[^\s]{4,250}$'::text)),
     CONSTRAINT opportunities_specialties_check CHECK ((COALESCE(array_length(specialties, 1), 0) <= 20)),
-    CONSTRAINT opportunities_status_check CHECK ((status = ANY (ARRAY['published'::text, 'hidden'::text]))),
+    CONSTRAINT opportunities_status_check CHECK ((status = ANY (ARRAY['published'::text, 'hidden'::text, 'pending'::text]))),
     CONSTRAINT opportunities_title_check CHECK (((char_length(title) >= 4) AND (char_length(title) <= 200)))
 );
 
@@ -3736,6 +8192,38 @@ CREATE SEQUENCE public.opportunities_id_seq
 --
 
 ALTER SEQUENCE public.opportunities_id_seq OWNED BY public.opportunities.id;
+
+
+--
+-- Name: opportunities_live; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.opportunities_live WITH (security_invoker='on') AS
+ SELECT id,
+    created_at,
+    updated_at,
+    created_by,
+    section,
+    title,
+    org,
+    kind,
+    description,
+    specialties,
+    audience,
+    conditions,
+    opens_at,
+    closes_at,
+    apply_url,
+    source_url,
+    last_verified,
+    status,
+    deleted_at,
+    deleted_by,
+    alumni_id,
+    public.opp_state(opens_at, closes_at) AS state,
+    (closes_at - ((now() AT TIME ZONE 'Africa/Cairo'::text))::date) AS days_left
+   FROM public.opportunities o
+  WHERE ((status = 'published'::text) AND (deleted_at IS NULL));
 
 
 --
@@ -3868,6 +8356,41 @@ COMMENT ON COLUMN public.portfolio_profile.show_email IS 'هل يظهر بريد
 
 
 --
+-- Name: profile_change_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.profile_change_requests (
+    id bigint NOT NULL,
+    profile_id uuid NOT NULL,
+    req_faculty text,
+    req_department text,
+    req_year smallint,
+    req_track text,
+    note text,
+    status text DEFAULT 'pending'::text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    decided_by uuid,
+    decided_at timestamp with time zone,
+    decision_note text,
+    CONSTRAINT profile_change_requests_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))
+);
+
+
+--
+-- Name: profile_change_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.profile_change_requests ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.profile_change_requests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
+);
+
+
+--
 -- Name: profile_scopes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -3895,10 +8418,23 @@ CREATE TABLE public.profiles (
     email text,
     track text,
     status text DEFAULT 'active'::text NOT NULL,
-    lang text DEFAULT 'en'::text NOT NULL,
+    lang text DEFAULT 'ar'::text NOT NULL,
+    account_kind text DEFAULT 'student'::text NOT NULL,
+    email_verified_at timestamp with time zone,
+    account_type text DEFAULT 'student'::text NOT NULL,
+    CONSTRAINT profiles_account_kind_chk CHECK ((account_kind = ANY (ARRAY['student'::text, 'alumni'::text]))),
+    CONSTRAINT profiles_account_type_check CHECK ((account_type = ANY (ARRAY['student'::text, 'alumni'::text, 'student_azhar'::text, 'student_other'::text, 'alumni_azhar'::text, 'alumni_other'::text, 'parent'::text, 'professor'::text]))),
+    CONSTRAINT profiles_faculty_valid CHECK (((faculty IS NULL) OR (faculty = ANY (public.faculty_ids())))),
     CONSTRAINT profiles_lang_check CHECK ((lang = ANY (ARRAY['en'::text, 'ar'::text]))),
     CONSTRAINT profiles_status_check CHECK ((status = ANY (ARRAY['active'::text, 'suspended'::text])))
 );
+
+
+--
+-- Name: COLUMN profiles.email_verified_at; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.profiles.email_verified_at IS 'When the student proved the address with the code from the confirmation email. NULL means the notice stays on screen.';
 
 
 --
@@ -3920,7 +8456,7 @@ CREATE TABLE public.program_settings (
     careers text[],
     gains text[],
     CONSTRAINT program_settings_about_check CHECK (((about IS NULL) OR (char_length(about) <= 2000))),
-    CONSTRAINT program_settings_careers_check CHECK (((careers IS NULL) OR (COALESCE(array_length(careers, 1), 0) <= 10))),
+    CONSTRAINT program_settings_careers_check CHECK (((careers IS NULL) OR (COALESCE(array_length(careers, 1), 0) <= 25))),
     CONSTRAINT program_settings_duration_check CHECK (((duration IS NULL) OR (char_length(duration) <= 120))),
     CONSTRAINT program_settings_gains_check CHECK (((gains IS NULL) OR (COALESCE(array_length(gains, 1), 0) <= 10))),
     CONSTRAINT program_settings_highlight_text_check CHECK (((highlight_text IS NULL) OR (char_length(highlight_text) <= 1000))),
@@ -4048,6 +8584,7 @@ CREATE TABLE public.resource_categories (
     icon text DEFAULT 'books'::text NOT NULL,
     pos integer DEFAULT 0 NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    en text,
     CONSTRAINT resource_categories_ar_check CHECK (((char_length(ar) >= 1) AND (char_length(ar) <= 60))),
     CONSTRAINT resource_categories_icon_check CHECK ((icon ~ '^[a-z][a-z-]{0,30}$'::text)),
     CONSTRAINT resource_categories_id_check CHECK ((id ~ '^[a-z][a-z0-9-]{0,30}$'::text)),
@@ -4056,11 +8593,96 @@ CREATE TABLE public.resource_categories (
 
 
 --
+-- Name: COLUMN resource_categories.en; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON COLUMN public.resource_categories.en IS 'English category name shown when the site language is English. NULL falls back to the Arabic name.';
+
+
+--
 -- Name: root_admins; Type: TABLE; Schema: public; Owner: -
 --
 
 CREATE TABLE public.root_admins (
     user_id uuid NOT NULL
+);
+
+
+--
+-- Name: sample_suggestions; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.sample_suggestions (
+    id bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    user_id uuid,
+    name_ar text NOT NULL,
+    name_en text NOT NULL,
+    img_4x text NOT NULL,
+    img_10x text NOT NULL,
+    img_40x text NOT NULL,
+    img_100x text NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL
+);
+
+
+--
+-- Name: sample_suggestions_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.sample_suggestions_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: sample_suggestions_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.sample_suggestions_id_seq OWNED BY public.sample_suggestions.id;
+
+
+--
+-- Name: scheduled_notifications; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.scheduled_notifications (
+    id bigint NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    created_by uuid DEFAULT auth.uid(),
+    title text NOT NULL,
+    body text DEFAULT ''::text NOT NULL,
+    link text,
+    faculty text,
+    department text,
+    year smallint,
+    send_at timestamp with time zone NOT NULL,
+    tz text DEFAULT 'Africa/Cairo'::text NOT NULL,
+    status text DEFAULT 'pending'::text NOT NULL,
+    sent_at timestamp with time zone,
+    sent_notification_id bigint,
+    CONSTRAINT scheduled_notifications_body_check CHECK ((char_length(body) <= 600)),
+    CONSTRAINT scheduled_notifications_link_check CHECK (((link IS NULL) OR ((char_length(link) <= 200) AND (link ~~ '/%'::text)))),
+    CONSTRAINT scheduled_notifications_status_check CHECK ((status = ANY (ARRAY['pending'::text, 'sent'::text, 'canceled'::text]))),
+    CONSTRAINT scheduled_notifications_title_check CHECK (((char_length(title) >= 2) AND (char_length(title) <= 140))),
+    CONSTRAINT scheduled_notifications_tz_check CHECK (((char_length(tz) >= 3) AND (char_length(tz) <= 40)))
+);
+
+
+--
+-- Name: scheduled_notifications_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+ALTER TABLE public.scheduled_notifications ALTER COLUMN id ADD GENERATED BY DEFAULT AS IDENTITY (
+    SEQUENCE NAME public.scheduled_notifications_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1
 );
 
 
@@ -4138,6 +8760,16 @@ CREATE TABLE public.scholarships (
     extra_label text,
     extra_url text,
     pub text DEFAULT 'published'::text NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
+    coverage_en text[],
+    eligibility_en text[],
+    conditions_en text[],
+    deadline_en text,
+    status_note_en text,
+    country_en text,
+    extra_label_en text,
+    deadline_on date,
     CONSTRAINT scholarships_ar_check CHECK (((char_length(ar) >= 2) AND (char_length(ar) <= 200))),
     CONSTRAINT scholarships_cc_check CHECK ((COALESCE(array_length(cc, 1), 0) <= 10)),
     CONSTRAINT scholarships_check CHECK (((extra_label IS NULL) = (extra_url IS NULL))),
@@ -4156,6 +8788,57 @@ CREATE TABLE public.scholarships (
     CONSTRAINT scholarships_status_note_check CHECK (((status_note IS NULL) OR (char_length(status_note) <= 300))),
     CONSTRAINT scholarships_url_check CHECK ((url ~ '^https://[^\s]{4,250}$'::text))
 );
+
+
+--
+-- Name: search_misses; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.search_misses (
+    id bigint NOT NULL,
+    term text NOT NULL,
+    lang text,
+    faculty text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: search_misses_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.search_misses_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: search_misses_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.search_misses_id_seq OWNED BY public.search_misses.id;
+
+
+--
+-- Name: session_activity; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.session_activity (
+    session_id uuid NOT NULL,
+    user_id uuid NOT NULL,
+    first_seen timestamp with time zone DEFAULT now() NOT NULL,
+    last_seen timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: TABLE session_activity; Type: COMMENT; Schema: public; Owner: -
+--
+
+COMMENT ON TABLE public.session_activity IS 'آخر استخدام لكل جلسة دخول. يكتبها الـWorker فقط عند تجديد التوكن.';
 
 
 --
@@ -4201,6 +8884,7 @@ CREATE TABLE public.site_dict (
     status text DEFAULT 'live'::text NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_by uuid DEFAULT auth.uid(),
+    linkable boolean DEFAULT false NOT NULL,
     CONSTRAINT site_dict_ar_check CHECK (((char_length(ar) >= 1) AND (char_length(ar) <= 120))),
     CONSTRAINT site_dict_area_check CHECK (((char_length(area) >= 1) AND (char_length(area) <= 120))),
     CONSTRAINT site_dict_def_check CHECK (((char_length(def) >= 5) AND (char_length(def) <= 1500))),
@@ -4281,6 +8965,39 @@ CREATE TABLE public.site_switches (
     updated_by uuid,
     CONSTRAINT site_switches_key_check CHECK ((key ~ '^[a-z]{3,20}$'::text))
 );
+
+
+--
+-- Name: student_activity; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.student_activity (
+    id bigint NOT NULL,
+    user_id uuid NOT NULL,
+    kind text NOT NULL,
+    detail text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT student_activity_kind_check CHECK ((kind = ANY (ARRAY['file_open'::text, 'tool_use'::text, 'note_sent'::text, 'note_read'::text, 'login'::text])))
+);
+
+
+--
+-- Name: student_activity_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.student_activity_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: student_activity_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.student_activity_id_seq OWNED BY public.student_activity.id;
 
 
 --
@@ -4372,9 +9089,11 @@ CREATE TABLE public.suggestions (
     archived boolean DEFAULT false NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    deleted_at timestamp with time zone,
+    deleted_by uuid,
     CONSTRAINT suggestions_admin_notes_check CHECK (((admin_notes IS NULL) OR (char_length(admin_notes) <= 2000))),
     CONSTRAINT suggestions_attachment_key_check CHECK (((attachment_key IS NULL) OR (attachment_key ~ '^sugg/[0-9a-f-]{36}/[a-z0-9-]+\.(jpg|jpeg|png|webp)$'::text))),
-    CONSTRAINT suggestions_category_check CHECK ((category = ANY (ARRAY['suggestion'::text, 'complaint'::text, 'technical'::text, 'inquiry'::text, 'praise'::text]))),
+    CONSTRAINT suggestions_category_check CHECK ((category = ANY (ARRAY['suggestion'::text, 'complaint'::text, 'technical'::text, 'inquiry'::text, 'praise'::text, 'sample'::text]))),
     CONSTRAINT suggestions_contact_email_check CHECK (((contact_email ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'::text) AND (char_length(contact_email) <= 120))),
     CONSTRAINT suggestions_contact_name_check CHECK (((char_length(contact_name) >= 2) AND (char_length(contact_name) <= 80))),
     CONSTRAINT suggestions_description_check CHECK (((char_length(description) >= 20) AND (char_length(description) <= 4000))),
@@ -4401,6 +9120,39 @@ CREATE SEQUENCE public.suggestions_id_seq
 --
 
 ALTER SEQUENCE public.suggestions_id_seq OWNED BY public.suggestions.id;
+
+
+--
+-- Name: term_answers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.term_answers (
+    id bigint NOT NULL,
+    user_id uuid NOT NULL,
+    term_id integer NOT NULL,
+    correct boolean NOT NULL,
+    points smallint DEFAULT 0 NOT NULL,
+    answered_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: term_answers_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.term_answers_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: term_answers_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.term_answers_id_seq OWNED BY public.term_answers.id;
 
 
 --
@@ -4449,6 +9201,22 @@ ALTER TABLE public.term_reports ALTER COLUMN id ADD GENERATED ALWAYS AS IDENTITY
 
 
 --
+-- Name: term_srs; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.term_srs (
+    user_id uuid NOT NULL,
+    term_id integer NOT NULL,
+    stage smallint DEFAULT 0 NOT NULL,
+    due_on date DEFAULT CURRENT_DATE NOT NULL,
+    asked integer DEFAULT 0 NOT NULL,
+    correct integer DEFAULT 0 NOT NULL,
+    answered_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: term_suggestions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -4485,6 +9253,60 @@ ALTER TABLE public.term_suggestions ALTER COLUMN id ADD GENERATED ALWAYS AS IDEN
     NO MAXVALUE
     CACHE 1
 );
+
+
+--
+-- Name: v_alumni_opportunities; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_alumni_opportunities AS
+ SELECT o.id,
+    o.title,
+    o.org,
+    o.kind,
+    o.section,
+    o.description,
+    o.specialties,
+    o.opens_at,
+    o.closes_at,
+    o.apply_url,
+    o.source_url,
+    o.last_verified,
+    o.created_at,
+    o.alumni_id,
+    ap.full_name AS posted_by,
+    o.status
+   FROM (public.opportunities o
+     LEFT JOIN public.alumni_profiles ap ON ((ap.id = o.alumni_id)))
+  WHERE ((o.alumni_id IS NOT NULL) AND (o.deleted_at IS NULL) AND (o.status = ANY (ARRAY['published'::text, 'pending'::text])) AND (o.section = ANY (ARRAY['jobs'::text, 'career'::text, 'scholarships_training'::text])) AND ((o.closes_at IS NULL) OR (o.closes_at >= CURRENT_DATE)) AND public.switch_on('alumni'::text));
+
+
+--
+-- Name: v_alumni_public; Type: VIEW; Schema: public; Owner: -
+--
+
+CREATE VIEW public.v_alumni_public AS
+ SELECT id,
+    full_name,
+    faculty,
+    department,
+    grad_year,
+    job_title,
+    employer,
+    city,
+    country,
+    linkedin_url,
+    portfolio_url,
+    open_to_mentoring,
+    mentoring_topics,
+    verification,
+    visibility,
+    dept_id,
+    program_id,
+    full_name_ar,
+    full_name_en
+   FROM public.alumni_profiles a
+  WHERE ((status = 'published'::text) AND (deleted_at IS NULL) AND (visibility = ANY (ARRAY['public'::text, 'members'::text])) AND public.switch_on('alumnidir'::text) AND public.is_active_user());
 
 
 --
@@ -4617,6 +9439,20 @@ ALTER TABLE ONLY public.agent_feedback ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: calc_saves id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.calc_saves ALTER COLUMN id SET DEFAULT nextval('public.calc_saves_id_seq'::regclass);
+
+
+--
+-- Name: classmate_notes id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.classmate_notes ALTER COLUMN id SET DEFAULT nextval('public.classmate_notes_id_seq'::regclass);
+
+
+--
 -- Name: content_history id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -4635,6 +9471,27 @@ ALTER TABLE ONLY public.error_logs ALTER COLUMN id SET DEFAULT nextval('public.e
 --
 
 ALTER TABLE ONLY public.experiences ALTER COLUMN id SET DEFAULT nextval('public.experiences_id_seq'::regclass);
+
+
+--
+-- Name: file_share_links id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.file_share_links ALTER COLUMN id SET DEFAULT nextval('public.file_share_links_id_seq'::regclass);
+
+
+--
+-- Name: grade_scale id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grade_scale ALTER COLUMN id SET DEFAULT nextval('public.grade_scale_id_seq'::regclass);
+
+
+--
+-- Name: haemo_results id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.haemo_results ALTER COLUMN id SET DEFAULT nextval('public.haemo_results_id_seq'::regclass);
 
 
 --
@@ -4687,10 +9544,31 @@ ALTER TABLE ONLY public.push_subscriptions ALTER COLUMN id SET DEFAULT nextval('
 
 
 --
+-- Name: sample_suggestions id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sample_suggestions ALTER COLUMN id SET DEFAULT nextval('public.sample_suggestions_id_seq'::regclass);
+
+
+--
+-- Name: search_misses id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.search_misses ALTER COLUMN id SET DEFAULT nextval('public.search_misses_id_seq'::regclass);
+
+
+--
 -- Name: site_faq id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.site_faq ALTER COLUMN id SET DEFAULT nextval('public.site_faq_id_seq'::regclass);
+
+
+--
+-- Name: student_activity id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.student_activity ALTER COLUMN id SET DEFAULT nextval('public.student_activity_id_seq'::regclass);
 
 
 --
@@ -4705,6 +9583,13 @@ ALTER TABLE ONLY public.suggestion_status_history ALTER COLUMN id SET DEFAULT ne
 --
 
 ALTER TABLE ONLY public.suggestions ALTER COLUMN id SET DEFAULT nextval('public.suggestions_id_seq'::regclass);
+
+
+--
+-- Name: term_answers id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.term_answers ALTER COLUMN id SET DEFAULT nextval('public.term_answers_id_seq'::regclass);
 
 
 --
@@ -4740,6 +9625,14 @@ ALTER TABLE ONLY public.about_hearts
 
 
 --
+-- Name: academic_calendar academic_calendar_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.academic_calendar
+    ADD CONSTRAINT academic_calendar_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: academic_courses academic_courses_faculty_dept_year_track_term_pos_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4753,6 +9646,30 @@ ALTER TABLE ONLY public.academic_courses
 
 ALTER TABLE ONLY public.academic_courses
     ADD CONSTRAINT academic_courses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: activities activities_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activities
+    ADD CONSTRAINT activities_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: activity_committees activity_committees_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activity_committees
+    ADD CONSTRAINT activity_committees_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: activity_join_requests activity_join_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activity_join_requests
+    ADD CONSTRAINT activity_join_requests_pkey PRIMARY KEY (id);
 
 
 --
@@ -4772,6 +9689,14 @@ ALTER TABLE ONLY public.admin_grants
 
 
 --
+-- Name: admin_notif_reads admin_notif_reads_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.admin_notif_reads
+    ADD CONSTRAINT admin_notif_reads_pkey PRIMARY KEY (user_id, notif_key);
+
+
+--
 -- Name: admin_requests admin_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4785,6 +9710,22 @@ ALTER TABLE ONLY public.admin_requests
 
 ALTER TABLE ONLY public.agent_feedback
     ADD CONSTRAINT agent_feedback_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: alumni_contact_requests alumni_contact_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alumni_contact_requests
+    ADD CONSTRAINT alumni_contact_requests_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: alumni_profiles alumni_profiles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alumni_profiles
+    ADD CONSTRAINT alumni_profiles_pkey PRIMARY KEY (id);
 
 
 --
@@ -4804,6 +9745,54 @@ ALTER TABLE ONLY public.batch_links
 
 
 --
+-- Name: calc_saves calc_saves_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.calc_saves
+    ADD CONSTRAINT calc_saves_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: classmate_notes classmate_notes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.classmate_notes
+    ADD CONSTRAINT classmate_notes_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: community_group_link_history community_group_link_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.community_group_link_history
+    ADD CONSTRAINT community_group_link_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: community_group_reports community_group_reports_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.community_group_reports
+    ADD CONSTRAINT community_group_reports_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: community_groups community_groups_faculty_kind_seq_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.community_groups
+    ADD CONSTRAINT community_groups_faculty_kind_seq_key UNIQUE (faculty, kind, seq) DEFERRABLE INITIALLY DEFERRED;
+
+
+--
+-- Name: community_groups community_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.community_groups
+    ADD CONSTRAINT community_groups_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: content_history content_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4817,6 +9806,30 @@ ALTER TABLE ONLY public.content_history
 
 ALTER TABLE ONLY public.course_progress
     ADD CONSTRAINT course_progress_pkey PRIMARY KEY (user_id, course_key);
+
+
+--
+-- Name: deck_assets deck_assets_path_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deck_assets
+    ADD CONSTRAINT deck_assets_path_key UNIQUE (path);
+
+
+--
+-- Name: deck_assets deck_assets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deck_assets
+    ADD CONSTRAINT deck_assets_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: decks decks_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.decks
+    ADD CONSTRAINT decks_pkey PRIMARY KEY (id);
 
 
 --
@@ -4852,11 +9865,67 @@ ALTER TABLE ONLY public.experiences
 
 
 --
+-- Name: faculty_group_admins fga_person_uniq; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faculty_group_admins
+    ADD CONSTRAINT fga_person_uniq UNIQUE (faculty, profile_id);
+
+
+--
+-- Name: faculty_group_admins fga_uniq; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faculty_group_admins
+    ADD CONSTRAINT fga_uniq UNIQUE (faculty, role);
+
+
+--
+-- Name: file_share_links file_share_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.file_share_links
+    ADD CONSTRAINT file_share_links_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: file_share_links file_share_links_token_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.file_share_links
+    ADD CONSTRAINT file_share_links_token_key UNIQUE (token);
+
+
+--
 -- Name: files files_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.files
     ADD CONSTRAINT files_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: grade_scale grade_scale_letter_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grade_scale
+    ADD CONSTRAINT grade_scale_letter_key UNIQUE (letter);
+
+
+--
+-- Name: grade_scale grade_scale_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grade_scale
+    ADD CONSTRAINT grade_scale_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: haemo_results haemo_results_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.haemo_results
+    ADD CONSTRAINT haemo_results_pkey PRIMARY KEY (id);
 
 
 --
@@ -4900,6 +9969,30 @@ ALTER TABLE ONLY public.lab_sims
 
 
 --
+-- Name: lecture_links lecture_links_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lecture_links
+    ADD CONSTRAINT lecture_links_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lecture_links lecture_links_unique; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lecture_links
+    ADD CONSTRAINT lecture_links_unique UNIQUE (faculty, department, year, term, track_index, course_index, lecture_no);
+
+
+--
+-- Name: login_guard login_guard_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.login_guard
+    ADD CONSTRAINT login_guard_pkey PRIMARY KEY (key);
+
+
+--
 -- Name: my_schedule my_schedule_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4913,6 +10006,14 @@ ALTER TABLE ONLY public.my_schedule
 
 ALTER TABLE ONLY public.news
     ADD CONSTRAINT news_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: notif_exam_settings notif_exam_settings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.notif_exam_settings
+    ADD CONSTRAINT notif_exam_settings_pkey PRIMARY KEY (id);
 
 
 --
@@ -4993,6 +10094,14 @@ ALTER TABLE ONLY public.portfolio_items
 
 ALTER TABLE ONLY public.portfolio_profile
     ADD CONSTRAINT portfolio_profile_pkey PRIMARY KEY (user_id);
+
+
+--
+-- Name: profile_change_requests profile_change_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profile_change_requests
+    ADD CONSTRAINT profile_change_requests_pkey PRIMARY KEY (id);
 
 
 --
@@ -5084,6 +10193,22 @@ ALTER TABLE ONLY public.root_admins
 
 
 --
+-- Name: sample_suggestions sample_suggestions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.sample_suggestions
+    ADD CONSTRAINT sample_suggestions_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: scheduled_notifications scheduled_notifications_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scheduled_notifications
+    ADD CONSTRAINT scheduled_notifications_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schedules schedules_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5097,6 +10222,22 @@ ALTER TABLE ONLY public.schedules
 
 ALTER TABLE ONLY public.scholarships
     ADD CONSTRAINT scholarships_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: search_misses search_misses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.search_misses
+    ADD CONSTRAINT search_misses_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: session_activity session_activity_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.session_activity
+    ADD CONSTRAINT session_activity_pkey PRIMARY KEY (session_id);
 
 
 --
@@ -5137,6 +10278,14 @@ ALTER TABLE ONLY public.site_faq
 
 ALTER TABLE ONLY public.site_switches
     ADD CONSTRAINT site_switches_pkey PRIMARY KEY (key);
+
+
+--
+-- Name: student_activity student_activity_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.student_activity
+    ADD CONSTRAINT student_activity_pkey PRIMARY KEY (id);
 
 
 --
@@ -5188,6 +10337,14 @@ ALTER TABLE ONLY public.suggestions
 
 
 --
+-- Name: term_answers term_answers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.term_answers
+    ADD CONSTRAINT term_answers_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: term_misses term_misses_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5201,6 +10358,14 @@ ALTER TABLE ONLY public.term_misses
 
 ALTER TABLE ONLY public.term_reports
     ADD CONSTRAINT term_reports_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: term_srs term_srs_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.term_srs
+    ADD CONSTRAINT term_srs_pkey PRIMARY KEY (user_id, term_id);
 
 
 --
@@ -5273,6 +10438,48 @@ CREATE UNIQUE INDEX acad_unique_code ON public.academic_courses USING btree (fac
 
 
 --
+-- Name: acr_inbox_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX acr_inbox_idx ON public.alumni_contact_requests USING btree (alumni_id, created_at DESC);
+
+
+--
+-- Name: acr_one_pending_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX acr_one_pending_idx ON public.alumni_contact_requests USING btree (alumni_id, from_profile_id) WHERE (status = 'pending'::text);
+
+
+--
+-- Name: acr_rate_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX acr_rate_idx ON public.alumni_contact_requests USING btree (from_profile_id, created_at DESC);
+
+
+--
+-- Name: activities_feed_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX activities_feed_idx ON public.activities USING btree (faculty, committee, starts_at DESC) WHERE ((status = 'published'::text) AND (deleted_at IS NULL));
+
+
+--
+-- Name: activities_owner_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX activities_owner_idx ON public.activities USING btree (owner_id, updated_at DESC);
+
+
+--
+-- Name: activities_queue_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX activities_queue_idx ON public.activities USING btree (faculty, submitted_at) WHERE (status = 'pending'::text);
+
+
+--
 -- Name: admin_audit_signin_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5308,10 +10515,94 @@ CREATE INDEX agent_feedback_created_idx ON public.agent_feedback USING btree (cr
 
 
 --
+-- Name: ajr_one_live_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX ajr_one_live_idx ON public.activity_join_requests USING btree (activity_id, profile_id) WHERE (status = ANY (ARRAY['pending'::text, 'approved'::text, 'waitlisted'::text]));
+
+
+--
+-- Name: ajr_queue_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX ajr_queue_idx ON public.activity_join_requests USING btree (activity_id, created_at) WHERE (status = 'pending'::text);
+
+
+--
+-- Name: alumni_dir_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX alumni_dir_idx ON public.alumni_profiles USING btree (faculty, grad_year DESC) WHERE ((status = 'published'::text) AND (deleted_at IS NULL));
+
+
+--
+-- Name: alumni_mentor_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX alumni_mentor_idx ON public.alumni_profiles USING btree (faculty) WHERE (open_to_mentoring AND (status = 'published'::text));
+
+
+--
+-- Name: alumni_one_live_per_profile; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX alumni_one_live_per_profile ON public.alumni_profiles USING btree (profile_id) WHERE ((profile_id IS NOT NULL) AND (deleted_at IS NULL));
+
+
+--
+-- Name: calc_saves_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX calc_saves_user_idx ON public.calc_saves USING btree (user_id, created_at DESC);
+
+
+--
+-- Name: cglh_group_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX cglh_group_idx ON public.community_group_link_history USING btree (group_id, changed_at DESC);
+
+
+--
+-- Name: cgr_group_time_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX cgr_group_time_idx ON public.community_group_reports USING btree (group_id, created_at DESC);
+
+
+--
+-- Name: cgr_one_per_day; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX cgr_one_per_day ON public.community_group_reports USING btree (group_id, reporter_id, report_day);
+
+
+--
+-- Name: community_groups_pick_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX community_groups_pick_idx ON public.community_groups USING btree (faculty, kind, status, seq);
+
+
+--
 -- Name: content_history_ts_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX content_history_ts_idx ON public.content_history USING btree (ts DESC, id DESC);
+
+
+--
+-- Name: deck_assets_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX deck_assets_user_idx ON public.deck_assets USING btree (user_id);
+
+
+--
+-- Name: decks_user_updated_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX decks_user_updated_idx ON public.decks USING btree (user_id, updated_at DESC);
 
 
 --
@@ -5336,6 +10627,13 @@ CREATE INDEX experiences_status_created_idx ON public.experiences USING btree (s
 
 
 --
+-- Name: file_share_links_file_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX file_share_links_file_idx ON public.file_share_links USING btree (file_id);
+
+
+--
 -- Name: files_course_order_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5347,6 +10645,13 @@ CREATE INDEX files_course_order_idx ON public.files USING btree (faculty, depart
 --
 
 CREATE INDEX files_scope_idx ON public.files USING btree (faculty, department, status, year);
+
+
+--
+-- Name: haemo_results_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX haemo_results_user_idx ON public.haemo_results USING btree (user_id, created_at DESC);
 
 
 --
@@ -5392,6 +10697,13 @@ CREATE INDEX news_status_date_idx ON public.news USING btree (status, news_date 
 
 
 --
+-- Name: notification_reads_notif_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX notification_reads_notif_idx ON public.notification_reads USING btree (notification_id);
+
+
+--
 -- Name: notifications_audience_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5427,6 +10739,20 @@ CREATE INDEX opp_status_section_close_idx ON public.opportunities USING btree (s
 
 
 --
+-- Name: pcr_profile_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX pcr_profile_idx ON public.profile_change_requests USING btree (profile_id, created_at DESC);
+
+
+--
+-- Name: pcr_status_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX pcr_status_idx ON public.profile_change_requests USING btree (status, created_at DESC);
+
+
+--
 -- Name: pending_profile_writes_email_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5455,6 +10781,34 @@ CREATE INDEX portfolio_items_owner_idx ON public.portfolio_items USING btree (us
 
 
 --
+-- Name: profiles_email_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX profiles_email_idx ON public.profiles USING btree (lower(email));
+
+
+--
+-- Name: profiles_scope_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX profiles_scope_idx ON public.profiles USING btree (faculty, department, year);
+
+
+--
+-- Name: profiles_status_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX profiles_status_idx ON public.profiles USING btree (status);
+
+
+--
+-- Name: push_subscriptions_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX push_subscriptions_user_idx ON public.push_subscriptions USING btree (user_id);
+
+
+--
 -- Name: research_res_status_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5469,6 +10823,20 @@ CREATE INDEX sch_pub_sort_idx ON public.scholarships USING btree (pub, sort);
 
 
 --
+-- Name: scheduled_notifications_created_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX scheduled_notifications_created_idx ON public.scheduled_notifications USING btree (created_at DESC, id DESC);
+
+
+--
+-- Name: scheduled_notifications_due_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX scheduled_notifications_due_idx ON public.scheduled_notifications USING btree (status, send_at);
+
+
+--
 -- Name: schedules_cohort_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5480,6 +10848,13 @@ CREATE INDEX schedules_cohort_idx ON public.schedules USING btree (faculty, cate
 --
 
 CREATE INDEX schedules_type_idx ON public.schedules USING btree (faculty, category, department, year, sched_type);
+
+
+--
+-- Name: session_activity_last_seen_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX session_activity_last_seen_idx ON public.session_activity USING btree (last_seen);
 
 
 --
@@ -5501,6 +10876,13 @@ CREATE INDEX site_faq_lang_pos_idx ON public.site_faq USING btree (lang, pos);
 --
 
 CREATE INDEX site_faq_pos_idx ON public.site_faq USING btree (status, pos, id);
+
+
+--
+-- Name: student_activity_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX student_activity_user_idx ON public.student_activity USING btree (user_id, created_at DESC);
 
 
 --
@@ -5532,6 +10914,20 @@ CREATE INDEX suggestions_user_idx ON public.suggestions USING btree (user_id, cr
 
 
 --
+-- Name: term_answers_user_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX term_answers_user_idx ON public.term_answers USING btree (user_id, answered_at DESC);
+
+
+--
+-- Name: term_answers_week_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX term_answers_week_idx ON public.term_answers USING btree (answered_at DESC);
+
+
+--
 -- Name: term_suggestions_status_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -5553,10 +10949,66 @@ CREATE TRIGGER acad_touch_t BEFORE UPDATE ON public.academic_courses FOR EACH RO
 
 
 --
+-- Name: activities activities_lifecycle; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER activities_lifecycle BEFORE INSERT OR UPDATE ON public.activities FOR EACH ROW EXECUTE FUNCTION public.content_lifecycle_guard();
+
+
+--
+-- Name: activities activities_notify; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER activities_notify AFTER UPDATE ON public.activities FOR EACH ROW EXECUTE FUNCTION public.notif_activity();
+
+
+--
+-- Name: activities activities_touch; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER activities_touch BEFORE UPDATE ON public.activities FOR EACH ROW EXECUTE FUNCTION public.content_touch();
+
+
+--
+-- Name: admin_audit admin_audit_ip_t; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER admin_audit_ip_t BEFORE INSERT ON public.admin_audit FOR EACH ROW EXECUTE FUNCTION public.admin_audit_ip();
+
+
+--
+-- Name: admin_audit admin_audit_service_t; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER admin_audit_service_t BEFORE INSERT ON public.admin_audit FOR EACH ROW EXECUTE FUNCTION public.admin_audit_service();
+
+
+--
 -- Name: admin_grants admin_grants_guard_t; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER admin_grants_guard_t BEFORE INSERT OR DELETE OR UPDATE ON public.admin_grants FOR EACH ROW EXECUTE FUNCTION public.admin_grants_guard();
+
+
+--
+-- Name: alumni_profiles alumni_lifecycle; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER alumni_lifecycle BEFORE INSERT OR UPDATE ON public.alumni_profiles FOR EACH ROW EXECUTE FUNCTION public.content_lifecycle_guard();
+
+
+--
+-- Name: alumni_profiles alumni_notify_admins; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER alumni_notify_admins AFTER INSERT ON public.alumni_profiles FOR EACH ROW EXECUTE FUNCTION public.notif_alumni_new();
+
+
+--
+-- Name: alumni_profiles alumni_touch; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER alumni_touch BEFORE UPDATE ON public.alumni_profiles FOR EACH ROW EXECUTE FUNCTION public.content_touch();
 
 
 --
@@ -5591,14 +11043,28 @@ CREATE TRIGGER audit_grants AFTER INSERT OR DELETE OR UPDATE ON public.admin_gra
 -- Name: news audit_news; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER audit_news AFTER INSERT OR DELETE OR UPDATE ON public.news FOR EACH ROW EXECUTE FUNCTION public.news_audit_trg();
+CREATE TRIGGER audit_news AFTER INSERT OR DELETE OR UPDATE ON public.news FOR EACH ROW EXECUTE FUNCTION public.audit_trg();
 
 
 --
--- Name: opportunities audit_opportunities; Type: TRIGGER; Schema: public; Owner: -
+-- Name: notifications audit_notifications; Type: TRIGGER; Schema: public; Owner: -
 --
 
-CREATE TRIGGER audit_opportunities AFTER INSERT OR DELETE OR UPDATE ON public.opportunities FOR EACH ROW EXECUTE FUNCTION public.opp_audit_trg();
+CREATE TRIGGER audit_notifications AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.audit_trg();
+
+
+--
+-- Name: notifications audit_notifications_auto; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_notifications_auto AFTER INSERT ON public.notifications FOR EACH ROW EXECUTE FUNCTION public.notif_audit_auto();
+
+
+--
+-- Name: opportunities audit_opps; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER audit_opps AFTER INSERT OR DELETE OR UPDATE ON public.opportunities FOR EACH ROW EXECUTE FUNCTION public.audit_trg();
 
 
 --
@@ -5707,10 +11173,45 @@ CREATE TRIGGER content_touch_t BEFORE UPDATE ON public.site_content FOR EACH ROW
 
 
 --
+-- Name: deck_assets deck_assets_cap; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER deck_assets_cap BEFORE INSERT ON public.deck_assets FOR EACH ROW EXECUTE FUNCTION public.deck_asset_cap();
+
+
+--
+-- Name: decks decks_touch; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER decks_touch BEFORE UPDATE ON public.decks FOR EACH ROW EXECUTE FUNCTION public.decks_touch();
+
+
+--
 -- Name: experiences experiences_guard_t; Type: TRIGGER; Schema: public; Owner: -
 --
 
 CREATE TRIGGER experiences_guard_t BEFORE INSERT ON public.experiences FOR EACH ROW EXECUTE FUNCTION public.experiences_guard();
+
+
+--
+-- Name: files files_insert_guard; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER files_insert_guard BEFORE INSERT ON public.files FOR EACH ROW EXECUTE FUNCTION public.files_insert_guard();
+
+
+--
+-- Name: activities hist_activities; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER hist_activities AFTER INSERT OR DELETE OR UPDATE ON public.activities FOR EACH ROW EXECUTE FUNCTION public.content_hist_trg();
+
+
+--
+-- Name: alumni_profiles hist_alumni; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER hist_alumni AFTER INSERT OR DELETE OR UPDATE ON public.alumni_profiles FOR EACH ROW EXECUTE FUNCTION public.content_hist_trg();
 
 
 --
@@ -5770,6 +11271,13 @@ CREATE TRIGGER hist_site_switches AFTER INSERT OR DELETE OR UPDATE ON public.sit
 
 
 --
+-- Name: inbox_messages inbox_guard_t; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER inbox_guard_t BEFORE INSERT ON public.inbox_messages FOR EACH ROW EXECUTE FUNCTION public.inbox_guard();
+
+
+--
 -- Name: news news_touch_t; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -5781,6 +11289,13 @@ CREATE TRIGGER news_touch_t BEFORE UPDATE ON public.news FOR EACH ROW EXECUTE FU
 --
 
 CREATE TRIGGER notif_t_courses AFTER INSERT ON public.academic_courses FOR EACH ROW EXECUTE FUNCTION public.notif_simple();
+
+
+--
+-- Name: experiences notif_t_exp; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER notif_t_exp AFTER UPDATE OF status ON public.experiences FOR EACH ROW EXECUTE FUNCTION public.notif_exp_status();
 
 
 --
@@ -5823,6 +11338,13 @@ CREATE TRIGGER notif_t_opps AFTER INSERT ON public.opportunities FOR EACH ROW EX
 --
 
 CREATE TRIGGER notif_t_prog AFTER UPDATE ON public.program_settings FOR EACH ROW EXECUTE FUNCTION public.notif_program_open();
+
+
+--
+-- Name: admin_requests notif_t_req; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER notif_t_req AFTER UPDATE OF status ON public.admin_requests FOR EACH ROW EXECUTE FUNCTION public.notif_req_status();
 
 
 --
@@ -5872,6 +11394,20 @@ CREATE TRIGGER notif_t_term_sugg AFTER UPDATE OF status ON public.term_suggestio
 --
 
 CREATE TRIGGER opp_touch_t BEFORE UPDATE ON public.opportunities FOR EACH ROW EXECUTE FUNCTION public.opp_touch();
+
+
+--
+-- Name: profiles profiles_audit_academic_t; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER profiles_audit_academic_t AFTER UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.profiles_audit_academic();
+
+
+--
+-- Name: profiles profiles_guard_academic_t; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER profiles_guard_academic_t BEFORE UPDATE ON public.profiles FOR EACH ROW EXECUTE FUNCTION public.profiles_guard_academic();
 
 
 --
@@ -5949,6 +11485,46 @@ ALTER TABLE ONLY public.about_hearts
 
 
 --
+-- Name: activities activities_committee_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activities
+    ADD CONSTRAINT activities_committee_fkey FOREIGN KEY (committee) REFERENCES public.activity_committees(id);
+
+
+--
+-- Name: activities activities_owner_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activities
+    ADD CONSTRAINT activities_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+
+--
+-- Name: activity_join_requests activity_join_requests_activity_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activity_join_requests
+    ADD CONSTRAINT activity_join_requests_activity_id_fkey FOREIGN KEY (activity_id) REFERENCES public.activities(id) ON DELETE CASCADE;
+
+
+--
+-- Name: activity_join_requests activity_join_requests_decided_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activity_join_requests
+    ADD CONSTRAINT activity_join_requests_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+
+--
+-- Name: activity_join_requests activity_join_requests_profile_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.activity_join_requests
+    ADD CONSTRAINT activity_join_requests_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+
+--
 -- Name: admin_grants admin_grants_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5973,11 +11549,91 @@ ALTER TABLE ONLY public.admin_requests
 
 
 --
+-- Name: alumni_contact_requests alumni_contact_requests_alumni_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alumni_contact_requests
+    ADD CONSTRAINT alumni_contact_requests_alumni_id_fkey FOREIGN KEY (alumni_id) REFERENCES public.alumni_profiles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: alumni_contact_requests alumni_contact_requests_from_profile_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alumni_contact_requests
+    ADD CONSTRAINT alumni_contact_requests_from_profile_id_fkey FOREIGN KEY (from_profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: alumni_profiles alumni_profiles_owner_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alumni_profiles
+    ADD CONSTRAINT alumni_profiles_owner_id_fkey FOREIGN KEY (owner_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+
+--
+-- Name: alumni_profiles alumni_profiles_profile_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.alumni_profiles
+    ADD CONSTRAINT alumni_profiles_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE SET NULL;
+
+
+--
+-- Name: calc_saves calc_saves_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.calc_saves
+    ADD CONSTRAINT calc_saves_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: community_group_link_history community_group_link_history_group_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.community_group_link_history
+    ADD CONSTRAINT community_group_link_history_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.community_groups(id) ON DELETE CASCADE;
+
+
+--
+-- Name: community_group_reports community_group_reports_group_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.community_group_reports
+    ADD CONSTRAINT community_group_reports_group_id_fkey FOREIGN KEY (group_id) REFERENCES public.community_groups(id) ON DELETE CASCADE;
+
+
+--
 -- Name: course_progress course_progress_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.course_progress
     ADD CONSTRAINT course_progress_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: deck_assets deck_assets_deck_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deck_assets
+    ADD CONSTRAINT deck_assets_deck_id_fkey FOREIGN KEY (deck_id) REFERENCES public.decks(id) ON DELETE CASCADE;
+
+
+--
+-- Name: deck_assets deck_assets_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.deck_assets
+    ADD CONSTRAINT deck_assets_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: decks decks_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.decks
+    ADD CONSTRAINT decks_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
 
 --
@@ -6005,11 +11661,35 @@ ALTER TABLE ONLY public.experiences
 
 
 --
+-- Name: faculty_group_admins faculty_group_admins_profile_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.faculty_group_admins
+    ADD CONSTRAINT faculty_group_admins_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: file_share_links file_share_links_file_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.file_share_links
+    ADD CONSTRAINT file_share_links_file_id_fkey FOREIGN KEY (file_id) REFERENCES public.files(id) ON DELETE CASCADE;
+
+
+--
 -- Name: files files_uploaded_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.files
     ADD CONSTRAINT files_uploaded_by_fkey FOREIGN KEY (uploaded_by) REFERENCES public.profiles(id);
+
+
+--
+-- Name: haemo_results haemo_results_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.haemo_results
+    ADD CONSTRAINT haemo_results_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 
 --
@@ -6045,6 +11725,14 @@ ALTER TABLE ONLY public.notifications
 
 
 --
+-- Name: opportunities opportunities_alumni_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.opportunities
+    ADD CONSTRAINT opportunities_alumni_id_fkey FOREIGN KEY (alumni_id) REFERENCES public.alumni_profiles(id) ON DELETE SET NULL;
+
+
+--
 -- Name: portfolio_items portfolio_items_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -6058,6 +11746,22 @@ ALTER TABLE ONLY public.portfolio_items
 
 ALTER TABLE ONLY public.portfolio_profile
     ADD CONSTRAINT portfolio_profile_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
+-- Name: profile_change_requests profile_change_requests_decided_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profile_change_requests
+    ADD CONSTRAINT profile_change_requests_decided_by_fkey FOREIGN KEY (decided_by) REFERENCES public.profiles(id);
+
+
+--
+-- Name: profile_change_requests profile_change_requests_profile_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.profile_change_requests
+    ADD CONSTRAINT profile_change_requests_profile_id_fkey FOREIGN KEY (profile_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
 
 --
@@ -6082,6 +11786,14 @@ ALTER TABLE ONLY public.push_subscriptions
 
 ALTER TABLE ONLY public.root_admins
     ADD CONSTRAINT root_admins_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id);
+
+
+--
+-- Name: scheduled_notifications scheduled_notifications_sent_notification_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.scheduled_notifications
+    ADD CONSTRAINT scheduled_notifications_sent_notification_id_fkey FOREIGN KEY (sent_notification_id) REFERENCES public.notifications(id) ON DELETE SET NULL;
 
 
 --
@@ -6133,11 +11845,27 @@ ALTER TABLE ONLY public.suggestions
 
 
 --
+-- Name: term_answers term_answers_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.term_answers
+    ADD CONSTRAINT term_answers_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+
+--
 -- Name: term_reports term_reports_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.term_reports
     ADD CONSTRAINT term_reports_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+
+--
+-- Name: term_srs term_srs_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.term_srs
+    ADD CONSTRAINT term_srs_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
 
 --
@@ -6202,14 +11930,14 @@ ALTER TABLE public.about_hearts ENABLE ROW LEVEL SECURITY;
 -- Name: academic_courses acad_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY acad_del_super ON public.academic_courses FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY acad_del_super ON public.academic_courses FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('acad'::text)));
 
 
 --
 -- Name: academic_courses acad_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY acad_ins_super ON public.academic_courses FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY acad_ins_super ON public.academic_courses FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('acad'::text)));
 
 
 --
@@ -6223,7 +11951,20 @@ CREATE POLICY acad_read ON public.academic_courses FOR SELECT TO authenticated U
 -- Name: academic_courses acad_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY acad_upd_super ON public.academic_courses FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY acad_upd_super ON public.academic_courses FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('acad'::text))) WITH CHECK (public.is_super());
+
+
+--
+-- Name: academic_calendar; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.academic_calendar ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: academic_calendar academic_calendar_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY academic_calendar_read ON public.academic_calendar FOR SELECT USING (true);
 
 
 --
@@ -6231,6 +11972,40 @@ CREATE POLICY acad_upd_super ON public.academic_courses FOR UPDATE TO authentica
 --
 
 ALTER TABLE public.academic_courses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: alumni_contact_requests acr_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY acr_read ON public.alumni_contact_requests FOR SELECT USING (((from_profile_id = auth.uid()) OR (EXISTS ( SELECT 1
+   FROM public.alumni_profiles a
+  WHERE ((a.id = alumni_contact_requests.alumni_id) AND ((a.profile_id = auth.uid()) OR public.is_faculty_admin(a.faculty))))) OR public.is_super()));
+
+
+--
+-- Name: activities; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.activities ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: activities activities_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY activities_read ON public.activities FOR SELECT USING ((((status = 'published'::text) AND (deleted_at IS NULL) AND public.switch_on('activities'::text) AND (is_shared OR (faculty = public.my_faculty()))) OR public.is_faculty_admin(faculty) OR public.is_super()));
+
+
+--
+-- Name: activity_committees; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.activity_committees ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: activity_join_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.activity_join_requests ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: admin_audit; Type: ROW SECURITY; Schema: public; Owner: -
@@ -6245,6 +12020,12 @@ ALTER TABLE public.admin_audit ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.admin_grants ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: admin_notif_reads; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.admin_notif_reads ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: admin_requests; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -6257,10 +12038,59 @@ ALTER TABLE public.admin_requests ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.agent_feedback ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: activity_join_requests ajr_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY ajr_read ON public.activity_join_requests FOR SELECT USING (((profile_id = auth.uid()) OR public.is_super() OR (EXISTS ( SELECT 1
+   FROM public.activities a
+  WHERE ((a.id = activity_join_requests.activity_id) AND public.is_faculty_admin(a.faculty))))));
+
+
+--
+-- Name: alumni_contact_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.alumni_contact_requests ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: alumni_profiles; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.alumni_profiles ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: alumni_profiles alumni_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY alumni_read ON public.alumni_profiles FOR SELECT USING (((profile_id = auth.uid()) OR public.is_faculty_admin(faculty) OR (public.is_super() AND public.has_tab('alumadm'::text))));
+
+
+--
+-- Name: admin_notif_reads anr_own_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY anr_own_delete ON public.admin_notif_reads FOR DELETE TO authenticated USING ((user_id = auth.uid()));
+
+
+--
+-- Name: admin_notif_reads anr_own_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY anr_own_insert ON public.admin_notif_reads FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: admin_notif_reads anr_own_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY anr_own_select ON public.admin_notif_reads FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+
+--
 -- Name: admin_audit audit_read_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY audit_read_super ON public.admin_audit FOR SELECT TO authenticated USING (public.is_super());
+CREATE POLICY audit_read_super ON public.admin_audit FOR SELECT TO authenticated USING ((public.is_super() AND public.has_any_tab(ARRAY['audit'::text, 'logins'::text])));
 
 
 --
@@ -6296,6 +12126,115 @@ CREATE POLICY batch_links_read ON public.batch_links FOR SELECT TO authenticated
 
 CREATE POLICY batch_links_update ON public.batch_links FOR UPDATE USING (public.can_manage_cat(faculty, category, department, year)) WITH CHECK (public.can_manage_cat(faculty, category, department, year));
 
+
+--
+-- Name: calc_saves; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.calc_saves ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: calc_saves calc_saves_own_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY calc_saves_own_delete ON public.calc_saves FOR DELETE TO authenticated USING ((user_id = auth.uid()));
+
+
+--
+-- Name: calc_saves calc_saves_own_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY calc_saves_own_insert ON public.calc_saves FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: calc_saves calc_saves_own_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY calc_saves_own_select ON public.calc_saves FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+
+--
+-- Name: community_groups cg_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY cg_read ON public.community_groups FOR SELECT USING ((public.is_faculty_group_admin(faculty) OR (public.is_super() AND public.has_tab('community'::text))));
+
+
+--
+-- Name: community_group_link_history cglh_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY cglh_read ON public.community_group_link_history FOR SELECT USING ((EXISTS ( SELECT 1
+   FROM public.community_groups g
+  WHERE ((g.id = community_group_link_history.group_id) AND public.is_faculty_group_admin(g.faculty)))));
+
+
+--
+-- Name: community_group_reports cgr_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY cgr_read ON public.community_group_reports FOR SELECT TO authenticated USING ((public.is_faculty_group_admin(faculty) OR public.is_super()));
+
+
+--
+-- Name: classmate_notes; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.classmate_notes ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: classmate_notes cn_own_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY cn_own_read ON public.classmate_notes FOR SELECT TO authenticated USING (((from_user = auth.uid()) OR (to_user = auth.uid())));
+
+
+--
+-- Name: classmate_notes cn_own_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY cn_own_write ON public.classmate_notes FOR INSERT TO authenticated WITH CHECK ((from_user = auth.uid()));
+
+
+--
+-- Name: classmate_notes cn_recipient_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY cn_recipient_update ON public.classmate_notes FOR UPDATE TO authenticated USING ((to_user = auth.uid())) WITH CHECK ((to_user = auth.uid()));
+
+
+--
+-- Name: activity_committees committees_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY committees_read ON public.activity_committees FOR SELECT USING ((auth.uid() IS NOT NULL));
+
+
+--
+-- Name: activity_committees committees_super; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY committees_super ON public.activity_committees USING (public.is_super()) WITH CHECK (public.is_super());
+
+
+--
+-- Name: community_group_link_history; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.community_group_link_history ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: community_group_reports; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.community_group_reports ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: community_groups; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.community_groups ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: content_history; Type: ROW SECURITY; Schema: public; Owner: -
@@ -6338,24 +12277,50 @@ CREATE POLICY content_upd_super ON public.site_content FOR UPDATE TO authenticat
 ALTER TABLE public.course_progress ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: deck_assets; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.deck_assets ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: deck_assets deck_assets_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY deck_assets_own ON public.deck_assets TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: decks; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.decks ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: decks decks_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY decks_own ON public.decks TO authenticated USING ((user_id = auth.uid())) WITH CHECK ((user_id = auth.uid()));
+
+
+--
 -- Name: site_dict dict_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY dict_del_super ON public.site_dict FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY dict_del_super ON public.site_dict FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: site_dict dict_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY dict_ins_super ON public.site_dict FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY dict_ins_super ON public.site_dict FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: site_dict dict_read_live; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY dict_read_live ON public.site_dict FOR SELECT TO authenticated USING ((status = 'live'::text));
+CREATE POLICY dict_read_live ON public.site_dict FOR SELECT TO authenticated USING (((status = 'live'::text) AND public.is_active_user()));
 
 
 --
@@ -6369,7 +12334,7 @@ CREATE POLICY dict_read_super ON public.site_dict FOR SELECT TO authenticated US
 -- Name: site_dict dict_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY dict_upd_super ON public.site_dict FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY dict_upd_super ON public.site_dict FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text))) WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
@@ -6386,24 +12351,31 @@ CREATE POLICY draft_all_super ON public.site_content_draft TO authenticated USIN
 ALTER TABLE public.el_names ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: el_names el_names_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY el_names_read_guest ON public.el_names FOR SELECT TO anon USING ((status = 'live'::text));
+
+
+--
 -- Name: el_names eln_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY eln_del_super ON public.el_names FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY eln_del_super ON public.el_names FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: el_names eln_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY eln_ins_super ON public.el_names FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY eln_ins_super ON public.el_names FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: el_names eln_read_live; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY eln_read_live ON public.el_names FOR SELECT TO authenticated USING ((status = 'live'::text));
+CREATE POLICY eln_read_live ON public.el_names FOR SELECT TO authenticated USING (((status = 'live'::text) AND public.is_active_user()));
 
 
 --
@@ -6417,7 +12389,7 @@ CREATE POLICY eln_read_super ON public.el_names FOR SELECT TO authenticated USIN
 -- Name: el_names eln_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY eln_upd_super ON public.el_names FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY eln_upd_super ON public.el_names FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text))) WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
@@ -6437,7 +12409,7 @@ CREATE POLICY exp_insert ON public.experiences FOR INSERT TO authenticated WITH 
 -- Name: experiences exp_read_own; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY exp_read_own ON public.experiences FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR public.is_super()));
+CREATE POLICY exp_read_own ON public.experiences FOR SELECT TO authenticated USING (((user_id = auth.uid()) OR (public.is_super() AND public.has_tab('exp'::text))));
 
 
 --
@@ -6451,14 +12423,14 @@ CREATE POLICY exp_read_pub ON public.experiences FOR SELECT TO authenticated USI
 -- Name: experiences exp_super_del; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY exp_super_del ON public.experiences FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY exp_super_del ON public.experiences FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('exp'::text)));
 
 
 --
 -- Name: experiences exp_super_upd; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY exp_super_upd ON public.experiences FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY exp_super_upd ON public.experiences FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('exp'::text))) WITH CHECK (public.is_super());
 
 
 --
@@ -6474,17 +12446,23 @@ ALTER TABLE public.experience_hearts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.experiences ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: faculty_group_admins; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.faculty_group_admins ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: site_faq faq_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY faq_del_super ON public.site_faq FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY faq_del_super ON public.site_faq FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: site_faq faq_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY faq_ins_super ON public.site_faq FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY faq_ins_super ON public.site_faq FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
@@ -6505,8 +12483,21 @@ CREATE POLICY faq_read_super ON public.site_faq FOR SELECT TO authenticated USIN
 -- Name: site_faq faq_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY faq_upd_super ON public.site_faq FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY faq_upd_super ON public.site_faq FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text))) WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
+
+--
+-- Name: faculty_group_admins fga_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY fga_read ON public.faculty_group_admins FOR SELECT USING (((profile_id = auth.uid()) OR public.is_super() OR public.is_faculty_admin(faculty)));
+
+
+--
+-- Name: file_share_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.file_share_links ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: files; Type: ROW SECURITY; Schema: public; Owner: -
@@ -6518,7 +12509,7 @@ ALTER TABLE public.files ENABLE ROW LEVEL SECURITY;
 -- Name: files files_delete_full; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY files_delete_full ON public.files FOR DELETE USING (public.can_manage_full_cat(faculty, category, department, year));
+CREATE POLICY files_delete_full ON public.files FOR DELETE USING ((public.can_manage_full_cat(faculty, category, department, year) AND public.has_any_tab(ARRAY['files'::text, 'upload'::text, 'batch'::text])));
 
 
 --
@@ -6532,22 +12523,28 @@ CREATE POLICY files_read_live ON public.files FOR SELECT TO authenticated USING 
 -- Name: files files_select_scoped; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY files_select_scoped ON public.files FOR SELECT USING (public.can_manage_cat(faculty, category, department, year));
+CREATE POLICY files_select_scoped ON public.files FOR SELECT USING ((public.can_manage_cat(faculty, category, department, year) AND public.has_any_tab(ARRAY['files'::text, 'upload'::text, 'batch'::text])));
 
 
 --
 -- Name: files files_update_scoped; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY files_update_scoped ON public.files FOR UPDATE USING (public.can_manage_cat(faculty, category, department, year)) WITH CHECK (public.can_manage_cat(faculty, category, department, year));
+CREATE POLICY files_update_scoped ON public.files FOR UPDATE USING ((public.can_manage_cat(faculty, category, department, year) AND public.has_any_tab(ARRAY['files'::text, 'upload'::text, 'batch'::text]))) WITH CHECK (public.can_manage_cat(faculty, category, department, year));
 
 
 --
 -- Name: files files_write_scoped; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY files_write_scoped ON public.files FOR INSERT WITH CHECK (public.can_manage_cat(faculty, category, department, year));
+CREATE POLICY files_write_scoped ON public.files FOR INSERT WITH CHECK ((public.can_manage_cat(faculty, category, department, year) AND public.has_any_tab(ARRAY['files'::text, 'upload'::text, 'batch'::text])));
 
+
+--
+-- Name: grade_scale; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.grade_scale ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: admin_grants grants_read_own_faculty; Type: POLICY; Schema: public; Owner: -
@@ -6560,7 +12557,7 @@ CREATE POLICY grants_read_own_faculty ON public.admin_grants FOR SELECT USING ((
 -- Name: admin_grants grants_read_own_or_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY grants_read_own_or_super ON public.admin_grants FOR SELECT USING ((public.is_super() OR (email = public.my_email())));
+CREATE POLICY grants_read_own_or_super ON public.admin_grants FOR SELECT USING (((public.is_super() AND public.has_any_tab(ARRAY['admins'::text, 'team'::text, 'approvals'::text])) OR (email = public.my_email())));
 
 
 --
@@ -6574,7 +12571,34 @@ CREATE POLICY grants_read_own_track ON public.admin_grants FOR SELECT USING (((s
 -- Name: admin_grants grants_write_super_only; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY grants_write_super_only ON public.admin_grants USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY grants_write_super_only ON public.admin_grants USING ((public.is_super() AND public.has_any_tab(ARRAY['admins'::text, 'team'::text, 'approvals'::text]))) WITH CHECK ((public.is_super() AND public.has_any_tab(ARRAY['admins'::text, 'team'::text, 'approvals'::text])));
+
+
+--
+-- Name: grade_scale gs_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY gs_read ON public.grade_scale FOR SELECT USING (true);
+
+
+--
+-- Name: grade_scale gs_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY gs_write ON public.grade_scale TO authenticated USING ((public.is_super() AND public.has_tab('grades'::text))) WITH CHECK ((public.is_super() AND public.has_tab('grades'::text)));
+
+
+--
+-- Name: haemo_results; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.haemo_results ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: haemo_results haemo_results_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY haemo_results_own ON public.haemo_results FOR SELECT USING ((user_id = auth.uid()));
 
 
 --
@@ -6582,6 +12606,20 @@ CREATE POLICY grants_write_super_only ON public.admin_grants USING (public.is_su
 --
 
 CREATE POLICY hist_read_super ON public.content_history FOR SELECT TO authenticated USING (public.is_super());
+
+
+--
+-- Name: inbox_messages inbox_faculty_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY inbox_faculty_select ON public.inbox_messages FOR SELECT TO authenticated USING (((public.inbox_faculty_of(user_id) IS NOT NULL) AND public.is_faculty_admin(public.inbox_faculty_of(user_id))));
+
+
+--
+-- Name: inbox_messages inbox_faculty_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY inbox_faculty_update ON public.inbox_messages FOR UPDATE TO authenticated USING (((public.inbox_faculty_of(user_id) IS NOT NULL) AND public.is_faculty_admin(public.inbox_faculty_of(user_id)))) WITH CHECK (((public.inbox_faculty_of(user_id) IS NOT NULL) AND public.is_faculty_admin(public.inbox_faculty_of(user_id))));
 
 
 --
@@ -6601,21 +12639,21 @@ ALTER TABLE public.inbox_messages ENABLE ROW LEVEL SECURITY;
 -- Name: inbox_messages inbox_super_delete; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY inbox_super_delete ON public.inbox_messages FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY inbox_super_delete ON public.inbox_messages FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('msgs'::text)));
 
 
 --
 -- Name: inbox_messages inbox_super_select; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY inbox_super_select ON public.inbox_messages FOR SELECT TO authenticated USING (public.is_super());
+CREATE POLICY inbox_super_select ON public.inbox_messages FOR SELECT TO authenticated USING ((public.is_super() AND public.has_tab('msgs'::text)));
 
 
 --
 -- Name: inbox_messages inbox_super_update; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY inbox_super_update ON public.inbox_messages FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY inbox_super_update ON public.inbox_messages FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('msgs'::text))) WITH CHECK (public.is_super());
 
 
 --
@@ -6628,7 +12666,7 @@ ALTER TABLE public.interest_suggestions ENABLE ROW LEVEL SECURITY;
 -- Name: knowledge_docs knowledge_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY knowledge_del_super ON public.knowledge_docs FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY knowledge_del_super ON public.knowledge_docs FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('adocs'::text)));
 
 
 --
@@ -6641,7 +12679,7 @@ ALTER TABLE public.knowledge_docs ENABLE ROW LEVEL SECURITY;
 -- Name: knowledge_docs knowledge_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY knowledge_ins_super ON public.knowledge_docs FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY knowledge_ins_super ON public.knowledge_docs FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('adocs'::text)));
 
 
 --
@@ -6655,28 +12693,28 @@ CREATE POLICY knowledge_read ON public.knowledge_docs FOR SELECT TO authenticate
 -- Name: knowledge_docs knowledge_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY knowledge_upd_super ON public.knowledge_docs FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY knowledge_upd_super ON public.knowledge_docs FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('adocs'::text))) WITH CHECK (public.is_super());
 
 
 --
 -- Name: lab_sims lab_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY lab_del_super ON public.lab_sims FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY lab_del_super ON public.lab_sims FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: lab_sims lab_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY lab_ins_super ON public.lab_sims FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY lab_ins_super ON public.lab_sims FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: lab_sims lab_read_live; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY lab_read_live ON public.lab_sims FOR SELECT TO authenticated USING ((status = 'live'::text));
+CREATE POLICY lab_read_live ON public.lab_sims FOR SELECT TO authenticated USING (((status = 'live'::text) AND public.is_active_user()));
 
 
 --
@@ -6693,11 +12731,44 @@ CREATE POLICY lab_read_super ON public.lab_sims FOR SELECT TO authenticated USIN
 ALTER TABLE public.lab_sims ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: lab_sims lab_sims_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY lab_sims_read_guest ON public.lab_sims FOR SELECT TO anon USING ((status = 'live'::text));
+
+
+--
 -- Name: lab_sims lab_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY lab_upd_super ON public.lab_sims FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY lab_upd_super ON public.lab_sims FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text))) WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
+
+--
+-- Name: lecture_links; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.lecture_links ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: lecture_links lecture_links_manage; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY lecture_links_manage ON public.lecture_links TO authenticated USING (public.can_manage_cat(faculty, 'basic'::text, department, year)) WITH CHECK (public.can_manage_cat(faculty, 'basic'::text, department, year));
+
+
+--
+-- Name: lecture_links lecture_links_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY lecture_links_read ON public.lecture_links FOR SELECT TO authenticated USING (((status = 'live'::text) AND public.my_scope(faculty, department, year)));
+
+
+--
+-- Name: login_guard; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.login_guard ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: my_schedule; Type: ROW SECURITY; Schema: public; Owner: -
@@ -6713,6 +12784,20 @@ CREATE POLICY my_schedule_own ON public.my_schedule USING ((user_id = auth.uid()
 
 
 --
+-- Name: notif_exam_settings nes_super_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY nes_super_select ON public.notif_exam_settings FOR SELECT TO authenticated USING (public.is_super());
+
+
+--
+-- Name: notif_exam_settings nes_super_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY nes_super_update ON public.notif_exam_settings FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+
+
+--
 -- Name: news; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -6722,14 +12807,21 @@ ALTER TABLE public.news ENABLE ROW LEVEL SECURITY;
 -- Name: news news_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY news_del_super ON public.news FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY news_del_super ON public.news FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('news'::text)));
 
 
 --
 -- Name: news news_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY news_ins_super ON public.news FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY news_ins_super ON public.news FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('news'::text)));
+
+
+--
+-- Name: news news_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY news_read_guest ON public.news FOR SELECT TO anon USING (((status = 'live'::text) AND (deleted_at IS NULL)));
 
 
 --
@@ -6743,15 +12835,21 @@ CREATE POLICY news_read_pub ON public.news FOR SELECT TO authenticated USING (((
 -- Name: news news_read_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY news_read_super ON public.news FOR SELECT TO authenticated USING (public.is_super());
+CREATE POLICY news_read_super ON public.news FOR SELECT TO authenticated USING ((public.is_super() AND public.has_tab('news'::text)));
 
 
 --
 -- Name: news news_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY news_upd_super ON public.news FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY news_upd_super ON public.news FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('news'::text))) WITH CHECK (public.is_super());
 
+
+--
+-- Name: notif_exam_settings; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.notif_exam_settings ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: notif_weekly; Type: ROW SECURITY; Schema: public; Owner: -
@@ -6795,14 +12893,14 @@ CREATE POLICY ns_upd_super ON public.notify_settings FOR UPDATE TO authenticated
 -- Name: opportunities opp_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY opp_del_super ON public.opportunities FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY opp_del_super ON public.opportunities FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('opps'::text)));
 
 
 --
 -- Name: opportunities opp_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY opp_ins_super ON public.opportunities FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY opp_ins_super ON public.opportunities FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('opps'::text)));
 
 
 --
@@ -6816,14 +12914,14 @@ CREATE POLICY opp_read_pub ON public.opportunities FOR SELECT TO authenticated U
 -- Name: opportunities opp_read_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY opp_read_super ON public.opportunities FOR SELECT TO authenticated USING (public.is_super());
+CREATE POLICY opp_read_super ON public.opportunities FOR SELECT TO authenticated USING ((public.is_super() AND public.has_tab('opps'::text)));
 
 
 --
 -- Name: opportunities opp_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY opp_upd_super ON public.opportunities FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY opp_upd_super ON public.opportunities FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('opps'::text))) WITH CHECK ((public.is_super() AND public.has_tab('opps'::text)));
 
 
 --
@@ -6831,6 +12929,20 @@ CREATE POLICY opp_upd_super ON public.opportunities FOR UPDATE TO authenticated 
 --
 
 ALTER TABLE public.opportunities ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: profile_change_requests pcr_insert_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY pcr_insert_own ON public.profile_change_requests FOR INSERT TO authenticated WITH CHECK (((profile_id = auth.uid()) AND (status = 'pending'::text) AND (decided_by IS NULL)));
+
+
+--
+-- Name: profile_change_requests pcr_select_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY pcr_select_own ON public.profile_change_requests FOR SELECT TO authenticated USING (((profile_id = auth.uid()) OR public.is_super() OR public.is_faculty_admin_of(profile_id)));
+
 
 --
 -- Name: pending_profile_writes; Type: ROW SECURITY; Schema: public; Owner: -
@@ -6855,6 +12967,12 @@ ALTER TABLE public.portfolio_items ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.portfolio_profile ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: profile_change_requests; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.profile_change_requests ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: profile_scopes; Type: ROW SECURITY; Schema: public; Owner: -
@@ -6886,7 +13004,7 @@ CREATE POLICY profiles_select_own ON public.profiles FOR SELECT USING ((auth.uid
 -- Name: profiles profiles_select_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY profiles_select_super ON public.profiles FOR SELECT TO authenticated USING (public.is_super());
+CREATE POLICY profiles_select_super ON public.profiles FOR SELECT TO authenticated USING ((public.is_super() AND public.has_any_tab(ARRAY['accounts'::text, 'team'::text, 'stats'::text, 'admins'::text])));
 
 
 --
@@ -6900,7 +13018,7 @@ CREATE POLICY profiles_update_own ON public.profiles FOR UPDATE USING ((auth.uid
 -- Name: program_settings prog_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY prog_ins_super ON public.program_settings FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY prog_ins_super ON public.program_settings FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
@@ -6914,7 +13032,7 @@ CREATE POLICY prog_read_auth ON public.program_settings FOR SELECT TO authentica
 -- Name: program_settings prog_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY prog_upd_super ON public.program_settings FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY prog_upd_super ON public.program_settings FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text))) WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
@@ -6922,6 +13040,13 @@ CREATE POLICY prog_upd_super ON public.program_settings FOR UPDATE TO authentica
 --
 
 ALTER TABLE public.program_settings ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: program_settings program_settings_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY program_settings_read_guest ON public.program_settings FOR SELECT TO anon USING (true);
+
 
 --
 -- Name: push_subscriptions ps_own_all; Type: POLICY; Schema: public; Owner: -
@@ -6958,28 +13083,28 @@ ALTER TABLE public.rate_secret ENABLE ROW LEVEL SECURITY;
 -- Name: admin_requests requests_read; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY requests_read ON public.admin_requests FOR SELECT USING ((public.is_super() OR (requested_by = auth.uid())));
+CREATE POLICY requests_read ON public.admin_requests FOR SELECT USING (((public.is_super() AND public.has_tab('approvals'::text)) OR (requested_by = auth.uid())));
 
 
 --
 -- Name: research_resources res_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY res_del_super ON public.research_resources FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY res_del_super ON public.research_resources FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: research_resources res_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY res_ins_super ON public.research_resources FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY res_ins_super ON public.research_resources FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: research_resources res_read_live; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY res_read_live ON public.research_resources FOR SELECT TO authenticated USING ((status = 'live'::text));
+CREATE POLICY res_read_live ON public.research_resources FOR SELECT TO authenticated USING (((status = 'live'::text) AND public.is_active_user()));
 
 
 --
@@ -6993,21 +13118,21 @@ CREATE POLICY res_read_super ON public.research_resources FOR SELECT TO authenti
 -- Name: research_resources res_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY res_upd_super ON public.research_resources FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY res_upd_super ON public.research_resources FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text))) WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
 -- Name: resource_categories rescat_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY rescat_del_super ON public.resource_categories FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY rescat_del_super ON public.resource_categories FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('rescats'::text)));
 
 
 --
 -- Name: resource_categories rescat_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY rescat_ins_super ON public.resource_categories FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY rescat_ins_super ON public.resource_categories FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('rescats'::text)));
 
 
 --
@@ -7021,7 +13146,7 @@ CREATE POLICY rescat_read ON public.resource_categories FOR SELECT TO authentica
 -- Name: resource_categories rescat_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY rescat_upd_super ON public.resource_categories FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY rescat_upd_super ON public.resource_categories FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('rescats'::text))) WITH CHECK (public.is_super());
 
 
 --
@@ -7031,10 +13156,24 @@ CREATE POLICY rescat_upd_super ON public.resource_categories FOR UPDATE TO authe
 ALTER TABLE public.research_resources ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: research_resources research_resources_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY research_resources_read_guest ON public.research_resources FOR SELECT TO anon USING ((status = 'live'::text));
+
+
+--
 -- Name: resource_categories; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.resource_categories ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: resource_categories resource_categories_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY resource_categories_read_guest ON public.resource_categories FOR SELECT TO anon USING (true);
+
 
 --
 -- Name: root_admins; Type: ROW SECURITY; Schema: public; Owner: -
@@ -7043,17 +13182,37 @@ ALTER TABLE public.resource_categories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.root_admins ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: student_activity sa_own_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sa_own_read ON public.student_activity FOR SELECT TO authenticated USING ((user_id = auth.uid()));
+
+
+--
+-- Name: student_activity sa_own_write; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sa_own_write ON public.student_activity FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: sample_suggestions; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.sample_suggestions ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: scholarships sch_del_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY sch_del_super ON public.scholarships FOR DELETE TO authenticated USING (public.is_super());
+CREATE POLICY sch_del_super ON public.scholarships FOR DELETE TO authenticated USING ((public.is_super() AND public.has_tab('sch'::text)));
 
 
 --
 -- Name: scholarships sch_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY sch_ins_super ON public.scholarships FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY sch_ins_super ON public.scholarships FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('sch'::text)));
 
 
 --
@@ -7067,15 +13226,21 @@ CREATE POLICY sch_read_pub ON public.scholarships FOR SELECT TO authenticated US
 -- Name: scholarships sch_read_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY sch_read_super ON public.scholarships FOR SELECT TO authenticated USING (public.is_super());
+CREATE POLICY sch_read_super ON public.scholarships FOR SELECT TO authenticated USING ((public.is_super() AND public.has_tab('sch'::text)));
 
 
 --
 -- Name: scholarships sch_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY sch_upd_super ON public.scholarships FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY sch_upd_super ON public.scholarships FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('sch'::text))) WITH CHECK ((public.is_super() AND public.has_tab('sch'::text)));
 
+
+--
+-- Name: scheduled_notifications; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.scheduled_notifications ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: schedules; Type: ROW SECURITY; Schema: public; Owner: -
@@ -7118,6 +13283,25 @@ CREATE POLICY schedules_update ON public.schedules FOR UPDATE USING (public.can_
 ALTER TABLE public.scholarships ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: scholarships scholarships_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY scholarships_read_guest ON public.scholarships FOR SELECT TO anon USING (((pub = 'published'::text) AND (deleted_at IS NULL)));
+
+
+--
+-- Name: search_misses; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.search_misses ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: session_activity; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.session_activity ENABLE ROW LEVEL SECURITY;
+
+--
 -- Name: site_content; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -7136,16 +13320,85 @@ ALTER TABLE public.site_content_draft ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.site_dict ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: site_dict site_dict_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY site_dict_read_guest ON public.site_dict FOR SELECT TO anon USING ((status = 'live'::text));
+
+
+--
 -- Name: site_faq; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.site_faq ENABLE ROW LEVEL SECURITY;
 
 --
+-- Name: site_faq site_faq_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY site_faq_read_guest ON public.site_faq FOR SELECT TO anon USING ((status = 'live'::text));
+
+
+--
 -- Name: site_switches; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
 ALTER TABLE public.site_switches ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: site_switches site_switches_read_guest; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY site_switches_read_guest ON public.site_switches FOR SELECT TO anon USING (true);
+
+
+--
+-- Name: search_misses sm_ins; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sm_ins ON public.search_misses FOR INSERT TO authenticated, anon WITH CHECK (true);
+
+
+--
+-- Name: search_misses sm_read; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sm_read ON public.search_misses FOR SELECT TO authenticated USING ((public.is_super() AND public.has_tab('misses'::text)));
+
+
+--
+-- Name: scheduled_notifications sn_super_delete; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sn_super_delete ON public.scheduled_notifications FOR DELETE TO authenticated USING (public.is_super());
+
+
+--
+-- Name: scheduled_notifications sn_super_insert; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sn_super_insert ON public.scheduled_notifications FOR INSERT TO authenticated WITH CHECK (public.is_super());
+
+
+--
+-- Name: scheduled_notifications sn_super_select; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sn_super_select ON public.scheduled_notifications FOR SELECT TO authenticated USING (public.is_super());
+
+
+--
+-- Name: scheduled_notifications sn_super_update; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY sn_super_update ON public.scheduled_notifications FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+
+
+--
+-- Name: student_activity; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.student_activity ENABLE ROW LEVEL SECURITY;
 
 --
 -- Name: study_active; Type: ROW SECURITY; Schema: public; Owner: -
@@ -7176,7 +13429,21 @@ CREATE POLICY sugg_hist_super_all ON public.suggestion_status_history TO authent
 -- Name: suggestions sugg_super_all; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY sugg_super_all ON public.suggestions TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY sugg_super_all ON public.suggestions TO authenticated USING ((public.is_super() AND public.has_tab('sugg'::text))) WITH CHECK ((public.is_super() AND public.has_tab('sugg'::text)));
+
+
+--
+-- Name: sample_suggestions suggest_insert_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY suggest_insert_own ON public.sample_suggestions FOR INSERT TO authenticated WITH CHECK ((user_id = auth.uid()));
+
+
+--
+-- Name: sample_suggestions suggest_select_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY suggest_select_own ON public.sample_suggestions FOR SELECT TO authenticated USING ((user_id = auth.uid()));
 
 
 --
@@ -7195,7 +13462,7 @@ ALTER TABLE public.suggestions ENABLE ROW LEVEL SECURITY;
 -- Name: site_switches sw_ins_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY sw_ins_super ON public.site_switches FOR INSERT TO authenticated WITH CHECK (public.is_super());
+CREATE POLICY sw_ins_super ON public.site_switches FOR INSERT TO authenticated WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
 
 
 --
@@ -7209,7 +13476,20 @@ CREATE POLICY sw_read_auth ON public.site_switches FOR SELECT TO authenticated U
 -- Name: site_switches sw_upd_super; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY sw_upd_super ON public.site_switches FOR UPDATE TO authenticated USING (public.is_super()) WITH CHECK (public.is_super());
+CREATE POLICY sw_upd_super ON public.site_switches FOR UPDATE TO authenticated USING ((public.is_super() AND public.has_tab('content'::text))) WITH CHECK ((public.is_super() AND public.has_tab('content'::text)));
+
+
+--
+-- Name: term_answers; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.term_answers ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: term_answers term_answers_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY term_answers_own ON public.term_answers FOR SELECT USING ((user_id = auth.uid()));
 
 
 --
@@ -7223,6 +13503,19 @@ ALTER TABLE public.term_misses ENABLE ROW LEVEL SECURITY;
 --
 
 ALTER TABLE public.term_reports ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: term_srs; Type: ROW SECURITY; Schema: public; Owner: -
+--
+
+ALTER TABLE public.term_srs ENABLE ROW LEVEL SECURITY;
+
+--
+-- Name: term_srs term_srs_own; Type: POLICY; Schema: public; Owner: -
+--
+
+CREATE POLICY term_srs_own ON public.term_srs FOR SELECT USING ((user_id = auth.uid()));
+
 
 --
 -- Name: term_suggestions; Type: ROW SECURITY; Schema: public; Owner: -
@@ -7349,7 +13642,7 @@ ALTER TABLE public.yt_snapshot ENABLE ROW LEVEL SECURITY;
 -- PostgreSQL database dump complete
 --
 
-\unrestrict iK2zlugSM03DEFscvasoMmaspls1eONe5b34yugSr8qVVxxyLmFzeekCayGvBvz
+\unrestrict sUA0aA188WkR5il6pzr7F7QaldXFcAofYDGBNWsNbh9NmoMqgcGltCU3ApruiNW
 
 
 -- triggers on auth schema objects (kept out of the public dump on purpose)
