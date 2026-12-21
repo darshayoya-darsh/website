@@ -1,0 +1,62 @@
+name: last-good
+# بيحدّث docs/last-good.txt تلقائيًا بعد أي رفع على gh-pages، بس بعد ما يتأكد إن الموقع الحي شغال فعلًا.
+# الهدف: علامة الرجوع ما تتأخرش أبدًا عن النسخة الحية، لأن الرجوع لنسخة أقدم من الشغالة أسوأ من مفيش رجوع.
+on:
+  push:
+    branches: [gh-pages]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: last-good
+  cancel-in-progress: false
+
+jobs:
+  mark:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: استنى Pages ينشر النسخة الجديدة
+        run: sleep 60
+
+      - name: تأكد إن الموقع الحي سليم
+        id: check
+        run: |
+          set -uo pipefail
+          base=https://darshayoya-darsh.github.io/website/
+          code=$(curl -s -o /tmp/live.html -w '%{http_code}' --max-time 20 "${base}?v=${GITHUB_SHA}")
+          bytes=$(stat -c%s /tmp/live.html)
+          echo "status=$code bytes=$bytes"
+          if [ "$code" != "200" ] || [ "$bytes" -lt 500 ] || ! grep -q "AZU Science" /tmp/live.html; then
+            echo "::error::live site is not healthy, marker not updated (status=$code bytes=$bytes)"
+            exit 1
+          fi
+          asset=$(grep -oE 'assets/index-[A-Za-z0-9_-]+\.js' /tmp/live.html | head -1)
+          if [ -z "$asset" ]; then echo "::error::no bundle referenced in index.html"; exit 1; fi
+          acode=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "${base}${asset}")
+          echo "asset=$asset status=$acode"
+          if [ "$acode" != "200" ]; then echo "::error::bundle $asset is not served"; exit 1; fi
+          echo "ok: $asset served"
+
+      - name: اكتب العلامة على main
+        run: |
+          set -euo pipefail
+          sha="$GITHUB_SHA"
+          echo "$sha" > docs/last-good.txt
+          git config user.name "AZU Science"
+          git config user.email "darsh.nassar.cr7@gmail.com"
+          git add docs/last-good.txt
+          if git diff --cached --quiet; then echo "marker already $sha"; exit 0; fi
+          git commit -q -m "last-good: $sha (verified live)"
+          for i in 1 2 3; do
+            if git push origin HEAD:main; then echo "marker pushed: $sha"; exit 0; fi
+            git pull --rebase --quiet origin main || true
+            sleep 5
+          done
+          echo "::error::could not push the marker after 3 tries"
+          exit 1

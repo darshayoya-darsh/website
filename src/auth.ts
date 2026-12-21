@@ -1,0 +1,667 @@
+import React from 'react';
+import { readLang, t } from './i18n';
+
+/* Supabase auth via plain REST (no SDK): the publishable key is public by
+   design; all reads/writes are gated by Row Level Security server-side. */
+
+/* The live project is the default. A local build can point somewhere else (for screenshots
+   and dry runs) with VITE_SUPA_URL and VITE_SUPA_KEY, which CI never sets. */
+const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env || {};
+
+/* Build-time lane. 'live' is the default, so a build that sets nothing behaves exactly as before.
+   The test lane must never fall back to the live project: when the lane is 'test' it uses only the
+   values the build was given, so a missing override fails loudly instead of reading production. */
+declare const __AZU_LANE__: string;
+declare const __AZU_SUPA_URL__: string;
+declare const __AZU_SUPA_KEY__: string;
+const _lane = typeof __AZU_LANE__ === 'string' ? __AZU_LANE__ : 'live';
+const _url = typeof __AZU_SUPA_URL__ === 'string' ? __AZU_SUPA_URL__ : '';
+const _key = typeof __AZU_SUPA_KEY__ === 'string' ? __AZU_SUPA_KEY__ : '';
+export const LANE: 'live' | 'test' = _lane === 'test' ? 'test' : 'live';
+export const SUPA_URL = LANE === 'test' ? _url : (ENV.VITE_SUPA_URL || 'https://nhufspxzwbtvmamukpoa.supabase.co');
+export const SUPA_KEY = LANE === 'test' ? _key : (ENV.VITE_SUPA_KEY || 'sb_publishable_Q0OuPQHYGAb271d0jkxIBw_6yMueXMk');
+
+/* Confirmation emails must return to a live site. The File viewer renders the
+   app in a cross-origin iframe that can never receive the token hash, so the
+   GitHub Pages site is the only valid landing page. */
+const SITE_URL = 'https://darshayoya-darsh.github.io/website/' + (LANE === 'test' ? 'test/' : '');
+const REDIRECT_Q = `?redirect_to=${encodeURIComponent(SITE_URL)}`;
+const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
+const HAS_ACCOUNT_KEY = LANE === 'test' ? 'azu_test_has_account' : 'azu_has_account';
+
+export interface SignupAcad { faculty: string; dept: string; year: string; track: string; }
+export interface AuthUser { id: string; email: string; fullName: string; role: string; avatarPath?: string | null; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null; status?: string; supervisor?: boolean;
+    /* What the student picked at sign-up, carried on the account itself so it is still there
+       when the email is confirmed on another device. */
+    signupAcad?: SignupAcad | null; }
+export interface AuthSession { access_token: string; refresh_token: string; user: AuthUser; justConfirmed?: boolean; }
+
+let session: AuthSession | null = null;
+try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(LS_KEY) : null;
+    if (raw) session = JSON.parse(raw);
+} catch { session = null; }
+
+const listeners = new Set<() => void>();
+function emit() { listeners.forEach((l) => l()); }
+function setSession(s: AuthSession | null) {
+    session = s;
+    try {
+        if (s) {
+            const { justConfirmed, ...persist } = s; // one-shot flag, never persisted
+            localStorage.setItem(LS_KEY, JSON.stringify(persist));
+            localStorage.setItem(HAS_ACCOUNT_KEY, '1');
+        } else localStorage.removeItem(LS_KEY);
+    } catch { /* private mode */ }
+    emit();
+}
+
+export function clearJustConfirmed() {
+    if (session?.justConfirmed) setSession({ ...session, justConfirmed: false });
+}
+
+/* The URL-hash token login was removed on purpose: it let a crafted link sign a
+   visitor into someone else's session. Confirmation uses the numeric code. */
+
+/* A stored session can go stale when the profile changes server-side (e.g. an
+   account is made admin). Re-validate on startup and refresh the profile so
+   role changes apply on the next app load, without a sign-out. If the access
+   token expired, renew it with the refresh token first. */
+function refreshStoredSession() {
+    const s = session;
+    if (!s) return;
+    const applyUser = (at: string, rt: string) =>
+        fetch(`${SUPA_URL}/auth/v1/user`, { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}` } })
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+            .then((u) => loadProfile(at, u))
+            .then((u) => { if (session && session.refresh_token === rt) setSession({ access_token: at, refresh_token: rt, user: u }); });
+    applyUser(s.access_token, s.refresh_token).catch(() => {
+        api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token })
+            .then((data) => applyUser(data.access_token, data.refresh_token))
+            .catch(() => { /* keep the stale session; the next sign-in refreshes it */ });
+    });
+}
+refreshStoredSession();
+
+/* Every request to the Supabase REST API carries the signed-in user's token, so
+   row-level security sees the student (not the anonymous role). Added once here,
+   so each data call does not need to remember it. */
+/* Live and test Workers both need the student's token. */
+const WORKER_ORIGIN = 'https://azu-science-agent' + (LANE === 'test' ? '-test' : '') + '.darshayoya.workers.dev';
+
+if (typeof window !== 'undefined' && !(window as unknown as { __azuFetch?: boolean }).__azuFetch) {
+    (window as unknown as { __azuFetch?: boolean }).__azuFetch = true;
+    const orig = window.fetch.bind(window);
+    window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+        if (session && (url.startsWith(`${SUPA_URL}/rest/v1/`) || url.startsWith(`${WORKER_ORIGIN}/`))) {
+            const h = new Headers(init?.headers || (typeof input !== 'string' && !(input instanceof URL) ? input.headers : undefined));
+            if (!h.has('Authorization') || h.get('Authorization') === `Bearer ${SUPA_KEY}`) {
+                let at = session.access_token;
+                try { at = await ensureFreshToken(); } catch { /* use the stored token */ }
+                h.set('Authorization', `Bearer ${at}`);
+                return orig(input, { ...init, headers: h });
+            }
+        }
+        return orig(input, init);
+    };
+}
+
+export function hasAccountFlag(): boolean {
+    try { return !!localStorage.getItem(HAS_ACCOUNT_KEY); } catch { return false; }
+}
+
+export function useAuth(): AuthSession | null {
+    return React.useSyncExternalStore(
+        (cb) => { listeners.add(cb); return () => { listeners.delete(cb); }; },
+        () => session,
+    );
+}
+export function getAuth(): AuthSession | null { return session; }
+
+/* A dropped connection or a slow answer is retried once, so a student on a weak
+   mobile connection is not sent away with an error on the first hiccup. Retrying is
+   limited to reads and to the sign-in grant, which can safely be sent twice; anything
+   that creates something (sign-up, a code, a password change) is never repeated here. */
+async function api(path: string, body?: Record<string, unknown>, token?: string) {
+    const tries = !body || path.startsWith('/auth/v1/token') ? 2 : 1;
+    let r: Response | null = null;
+    for (let attempt = 1; attempt <= tries; attempt++) {
+        const ctl = new AbortController();
+        const timer = setTimeout(() => ctl.abort(), 15000);
+        try {
+            r = await fetch(`${SUPA_URL}${path}`, {
+                signal: ctl.signal,
+                method: body ? 'POST' : 'GET',
+                headers: {
+                    apikey: SUPA_KEY,
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                },
+                body: body ? JSON.stringify(body) : undefined,
+            });
+        } catch {
+            const last = attempt === tries;
+            if (last) throw new Error(ctl.signal.aborted ? t('auth.err.timeout') : t('auth.err.offline'));
+            await new Promise((res) => setTimeout(res, 700));
+        } finally { clearTimeout(timer); }
+        if (r) break;
+    }
+    if (!r) throw new Error(t('auth.err.offline'));
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) {
+        const code = (data.error_code || data.error || '') as string;
+        const msg = (data.error_description || data.msg || data.message || '') as string;
+        const err = new Error(arError(code, msg, r.status)) as Error & { code?: string };
+        err.code = code || msg;
+        throw err;
+    }
+    return data;
+}
+
+/* Every failure gets a specific, polite Arabic message. The site never shows
+   a raw server message, and "unexpected error" is the last resort only. */
+function arError(code: string, msg: string, status = 0): string {
+    const m = `${code} ${msg}`.toLowerCase();
+    const has = (...k: string[]) => k.some((x) => m.includes(x));
+    if (has('invalid login', 'invalid_credentials')) return t('auth.err.credentials');
+    if (has('user_already', 'already registered', 'already been registered', 'email_exists')) return t('auth.err.exists');
+    if (has('email_address_invalid', 'invalid email', 'unable to validate email', 'validate email')) return t('auth.err.email_invalid');
+    if (has('known to be weak', 'pwned', 'easy to guess')) return t('auth.err.pw_common');
+    if (has('weak_password', 'at least 6', 'password should', 'password is too')) return t('auth.err.pw_weak');
+    if (has('same_password')) return t('auth.err.pw_same');
+    /* The project now asks for the current password on every change. */
+    if (has('current password', 'current_password')) return t('auth.err.pw_current');
+    /* Secure password change is on: a session older than 24 hours cannot set a new
+       password without a reauthentication code, which this app does not ask for yet.
+       Say plainly that signing out and back in is the way through. */
+    if (has('reauthentication_needed', 'requires reauthentication')) return t('auth.err.reauth_needed');
+    if (has('email_not_confirmed', 'not confirmed')) return t('auth.err.unconfirmed');
+    if (has('otp_expired', 'token has expired', 'expired')) return t('auth.err.code_expired');
+    if (has('otp', 'token', 'verification') && has('invalid', 'not found')) return t('auth.err.code_wrong');
+    /* The 60 second wait and the project's hourly cap are different things and get different words:
+       in the first case the code did arrive, in the second nothing more can be sent for a while. */
+    if (has('for security purposes', 'only request this after')) return t('auth.err.code_sent_wait');
+    if (has('email rate limit exceeded')) return t('auth.err.mail_cap');
+    if (has('over_email_send_rate_limit', 'email rate limit', 'rate_limit', 'over_request_rate', 'too many')) return t('auth.err.rate');
+    if (has('signup_disabled', 'signups not allowed')) return t('auth.err.signup_closed');
+    if (has('user_banned', 'banned')) return t('auth.err.banned');
+    if (has('user_not_found', 'user not found')) return t('auth.err.no_user');
+    if (has('sending confirmation', 'sending email', 'smtp', 'error sending')) return t('auth.err.mail_failed');
+    if (status === 429) return t('auth.err.rate');
+    if (status >= 500) return t('auth.err.server_busy');
+    if (status === 401 || status === 403) return t('auth.err.session_expired');
+    return t('auth.err.generic');
+}
+
+/* True when the project's own email cap stopped the send, rather than the 60 second wait.
+   Same Supabase code for both, so the message is what separates them. */
+export function mailCapHit(e: unknown): boolean {
+    const x = e as { code?: string; message?: string };
+    const s = `${x?.code || ''} ${x?.message || ''}`.toLowerCase();
+    return s.includes('email rate limit exceeded') && !s.includes('for security purposes');
+}
+
+async function loadProfile(access_token: string, user: { id: string; email?: string; user_metadata?: Record<string, unknown> }): Promise<AuthUser> {
+    const meta = (user?.user_metadata || {}) as Record<string, unknown>;
+    const str = (v: unknown) => (typeof v === 'string' ? v : '');
+    const signupAcad = str(meta.acad_faculty) && str(meta.acad_dept) && str(meta.acad_year)
+        ? { faculty: str(meta.acad_faculty), dept: str(meta.acad_dept), year: str(meta.acad_year), track: str(meta.acad_track) }
+        : null;
+    let role = 'student';
+    let fullName = str(meta.full_name);
+    let avatarPath: string | null = null;
+    let faculty: string | null = null, department: string | null = null, year: number | null = null, track: string | null = null;
+    let status = 'active';
+    try {
+        const base = 'full_name,role,avatar_path,faculty,department,year,track';
+        /* `status` exists after the no-guests migration; before it the first query fails and the plain one is used. */
+        const rows = await api(`/rest/v1/profiles?id=eq.${user.id}&select=${base},status`, undefined, access_token)
+            .catch(() => api(`/rest/v1/profiles?id=eq.${user.id}&select=${base}`, undefined, access_token));
+        if (Array.isArray(rows) && rows[0]) {
+            role = rows[0].role || 'student';
+            fullName = rows[0].full_name || fullName;
+            avatarPath = rows[0].avatar_path || null;
+            status = rows[0].status === 'suspended' ? 'suspended' : 'active';
+            faculty = rows[0].faculty || null; department = rows[0].department || null; year = rows[0].year || null; track = rows[0].track || null;
+        }
+    } catch { /* profile row may lag the signup trigger by a beat */ }
+    /* A supervisor is a student account with a row in admin_grants. The data gate must let
+       them in even when their own academic data is empty, exactly like the database rule,
+       so the grant is read once here instead of on every render. */
+    let supervisor = false;
+    if (role !== 'admin' && user.email) {
+        try {
+            const g = await api(`/rest/v1/admin_grants?email=eq.${encodeURIComponent(user.email)}&select=id&limit=1`, undefined, access_token);
+            supervisor = Array.isArray(g) && g.length > 0;
+        } catch { /* no grant, or the row is not readable: treated as a student */ }
+    }
+    return { id: user.id, email: user.email || '', fullName, role, avatarPath, faculty, department, year, track, status, supervisor, signupAcad };
+}
+
+/* Sign-in goes through the Worker, which locks an account for fifteen minutes
+   after five wrong passwords. Until the Worker that carries that route is
+   deployed it answers 404, and sign-in falls back to the project directly, so
+   the page keeps working either way. */
+export const WORKER_BASE = WORKER_ORIGIN;
+
+async function signInViaWorker(email: string, password: string): Promise<Record<string, unknown> | null> {
+    let r: Response;
+    try {
+        r = await fetch(`${WORKER_BASE}/auth/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password }),
+        });
+    } catch { return null; }
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 404) return null;
+    if (r.ok && d?.session) return d.session as Record<string, unknown>;
+    if (d?.code === 'locked') {
+        const mins = Math.max(1, Math.ceil((Number(d?.wait) || 0) / 60));
+        throw new Error(t('auth.err.locked').replace('{n}', String(mins)));
+    }
+    if (d?.code === 'busy') throw new Error(t('auth.err.busy_login'));
+    throw new Error(arError(String(d?.error_code || ''), String(d?.msg || d?.error || ''), r.status));
+}
+
+export async function signIn(email: string, password: string): Promise<AuthUser> {
+    const viaWorker = await signInViaWorker(email, password);
+    const data = (viaWorker || await api('/auth/v1/token?grant_type=password', { email, password })) as {
+        access_token: string; refresh_token: string;
+        user: { id: string; email?: string; user_metadata?: Record<string, unknown> };
+    };
+    const u = await loadProfile(data.access_token, data.user);
+    setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    /* The sign-in log is written by the database itself (trigger on auth.sessions),
+       so the frontend no longer reports sign-ins. */
+    return u;
+}
+
+/* Returns 'in' when email confirmation is off (session issued right away),
+   'confirm' when the project requires confirming the email first. */
+export async function signUp(fullName: string, email: string, password: string, acad?: SignupAcad): Promise<'in' | 'confirm' | 'exists'> {
+    const data = await api(`/auth/v1/signup${REDIRECT_Q}`, {
+        email, password,
+        data: {
+            full_name: fullName,
+            ...(acad ? { acad_faculty: acad.faculty, acad_dept: acad.dept, acad_year: acad.year, acad_track: acad.track } : {}),
+        },
+    });
+    if (data.access_token) {
+        const u = await loadProfile(data.access_token, data.user);
+        setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+        return 'in';
+    }
+    /* For an email that already has a confirmed account Supabase returns a fake user with no identities
+       and sends no email. Checked live on 2026-11-30. */
+    if (Array.isArray(data.identities) && data.identities.length === 0) return 'exists';
+    return 'confirm';
+}
+
+export async function refreshSession(): Promise<void> {
+    if (!session) return;
+    try {
+        const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token });
+        const u = await loadProfile(data.access_token, data.user);
+        setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    } catch { setSession(null); }
+}
+
+/* Signing out must end the session on the server too: clearing only the browser copy
+   leaves a refresh token that keeps working if it was copied. The local session is
+   cleared either way, so a failed or slow request never traps the user in. */
+export function signOut(): void {
+    const s = session;
+    setSession(null);
+    if (!s?.access_token) return;
+    void fetch(`${SUPA_URL}/auth/v1/logout`, {
+        method: 'POST',
+        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${s.access_token}` },
+    }).catch(() => { /* offline: the local session is already gone */ });
+}
+
+/* A 401 means the server no longer accepts the token even though the JWT says it is
+   still valid (revoked, password changed elsewhere, clock skew). Renew once and retry. */
+export async function forceNewToken(): Promise<string> {
+    const s = session;
+    if (!s) throw new Error(t('auth.err.session_expired'));
+    const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+    const u = await loadProfile(data.access_token, data.user);
+    setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+    return data.access_token as string;
+}
+
+/* Access tokens live about an hour. Every API call goes through
+   ensureFreshToken: it reads the JWT exp, renews with the refresh token when
+   expired or within a minute of expiring, dedupes concurrent renewals, and
+   drops the session cleanly (back to sign-in) when renewal fails. */
+function tokenExp(at: string): number {
+    try {
+        const p = JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+        return typeof p.exp === 'number' ? p.exp : 0;
+    } catch { return 0; }
+}
+
+let refreshing: Promise<string> | null = null;
+export async function ensureFreshToken(): Promise<string> {
+    const s = session;
+    if (!s) throw new Error(t('auth.err.session_expired'));
+    const exp = tokenExp(s.access_token);
+    if (exp && exp - Date.now() / 1000 > 60) return s.access_token;
+    if (!refreshing) {
+        refreshing = (async () => {
+            try {
+                const data = await api('/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token });
+                const u = await loadProfile(data.access_token, data.user);
+                setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u });
+                return data.access_token as string;
+            } catch {
+                setSession(null);
+                throw new Error(t('auth.err.session_expired'));
+            } finally { refreshing = null; }
+        })();
+    }
+    return refreshing;
+}
+
+/* ---------- Profile avatar (Supabase Storage, private bucket) ----------
+   Bucket 'avatars' is private with owner-only RLS: a student can read and
+   write only <their-uid>/ inside it. Reads therefore need the session token;
+   photos are never reachable by link. */
+
+const AVATAR_BUCKET = 'avatars';
+
+export async function uploadAvatar(blob: Blob): Promise<string> {
+    if (!session) throw new Error(t('auth.err.session_expired'));
+    const path = `${session.user.id}/avatar.webp`;
+    const at = await ensureFreshToken();
+    const r = await fetch(`${SUPA_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
+        method: 'POST',
+        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'image/webp', 'x-upsert': 'true' },
+        body: blob,
+    });
+    if (!r.ok) throw new Error(t('auth.err.generic'));
+    if (session.user.avatarPath && session.user.avatarPath !== path) dropAvatarUrl(session.user.avatarPath);
+    dropAvatarUrl(path);
+    await saveAvatarPath(path);
+    return path;
+}
+
+export async function removeAvatar(): Promise<void> {
+    if (!session || !session.user.avatarPath) return;
+    const path = session.user.avatarPath;
+    dropAvatarUrl(path);
+    const at = await ensureFreshToken();
+    await fetch(`${SUPA_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
+        method: 'DELETE',
+        headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}` },
+    }).catch(() => {});
+    await saveAvatarPath(null);
+}
+
+async function saveAvatarPath(path: string | null): Promise<void> {
+    if (!session) return;
+    const row = path ? await profileSave({ p_avatar_path: path }) : await profileSave({}, ['avatar_path']);
+    if (!session) return;
+    setSession({ ...session, user: { ...session.user, avatarPath: row.avatar_path } });
+}
+
+/* The account language is a profile field like any other. */
+export async function saveProfileLang(lang: 'ar' | 'en'): Promise<void> {
+    if (!session) return;
+    await profileSave({ p_lang: lang });
+}
+
+/* Object URLs hold the decoded image in memory until they are revoked. The map used to
+   grow forever, so every avatar ever opened stayed in memory for the life of the tab. */
+const avatarCache = new Map<string, string>();
+const AVATAR_CACHE_MAX = 24;
+
+function dropAvatarUrl(path: string) {
+    const old = avatarCache.get(path);
+    if (!old) return;
+    avatarCache.delete(path);
+    try { URL.revokeObjectURL(old); } catch { /* already revoked */ }
+}
+
+function keepAvatarUrl(path: string, url: string) {
+    dropAvatarUrl(path);
+    avatarCache.set(path, url);
+    if (avatarCache.size <= AVATAR_CACHE_MAX) return;
+    const oldest = avatarCache.keys().next();
+    if (!oldest.done) dropAvatarUrl(oldest.value);
+}
+
+export async function fetchAvatarUrl(path: string): Promise<string | null> {
+    if (!session) return null;
+    const key = `${path}`;
+    const hit = avatarCache.get(key);
+    if (hit) return hit;
+    try {
+        const at = await ensureFreshToken();
+        const r = await fetch(`${SUPA_URL}/storage/v1/object/${AVATAR_BUCKET}/${path}`, {
+            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}` },
+        });
+        if (!r.ok) return null;
+        const url = URL.createObjectURL(await r.blob());
+        keepAvatarUrl(key, url);
+        return url;
+    } catch { return null; }
+}
+
+/* Resend the signup confirmation email (current account model keeps email
+   confirmation until the reference-list model is decided). */
+export async function resendConfirmation(email: string): Promise<void> {
+    await api(`/auth/v1/resend${REDIRECT_Q}`, { type: 'signup', email });
+}
+
+/* Confirm a new account with the numeric code from the signup email. On
+   success Supabase returns a session, so the student is signed in at once. */
+export async function verifyCode(email: string, code: string): Promise<AuthUser> {
+    const data = await api('/auth/v1/verify', { type: 'signup', email, token: code.replace(/\s+/g, '') });
+    const u = await loadProfile(data.access_token, data.user);
+    setSession({ access_token: data.access_token, refresh_token: data.refresh_token, user: u, justConfirmed: true });
+    return u;
+}
+
+/* ---------- Profile writes ----------
+   Every student profile write goes through the database function public.profile_save.
+   Identity comes from the session inside the database, every field is validated there,
+   and the saved row comes back so the screen follows the database instead of guessing.
+   There is no direct PATCH fallback: if the function is missing, saving fails and says so. */
+export interface SavedProfile {
+    id: string; full_name: string | null; faculty: string | null; department: string | null;
+    year: number | null; track: string | null; lang: string | null; avatar_path: string | null;
+}
+
+const PROFILE_MSG: Record<string, [string, string]> = {
+    'سجّل دخولك أولًا': ['Your session expired. Sign in again.', 'جلستك انتهت. سجّل دخولك تاني.'],
+    'الحساب غير متاح': ['This account is not available right now. Contact the platform team.', 'الحساب ده مش متاح دلوقتي. كلّم فريق المنصة.'],
+    'الاسم غير مقبول': ['Enter your full name in 2 to 80 characters, without links or symbols.', 'اكتب اسمك الكامل من حرفين لـ80 حرف، بدون روابط أو رموز.'],
+    'بيانات الكلية غير مقبولة': ['The faculty value is not accepted. Choose it again from the list.', 'بيانات الكلية مش مقبولة. اختارها تاني من القايمة.'],
+    'بيانات القسم غير مقبولة': ['The department value is not accepted. Choose it again from the list.', 'بيانات القسم مش مقبولة. اختارها تاني من القايمة.'],
+    'بيانات الشعبة غير مقبولة': ['The track value is not accepted. Choose it again from the list.', 'بيانات الشعبة مش مقبولة. اختارها تاني من القايمة.'],
+    'اللغة غير مقبولة': ['That language is not supported.', 'اللغة دي مش مدعومة.'],
+    'السنة غير مقبولة': ['Choose the academic year from 1 to 4.', 'اختار السنة الدراسية من 1 لـ4.'],
+    'مسار الصورة غير مقبول': ['Could not save the photo. Try uploading it again.', 'مش قادرين نحفظ الصورة. جرّب ترفعها تاني.'],
+    'طلب غير صالح': ['Could not save. Refresh the page and try again.', 'مش قادرين نحفظ. اعمل تحديث للصفحة وجرّب تاني.'],
+};
+
+function profileErr(raw: string): string {
+    const ar = readLang() === 'ar';
+    const hit = PROFILE_MSG[raw.trim()];
+    if (hit) return ar ? hit[1] : hit[0];
+    return ar ? 'مش قادرين نحفظ بياناتك دلوقتي. جرّب تاني.' : 'Could not save your details right now. Try again.';
+}
+
+async function profileSave(args: Record<string, unknown>, clear: string[] = []): Promise<SavedProfile> {
+    if (!session) throw new Error(profileErr('سجّل دخولك أولًا'));
+    const at = await ensureFreshToken();
+    let r: Response;
+    try {
+        r = await fetch(`${SUPA_URL}/rest/v1/rpc/profile_save`, {
+            method: 'POST',
+            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...args, p_clear: clear }),
+        });
+    } catch {
+        throw new Error(readLang() === 'ar'
+            ? 'مش قادرين نوصل للسيرفر. اتأكد من النت وجرّب تاني.'
+            : t('auth.err.offline'));
+    }
+    if (!r.ok) {
+        const body = await r.json().catch(() => ({} as Record<string, unknown>));
+        const msg = String((body as Record<string, unknown>).message || (body as Record<string, unknown>).details || (body as Record<string, unknown>).hint || '');
+        throw new Error(profileErr(msg));
+    }
+    return r.json();
+}
+
+/* Account page: save name and academic data on the student's own profile row. */
+export async function updateProfile(fields: { fullName?: string; faculty?: string | null; department?: string | null; year?: number | null; track?: string | null }): Promise<void> {
+    if (!session) throw new Error(profileErr('سجّل دخولك أولًا'));
+    const args: Record<string, unknown> = {};
+    const clear: string[] = [];
+    if (fields.fullName !== undefined) args.p_full_name = fields.fullName;
+    if (fields.faculty !== undefined) { if (fields.faculty === null) clear.push('faculty'); else args.p_faculty = fields.faculty; }
+    if (fields.department !== undefined) { if (fields.department === null) clear.push('department'); else args.p_department = fields.department; }
+    if (fields.year !== undefined) { if (fields.year === null) clear.push('year'); else args.p_year = fields.year; }
+    if (fields.track !== undefined) { if (fields.track === null) clear.push('track'); else args.p_track = fields.track; }
+    const row = await profileSave(args, clear);
+    if (!session) return;
+    setSession({
+        ...session,
+        user: {
+            ...session.user,
+            fullName: row.full_name || '',
+            faculty: row.faculty,
+            department: row.department,
+            year: row.year,
+            track: row.track,
+            avatarPath: row.avatar_path,
+        },
+    });
+}
+
+export async function changePassword(newPassword: string, currentPassword?: string): Promise<void> {
+    if (!session) throw new Error(t('auth.err.session_expired'));
+    const at = await ensureFreshToken();
+    let r: Response;
+    try {
+        r = await fetch(`${SUPA_URL}/auth/v1/user`, {
+            method: 'PUT',
+            headers: { apikey: SUPA_KEY, Authorization: `Bearer ${at}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify(currentPassword ? { password: newPassword, current_password: currentPassword } : { password: newPassword }),
+        });
+    } catch { throw new Error(t('auth.err.offline')); }
+    if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        const code = d.error_code || '';
+        const raw = d.msg || d.message || '';
+        const e = new Error(arError(code, raw, r.status));
+        /* "Secure password change" refuses a session older than 24 hours until the
+           user proves it is them again. The screen needs to recognise this one
+           failure to offer the way through instead of a dead end. */
+        if (code === 'reauthentication_needed' || /requires reauthentication/i.test(raw)) {
+            (e as Error & { code?: string }).code = 'reauth';
+        }
+        throw e;
+    }
+}
+
+/* True when the password change was refused only because the session is old. */
+export function isReauthError(e: unknown): boolean {
+    return !!e && typeof e === 'object' && (e as { code?: string }).code === 'reauth';
+}
+
+/* ---------- Mandatory TOTP step for the super admin ----------
+   The database only treats a session as super when its token is aal2 and the
+   authenticator code was verified within the last hour (see is_super() in
+   db/2026-11-28-super-mfa.sql). These helpers drive the UI side of that. */
+const MFA_WINDOW_S = 3600;
+const MFA_TAB_KEY = LANE === 'test' ? 'azu_test_mfa_tab' : 'azu_mfa_tab';
+
+function claims(at: string): any {
+    try { return JSON.parse(atob(at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; }
+}
+function totpTime(at: string): number {
+    const c = claims(at);
+    if (c.aal !== 'aal2' || !Array.isArray(c.amr)) return 0;
+    const t = c.amr.filter((a: any) => a?.method === 'totp').map((a: any) => Number(a.timestamp) || 0);
+    return t.length ? Math.max(...t) : 0;
+}
+/* True when this admin must still enter an authenticator code now. A new
+   browser tab or window always asks again, even inside the hour. */
+export function needsMfa(s: AuthSession | null): boolean {
+    if (!s || s.user.role !== 'admin') return false;
+    const t = totpTime(s.access_token);
+    if (!t || Date.now() / 1000 - t > MFA_WINDOW_S) return true;
+    try { return sessionStorage.getItem(MFA_TAB_KEY) !== String(t); } catch { return true; }
+}
+function markTabVerified(at: string) {
+    try { sessionStorage.setItem(MFA_TAB_KEY, String(totpTime(at))); } catch { /* private mode */ }
+    emit();
+}
+export interface MfaState { factorId: string | null; }
+export async function mfaStatus(): Promise<MfaState> {
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
+    const u = await api('/auth/v1/user', undefined, s.access_token);
+    const f = (u.factors || []).find((x: any) => x.factor_type === 'totp' && x.status === 'verified');
+    return { factorId: f ? f.id : null };
+}
+export async function mfaEnroll(): Promise<{ id: string; qr: string; secret: string }> {
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
+    const d = await api('/auth/v1/factors', { factor_type: 'totp', friendly_name: `azu-${Date.now()}` }, s.access_token);
+    /* Supabase returns the QR as an unencoded svg data URI, which some browsers
+       (Brave on Android) refuse to draw. Re-encode the svg safely. */
+    let qr = String(d.totp?.qr_code || '');
+    const i = qr.indexOf('<svg');
+    if (i >= 0) qr = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(qr.slice(i));
+    return { id: d.id, qr, secret: d.totp?.secret || '' };
+}
+export async function mfaVerify(factorId: string, code: string, opts?: { signIn?: boolean }): Promise<void> {
+    const s = session; if (!s) throw new Error(t('auth.err.session_expired'));
+    const ch = await api(`/auth/v1/factors/${factorId}/challenge`, {}, s.access_token);
+    let d: any;
+    try { d = await api(`/auth/v1/factors/${factorId}/verify`, { challenge_id: ch.id, code: code.trim() }, s.access_token); }
+    catch (e: any) {
+        if (/invalid|mfa_verification/i.test(String(e.code || ''))) throw new Error('The code is wrong or has expired. Enter the current code from your authenticator app.');
+        throw e;
+    }
+    const u = await loadProfile(d.access_token, d.user || (await api('/auth/v1/user', undefined, d.access_token)));
+    setSession({ access_token: d.access_token, refresh_token: d.refresh_token, user: u });
+    markTabVerified(d.access_token);
+}
+
+/* ---------- Forgot password (code by email, same style as the signup code) ---------- */
+/* Supabase answers the same way whether or not the email has an account. */
+export async function requestPasswordReset(email: string): Promise<void> {
+    await api(`/auth/v1/recover${REDIRECT_Q}`, { email });
+}
+/* Checks the emailed code. Returns a short-lived token and does NOT sign the visitor in yet:
+   the new password is set first, so a rejected password does not burn the code. */
+export async function verifyResetCode(email: string, code: string): Promise<{ at: string; rt: string }> {
+    const data = await api('/auth/v1/verify', { type: 'recovery', email, token: code.replace(/\s+/g, '') });
+    return { at: data.access_token as string, rt: data.refresh_token as string };
+}
+export async function setNewPasswordWithToken(tk: { at: string; rt: string }, newPassword: string): Promise<AuthUser> {
+    const token = tk.at;
+    const data = await api('/auth/v1/user', undefined, token).then(async (u) => {
+        const r = await fetch(`${SUPA_URL}/auth/v1/user`, { method: 'PUT', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ password: newPassword }) }).catch(() => { throw new Error(t('auth.err.offline')); });
+        if (!r.ok) { const d = await r.json().catch(() => ({})); throw new Error(arError(d.error_code || '', d.msg || d.message || '', r.status)); }
+        return u;
+    });
+    const u = await loadProfile(token, data);
+    setSession({ access_token: token, refresh_token: tk.rt, user: u });
+    return u;
+}
+/* After a password change, end the sessions on every other device so an old session
+   cannot keep working with the old password. Best effort: the password is already
+   changed, so a failure here must not be shown as a failed reset. */
+export async function signOutOtherDevices(accessToken: string): Promise<boolean> {
+    try {
+        const r = await fetch(`${SUPA_URL}/auth/v1/logout?scope=others`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: `Bearer ${accessToken}` } });
+        return r.ok;
+    } catch { return false; }
+}

@@ -1,0 +1,40 @@
+name: schema-dump
+# مؤقت: يطلّع schema عام كامل من المشروع الحي كملف SQL، عشان يتزرع في مشروع الاختبار.
+# قراءة فقط، مفيش أي كتابة على الحي. الملف بيطلع كـartifact.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - name: تجهيز الأدوات
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          pg_dump --version
+
+      - name: استخراج الـschema
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          set -euo pipefail
+          out=/tmp/0000-base-schema.sql
+          echo "-- AZU Science base schema, generated $(date -u +%Y-%m-%dT%H:%MZ) from the live project (schema only, no data)" > "$out"
+          echo "begin;" >> "$out"
+          pg_dump "$BACKUP_DB_URL" --schema-only --no-owner --no-privileges --schema=public >> "$out"
+          echo "" >> "$out"
+          echo "-- triggers on auth schema objects (kept out of the public dump on purpose)" >> "$out"
+          psql "$BACKUP_DB_URL" -tAc "select pg_get_triggerdef(t.oid) || ';' from pg_trigger t join pg_class c on c.oid=t.tgrelid join pg_namespace n on n.oid=c.relnamespace where n.nspname='auth' and not t.tgisinternal" >> "$out"
+          echo "commit;" >> "$out"
+          wc -l "$out"
+          grep -c "create table" "$out" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: base-schema
+          path: /tmp/0000-base-schema.sql
+          retention-days: 2

@@ -1,0 +1,20 @@
+-- 2026-12-10: English label for the extra official link on a scholarship (the table stores Arabic).
+ALTER TABLE public.scholarships ADD COLUMN IF NOT EXISTS extra_label_en text;
+UPDATE scholarships SET extra_label_en='Application conditions', updated_at=now() WHERE id='gates-cambridge';
+UPDATE scholarships SET extra_label_en='What the scholarship covers', updated_at=now() WHERE id='chevening';
+UPDATE scholarships SET extra_label_en='Swiss embassy page in Egypt', updated_at=now() WHERE id='swiss-esks';
+UPDATE scholarships SET extra_label_en='2027 programme schedule (PDF)', updated_at=now() WHERE id='eiffel';
+UPDATE scholarships SET extra_label_en='PhD call 2026/27 (PDF)', updated_at=now() WHERE id='stipendium-hungaricum';
+UPDATE scholarships SET extra_label_en='DAAD scholarships overview', updated_at=now() WHERE id='daad-phd';
+UPDATE scholarships SET extra_label_en='OeAD announcement for 2027/28 scholarships', updated_at=now() WHERE id='ernst-mach';
+UPDATE scholarships SET extra_label_en='2027 application guide for research students (PDF)', updated_at=now() WHERE id='mext';
+UPDATE scholarships SET extra_label_en='Admission timelines', updated_at=now() WHERE id='kaust';
+UPDATE scholarships SET extra_label_en='Eligible countries', updated_at=now() WHERE id='australia-awards';
+UPDATE scholarships SET extra_label_en='2026 scholarship guidelines (PDF)', updated_at=now() WHERE id='malaysia-mis';
+UPDATE scholarships SET extra_label_en='2026 call document (PDF)', updated_at=now() WHERE id='ireland-goi-ies';
+UPDATE scholarships SET extra_label_en='Call for applications announcement', updated_at=now() WHERE id='ictp-pgd';
+UPDATE scholarships SET extra_label_en='Fees and funding', updated_at=now() WHERE id='nucphys';
+UPDATE scholarships SET extra_label_en='How to apply', updated_at=now() WHERE id='mathsdisc';
+UPDATE scholarships SET extra_label_en='Erasmus Mundus scholarship conditions', updated_at=now() WHERE id='tccm';
+UPDATE scholarships SET extra_label_en='Scholarships page', updated_at=now() WHERE id='emabg';
+select count(*) filter (where extra_label_en is not null) as with_en, count(*) filter (where extra_label is not null) as with_label from scholarships;

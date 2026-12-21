@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.env
+.env.*
+
+# Standalone web build
+web/node_modules/
+web/dist/
+
+worker/.wrangler/
+.wrangler/

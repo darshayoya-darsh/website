@@ -1,0 +1,1593 @@
+import React from 'react';
+import { FileCard, Link, NavLink, Navigate, Route, Routes, useLocation } from '@app/router';
+import { STATIC_NEWS } from './newsStatic';
+import heroPhoto from './photos/hero-building.webp';
+import { NewsItem, useLiveNews, mergeNews, newsView } from './news';
+import logo64 from './photos/azu-logo-64.webp';
+import logo128 from './photos/azu-logo-128.webp';
+import logo256 from './photos/azu-logo-256.webp';
+import aboutPhoto from './photos/founder-mustafa.jpg';
+import { AboutHeart } from './AboutHeart';
+import { TrackNotice, YearStatusPage } from './YearTransfer';
+import { OfficialName } from './Official';
+import { ThemeSwitch } from './ThemeSwitch';
+import { useHeaderStagger } from './headerStagger';
+import { PortfolioPage, CvPage } from './Portfolio';
+import { RoadmapPage } from './Roadmap';
+import { RecommendationsPage } from './Recommendations';
+import { JourneyPage } from './Journey';
+import { AboutComments } from './AboutComments';
+
+/* ---------- Data ---------- */
+
+import { DEPARTMENTS, PROGRAMS, programsFor, COMPARE_PROGRAMS, GRADES, gradeFromPercent, gradeFromGPA, CALC_NOTE, SOFTWARE, SOFTWARE_DISCIPLINES, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
+import { useAcad } from './acadStore';
+import { bylawTracksFor, COURSE_FILES } from './bylaw';
+import type { BylawTrack } from './bylaw';
+import { AgentChat, AGENT_OPEN_EVENT } from './AgentChat';
+import { rpc } from './api';
+import { PrivacyPage, TermsPage } from './Legal';
+import { AuthPage } from './AuthPage';
+import { AdminPage } from './AdminPage';
+import { MfaGate } from './MfaGate';
+import { ScheduleTool } from './ScheduleTool';
+import { LabPage } from './Lab';
+import { DictionaryPage } from './Dictionary';
+import { Icon, BrandIcon } from './Icon';
+
+/* The official Facebook page has no username; this numeric id is its canonical address. */
+export const FB_PAGE = 'https://www.facebook.com/61575270810573/';
+/* Mustafa's own profile, used only where the site gives his personal contact details. */
+export const FB_PERSONAL = 'https://www.facebook.com/da.r.sh.415963/';
+import { loadBatchLinks } from './batchLinks';
+import type { BatchLinks } from './batchLinks';
+import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
+import { useSite, siteText, switchOn, progCfg, faqView, newsSeeded } from './siteStore';
+import { Welcome, CompleteProfile, Suspended } from './Gate';
+import { profileComplete } from './AcademicFields';
+import { t, useLang } from './i18n';
+import { LangSwitch } from './LangSwitch';
+import { cityLabel, pickLang, pickList, hoursLabel, langLabel } from './labels';
+import { SW_AR } from './softwareAr';
+
+/* English and Arabic names for the software fields, and the Arabic for each grade band. */
+const SW_DISC_EN: Record<string, string> = { physics: 'sw.d_physics', astronomy: 'sw.d_astronomy', 'math-cs': 'sw.d_mathcs', chemistry: 'sw.d_chemistry', geology: 'sw.d_geology', biology: 'sw.d_biology' };
+const swDisc = (id: string, ar: string) => pickLang(t(SW_DISC_EN[id] || ''), ar);
+const GRADE_KEY: Record<string, string> = { Excellent: 'calc.g_excellent', 'Very good': 'calc.g_verygood', Good: 'calc.g_good', Pass: 'calc.g_pass', Fail: 'calc.g_fail' };
+import { PROGRAM_AR } from './programAr';
+import { msgSend } from './msg';
+import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
+import { Reveal, Crumb, onVp, inView, vp } from './ui';
+import { ExperiencesPage } from './Experiences';
+import { SuggestionsPage } from './Suggestions';
+import { NotificationsPage } from './Notifications';
+import { HeaderBell } from './AdminBell';
+import { OpportunitiesPage } from './Opportunities';
+import { ResearchHub, ResearchAcademy, ResearchLibrary, ResearchTools, ResearchJournals, ResearchDiscipline } from './Research';
+import { RESEARCH_DISCIPLINES, RESOURCES } from './research';
+import { ScholarshipsHub, ScholarshipSection } from './Scholarships';
+import { SCH_SECTIONS } from './scholarships';
+import { FAQ_AR, FAQ_UI_AR, ACC_AR } from './ar3';
+import { useScholarships } from './schStore';
+const WORKER_URL = WORKER_BASE;
+import { PeriodicTablePage } from './PeriodicTable';
+import { Models3DPage } from './Models3D';
+import { PlannerPage } from './Planner';
+import { StudyHelperPage, STUDY_ENABLED } from './StudyHelper';
+import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
+import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
+import { useResCats, catLabel } from './resStore';
+import type { FileRow } from './admin';
+import type { Dept, Program, SpecDetail, Track, Term, ListSection, Software, Faculty } from './data';
+import { humanErr } from './errs';
+
+const ASTRO_TRACKS = ['فلك وأرصاد', 'فلك خاص', 'أرصاد خاص'];
+
+/* Live course files uploaded through the admin portal. Metadata reads run
+   under the publishable key (RLS files_read_live is public); downloading
+   needs a signed-in student (worker validates the session). */
+function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar: string }) {
+    useLang();
+    const [rows, setRows] = React.useState<FileRow[] | null>(null);
+    const [needSignIn, setNeedSignIn] = React.useState(false);
+    const [err, setErr] = React.useState('');
+    React.useEffect(() => {
+        let on = true;
+        setRows(null);
+        const q = `${SUPA_URL}/rest/v1/files?select=id,faculty,category,department,year,course_code,title,kind,size_bytes,status,created_at&faculty=eq.${faculty}&department=eq.${track}&status=eq.live&order=year.asc,created_at.desc&limit=200`;
+        /* Cached listing from the Worker (60 s); falls back to Supabase directly. */
+        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(track)}`)
+            .then((r) => { if (!r.ok) throw new Error('x'); return r; })
+            .catch(() => fetch(q, { headers: { apikey: SUPA_KEY } }))
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
+            .then((d) => { if (on) setRows(Array.isArray(d) ? d : []); })
+            .catch(() => { if (on) { setRows([]); setErr(t('files.load_err')); } });
+        return () => { on = false; };
+    }, [faculty, track]);
+
+    const open = async (id: number) => {
+        setErr(''); setNeedSignIn(false);
+        if (!getAuth()) { setNeedSignIn(true); return; }
+        try { window.open(await fileUrl(id), '_blank'); }
+        catch (ex) { setErr(humanErr(ex, t('files.open_err'))); }
+    };
+
+    const kindAr = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || id;
+    return <div className="azu-block" dir="auto">
+        <div className="azu-minihead">{t('files.heading')}: {ar}</div>
+        {rows === null && <p className="azu-admin-note">{t('files.loading')}</p>}
+        {rows !== null && rows.length === 0 && <p className="azu-admin-note">{t('files.empty')}</p>}
+        {rows !== null && rows.length > 0 && <div>
+            {rows.map((f) => <div key={f.id} className="azu-admin-row">
+                <div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title">{f.title}</span>
+                    <span className="azu-admin-row-meta">{kindAr(f.kind)} · {f.course_code} · {YEAR_NAMES[f.year] || f.year} · {fmtSize(f.size_bytes)}</span>
+                </div>
+                <div className="azu-admin-row-actions">
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)}>{t('files.open')}</button>
+                </div>
+            </div>)}
+        </div>}
+        {needSignIn && <p className="azu-admin-note">{t('files.need_account')} <Link to="/signin">{t('files.signin_link')}</Link> {t('files.try_again')}</p>}
+        {err && <p className="azu-admin-err" role="alert">{err}</p>}
+    </div>;
+}
+const deptsFor = (facultyId: string) => DEPARTMENTS.filter(d => !d.onlyFaculties || d.onlyFaculties.includes(facultyId));
+
+
+/* Counters come from the platform's own data, so every number is verifiable
+   (no unsourced claims about student or staff counts). */
+/* أربعة أرقام: الكليات والأقسام والبرامج من بيانات المنصة نفسها،
+   وعدد الطلاب من القاعدة (عدد بس، من غير أي بيانات شخصية). لو الطلب فشل
+   بيظهر شرطة مكان الرقم، والشكل بيفضل زي ما هو من غير أي رسالة خطأ. */
+const statsFor = (nStudents: number | null) => [
+    { icon: 'landmark', value: String(FACULTIES.length), label: t('home.stat.faculties') },
+    { icon: 'cap', value: String(DEPARTMENTS.length), label: t('home.stat.departments') },
+    { icon: 'spark', value: String(PROGRAMS.length), label: t('home.stat.programs') },
+    { icon: 'users', value: nStudents === null ? '—' : String(nStudents), label: t('home.stat.students') },
+];
+
+/* ---------- Count-up stat ---------- */
+
+function CountUp({ value }: { value: string }) {
+    const ref = React.useRef<HTMLSpanElement>(null);
+    React.useEffect(() => {
+        const el = ref.current;
+        if (!el) return;
+        const m = value.match(/^\+?([\d,]+)(.*)$/);
+        if (!m) { el.textContent = value; return; }
+        const target = parseInt(m[1].replace(/,/g, ''), 10);
+        const suffix = m[2] || '';
+        const lead = value.startsWith('+') ? '+' : '';
+        const fmt = (n: number) => lead + String(n) + suffix;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(target); return; }
+        let started = false;
+        const start = () => {
+            if (started) return;
+            started = true;
+            const t0 = performance.now();
+            const dur = 1600;
+            const tick = (t: number) => {
+                const pr = Math.min((t - t0) / dur, 1);
+                const eased = 1 - Math.pow(1 - pr, 3);
+                el.textContent = fmt(Math.round(target * eased));
+                if (pr < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        };
+        el.textContent = fmt(0);
+        const off = onVp(() => { if (inView(el, 0.85)) start(); });
+        const fallback = window.setTimeout(() => { if (!started) { started = true; el.textContent = fmt(target); } }, 8000);
+        return () => { off(); window.clearTimeout(fallback); };
+    }, [value]);
+    return <span ref={ref}>{value}</span>;
+}
+
+/* ---------- Building blocks ---------- */
+
+function TopBar() {
+    useLang();
+    const [scrolled, setScrolled] = React.useState(false);
+    const qs = React.useMemo(() => new URLSearchParams(window.location.search), []);
+    const [menuOpen, setMenuOpen] = React.useState(() => qs.has('menu'));
+    const [searchOpen, setSearchOpen] = React.useState(() => qs.has('search'));
+    React.useEffect(() => {
+        return onVp(() => setScrolled(vp.top > 40));
+    }, []);
+    const headerRef = React.useRef<HTMLElement | null>(null);
+    useHeaderStagger(headerRef);
+    return <>
+        <header ref={headerRef} className={`azu-topbar${scrolled ? ' is-scrolled' : ''}`}>
+            <button type="button" className="azu-iconbtn azu-menu-btn" aria-label="Menu" title="Menu"
+                onClick={() => setMenuOpen(true)}>
+                <Icon name="menu" size={19} />
+            </button>
+            <Link to="/" className="azu-brand">
+                <img src={logo128} srcSet={`${logo64} 64w, ${logo128} 128w, ${logo256} 256w`} sizes="(max-width: 640px) 38px, 46px" alt="AZU Science logo" className="azu-brand-logo" width={46} height={46} />
+                <span className="azu-brand-text">
+                    <span className="azu-brand-name">AZU Science</span>
+                    <span className="azu-brand-sub">{t('header.brand_sub')}</span>
+                </span>
+            </Link>
+            <nav className="azu-nav" aria-label="Main">
+                <TopNavLinks />
+            </nav>
+            <button type="button" className="azu-agent-entry azu-hdr-search" aria-label="Search everything" title="Search everything"
+                onClick={() => setSearchOpen(true)}>
+                <Icon name="search" size={16} />
+            </button>
+            <button type="button" className="azu-agent-entry azu-hdr-agent" aria-label="AZU Science smart assistant" title="AZU Science smart assistant"
+                onClick={() => window.dispatchEvent(new CustomEvent(AGENT_OPEN_EVENT))}>
+                <Icon name="spark" size={16} />
+            </button>
+            <ThemeSwitch />
+            <LangSwitch />
+            <HeaderBell />
+            <SignInLink />
+        </header>
+        {menuOpen && <MobileNav onClose={() => setMenuOpen(false)} onSearch={() => setSearchOpen(true)} />}
+        {searchOpen && <SearchOverlay initial={qs.get('search') ?? ''} onClose={() => setSearchOpen(false)} />}
+    </>;
+}
+
+function Footer() {
+    useLang();
+    return <footer className="azu-footer">
+        <div className="azu-footer-grid">
+            <div className="azu-footer-brand">
+                <img src={logo128} srcSet={`${logo64} 64w, ${logo128} 128w, ${logo256} 256w`} sizes="60px" alt="AZU Science logo" className="azu-footer-logo" width={60} height={60} />
+                <div>
+                    <div className="azu-footer-name">AZU Science</div>
+                    <div className="azu-footer-tag">{t('footer.tag')}</div>
+                </div>
+            </div>
+            <div className="azu-footer-col">
+                <div className="azu-footer-head">{t('footer.quick')}</div>
+                <Link to="/">{t('nav.home')}</Link>
+                <Link to="/academic">{t('nav.academic')}</Link>
+                <Link to="/tools">{t('nav.tools')}</Link>
+                <Link to="/research">{t('nav.research')}</Link>
+                <Link to="/scholarships">{t('nav.scholarships')}</Link>
+                <Link to="/experiences">{t('nav.experiences')}</Link>
+                <Link to="/opportunities">{t('nav.opportunities')}</Link>
+                <Link to="/news">{t('nav.news')}</Link>
+                <Link to="/community">{t('nav.community')}</Link>
+            </div>
+            <div className="azu-footer-col">
+                <div className="azu-footer-head">{t('footer.support')}</div>
+                <Link to="/about">{t('nav.about')}</Link>
+                <Link to="/faq">{t('nav.faq')}</Link>
+                <Link to="/contact">{t('nav.contact')}</Link>
+                <Link to="/suggestions">{t('nav.suggestions')}</Link>
+                <Link to="/privacy">{pickLang('Privacy policy','سياسة الخصوصية')}</Link>
+                <Link to="/terms">{pickLang('Terms of use','شروط الاستخدام')}</Link>
+            </div>
+            <div className="azu-footer-col">
+                <div className="azu-footer-head">{t('footer.follow')}</div>
+                <div className="azu-social">
+                    <a className="azu-social-link" href={FB_PAGE} target="_blank" rel="noopener noreferrer" aria-label="Facebook"><BrandIcon name="facebook" size={20} /></a>
+                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="Instagram"><BrandIcon name="instagram" size={20} /></span><em>{t('footer.soon')}</em></span>
+                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={20} /></span><em>{t('footer.soon')}</em></span>
+                    <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="YouTube"><BrandIcon name="youtube" size={20} /></span><em>{t('footer.soon')}</em></span>
+                </div>
+                <span className="azu-footer-line">{t('footer.line')}</span>
+            </div>
+        </div>
+        <div className="azu-footer-bar">
+            <RightsLine />
+            <span>{t('footer.motto')}</span>
+        </div>
+    </footer>;
+}
+
+function PhotoSlot({ label, ratio }: { label: string; ratio?: string }) {
+    return <div className="azu-photoslot" style={ratio ? { aspectRatio: ratio } : undefined}>
+        <Icon name="camera" size={22} />
+        <span>{label}</span>
+    </div>;
+}
+
+/* ---------- Home ---------- */
+
+const CATEGORIES = [
+    { to: '/academic', icon: 'books', k: 'home.cat.academic' },
+    { to: '/research', icon: 'microscope', k: 'home.cat.research' },
+    { to: '/scholarships', icon: 'cap', k: 'home.cat.scholarships' },
+    { to: '/opportunities', icon: 'briefcase', k: 'home.cat.opportunities' },
+    { to: '/news', icon: 'megaphone', k: 'home.cat.news' },
+    { to: '/tools', icon: 'calc', k: 'home.cat.tools' },
+];
+
+function Home() {
+    const lang = useLang();
+    const schList = useScholarships();
+    const [nStudents, setNStudents] = React.useState<number | null>(null);
+    React.useEffect(() => {
+        let dead = false;
+        rpc<number>('student_count')
+            .then((n) => { if (!dead && typeof n === 'number' && isFinite(n)) setNStudents(n); })
+            .catch(() => { /* الشبكة أو الصلاحية: الرقم يفضل شرطة، مفيش رسالة للمستخدم */ });
+        return () => { dead = true; };
+    }, []);
+    const site = useSite();
+    const newsV = newsView(useLiveNews(), STATIC_NEWS, newsSeeded(site, lang));
+    const NEWS = newsV.items;
+    const bgRef = React.useRef<HTMLDivElement>(null);
+    React.useEffect(() => {
+        const el = bgRef.current;
+        if (!el) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        let raf = 0;
+        return onVp(() => {
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+                const y = vp.top;
+                if (y > 820) return;
+                if (y > 8) {
+                    el.style.animation = 'none';
+                    el.style.transform = `scale(1.07) translate3d(0, ${Math.min(y * 0.22, 170)}px, 0)`;
+                }
+            });
+        });
+    }, []);
+    return <>
+        <section className="azu-hero">
+            <div className="azu-hero-bg" ref={bgRef} style={{ backgroundImage: `url(${heroPhoto})` }} aria-hidden="true" />
+            <div className="azu-hero-inner">
+                <div className="azu-eyebrow">{t('home.eyebrow')}</div>
+                <h1 className="azu-hero-title">AZU <span>Science</span></h1>
+                <div className="azu-hero-sub">{t('home.sub')}</div>
+                <p className="azu-hero-text">{t('home.text')}</p>
+                <div className="azu-hero-actions">
+                    <Link to="/academic" className="azu-btn azu-btn-primary">{t('home.explore')} <Icon name="arrow" size={16} /></Link>
+                    <Link to="/signin" className="azu-btn azu-btn-ghost">{t('home.login')}</Link>
+                </div>
+                <div className="azu-scroll"><Icon name="down" size={16} /> {t('home.scroll')}</div>
+            </div>
+            <div className="azu-hero-quote">{t('home.quote_hero')}</div>
+        </section>
+
+        <section className="azu-section">
+            <div className="azu-section-head">
+                <div>
+                    <div className="azu-kicker">{t('home.explore_kicker')}</div>
+                    <h2 className="azu-title">{t('home.explore_title')}</h2>
+                    <p className="azu-lead">{t('home.explore_lead')}</p>
+                </div>
+                <div className="azu-words">{t('home.words')}</div>
+            </div>
+            <Reveal stagger className="azu-cards">
+                {CATEGORIES.map(c => <Link key={c.to} to={c.to} className="azu-card">
+                    <div className="azu-card-icon"><Icon name={c.icon} size={26} /></div>
+                    <div className="azu-card-title">{t(c.k + '.title')}</div>
+                    <p className="azu-card-text">{t(c.k + '.text')}</p>
+                    <span className="azu-card-water" aria-hidden="true"><Icon name={c.icon} size={110} /></span>
+                    <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+                </Link>)}
+            </Reveal>
+        </section>
+
+        <Reveal stagger className="azu-stats">
+            {statsFor(nStudents).map(s => <div key={s.label} className="azu-stat">
+                <Icon name={s.icon} size={26} />
+                <div className="azu-stat-value"><CountUp value={s.value} /></div>
+                <div className="azu-stat-label">{s.label}</div>
+            </div>)}
+        </Reveal>
+
+        <section className="azu-section">
+            <div className="azu-section-head">
+                <div>
+                    <div className="azu-kicker">{t('home.news_kicker')}</div>
+                    <h2 className="azu-title">{t('home.news_title')}</h2>
+                    <p className="azu-lead">{t('home.news_lead')}</p>
+                </div>
+                <Link to="/news" className="azu-btn azu-btn-outline">{t('home.view_all')} <Icon name="arrow" size={15} /></Link>
+            </div>
+            {NEWS.length === 0 && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('No news has been published yet. Official platform announcements will appear here as soon as they are posted.', 'مفيش أخبار منشورة لسه. إعلانات المنصة الرسمية هتظهر هنا أول ما تتنشر.')}</p></div>}
+            <Reveal stagger className="azu-news-grid">
+                {NEWS.map(n => <article key={n.title} className="azu-news-card">
+                    {n.image ? <img className="azu-news-img" src={n.image} alt={pickLang(n.imageAlt || '', n.imageAltAr)} loading="lazy" /> : <PhotoSlot label={pickLang('News image, coming soon', 'صورة الخبر، قريبًا')} ratio="16 / 9" />}
+                    <div className="azu-news-body">
+                        <div className="azu-news-meta"><span className="azu-chip">{pickLang(chipLabel(n.chip), n.chipAr)}</span><span className="azu-news-date" dir="auto">{pickLang(n.date, n.dateAr)}</span></div>
+                        <div className="azu-news-title" dir="auto">{pickLang(n.title, n.titleAr)}</div>
+                        {n.subtitle && <div className="azu-news-sub" lang="ar" dir="rtl">{n.subtitle}</div>}
+                        <p className="azu-news-text" dir="auto">{pickLang(n.text, n.textAr)}</p>
+                        <Link to="/news" className="azu-news-more">{t('home.read_more')} <Icon name="arrow" size={14} /></Link>
+                    </div>
+                </article>)}
+            </Reveal>
+        </section>
+
+        <Reveal className="azu-about">
+            <div className="azu-about-left">
+                <div className="azu-kicker azu-kicker-light">{t('home.about_kicker')}</div>
+                <h2 className="azu-about-title">{t('home.about_title')}</h2>
+            </div>
+            <div className="azu-about-right">
+                <p>{t('home.about_text')}</p>
+                <Link to="/about" className="azu-btn azu-btn-ghost">{t('home.about_cta')} <Icon name="arrow" size={15} /></Link>
+            </div>
+            <div className="azu-about-quote">{t('home.quote_about')}</div>
+        </Reveal>
+    </>;
+}
+
+/* ---------- Academic flow ---------- */
+
+function Academic() {
+    useLang();
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic') }]} />
+        <div className="azu-kicker">{t('acad.kicker')}</div>
+        <h1 className="azu-title">{t('acad.title')}</h1>
+        <p className="azu-lead">{t('acad.lead')}</p>
+        <Reveal stagger className="azu-faculty-grid">
+            {FACULTIES.map(f => <Link key={f.id} to={`/academic/${f.id}`} className="azu-faculty-card">
+                <span className="azu-faculty-icon"><Icon name="cap" size={26} /></span>
+                <span className="azu-faculty-ar" dir="auto">كلية العلوم — {f.ar.split(' ')[1]}</span>
+                <span className="azu-faculty-en">{pickLang(f.en, f.ar)}</span>
+                <span className="azu-faculty-city">{cityLabel(f.city)}</span>
+                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+            </Link>)}
+        </Reveal>
+    </section>;
+}
+
+/* Until the other faculties' bylaws (لوائح) arrive, the platform shows the
+   Science Boys Cairo structure and data everywhere; this note says so. */
+function CairoDataNote({ faculty }: { faculty: Faculty }) {
+    useLang();
+    if (faculty.id === 'boys-cairo') return null;
+    return <>
+        <p className="azu-admin-note">{t('acad.cairo_note')}</p>
+        <div className="azu-offnames"><OfficialName label={t('acad.official')} ar={faculty.ar} /></div>
+    </>;
+}
+
+function FacultyPage({ faculty }: { faculty: Faculty }) {
+    useLang();
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}` }]} />
+        <div className="azu-kicker">{pickLang(`${faculty.en.toUpperCase()} — ${faculty.city.toUpperCase()}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</div>
+        <h1 className="azu-title"><bdi dir="auto">{pickLang(`${faculty.en} — ${cityLabel(faculty.city)}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</bdi></h1>
+        <p className="azu-lead">{t('acad.choose_type')}</p>
+        <CairoDataNote faculty={faculty} />
+        <Reveal stagger className="azu-choice-grid">
+            <Link to={`/academic/${faculty.id}/basic`} className="azu-choice">
+                <span className="azu-choice-icon"><Icon name="books" size={28} /></span>
+                <span className="azu-choice-title">{t('acad.core_depts')}</span>
+                <span className="azu-choice-text">{t('acad.core_depts_text')}<span className="azu-choice-names" dir="rtl">{deptsFor(faculty.id).map(d => d.ar).join('، ')}</span></span>
+                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+            </Link>
+            <Link to={`/academic/${faculty.id}/special`} className="azu-choice">
+                <span className="azu-choice-icon"><Icon name="spark" size={28} /></span>
+                <span className="azu-choice-title">{t('acad.special_depts')}</span>
+                <span className="azu-choice-text">{PREMIUM_SOON.includes(faculty.id) ? t('acad.coming_soon') : t('acad.special_count', { n: programsFor(faculty.id).length })}</span>
+                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+            </Link>
+        </Reveal>
+    </section>;
+}
+
+function BasicDepartments({ faculty }: { faculty: Faculty }) {
+    useLang();
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.core_depts') }]} />
+        <div className="azu-kicker">{t('acad.basic_kicker')}</div>
+        <h1 className="azu-title">{t('acad.core_depts')}</h1>
+        <p className="azu-lead">{t('acad.choose_dept')}</p>
+        <CairoDataNote faculty={faculty} />
+        <Reveal stagger className="azu-dept-list">
+            {deptsFor(faculty.id).map(d => <Link key={d.id} to={`/academic/${faculty.id}/basic/${d.id}`} className="azu-dept">
+                <span className="azu-dept-icon"><Icon name={d.icon} size={24} /></span>
+                <span className="azu-dept-names">
+                    <span className="azu-dept-ar" dir="auto">{d.ar}</span>
+                    <span className="azu-dept-en">{d.en}</span>
+                </span>
+                {d.provisional && <span className="azu-tag">{t('acad.provisional')}</span>}
+                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+            </Link>)}
+        </Reveal>
+    </section>;
+}
+
+/* Program detail pages are closed (Mustafa, Dec 1). The page code stays for recovery; flip to true to reopen. */
+const PROGRAM_PAGES_OPEN = false;
+/* Comparison of programming/software specialisations is hidden (Mustafa, Dec 1); flip to true to bring it back. */
+const COMPARE_OPEN = false;
+const PREMIUM_SOON = ['girls-assiut'];
+
+/* Footer copyright line, editable from the panel. */
+function RightsLine() {
+    const site = useSite();
+    return <span>{siteText(site, 'footer.rights')}</span>;
+}
+
+/* Per-program open/close from the panel. A program with no panel row follows PROGRAM_PAGES_OPEN. */
+function ProgramGate({ faculty, program }: { faculty: Faculty; program: Program }) {
+    const site = useSite();
+    const c = progCfg(site, program.id);
+    const open = c?.is_open === true || (c?.is_open == null && PROGRAM_PAGES_OPEN);
+    if (!open || PREMIUM_SOON.includes(faculty.id)) return <ProgramSoon faculty={faculty} program={program} />;
+    return <ProgramPage faculty={faculty} program={program} />;
+}
+
+/* Section switches from the panel: a hidden section leaves the menu and its page says it is paused. */
+function SectionGate({ k, children }: { k: string; children: React.ReactNode }) {
+    useLang();
+    const site = useSite();
+    if (switchOn(site, k)) return <>{children}</>;
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }]} />
+        <div className="azu-kicker">{t('acad.closed_kicker')}</div>
+        <h1 className="azu-title">{t('acad.closed_title')}</h1>
+        <p className="azu-intro">This department is not available right now. Go back to the <Link to="/">home page</Link> or try again later.</p>
+    </section>;
+}
+
+/* A closed program page reached by a direct link says "قريبًا" instead of a 404. */
+function ProgramSoon({ faculty, program }: { faculty: Faculty; program: Program }) {
+    useLang();
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: program.ar }]} />
+        <div className="azu-kicker">{t('acad.special_kicker')}</div>
+        <h1 className="azu-title" dir="auto">{program.ar}</h1>
+        <div className="azu-empty"><Icon name="spark" size={30} /><p>{t('acad.coming_soon')}</p></div>
+    </section>;
+}
+
+function SpecialPrograms({ faculty }: { faculty: Faculty }) {
+    useLang();
+    const site = useSite();
+    if (PREMIUM_SOON.includes(faculty.id)) return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.special_depts') }]} />
+        <div className="azu-kicker">{t('acad.special_kicker')}</div>
+        <h1 className="azu-title">{t('acad.special_depts')}</h1>
+        <div className="azu-empty"><Icon name="spark" size={30} /><p>{t('acad.coming_soon')}</p></div>
+    </section>;
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.special_depts') }]} />
+        <div className="azu-kicker">{t('acad.special_kicker')}</div>
+        <h1 className="azu-title">{t('acad.special_depts')}</h1>
+        <p className="azu-lead">{t('acad.special_lead')}</p>
+        <CairoDataNote faculty={faculty} />
+        <Reveal stagger className="azu-prog-grid">
+            {programsFor(faculty.id).map(p => {
+                const c = progCfg(site, p.id);
+                const hours = c?.hours || p.hours;
+                const lang = c?.lang || p.lang;
+                const isOpen = c?.is_open === true || (c?.is_open == null && PROGRAM_PAGES_OPEN);
+                const inner = <>
+                    <span className="azu-prog-icon"><Icon name="spark" size={22} /></span>
+                    <span className="azu-prog-names">
+                        <span className="azu-prog-ar" dir="auto">{p.ar}</span>
+                        <span className="azu-prog-en">{p.en}</span>
+                    </span>
+                    <span className="azu-prog-facts">{[hoursLabel(hours), lang ? t('acad.study_lang', { v: langLabel(lang) }) : ''].filter(Boolean).join(' · ')}</span>
+                    <span className="azu-tag">{isOpen ? t('acad.available') : t('acad.soon_tag')}</span>
+                </>;
+                return isOpen
+                    ? <Link key={p.id} to={`/academic/${faculty.id}/special/${p.id}`} className="azu-prog">{inner}</Link>
+                    : <div key={p.id} className="azu-prog" aria-disabled="true">{inner}</div>;
+            })}
+        </Reveal>
+
+        {COMPARE_OPEN && faculty.id !== 'girls-cairo' && <div className="azu-compare">
+            <div className="azu-kicker">{t('acad.compare_kicker')}</div>
+            <h3 className="azu-subtitle" dir="auto">Not sure what to choose? Compare the programming and software specializations</h3>
+            <Reveal stagger className="azu-compare-grid">
+                {COMPARE_PROGRAMS.map(c => <div key={c.name} className="azu-compare-card">
+                    <div className="azu-compare-name" dir="auto">{c.name}</div>
+                    <div className="azu-compare-tag" dir="auto">{c.tag}</div>
+                    <p className="azu-compare-study" dir="auto">{c.study}</p>
+                    {c.verdict && <div className="azu-compare-verdict" dir="auto">{c.verdict}</div>}
+                </div>)}
+            </Reveal>
+        </div>}
+    </section>;
+}
+
+function ProgramPage({ faculty, program }: { faculty: Faculty; program: Program }) {
+    useLang();
+    const cfg = progCfg(useSite(), program.id);
+    const hours = cfg?.hours || program.hours;
+    const lang = cfg?.lang || program.lang;
+    const duration = cfg?.duration || program.duration;
+    const arProg = PROGRAM_AR[program.id] || {};
+    const about = pickLang(cfg?.about || program.about || '', arProg.about);
+    const hl = cfg?.hTitle || cfg?.hText
+        ? { title: cfg?.hTitle || program.highlight?.title || '', text: cfg?.hText || program.highlight?.text || '' }
+        : program.highlight;
+    const why = cfg?.why && cfg.why.length ? cfg.why : program.why;
+    const gains = cfg?.gains && cfg.gains.length ? cfg.gains : program.gains;
+    const stats: { label: string; value: string; icon: string }[] = [
+        program.degree && { label: t('acad.degree'), value: program.degree, icon: 'cap' },
+        hours && { label: t('acad.credit_hours'), value: hoursLabel(hours), icon: 'books' },
+        lang && { label: t('acad.study_language'), value: langLabel(lang), icon: 'globe' },
+        duration && { label: t('acad.duration'), value: duration, icon: 'clock' },
+    ].filter(Boolean) as { label: string; value: string; icon: string }[];
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.special_depts'), to: `/academic/${faculty.id}/special` }, { label: program.ar }]} />
+        <div className="azu-kicker">{t('acad.special_program')}</div>
+        <h1 className="azu-title">{t('acad.program_label')}<bdi dir="rtl">{program.ar}</bdi></h1>
+        <p className="azu-prog-hero-en">{program.en}</p>
+        {stats.length > 0 && <Reveal stagger className="azu-progstats">
+            {stats.map(s => <div key={s.label} className="azu-progstat">
+                <Icon name={s.icon} size={22} />
+                <div className="azu-progstat-label" dir="auto">{s.label}</div>
+                <div className="azu-progstat-value" dir="auto">{s.value}</div>
+            </div>)}
+        </Reveal>}
+        {about && <p className="azu-intro" dir="auto">{about}</p>}
+        {hl && <div className="azu-callout" dir="auto">
+            <div className="azu-callout-title">{hl.title}</div>
+            <p>{hl.text}</p>
+        </div>}
+        {why && <div className="azu-block">
+            <div className="azu-minihead">{t('acad.why')}</div>
+            <ul className="azu-ticks" dir="auto">{pickList(why, arProg.why).map(x => <li key={x}>{x}</li>)}</ul>
+        </div>}
+        {gains && <div className="azu-block">
+            <div className="azu-minihead">{t('acad.gains')}</div>
+            <ul className="azu-ticks" dir="auto">{pickList(gains, arProg.gains).map(x => <li key={x}>{x}</li>)}</ul>
+        </div>}
+        {program.pending && <div className="azu-empty"><Icon name="spark" size={26} /><p>{t('acad.soon_details')}</p></div>}
+        <LiveFiles faculty={faculty.id} track={program.id} ar={program.ar} />
+        <div className="azu-backrow"><Link to={`/academic/${faculty.id}/special`} className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {t('acad.all_special')}</Link></div>
+    </section>;
+}
+
+/* Department pages show only: breadcrumb, title, intro and the 4 year cards.
+   Extra blocks stay in the code behind this flag for an easy rollback. */
+const SHOW_DEPT_EXTRAS = false;
+
+function DepartmentPage({ faculty, dept }: { faculty: Faculty; dept: Dept }) {
+    useLang();
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` }, { label: t('acad.core_depts'), to: `/academic/${faculty.id}/basic` }, { label: dept.ar }]} />
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)}</div>
+        <h1 className="azu-title">{t('acad.dept_label')}<bdi dir="rtl">{dept.ar}</bdi></h1>
+        {dept.intro && <p className="azu-intro" dir="auto">{pickLang(dept.intro, dept.introAr)}</p>}
+        <p className="azu-lead azu-lead-space">{t('acad.choose_year')}</p>
+        <Reveal stagger className="azu-year-grid">
+            {[1, 2, 3, 4].map(y => <Link key={y} to={`/academic/${faculty.id}/basic/${dept.id}/year/${y}`} className="azu-year">
+                <span className="azu-year-num">{y}</span>
+                <span className="azu-year-name" dir="auto">{YEAR_NAMES[y]}</span>
+                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+            </Link>)}
+        </Reveal>
+        {SHOW_DEPT_EXTRAS && <LiveFiles faculty={faculty.id} track={dept.id} ar={dept.ar} />}
+        {SHOW_DEPT_EXTRAS && dept.compare && <div className="azu-block">
+            <div className="azu-minihead">{pickLang('Differences between tracks','الفروق بين المسارات')}</div>
+            <div className="azu-vs" dir="auto">
+                <div className="azu-vs-col">
+                    <div className="azu-vs-title">{dept.compare.aTitle}</div>
+                    <ul className="azu-ticks">{dept.compare.aPoints.map(x => <li key={x}>{x}</li>)}</ul>
+                </div>
+                <div className="azu-vs-badge">VS</div>
+                <div className="azu-vs-col">
+                    <div className="azu-vs-title">{dept.compare.bTitle}</div>
+                    <ul className="azu-ticks">{dept.compare.bPoints.map(x => <li key={x}>{x}</li>)}</ul>
+                </div>
+            </div>
+        </div>}
+        {SHOW_DEPT_EXTRAS && dept.diplomas && <div className="azu-block">
+            <div className="azu-minihead">{pickLang('Diplomas available in Geology','الدبلومات المتاحة في الجيولوجيا')}</div>
+            <Reveal stagger className="azu-chip-grid">
+                {dept.diplomas.map(d => <span key={d} className="azu-chip2" dir="auto">{d}</span>)}
+            </Reveal>
+        </div>}
+        {SHOW_DEPT_EXTRAS && dept.lists && dept.lists.map(l => <div key={l.title} className="azu-block">
+            <div className="azu-minihead" dir="auto">{l.title}</div>
+            <ul className="azu-ticks" dir="auto">{l.items.map(x => <li key={x}>{x}</li>)}</ul>
+        </div>)}
+    </section>;
+}
+
+function bylawTracks(facultyId: string, deptId: string, year: number) {
+    return bylawTracksFor(facultyId, deptId, year);
+}
+
+function yearBase(faculty: Faculty, dept: Dept, year: number) {
+    return `/academic/${faculty.id}/basic/${dept.id}/year/${year}`;
+}
+
+function acadCrumb(faculty: Faculty, dept: Dept, year?: number, track?: { ti: number; name: string }, term?: number, courseName?: string) {
+    const items = [
+        { label: t('crumb.home'), to: '/' },
+        { label: t('nav.academic'), to: '/academic' },
+        { label: `${faculty.ar} — ${cityLabel(faculty.city)}`, to: `/academic/${faculty.id}` },
+        { label: t('acad.core_depts'), to: `/academic/${faculty.id}/basic` },
+        { label: dept.ar, to: `/academic/${faculty.id}/basic/${dept.id}` },
+    ];
+    if (year) items.push({ label: YEAR_NAMES[year], to: track || term || courseName ? yearBase(faculty, dept, year) : undefined } as any);
+    if (year && track) items.push({ label: `${t('acad.track_label')}${track.name}`, to: term || courseName ? `${yearBase(faculty, dept, year)}/track/${track.ti}` : undefined } as any);
+    if (year && term) items.push({ label: TERM_NAMES[term] } as any);
+    if (courseName) items.push({ label: courseName } as any);
+    return items;
+}
+
+function Flow404({ backTo, backLabel }: { backTo: string; backLabel: string }) {
+    return <>
+        <div className="azu-kicker">404</div>
+        <h1 className="azu-title">Page not found.</h1>
+        <p><Link to={backTo} className="azu-btn azu-btn-outline">{backLabel}</Link></p>
+    </>;
+}
+
+function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year: number }) {
+    useAcad();
+    useLang();
+    const tracks = bylawTracks(faculty.id, dept.id, year);
+    const base = yearBase(faculty, dept, year);
+    return <section className="azu-section azu-flow">
+        <Crumb items={acadCrumb(faculty, dept, year)} />
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
+        <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
+        <p className="azu-lead">{t('acad.choose_track')}</p>
+        <div className="azu-termbtns" dir="auto">
+            {tracks.map((tr, ti) => <Link key={tr.track} to={`${base}/track/${ti}`} className="azu-termbtn"><Icon name="cap" size={20} /> {t('acad.track_label')}<bdi dir="rtl">{tr.track}</bdi></Link>)}
+        </div>
+    </section>;
+}
+
+function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year: number }) {
+    useAcad();
+    useLang();
+    const tracks = bylawTracks(faculty.id, dept.id, year);
+    if (tracks.length > 1) return <TrackChooser faculty={faculty} dept={dept} year={year} />;
+    const base = yearBase(faculty, dept, year);
+    return <section className="azu-section azu-flow">
+        <Crumb items={acadCrumb(faculty, dept, year)} />
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
+        <h1 className="azu-title" dir="auto">{dept.ar} — {YEAR_NAMES[year]}</h1>
+        <div className="azu-termbtns" dir="auto">
+            <Link to={`${base}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
+            <Link to={`${base}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
+        </div>
+        <BatchBar faculty={faculty.id} dept={dept.id} year={year} section="" />
+    </section>;
+}
+
+/* The founder block shows his own contact buttons. WhatsApp comes from the same
+   setting the contact page uses, so changing the number in Site content changes both. */
+function FounderSocial() {
+    const site = useSite();
+    const wa = siteText(site, 'contact.whatsapp').trim();
+    const waLabel = siteText(site, 'contact.whatsapp_label').trim();
+    return <div className="azu-about-social" dir="auto">
+        <a className="azu-about-fb" href={FB_PERSONAL} target="_blank" rel="noopener noreferrer"><BrandIcon name="facebook" size={16} /><span>{t('about.fb')}</span></a>
+        {wa !== '' && <a className="azu-about-fb" href={`https://wa.me/${wa}`} target="_blank" rel="noopener noreferrer"><BrandIcon name="whatsapp" size={16} /><span>{t('about.wa')}</span></a>}
+        <span className="azu-about-fb is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={16} /><span>{t('footer.soon')}</span></span>
+    </div>;
+}
+
+/* Batch community bar. Links are per section, read from the database; the bar shows only icons whose link is set. */
+function BatchBar({ faculty, dept, year, section }: { faculty: string; dept: string; year: number; section: string }) {
+    const [links, setLinks] = React.useState<BatchLinks | null>(null);
+    React.useEffect(() => {
+        let live = true;
+        setLinks(null);
+        loadBatchLinks({ faculty, category: 'basic', department: dept, year, track: section }).then(r => { if (live) setLinks(r); }).catch(() => { if (live) setLinks(null); });
+        return () => { live = false; };
+    }, [faculty, dept, year, section]);
+    const items = [
+        { href: links?.telegram_url ?? '', label: t('nav.telegram'), icon: <BrandIcon name="telegram" size={22} /> },
+        { href: links?.whatsapp_url ?? '', label: t('nav.batch'), icon: <BrandIcon name="whatsapp" size={22} /> },
+    ].filter(i => /^https:\/\//.test(i.href));
+    if (!items.length) return null;
+    return <div className="azu-batchbar" dir="auto" role="group" aria-label="Batch community">
+        <span className="azu-batchbar-title">{pickLang('Batch community','مجتمع الدفعة')}</span>
+        <div className="azu-batchbar-items">
+            {items.map(i => <a key={i.label} href={i.href} target="_blank" rel="noopener noreferrer" className="azu-batchbar-item" dir="ltr">{i.icon}<span>{i.label}</span></a>)}
+        </div>
+    </div>;
+}
+
+function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: Dept; year: number; ti: number }) {
+    useAcad();
+    useLang();
+    const tracks = bylawTracks(faculty.id, dept.id, year);
+    const track = tracks[ti];
+    const base = yearBase(faculty, dept, year);
+    if (!track) return <section className="azu-section azu-flow">
+        <Crumb items={acadCrumb(faculty, dept, year)} />
+        <Flow404 backTo={base} backLabel={`Back to ${YEAR_NAMES[year]} tracks`} />
+    </section>;
+    const tbase = `${base}/track/${ti}`;
+    return <section className="azu-section azu-flow">
+        <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
+        <h1 className="azu-title">{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</h1>
+        <div className="azu-termbtns" dir="auto">
+            <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
+            <Link to={`${tbase}/term/2`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[2]}</Link>
+        </div>
+        <BatchBar faculty={faculty.id} dept={dept.id} year={year} section={track.track} />
+    </section>;
+}
+
+function termBase(faculty: Faculty, dept: Dept, year: number, tracks: BylawTrack[], ti?: number) {
+    const base = yearBase(faculty, dept, year);
+    return tracks.length > 1 ? `${base}/track/${ti ?? 0}/term` : `${base}/term`;
+}
+
+function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: Dept; year: number; term: number; ti?: number }) {
+    useAcad();
+    useLang();
+    const tracks = bylawTracks(faculty.id, dept.id, year);
+    if (ti == null && tracks.length > 1) return <TrackChooser faculty={faculty} dept={dept} year={year} />;
+    const track = tracks[ti ?? 0];
+    const base = termBase(faculty, dept, year, tracks, ti);
+    if (!track) return <section className="azu-section azu-flow">
+        <Crumb items={acadCrumb(faculty, dept, year)} />
+        <Flow404 backTo={yearBase(faculty, dept, year)} backLabel={`Back to ${YEAR_NAMES[year]}`} />
+    </section>;
+    const courses = term === 1 ? track.t1 : track.t2;
+    return <section className="azu-section azu-flow">
+        <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: ti ?? 0, name: track.track } : undefined, term)} />
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
+        <h1 className="azu-title">{tracks.length > 1 ? <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</h1>
+        {courses.length === 0
+            ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
+            : <div className="azu-course-grid">
+                {courses.map((c, ci) => <Link key={ci} to={`${base}/${term}/course/${ci}`} className="azu-coursebtn" dir="auto">
+                    <span className="azu-coursebtn-name">{c[1]}</span>
+                    {c[0] && <span className="azu-coursebtn-code">{c[0]}</span>}
+                </Link>)}
+            </div>}
+    </section>;
+}
+
+function useCourseLive(faculty: string, dept: string, year: number, label: string) {
+    const [rows, setRows] = React.useState<FileRow[]>([]);
+    const [loading, setLoading] = React.useState(true);
+    const [msg, setMsg] = React.useState('');
+    const [needSignIn, setNeedSignIn] = React.useState(false);
+    React.useEffect(() => {
+        let on = true;
+        setLoading(true);
+        const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes,ext,sort_order&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=sort_order.asc,id.asc&limit=100`;
+        fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg(t('files.load_err')); }).finally(() => { if (on) setLoading(false); });
+        return () => { on = false; };
+    }, [faculty, dept, year, label]);
+    const open = async (id: number) => {
+        setMsg(''); setNeedSignIn(false);
+        if (!getAuth()) { setNeedSignIn(true); return; }
+        try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(humanErr(ex, t('files.open_err'))); }
+    };
+    return { rows: rows as (FileRow & { kind: string })[], loading, open, msg, needSignIn };
+}
+
+function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: Dept; year: number; term: number; ti?: number }) {
+    useAcad();
+    useLang();
+    const tracks = bylawTracks(faculty.id, dept.id, year);
+    const trackIdx = tracks.length > 1 ? (ti ?? -1) : 0;
+    const track = tracks[trackIdx];
+    const base = termBase(faculty, dept, year, tracks, ti);
+    const prefix = `${base}/${term}/course/`;
+    const path = window.location.hash.replace(/^#/, '').split('?')[0];
+    const rest = path.startsWith(prefix) ? path.slice(prefix.length).replace(/\/$/, '') : '';
+    const ci = Number(rest);
+    const course = track && Number.isInteger(ci) ? (term === 1 ? track.t1 : track.t2)[ci] : undefined;
+    if (!course) return <section className="azu-section azu-flow">
+        <Crumb items={acadCrumb(faculty, dept, year)} />
+        <Flow404 backTo={`${base}/${term}`} backLabel={`Back to ${TERM_NAMES[term]} courses`} />
+    </section>;
+    const files = (COURSE_FILES[`${dept.id}/${year}/${term}/${trackIdx}/${ci}`] ?? {}) as Record<string, { title: string; url: string }[]>;
+    const live = useCourseLive(faculty.id, dept.id, year, courseLabel(course));
+    const resCats = useResCats();
+    const [catId, setCatId] = React.useState<string | null>(null);
+    const [viewing, setViewing] = React.useState<ViewItem | null>(null);
+    const sortLive = (rows: (FileRow & { kind: string })[]) => [...rows].sort((a, b) => ((a.sort_order ?? 0) - (b.sort_order ?? 0)) || (a.id - b.id));
+    const openItem = (f: FileRow & { kind: string }) => {
+        if (!getAuth()) { live.open(f.id); return; }
+        if (f.ext && VIEWABLE.has(f.ext)) setViewing({ id: f.id, title: f.title, ext: f.ext });
+        else live.open(f.id);
+    };
+    const sizeText = (b: number) => b < 1024 ? t('files.size_bytes', { n: b })
+        : b < 1048576 ? t('files.size_kb', { n: Math.round(b / 1024) })
+        : t('files.size_mb', { n: (b / 1048576).toFixed(1) });
+    const cat = resCats.find(r => r.id === catId) || null;
+    const catStatic = cat ? (files[cat.id] ?? []) : [];
+    const catLive = cat ? sortLive(live.rows.filter(f => f.kind === cat.id)) : [];
+    return <section className="azu-section azu-flow">
+        <Crumb items={acadCrumb(faculty, dept, year, tracks.length > 1 ? { ti: trackIdx, name: track.track } : undefined, term, course[1])} />
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
+        <h1 className="azu-title" dir="auto">{course[1]}</h1>
+        {course[0] && <div dir="auto"><span className="azu-coursebtn-code">{course[0]}</span></div>}
+        {!cat && <div className="azu-res-grid" dir="auto">
+            {resCats.map(r => {
+                const count = (files[r.id] ?? []).length + live.rows.filter(f => f.kind === r.id).length;
+                return count === 0
+                    ? <div key={r.id} className="azu-res">
+                        <Icon name={r.icon} size={24} />
+                        <span className="azu-res-name">{catLabel(r)}</span>
+                        <span className="azu-tag">{t('acad.soon_tag')}</span>
+                    </div>
+                    : <button key={r.id} type="button" className="azu-res azu-res-open" onClick={() => { setCatId(r.id); window.scrollTo(0, 0); }}>
+                        <Icon name={r.icon} size={24} />
+                        <span className="azu-res-name">{catLabel(r)}</span>
+                        <span className="azu-res-count">{count === 1 ? t('acad.items_one') : t('acad.items_n', { n: count })}</span>
+                    </button>;
+            })}
+        </div>}
+        {cat && <div dir="auto">
+            <div className="azu-items-head">
+                <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setCatId(null); window.scrollTo(0, 0); }}>{t('acad.back_categories')}</button>
+                <h2 className="azu-items-title">{catLabel(cat)}</h2>
+            </div>
+            {live.loading && <p className="azu-admin-note" role="status">{t('gate.one_moment')}</p>}
+            <div className="azu-items-grid">
+                {catStatic.map(f => <a key={f.url} href={f.url} target="_blank" rel="noreferrer" className="azu-item">
+                    <span className="azu-item-badge">{pickLang('Link','رابط')}</span>
+                    <span className="azu-item-title">{f.title}</span>
+                </a>)}
+                {catLive.map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
+                    <span className="azu-item-badge">{(f.ext || 'File').toUpperCase()}</span>
+                    <span className="azu-item-title">{f.title}</span>
+                    <span className="azu-item-meta">{sizeText(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · ' + t('files.opens_in_site') : ' · ' + t('files.download')}</span>
+                </button>)}
+            </div>
+        </div>}
+        {live.needSignIn && <p className="azu-admin-note" role="status">{t('files.open_need')} <Link to="/signin">{t('files.signin_link')}</Link> {t('files.try_again')}</p>}
+        {live.msg && <p className="azu-admin-err" dir="auto" role="alert">{live.msg}</p>}
+        {viewing && <ItemViewer item={viewing} onClose={() => setViewing(null)} />}
+    </section>;
+}
+
+/* ---------- Simple pages ---------- */
+
+/* ---------- Student Tools ---------- */
+
+function ToolsHub() {
+    useLang();
+    const ready = [
+        ...(STUDY_ENABLED ? [{ to: '/tools/study', icon: 'spark', title: 'Study Helper', en: '', titleAr: 'مساعد المذاكرة', textAr: 'ارفع محاضرة PDF وتاخد ملخص وأسئلة على شكل امتحان وكروت مراجعة مبنية من نصها هي.', text: 'Upload a lecture PDF and get a summary, exam-style questions and flashcards built from its own text.' }] : []),
+        { to: '/tools/calculator', icon: 'calc', title: 'Academic Calculator', en: '', titleAr: 'الحاسبة الأكاديمية', textAr: 'احسب GPA للترم والتراكمي والدرجة المتوقعة، وشوف الدرجات اللي محتاجها للدرجة اللي بتستهدفها.', text: 'Calculate your semester and cumulative GPA and expected grade, and see the marks you need to reach your target grade.' },
+        { to: '/tools/schedule', icon: 'clock', title: 'My Schedule', en: '', titleAr: 'جدولي', textAr: 'شوف جدول دفعتك بالقسم والسنة والشعبة، احفظه على حسابك، أو ضيفه لجوجل كالندر على موبايلك.', text: 'See your batch timetable by department, year and track, save it to your account, or add it to Google Calendar on your phone.' },
+        { to: '/tools/lab', icon: 'atom', title: 'Virtual Lab', en: '', titleAr: 'المعمل الافتراضي', textAr: 'تجارب محاكاة في الفيزياء والكيمياء والأحياء والتشريح والنبات من مصادر مجانية متعددة، شغالة جوه الموقع أو بروابط لأصحابها.', text: 'Simulated experiments in physics, chemistry, biology, anatomy and botany from several free sources, running inside the site or linking to their owners.' },
+        { to: '/tools/dictionary', icon: 'books', title: 'Scientific Dictionary', en: '', titleAr: 'المعجم العلمي', textAr: 'مصطلحات علمية بالإنجليزي والعربي مع تعريف مختصر، وبحث سريع وفلتر للمجال، وتقدر تقترح مصطلح جديد.', text: 'Science terms in English and Arabic with short definitions, quick search and a field filter. You can also suggest a new term.' },
+        { to: '/tools/periodic', icon: 'atom', title: 'Interactive Periodic Table', en: '', titleAr: 'الجدول الدوري التفاعلي', textAr: 'الـ118 عنصر بخصائصهم، ملوّنين حسب الفئة أو الحالة الفيزيائية عند أي درجة حرارة أو الكهروسلبية.', text: 'All 118 elements with their properties, colored by category, physical state at any temperature, or electronegativity.' },
+        { to: '/tools/models', icon: 'atom', title: '3D Models', en: '', titleAr: 'مجسمات ثلاثية الأبعاد', textAr: 'جزيئات حيوية حقيقية من بنك بيانات البروتين، ومجسمات مراصد ومركبات ناسا. لفّ وقرّب بنفسك.', text: 'Real biomolecules from the Protein Data Bank, plus NASA observatory and spacecraft models. Rotate and zoom them yourself.' },
+        { to: '/tools/planner', icon: 'clock', title: 'Study Planner', en: '', titleAr: 'مخطط المذاكرة', textAr: 'عدّاد تنازلي للامتحانات، وخطة مذاكرة مقترحة، ومؤقت بومودورو. بياناتك بتفضل في متصفحك بس.', text: 'Exam countdowns, a suggested study plan and a Pomodoro timer. Your data stays in your browser only.' },
+        { to: '/tools/software', icon: 'code', title: 'Scientific Software Hub', en: '', titleAr: 'مركز البرامج العلمية', textAr: 'دليل البرامج المستخدمة في كل مجال: إيه هو، وبيتستخدم في إيه، ومتطلباته، وروابط رسمية ومصادر تعلّم.', text: 'A guide to the software used in each field: what it is, what it is used for, its requirements, official links and learning resources.' },
+        { to: '/tools/journey', icon: 'target', title: 'My Path', en: '', titleAr: 'مساري', textAr: 'خريطة سنتك، والتوصيات، وملفك العلمي، وسيرتك الذاتية في صفحة واحدة، كلها من بيانات حسابك.', text: 'Your year map, recommendations, scientific profile and CV on one page, all built from your account data.' },
+        { to: '/tools/roadmap', icon: 'books', title: 'Study Roadmap', en: '', titleAr: 'خريطة الدراسة', textAr: 'مقررات سنتك وشعبتك من اللوائح الرسمية، مقسّمة على الترمين.', text: 'The courses of your year and track from the official bylaws, split across the two semesters.' },
+        { to: '/tools/portfolio', icon: 'spark', title: 'Scientific Portfolio', en: '', titleAr: 'الملف العلمي', textAr: 'سجّل مقرراتك وشهاداتك ومشاريعك وأبحاثك، ونزّل سيرة ذاتية PDF من بياناتك. الملف خاص بيك.', text: 'Record your courses, certificates, projects and research, and download a PDF CV from your data. The file is private to you.' },
+        { to: '/tools/recommendations', icon: 'target', title: 'Recommendations', en: '', titleAr: 'التوصيات', textAr: 'برامج ومجالات بحثية وتجارب معملية على حسب قسمك وسنتك واهتماماتك، بقواعد ثابتة على محتوى المنصة.', text: 'Programs, research areas and lab experiments based on your department, year and interests, using fixed rules over the platform content.' },
+    ];
+    const soon = [t('tools.soon1'), t('tools.soon2')];
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools') }]} />
+        <div className="azu-kicker">{t('tools.kicker')}</div>
+        <h1 className="azu-title">{t('tools.title')}</h1>
+        <p className="azu-lead">{t('tools.lead')}</p>
+        <Reveal stagger className="azu-prog-grid">
+            {ready.map(tl => <Link key={tl.to} to={tl.to} className="azu-prog">
+                <span className="azu-prog-icon"><Icon name={tl.icon} size={22} /></span>
+                <span className="azu-prog-names">
+                    <span className="azu-prog-ar">{pickLang(tl.title, tl.titleAr)}</span>
+                    {tl.en ? <span className="azu-prog-en">{tl.en}</span> : null}
+                </span>
+                <span className="azu-prog-facts">{pickLang(tl.text, tl.textAr)}</span>
+                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+            </Link>)}
+        </Reveal>
+        <div className="azu-notice">
+            <span className="azu-tag">{t('acad.soon_tag')}</span>
+            <p>{soon.join(' · ')}</p>
+        </div>
+    </section>;
+}
+
+/* --- Academic Calculator --- */
+
+type CourseRow = { name: string; hours: string; letter: string };
+
+function gradeOf(letter: string) { return GRADES.find(g => g.letter === letter) || GRADES[GRADES.length - 1]; }
+
+function Calculator() {
+    useLang();
+    const [tab, setTab] = React.useState<'gpa' | 'target'>('gpa');
+    const [rows, setRows] = React.useState<CourseRow[]>([
+        { name: '', hours: '3', letter: 'B' },
+        { name: '', hours: '3', letter: 'B' },
+        { name: '', hours: '2', letter: 'C+' },
+    ]);
+    const [priorHours, setPriorHours] = React.useState('');
+    const [priorGpa, setPriorGpa] = React.useState('');
+    const [tCgpa, setTCgpa] = React.useState('');
+    const [tDone, setTDone] = React.useState('');
+    const [tPlanned, setTPlanned] = React.useState('18');
+    const [tTarget, setTTarget] = React.useState('3.7');
+
+    const setRow = (i: number, patch: Partial<CourseRow>) => setRows(rs => rs.map((r, j) => j === i ? { ...r, ...patch } : r));
+
+    const valid = rows.filter(r => parseFloat(r.hours) > 0);
+    const semHours = valid.reduce((s, r) => s + parseFloat(r.hours), 0);
+    const semPoints = valid.reduce((s, r) => s + parseFloat(r.hours) * gradeOf(r.letter).pts, 0);
+    const gpa = semHours > 0 ? semPoints / semHours : 0;
+    const ph = parseFloat(priorHours) || 0;
+    const pg = parseFloat(priorGpa) || 0;
+    const hasPrior = ph > 0 && pg > 0;
+    const cgpa = hasPrior && semHours > 0 ? (semPoints + pg * ph) / (semHours + ph) : hasPrior ? pg : gpa;
+
+    const d = parseFloat(tDone) || 0;
+    const g = parseFloat(tCgpa) || 0;
+    const p = parseFloat(tPlanned) || 0;
+    /* named tgt, not t: a local `t` shadows the translation function and the
+       page threw "not a function" the moment it was rendered. */
+    const tgt = parseFloat(tTarget) || 0;
+    const needed = d >= 0 && g >= 0 && p > 0 ? (tgt * (d + p) - g * d) / p : NaN;
+
+    const tabBtn = (id: 'gpa' | 'target', label: string, icon: string) =>
+        <button type="button" className={`azu-tab${tab === id ? ' is-on' : ''}`} onClick={() => setTab(id)}>
+            <Icon name={icon} size={16} /> {label}
+        </button>;
+
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.calc') }]} />
+        <div className="azu-kicker">{t('calc.kicker')}</div>
+        <h1 className="azu-title">{t('calc.title')}</h1>
+        <p className="azu-lead">{t('calc.lead')}</p>
+
+        <div className="azu-tabs">{tabBtn('gpa', t('calc.tab_gpa'), 'calc')}{tabBtn('target', t('calc.tab_target'), 'target')}</div>
+
+        {tab === 'gpa' && <>
+            <div className="azu-calc-card">
+                <h3>{t('calc.sem_courses')}</h3>
+                <div className="azu-calc-rows">
+                    {rows.map((r, i) => <div key={i} className="azu-calc-row">
+                        <input className="azu-input" placeholder={t('calc.course_ph', { n: i + 1 })} value={r.name} onChange={e => setRow(i, { name: e.target.value })} />
+                        <input className="azu-input azu-input-num" type="number" min="1" max="12" step="1" value={r.hours} title={t('calc.hours')} onChange={e => setRow(i, { hours: e.target.value })} />
+                        <select className="azu-input" value={r.letter} title={t('calc.grade')} onChange={e => setRow(i, { letter: e.target.value })}>
+                            {GRADES.map(gr => <option key={gr.letter} value={gr.letter}>{gr.letter} — {pickLang(gr.en, t(GRADE_KEY[gr.en]))}</option>)}
+                        </select>
+                        <button type="button" className="azu-calc-del" aria-label={t('calc.delete')} onClick={() => setRows(rs => rs.filter((_, j) => j !== i))}>×</button>
+                    </div>)}
+                </div>
+                <button type="button" className="azu-btn-ghost" onClick={() => setRows(rs => [...rs, { name: '', hours: '3', letter: 'B' }])}>{t('calc.add_course')}</button>
+            </div>
+
+            <div className="azu-calc-card">
+                <h3>{t('calc.prior')} <small>{t('calc.optional')}</small></h3>
+                <div className="azu-calc-grid2">
+                    <label className="azu-field">{t('calc.done_hours')}<input className="azu-input" type="number" min="0" value={priorHours} onChange={e => setPriorHours(e.target.value)} placeholder={t('calc.ph_60')} /></label>
+                    <label className="azu-field">{t('calc.cur_cgpa')}<input className="azu-input" type="number" min="0" max="4" step="0.01" value={priorGpa} onChange={e => setPriorGpa(e.target.value)} placeholder={t('calc.ph_285')} /></label>
+                </div>
+            </div>
+
+            <div className="azu-calc-result">
+                <div className="azu-calc-stat"><span>{t('calc.sem_gpa')}</span><strong>{semHours ? gpa.toFixed(2) : '—'}</strong><small>{semHours ? pickLang(gradeFromGPA(gpa), t(GRADE_KEY[gradeFromGPA(gpa)] || 'calc.g_pass')) : ''}</small></div>
+                <div className="azu-calc-stat"><span>{t('calc.sem_hours')}</span><strong>{semHours || '—'}</strong><small>{t('calc.credit_hours')}</small></div>
+                <div className="azu-calc-stat"><span>{t('calc.cgpa')}</span><strong>{(hasPrior || semHours) ? cgpa.toFixed(2) : '—'}</strong><small>{(hasPrior || semHours) ? pickLang(gradeFromGPA(cgpa), t(GRADE_KEY[gradeFromGPA(cgpa)] || 'calc.g_pass')) : ''}</small></div>
+            </div>
+        </>}
+
+        {tab === 'target' && <>
+            <div className="azu-calc-card">
+                <h3>{t('calc.target_h')}</h3>
+                <div className="azu-calc-grid2">
+                    <label className="azu-field">{t('calc.cur_cgpa')}<input className="azu-input" type="number" min="0" max="4" step="0.01" value={tCgpa} onChange={e => setTCgpa(e.target.value)} placeholder={t('calc.ph_250')} /></label>
+                    <label className="azu-field">{t('calc.done_hours')}<input className="azu-input" type="number" min="0" value={tDone} onChange={e => setTDone(e.target.value)} placeholder={t('calc.ph_60')} /></label>
+                    <label className="azu-field">{t('calc.upcoming_hours')}<input className="azu-input" type="number" min="1" value={tPlanned} onChange={e => setTPlanned(e.target.value)} placeholder={t('calc.ph_18')} /></label>
+                    <label className="azu-field">{t('calc.target_grade')}
+                        <select className="azu-input" value={tTarget} onChange={e => setTTarget(e.target.value)}>
+                            <option value="4">{t('calc.opt_aplus')}</option>
+                            <option value="3.7">{t('calc.opt_a')}</option>
+                            <option value="2.7">{t('calc.opt_b')}</option>
+                            <option value="2">{t('calc.opt_c')}</option>
+                        </select>
+                    </label>
+                </div>
+            </div>
+            {p > 0 && g >= 0 && (tCgpa !== '' || tDone !== '') && <div className="azu-calc-result">
+                <div className="azu-calc-stat"><span>{t('calc.required')}</span><strong>{isFinite(needed) ? needed.toFixed(2) : '—'}</strong><small>{isFinite(needed) && needed <= 4 && needed >= 0 ? pickLang(gradeFromGPA(needed), t(GRADE_KEY[gradeFromGPA(needed)] || 'calc.g_pass')) : ''}</small></div>
+                <div className="azu-calc-msg">
+                    {!isFinite(needed) ? t('calc.msg_enter') :
+                        needed > 4 ? t('calc.msg_impossible') :
+                        needed <= 0 ? t('calc.msg_done') :
+                        needed > 3.3 ? t('calc.msg_hard') :
+                        t('calc.msg_ok')}
+                </div>
+            </div>}
+        </>}
+
+        <Reveal className="azu-speccard">
+            <h3>{t('calc.scale')}</h3>
+            <div className="azu-calc-table-wrap">
+                <table className="azu-calc-table">
+                    <thead><tr><th>{t('calc.th_letter')}</th><th>{t('calc.th_points')}</th><th>{t('calc.th_pct')}</th><th>{t('calc.th_grade')}</th></tr></thead>
+                    <tbody>
+                        {GRADES.map(gr => <tr key={gr.letter}>
+                            <td><strong>{gr.letter}</strong></td>
+                            <td>{gr.pts.toFixed(1)}</td>
+                            <td>{gr.letter === 'F' ? t('calc.below50') : gr.min === 90 ? '90 – 100%' : `${gr.min}% – < ${GRADES[GRADES.indexOf(gr) - 1].min}%`}</td>
+                            <td>{pickLang(gr.en, t(GRADE_KEY[gr.en]))}</td>
+                        </tr>)}
+                    </tbody>
+                </table>
+            </div>
+        </Reveal>
+
+        <div className="azu-notice">
+            <span className="azu-tag">{t('calc.note_tag')}</span>
+            <p>{pickLang(CALC_NOTE, t('calc.note'))}</p>
+        </div>
+    </section>;
+}
+
+/* --- Scientific Software Hub --- */
+
+function SoftwareHub() {
+    useLang();
+    const [disc, setDisc] = React.useState<string>('all');
+    const list = SOFTWARE.filter(s => disc === 'all' || s.disc === disc);
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.software') }]} />
+        <div className="azu-kicker">{t('sw.kicker')}</div>
+        <h1 className="azu-title">{t('sw.title')}</h1>
+        <p className="azu-lead">{t('sw.lead')}</p>
+        <div className="azu-filters">
+            <button type="button" className={`azu-filter${disc === 'all' ? ' is-on' : ''}`} onClick={() => setDisc('all')}>{t('sw.all_fields')}</button>
+            {SOFTWARE_DISCIPLINES.map(d => <button key={d.id} type="button" className={`azu-filter${disc === d.id ? ' is-on' : ''}`} onClick={() => setDisc(d.id)}>
+                <Icon name={d.icon} size={15} /> {swDisc(d.id, d.ar)}
+            </button>)}
+        </div>
+        <Reveal stagger className="azu-prog-grid">
+            {list.map(s => <Link key={s.id} to={`/tools/software/${s.id}`} className="azu-prog">
+                <span className="azu-prog-icon"><Icon name={s.icon} size={22} /></span>
+                <span className="azu-prog-names">
+                    <span className="azu-prog-ar">{s.name}</span>
+                    <span className="azu-prog-en">{(() => { const dd = SOFTWARE_DISCIPLINES.find(d => d.id === s.disc); return dd ? swDisc(dd.id, dd.ar) : ''; })()}</span>
+                </span>
+                <span className="azu-prog-facts">{pickLang(s.about, SW_AR[s.id]?.about)}</span>
+                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+            </Link>)}
+        </Reveal>
+    </section>;
+}
+
+function SoftwarePage({ soft }: { soft: Software }) {
+    useLang();
+    const d = SOFTWARE_DISCIPLINES.find(x => x.id === soft.disc);
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools'), to: '/tools' }, { label: t('nav.software_hub'), to: '/tools/software' }, { label: soft.name }]} />
+        <div className="azu-kicker">{t('sw.kicker_one', { d: d ? swDisc(d.id, d.ar) : '' })}</div>
+        <h1 className="azu-title">{soft.name}</h1>
+        <Reveal stagger className="azu-progstats">
+            <div className="azu-progstat"><Icon name={d?.icon || 'code'} size={22} /><div className="azu-progstat-label">{t('sw.field')}</div><div className="azu-progstat-value" dir="auto">{d ? swDisc(d.id, d.ar) : ''}</div></div>
+            <div className="azu-progstat"><Icon name="extlink" size={22} /><div className="azu-progstat-label">{t('sw.official')}</div><div className="azu-progstat-value" dir="ltr">{soft.siteLabel}</div></div>
+        </Reveal>
+        <p className="azu-intro" dir="auto">{pickLang(soft.about, SW_AR[soft.id]?.about)}</p>
+        <div className="azu-block">
+            <div className="azu-minihead">{t('sw.uses')}</div>
+            <ul className="azu-ticks" dir="auto">{(SW_AR[soft.id]?.uses || soft.uses).map(u => <li key={u}>{u}</li>)}</ul>
+        </div>
+        <div className="azu-block">
+            <div className="azu-minihead">{t('sw.needs')}</div>
+            <div className="azu-chip-grid">{soft.specs.map(sp => <span key={sp} className="azu-chip2" dir="auto">{sp}</span>)}</div>
+        </div>
+        <div className="azu-block">
+            <div className="azu-minihead">{t('sw.reqs')}</div>
+            <p className="azu-note" dir="auto">{pickLang(soft.requirements, SW_AR[soft.id]?.req)}</p>
+        </div>
+        <div className="azu-block">
+            <div className="azu-minihead">{t('sw.learn')}</div>
+            <ul className="azu-ticks azu-links-list">{soft.learn.map(l => <li key={l.url}>
+                <a href={l.url} target="_blank" rel="noreferrer">{pickLang(l.label, SW_AR[soft.id]?.learn)} <Icon name="extlink" size={13} /></a>
+            </li>)}</ul>
+        </div>
+        <div className="azu-backrow">
+            <a className="azu-btn azu-btn-primary" href={soft.site} target="_blank" rel="noreferrer"><Icon name="extlink" size={15} /> {t('sw.official')}</a>
+            <Link to="/tools/software" className="azu-btn azu-btn-outline"><Icon name="back" size={15} /> {t('sw.all_software')}</Link>
+        </div>
+    </section>;
+}
+
+function SimplePage({ kicker, title, icon, children }: { kicker: string; title: string; icon: string; children: React.ReactNode }) {
+    useLang();
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: title }]} />
+        <div className="azu-kicker">{kicker}</div>
+        <h1 className="azu-title">{title}</h1>
+        <div className="azu-empty"><Icon name={icon} size={30} />{children}</div>
+    </section>;
+}
+
+
+/* ---------- FAQ / Contact / Report ---------- */
+
+const FAQS = [
+    { q: 'What is AZU Science?', a: 'An independent student platform that gives Al-Azhar science students what they need in one place: courses and study files, tools such as the Academic Calculator, the Scientific Software Hub, plus opportunities and news.' },
+    { q: 'Is the platform affiliated with the university or the faculty?', a: 'No. AZU Science is an independent student initiative founded by a student of the faculty. It is not an official website of Al-Azhar University or of the Faculty of Science.' },
+    { q: 'Are the Academic Calculator results official?', a: 'No, results are indicative only. The calculator follows the model approved in the credit-hour bylaws, and the details of your faculty or program bylaws may differ. The official grade comes only from the faculty\'s student affairs office.' },
+    { q: 'Why do course files say Coming soon?', a: 'The platform is still at its start. We are collecting past exams, lectures, instructors\' slides and faculty books for each course, and they will be added step by step.' },
+    { q: 'Why might my department\'s courses differ from what is on the platform?', a: 'The current course data comes from the Faculty of Science (Boys, Cairo) bylaws, which most departments share with the other faculties. If you find a difference in your department, send it from the Report a problem page and we will review it.' },
+    { q: 'How can I help improve the platform?', a: 'Any files, exams or notes you have for any course matter a lot to us. Send them through the Contact us page.' },
+    { q: 'Is the site free? Are there limits per student?', a: 'The site is completely free with no subscriptions or plans, and there is no limit on any student\'s usage. But if the smart assistant reaches the shared limit of the free service, it will show as temporarily unavailable, so try again a little later.' },
+    { q: 'How do I create an account? The code did not arrive.', a: 'From the sign-in page, create an account with your email. An 8-digit code will be sent to your email, and you type it on the page. If it does not arrive within a minute, check your Spam or Junk folder. If you registered but did not confirm your email and later try to sign in, the site will open the code box again.' },
+    { q: 'Where is my data stored? Who can see it?', a: 'The study planner is stored on your device only. Lecture and exam schedules are posted by moderators and shown to everyone. Account data is saved in the platform database with permission protection, and no student can see another student\'s data.' },
+    { q: 'What is the study race? Do I have to join?', a: 'It is completely optional. The study planner works fully without joining. If you join, you pick a nickname, and only the timer time you ran is recorded. These numbers are timer minutes, not proof that you actually studied. If you want to leave and have your data deleted, contact us from the Contact us page.' },
+    { q: 'How do I use the Scientific Dictionary?', a: 'Open the dictionary from the tools, choose the field and search in Arabic or English. We wrote the definitions as a student draft and they still need review by specialists, so if you find a mistake, send it from the Report a problem page.' },
+    { q: 'How do I report a mistake or suggest something?', a: 'From the Report a problem or Contact us page, or by email at darsh.nassar.cr7@gmail.com or WhatsApp https://wa.me/201225728551' },
+    { q: 'Who runs the platform?', a: 'A student of Al-Azhar science, and you can learn more on the About page.' },
+];
+
+function FaqPage() {
+    const lang = useLang();
+    const [open, setOpen] = React.useState<number | null>(0);
+    /* Each panel row carries its language. Before a language is seeded the built-in
+       list shows; once it is seeded the panel is the only source, so an emptied
+       language stays empty instead of coming back from the code. */
+    const faqV = faqView(useSite(), lang === 'ar' ? FAQ_AR : FAQS, lang);
+    const faqs = faqV.items;
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.faq') }]} />
+        <div className="azu-kicker">{pickLang('FAQ', FAQ_UI_AR.kicker)}</div>
+        <h1 className="azu-title">{pickLang('Frequently asked questions', FAQ_UI_AR.title)}</h1>
+        <div className="azu-faq-list" style={{ marginBottom: 20 }}>
+            <h3 className="azu-subtitle">{pickLang('New student guide in 4 steps', FAQ_UI_AR.guide)}</h3>
+            {lang === 'ar'
+                ? <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
+                    <li>اختار كليتك وقسمك من صفحة <Link to="/academic">المقررات</Link> وشوف المقررات والملفات المتاحة.</li>
+                    <li>نظّم وقتك في <Link to="/tools/planner">مخطط الدراسة</Link> (بيشتغل من غير حساب)، وتابع جداول المحاضرات والامتحانات اللي بينزلها المشرفون في <Link to="/tools/schedule">جدولي</Link>.</li>
+                    <li>دوّر على أي مصطلح في <Link to="/tools/dictionary">القاموس العلمي</Link>، وجرّب <Link to="/tools/periodic">الجدول الدوري</Link> و<Link to="/tools/models">المجسمات ثلاثية الأبعاد</Link>.</li>
+                    <li>اعمل حساب من صفحة تسجيل الدخول لو عايز تحفظ بياناتك، واسأل المساعد لو محتاج إرشاد.</li>
+                </ol>
+                : <ol className="azu-faq-a" style={{ paddingInlineStart: 22 }}>
+                    <li>Choose your faculty and department from the <Link to="/academic">Courses</Link> page and see the available courses and files.</li>
+                    <li>Organize your time in the <Link to="/tools/planner">Study Planner</Link> (works without an account), and check the lecture and exam schedules posted by moderators in <Link to="/tools/schedule">My Schedule</Link>.</li>
+                    <li>Look up any term in the <Link to="/tools/dictionary">Scientific Dictionary</Link>, and try the <Link to="/tools/periodic">Periodic Table</Link> and the <Link to="/tools/models">3D Models</Link>.</li>
+                    <li>Create an account from the sign-in page if you want to save your data, and ask the assistant if you need guidance.</li>
+                </ol>}
+        </div>
+        {faqV.state === 'empty' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('No questions have been published yet.', 'مفيش أسئلة منشورة لسه.')}</p></div>}
+        {faqV.state === 'error' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('The questions could not be loaded right now. Reload the page to try again.', 'مش قادرين نجيب الأسئلة دلوقتي. أعد تحميل الصفحة وجرب تاني.')}</p></div>}
+        <div className="azu-faq-list">
+            {faqs.map((f, i) => <div key={i} className={`azu-faq${open === i ? ' is-open' : ''}`}>
+                <button type="button" className="azu-faq-q" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
+                    <span>{f.q}</span>
+                    <Icon name="down" size={16} />
+                </button>
+                {open === i && <p className="azu-faq-a">{f.a.split(/(https?:\/\/\S+)/).map((part, k) => /^https?:\/\//.test(part) ? <a key={k} href={part} target="_blank" rel="noreferrer" dir="ltr">{part.replace('https://', '')}</a> : part)}</p>}
+            </div>)}
+        </div>
+    </section>;
+}
+
+function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
+    useLang();
+    const isReport = kind === 'report';
+    const [name, setName] = React.useState('');
+    const [from, setFrom] = React.useState('');
+    const [msg, setMsg] = React.useState('');
+    const site = useSite();
+    const mail = siteText(site, 'contact.email').trim();
+    const wa = siteText(site, 'contact.whatsapp').trim();
+    const waLabel = siteText(site, 'contact.whatsapp_label').trim();
+    const fb = siteText(site, 'contact.facebook').trim();
+    const fbLabel = siteText(site, 'contact.facebook_label').trim();
+    const note = siteText(site, 'contact.note').trim();
+    const auth = useAuth();
+    const uid = auth?.user?.id || '';
+    const ready = !!uid;
+    const [state, setState] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+    /* Honeypot: hidden from people and from screen readers; only a bot fills it in. */
+    const [hp, setHp] = React.useState('');
+    const [errText, setErrText] = React.useState('');
+    /* Click + Enter handlers, never <form> submit: the File viewer iframe
+       sandbox blocks form submissions (no allow-forms). Messages go to the
+       in-platform inbox; on failure the text stays in the form. */
+    const submit = async () => {
+        if (!ready || !name.trim() || !msg.trim() || state === 'sending') return;
+        setState('sending');
+        try {
+            await msgSend({ kind, name: name.trim(), email: from.trim() || undefined, body: msg.trim(), page: isReport ? window.location.href : undefined, user_id: uid, hp });
+            setState('sent');
+        } catch (e) {
+            /* The server refuses three things with a plain Arabic sentence of its own
+               (a link in the message, the daily limit, a filled hidden field).
+               Show that sentence; anything else gets the generic one. */
+            const raw = (e as { message?: string } | null)?.message || '';
+            const ours = ['فيها رابط', 'حد الرسائل', 'الرسالة اترفضت'].find(k => raw.includes(k));
+            setErrText(ours ? raw.slice(raw.indexOf(ours)).split('\n')[0].trim() : '');
+            setState('error');
+        }
+    };
+    const enter = (e: React.KeyboardEvent) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName !== 'TEXTAREA') submit(); };
+    return <section className="azu-section azu-flow">
+        <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: isReport ? t('nav.report') : t('nav.contact') }]} />
+        <div className="azu-kicker">{isReport ? t('msg.k_report') : t('msg.k_contact')}</div>
+        <h1 className="azu-title" dir="auto">{isReport ? t('msg.t_report') : t('msg.t_contact')}</h1>
+        {ready && <div className="azu-contact-lines" dir="auto">
+            <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>{t('msg.email')}</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
+            {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>{t('msg.wa')}</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
+            {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>{t('msg.fb')}</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
+        </div>}
+        {note !== '' && <p className="azu-note" dir="auto">{note}</p>}
+        <div className="azu-form" dir="auto">
+            <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
+                <label>Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={e => setHp(e.target.value)} /></label>
+            </div>
+            <label className="azu-field">{t('msg.name')}
+                <input className="azu-input" value={name} onChange={e => setName(e.target.value)} onKeyDown={enter} disabled={!ready} />
+            </label>
+            <label className="azu-field">{t('msg.from')}
+                <input className="azu-input" type="email" dir="ltr" value={from} onChange={e => setFrom(e.target.value)} onKeyDown={enter} disabled={!ready} />
+            </label>
+            <label className="azu-field">{isReport ? t('msg.problem') : t('msg.body')}
+                <textarea className="azu-input azu-textarea" rows={5} value={msg} onChange={e => setMsg(e.target.value)} disabled={!ready} />
+            </label>
+            {state === 'sent' && <p className="azu-note" role="status">{t('msg.sent')}</p>}
+            {state === 'error' && <p className="azu-note" role="alert">{errText || t('msg.failed')}</p>}
+            {ready
+                ? <button type="button" className="azu-btn azu-btn-primary" onClick={submit} disabled={state === 'sending' || state === 'sent' || !name.trim() || !msg.trim()}><Icon name="mail" size={15} /> {state === 'sending' ? t('msg.sending') : t('msg.send_short')}</button>
+                : <p className="azu-note" dir="auto">{t('msg.signin')}{mail !== '' ? t('msg.alt') : ''}</p>}
+        </div>
+    </section>;
+}
+
+/* One-shot banner after a confirmation-email link signs the student in. */
+function ConfirmedBanner() {
+    const session = useAuth();
+    if (!session?.justConfirmed) return null;
+    return <div className="azu-confirmed" dir="auto" role="status">
+        <Icon name="check" size={16} />
+        <span>{pickLang('Your email was confirmed. Welcome to the platform.', ACC_AR.confirmedBanner)}</span>
+        <button type="button" className="azu-iconbtn" aria-label={pickLang('Close', ACC_AR.close)} onClick={() => clearJustConfirmed()}><Icon name="close" size={15} /></button>
+    </div>;
+}
+
+/* A password change signs the visitor in and leaves the reset screen, so its confirmation is
+   carried to the signed-in shell and shown on whatever page renders next. */
+const PW_CHANGED_KEY = 'azu_pw_changed_v1';
+function peekPwChanged(): 'ok' | 'fail' | null {
+    try { const v = sessionStorage.getItem(PW_CHANGED_KEY); return v === 'ok' || v === 'fail' ? v : null; } catch { return null; }
+}
+function clearPwChanged() { try { sessionStorage.removeItem(PW_CHANGED_KEY); } catch { /* private mode */ } }
+function PwChangedBanner() {
+    const [v, setV] = React.useState<'ok' | 'fail' | null>(() => peekPwChanged());
+    React.useEffect(() => {
+        if (v) clearPwChanged();
+        const on = () => { const x = peekPwChanged(); if (x) { clearPwChanged(); setV(x); } };
+        window.addEventListener('azu-pw-changed', on);
+        return () => window.removeEventListener('azu-pw-changed', on);
+    }, [v]);
+    if (!v) return null;
+    return <div className="azu-confirmed" dir="auto" role="status">
+        <Icon name="check" size={16} />
+        <span>{v === 'ok'
+            ? pickLang('Your password has been changed. Every other device signed in to this account has been signed out.', 'تم تغيير كلمة السر. وقفلنا الجلسات على أي جهاز تاني كان فاتح حسابك.')
+            : pickLang('Your password has been changed. We could not sign out the other devices, so sign out there if the old password still works.', 'تم تغيير كلمة السر. بس مش قادرين نقفل الأجهزة التانية، فاعمل خروج منها لو الباسورد القديم لسه شغال.')}</span>
+        <button type="button" className="azu-iconbtn" aria-label={pickLang('Close', ACC_AR.close)} onClick={() => setV(null)}><Icon name="close" size={15} /></button>
+    </div>;
+}
+
+/* Each page gets its own tab title, taken from the page's h1 (R6). */
+const SITE_TITLE = 'AZU Science';
+function useRouteTitle() {
+    React.useEffect(() => {
+        let t: number | undefined;
+        const apply = () => {
+            window.clearTimeout(t);
+            t = window.setTimeout(() => {
+                const h = document.querySelector('main h1, h1');
+                const txt = h && (h.textContent || '').replace(/\s+/g, ' ').trim();
+                if (document.title.includes('·') && /^\d/.test(document.title)) return; // Planner timer owns the title
+                document.title = txt && txt !== SITE_TITLE ? `${txt} | ${SITE_TITLE}` : `${SITE_TITLE} | Student platform for the Faculty of Science, Al-Azhar University`;
+            }, 120);
+        };
+        apply();
+        window.addEventListener('hashchange', apply);
+        window.addEventListener('popstate', apply);
+        const mo = new MutationObserver(apply);
+        mo.observe(document.body, { childList: true, subtree: true });
+        return () => { window.clearTimeout(t); window.removeEventListener('hashchange', apply); window.removeEventListener('popstate', apply); mo.disconnect(); };
+    }, []);
+}
+
+/* ---------- App ---------- */
+
+function MemberApp() {
+    useLang();
+    useRouteTitle();
+    /* Academic catalog loads only on the pages that show courses (study, course, tools, admin),
+       not on every member page: those pages call useAcad() themselves. */
+    const lang = useLang();
+    const site = useSite();
+    const newsV = newsView(useLiveNews(), STATIC_NEWS, newsSeeded(site, lang));
+    const NEWS = newsV.items;
+    const academicRoutes = FACULTIES.flatMap(f => [
+        <Route key={`${f.id}`} path={`/academic/${f.id}`} element={<FacultyPage faculty={f} />} />,
+        <Route key={`${f.id}-basic`} path={`/academic/${f.id}/basic`} element={<BasicDepartments faculty={f} />} />,
+        <Route key={`${f.id}-special`} path={`/academic/${f.id}/special`} element={<SpecialPrograms faculty={f} />} />,
+        ...programsFor(f.id).map(p => <Route key={`${f.id}-special-${p.id}`} path={`/academic/${f.id}/special/${p.id}`} element={<ProgramGate faculty={f} program={p} />} />),
+        ...deptsFor(f.id).flatMap(d => [
+            <Route key={`${f.id}-${d.id}`} path={`/academic/${f.id}/basic/${d.id}`} element={<DepartmentPage faculty={f} dept={d} />} />,
+            ...[1, 2, 3, 4].flatMap(y => {
+                const tracks = bylawTracks(f.id, d.id, y);
+                if (tracks.length > 1) {
+                    return [
+                        <Route key={`${f.id}-${d.id}-${y}`} path={`/academic/${f.id}/basic/${d.id}/year/${y}`} element={<YearPage faculty={f} dept={d} year={y} />} />,
+                        ...tracks.flatMap((_, ti) => [
+                            <Route key={`${f.id}-${d.id}-${y}-tr${ti}`} path={`/academic/${f.id}/basic/${d.id}/year/${y}/track/${ti}`} element={<TrackTermsPage faculty={f} dept={d} year={y} ti={ti} />} />,
+                            ...[1, 2].flatMap(t => [
+                                <Route key={`${f.id}-${d.id}-${y}-tr${ti}-t${t}`} path={`/academic/${f.id}/basic/${d.id}/year/${y}/track/${ti}/term/${t}`} element={<TermPage faculty={f} dept={d} year={y} term={t} ti={ti} />} />,
+                                <Route key={`${f.id}-${d.id}-${y}-tr${ti}-t${t}-c`} path={`/academic/${f.id}/basic/${d.id}/year/${y}/track/${ti}/term/${t}/course/*`} element={<CoursePage faculty={f} dept={d} year={y} term={t} ti={ti} />} />,
+                            ]),
+                        ]),
+                    ];
+                }
+                return [
+                    <Route key={`${f.id}-${d.id}-${y}`} path={`/academic/${f.id}/basic/${d.id}/year/${y}`} element={<YearPage faculty={f} dept={d} year={y} />} />,
+                    ...[1, 2].flatMap(t => [
+                        <Route key={`${f.id}-${d.id}-${y}-t${t}`} path={`/academic/${f.id}/basic/${d.id}/year/${y}/term/${t}`} element={<TermPage faculty={f} dept={d} year={y} term={t} />} />,
+                        <Route key={`${f.id}-${d.id}-${y}-t${t}-c`} path={`/academic/${f.id}/basic/${d.id}/year/${y}/term/${t}/course/*`} element={<CoursePage faculty={f} dept={d} year={y} term={t} />} />,
+                    ]),
+                ];
+            }),
+        ]),
+    ]);
+
+    return <FileCard>
+        <div className="azu-page">
+            <ScrollToTop />
+            <TopBar />
+            <ConfirmedBanner />
+            <PwChangedBanner />
+            <TrackNotice />
+            <MfaGate />
+            <div className="azu-route">
+            <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/academic" element={<Academic />} />
+                {academicRoutes}
+                <Route path="/tools" element={<ToolsHub />} />
+                <Route path="/tools/calculator" element={<Calculator />} />
+                <Route path="/tools/schedule" element={<ScheduleTool />} />
+                <Route path="/tools/lab" element={<SectionGate k="lab"><LabPage /></SectionGate>} />
+                <Route path="/tools/dictionary" element={<DictionaryPage />} />
+                <Route path="/tools/periodic" element={<PeriodicTablePage />} />
+                <Route path="/tools/models" element={<Models3DPage />} />
+                <Route path="/tools/planner" element={<PlannerPage />} />
+                {STUDY_ENABLED && <Route path="/tools/study" element={<StudyHelperPage />} />}
+                <Route path="/tools/software" element={<SoftwareHub />} />
+                <Route path="/tools/roadmap" element={<RoadmapPage />} />
+                <Route path="/tools/portfolio" element={<PortfolioPage />} />
+                <Route path="/tools/portfolio/cv" element={<CvPage />} />
+                <Route path="/tools/recommendations" element={<RecommendationsPage />} />
+                <Route path="/tools/journey" element={<JourneyPage />} />
+                {SOFTWARE.map(s => <Route key={s.id} path={`/tools/software/${s.id}`} element={<SoftwarePage soft={s} />} />)}
+                <Route path="/research" element={<ResearchHub />} />
+                <Route path="/research/academy" element={<ResearchAcademy />} />
+                <Route path="/research/resources" element={<ResearchLibrary />} />
+                <Route path="/research/tools" element={<ResearchTools />} />
+                <Route path="/research/journals" element={<ResearchJournals />} />
+                {RESEARCH_DISCIPLINES.map(d => <Route key={d.id} path={`/research/discipline/${d.id}`} element={<ResearchDiscipline disc={d} />} />)}
+                <Route path="/scholarships" element={<ScholarshipsHub />} />
+                {SCH_SECTIONS.map(d => <Route key={d.id} path={`/scholarships/${d.id}`} element={<ScholarshipSection sec={d} />} />)}
+                <Route path="/opportunities" element={<SectionGate k="opportunities"><OpportunitiesPage /></SectionGate>} />
+                <Route path="/news" element={<section className="azu-section azu-flow">
+                    <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.news') }]} />
+                    <div className="azu-kicker">{t('home.news_kicker')}</div>
+                    <h1 className="azu-title">{t('home.news_title')}</h1>
+                    {newsV.state === 'empty' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('No news has been published yet. Official platform announcements will appear here as soon as they are posted.', 'مفيش أخبار منشورة لسه. إعلانات المنصة الرسمية هتظهر هنا أول ما تتنشر.')}</p></div>}
+                    {newsV.state === 'error' && <div className="azu-empty"><Icon name="spark" size={26} /><p>{pickLang('The news could not be loaded right now. Reload the page to try again.', 'مش قادرين نجيب الأخبار دلوقتي. أعد تحميل الصفحة وجرب تاني.')}</p></div>}
+                    <Reveal stagger className="azu-news-grid">
+                        {NEWS.map(n => <article key={n.title} className="azu-news-card">
+                            {n.image ? <img className="azu-news-img" src={n.image} alt={pickLang(n.imageAlt || '', n.imageAltAr)} loading="lazy" /> : <PhotoSlot label={t('home.news_photo')} ratio="16 / 9" />}
+                            <div className="azu-news-body">
+                                <div className="azu-news-meta"><span className="azu-chip">{pickLang(chipLabel(n.chip), n.chipAr)}</span><span className="azu-news-date" dir="auto">{pickLang(n.date, n.dateAr)}</span></div>
+                                <div className="azu-news-title" dir="auto">{pickLang(n.title, n.titleAr)}</div>
+                        {n.subtitle && <div className="azu-news-sub" lang="ar" dir="rtl">{n.subtitle}</div>}
+                                <p className="azu-news-text" dir="auto">{pickLang(n.text, n.textAr)}</p>
+                                {n.points && <ul className="azu-ticks azu-news-points" dir="auto">{pickList(n.points, n.pointsAr).map(x => <li key={x}>{x}</li>)}</ul>}
+                                {n.source && <a className="azu-news-more" href={n.source.href} target="_blank" rel="noopener noreferrer" dir="auto">{pickLang(n.source.label, n.sourceAr)} <Icon name="arrow" size={14} /></a>}
+                            </div>
+                        </article>)}
+                    </Reveal>
+                    
+                </section>} />
+                <Route path="/experiences" element={<SectionGate k="experiences"><ExperiencesPage /></SectionGate>} />
+                <Route path="/community" element={<SectionGate k="community"><SimplePage kicker={pickLang('COMMUNITY', 'المجتمع')} title={t('community.title')} icon="users"><p>{t('acad.coming_soon')}</p></SimplePage></SectionGate>} />
+                <Route path="/about" element={<section className="azu-section azu-flow">
+                    <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.about') }]} />
+                    <div className="azu-kicker">{t('about.kicker')}</div>
+                    <h2 className="azu-title">{t('about.title')}</h2>
+                    <p className="azu-intro">{t('about.intro')}</p>
+                    <figure className="azu-about-photo">
+                        <img src={aboutPhoto} alt={t('about.photo_alt')} loading="lazy" />
+                        <figcaption dir="auto">
+                            <div className="azu-about-founders">{t('about.founder')}</div>
+                            <div className="azu-about-names">مصطفى محمود<br /><span dir="auto">{pickLang('Department of Physics and Mathematics', 'قسم الفيزياء والرياضيات')}</span></div>
+                            <FounderSocial />
+                            <AboutHeart />
+                        </figcaption>
+                    </figure>
+                    <p className="azu-intro azu-about-blurb" dir="rtl" lang="ar">من قلب كليات العلوم بجامعة الأزهر خرجت فكرة هذه المنصة على يد طالب من طلابها آمن بأن زملاءه يستحقون محتوى أقرب إليهم وأسهل وصولًا، فحمل على عاتقه بناءها وجمع ما يحتاجه الطالب في مكان واحد، لتبقى مبادرة طلابية خالصة: من الطلاب، وإليهم.</p>
+                    <AboutComments />
+                </section>} />
+                <Route path="/signin" element={<AuthPage />} />
+                <Route path="/account" element={<AuthPage />} />
+                <Route path="/admin" element={<AdminPage />} />
+                <Route path="/faq" element={<FaqPage />} />
+                <Route path="/contact" element={<MessagePage kind="contact" />} />
+                <Route path="/report" element={<MessagePage kind="report" />} />
+                <Route path="/suggestions" element={<SuggestionsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/year-status" element={<YearStatusPage />} />
+                <Route path="*" element={<SimplePage kicker="404" title={t('p404.title')} icon="search"><p>{t('p404.text')}</p><p><Link to="/" className="azu-btn azu-btn-outline">{t('p404.back')}</Link></p></SimplePage>} />
+            </Routes>
+            </div>
+            <Footer />
+            <AgentChat />
+        </div>
+    </FileCard>;
+}
+
+/* Every route change starts at the top of the page. Without this the previous
+   page's scroll offset carries over, so opening a page from a scrolled position
+   lands the user in the footer with an empty screen above. */
+function ScrollToTop() {
+    const { pathname } = useLocation();
+    React.useLayoutEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+    return null;
+}
+
+/* ---------- No guests ---------- */
+
+function GuestApp() {
+    useLang();
+    useRouteTitle();
+    const guestHeaderRef = React.useRef<HTMLElement | null>(null);
+    useHeaderStagger(guestHeaderRef);
+    return <FileCard>
+        <div className="azu-page">
+            <ScrollToTop />
+            <header className="azu-topbar" ref={guestHeaderRef}>
+                <Link to="/" className="azu-brand">
+                    <img src={logo128} srcSet={`${logo64} 64w, ${logo128} 128w, ${logo256} 256w`} sizes="(max-width: 640px) 38px, 46px" alt="AZU Science logo" className="azu-brand-logo" width={46} height={46} />
+                    <span className="azu-brand-text">
+                        <span className="azu-brand-name">AZU Science</span>
+                        <span className="azu-brand-sub">{t('header.brand_sub')}</span>
+                    </span>
+                </Link>
+                <nav className="azu-nav" aria-label={t('nav.main')}>
+                    <Link to="/contact" style={{ '--i': 0 } as React.CSSProperties}>{t('nav.contact')}</Link>
+                    <Link to="/report" style={{ '--i': 1 } as React.CSSProperties}>{t('nav.report')}</Link>
+                </nav>
+                <ThemeSwitch />
+                <LangSwitch />
+            </header>
+            <div className="azu-route">
+            <Routes>
+                <Route path="/" element={<Welcome />} />
+                <Route path="/signin" element={<Welcome />} />
+                <Route path="/contact" element={<MessagePage kind="contact" />} />
+                <Route path="/report" element={<MessagePage kind="report" />} />
+                {/* صفحتان قانونيتان لازم يتقروا قبل إنشاء الحساب، فمسموح للزائر يشوفهم */}
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            </div>
+            <footer className="azu-footer"><div className="azu-footer-bar"><RightsLine /><span><Link to="/contact">{t('nav.contact')}</Link> · <Link to="/report">{t('nav.report')}</Link> · <Link to="/privacy">{pickLang('Privacy', 'الخصوصية')}</Link> · <Link to="/terms">{pickLang('Terms', 'الشروط')}</Link></span></div></footer>
+        </div>
+    </FileCard>;
+}
+
+export function App() {
+    const session = useAuth();
+    if (!session) return <GuestApp />;
+    if (session.user.status === 'suspended') return <FileCard><div className="azu-page"><Suspended /></div></FileCard>;
+    /* Only students are held at the data gate: an admin, or a supervisor (an account with
+       an admin grant), keeps working even if its own profile has no faculty. */
+    if (session.user.role !== 'admin' && !session.user.supervisor && !profileComplete(session.user)) return <FileCard><div className="azu-page"><CompleteProfile /></div></FileCard>;
+    return <MemberApp />;
+}

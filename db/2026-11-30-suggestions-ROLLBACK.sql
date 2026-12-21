@@ -1,0 +1,10 @@
+begin;
+drop trigger if exists suggestions_status_log_t on public.suggestions;
+drop trigger if exists suggestions_touch_t on public.suggestions;
+drop function if exists public.suggestions_status_log();
+drop function if exists public.suggestions_touch();
+drop function if exists public.sugg_submit(text,text,text,text,text,text,text);
+drop function if exists public.sugg_track(text);
+drop table if exists public.suggestion_status_history;
+drop table if exists public.suggestions;
+commit;

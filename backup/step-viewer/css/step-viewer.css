@@ -1,0 +1,46 @@
+/* تنسيقات عارض الخطوات (آليات الأجهزة) — تتلصق في src/style.css */
+
+/* عارض الخطوات (آليات الأجهزة) */
+.azu-mech-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+.azu-mech-steps { list-style: none; padding: 0; margin: 0 0 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+.azu-mech-step { display: inline-flex; align-items: center; gap: 8px; background: var(--azu-soft); border: 1px solid #dddecd; color: var(--azu-ink);
+  border-radius: 999px; padding: 7px 14px; font-size: 13.5px; cursor: pointer; font-family: inherit; }
+.azu-mech-step.is-on { background: var(--azu-ink); border-color: var(--azu-ink); color: var(--azu-soft); }
+.azu-mech-num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--azu-soft); color: var(--azu-ink); font-size: 12px; font-weight: 700; }
+.azu-mech-step.is-on .azu-mech-num { background: var(--azu-soft); }
+.azu-mech-panel { background: var(--azu-soft); border: 1px solid #dddecd; border-radius: 12px; padding: 14px 16px; }
+.azu-mech-panel-h { font-size: 14px; color: var(--azu-ink); margin-bottom: 8px; }
+.azu-mech-panel-d { margin: 0 0 8px; font-size: 14.5px; line-height: 1.95; color: var(--azu-ink); }
+.azu-mech-panel-x { margin: 0; font-size: 13px; color: #386b6e; }
+.azu-mech-nav { display: flex; gap: 8px; margin-top: 12px; }
+/* رسومات العارض: SVG أصلي، بيتغيّر مع كل خطوة */
+.azu-art-wrap { background: var(--azu-soft); border: 1px solid #dddecd; border-radius: 10px; padding: 10px; margin-bottom: 12px; display: flex; justify-content: center; }
+.azu-art { display: block; width: 100%; max-width: 460px; height: auto; }
+.azu-art-dot { animation: azu-dot-pulse 1.6s ease-in-out infinite; }
+@keyframes azu-dot-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
+.azu-art-flow { animation: azu-dash 2.4s linear infinite; }
+.azu-art-dot { stroke: var(--azu-soft); stroke-width: 2px; }
+html.pal-new .azu-mech-step,html.pal-new .azu-mech-panel {
+    border:1px solid #1e3838;
+}
+html.pal-new .azu-mech-panel-x {
+    color:#cae1e2;
+}
+html.pal-new .azu-art-wrap,html.pal-new .azu-pf-form,html.pal-new .azu-pf-card {
+    border:1px solid #1e3838;
+}
+.azu-mech-step.is-on {
+    background:var(--azu-surface-strong);
+    border-color:var(--azu-ink);
+    color:var(--azu-onfill);
+}
+html.pal-mid .azu-mech-step,html.pal-mid .azu-mech-panel {
+    border:1px solid #365556;
+}
+html.pal-mid .azu-mech-panel-x {
+    color:#cae1e2;
+}
+html.pal-mid .azu-art-wrap,html.pal-mid .azu-pf-form,html.pal-mid .azu-pf-card {
+    border:1px solid #365556;
+}

@@ -1,0 +1,86 @@
+POL academic_courses|acad_del_super|DELETE|is_super()|
+POL academic_courses|acad_ins_super|INSERT||is_super()
+POL academic_courses|acad_read|SELECT|true|
+POL academic_courses|acad_upd_super|UPDATE|is_super()|is_super()
+POL admin_audit|audit_read_super|SELECT|is_super()|
+POL admin_grants|grants_read_own_faculty|SELECT|((scope = ANY (ARRAY['track'::text, 'cohort'::text])) AND is_faculty_admin(faculty))|
+POL admin_grants|grants_read_own_or_super|SELECT|(is_super() OR (email = my_email()))|
+POL admin_grants|grants_read_own_track|SELECT|((scope = 'cohort'::text) AND is_track_admin(faculty, category, track))|
+POL admin_grants|grants_write_super_only|ALL|is_super()|is_super()
+POL admin_requests|requests_read|SELECT|(is_super() OR (requested_by = auth.uid()))|
+POL batch_links|batch_links_delete|DELETE|can_manage_full_cat(faculty, category, department, year)|
+POL batch_links|batch_links_insert|INSERT||can_manage_cat(faculty, category, department, year)
+POL batch_links|batch_links_read|SELECT|true|
+POL batch_links|batch_links_update|UPDATE|can_manage_cat(faculty, category, department, year)|can_manage_cat(faculty, category, department, year)
+POL experiences|exp_insert|INSERT||(user_id = auth.uid())
+POL experiences|exp_read_own|SELECT|((user_id = auth.uid()) OR is_super())|
+POL experiences|exp_read_pub|SELECT|(status = 'published'::text)|
+POL experiences|exp_super_del|DELETE|is_super()|
+POL experiences|exp_super_upd|UPDATE|is_super()|is_super()
+POL files|files_delete_full|DELETE|can_manage_full_cat(faculty, category, department, year)|
+POL files|files_read_live|SELECT|(status = 'live'::text)|
+POL files|files_select_scoped|SELECT|can_manage_cat(faculty, category, department, year)|
+POL files|files_update_scoped|UPDATE|can_manage_cat(faculty, category, department, year)|can_manage_cat(faculty, category, department, year)
+POL files|files_write_scoped|INSERT||can_manage_cat(faculty, category, department, year)
+POL knowledge_docs|knowledge_read|SELECT|true|
+POL my_schedule|my_schedule_own|ALL|(user_id = auth.uid())|(user_id = auth.uid())
+POL news|news_del_super|DELETE|is_super()|
+POL news|news_ins_super|INSERT||is_super()
+POL news|news_read_pub|SELECT|(status = 'live'::text)|
+POL news|news_read_super|SELECT|is_super()|
+POL news|news_upd_super|UPDATE|is_super()|is_super()
+POL opportunities|opp_del_super|DELETE|is_super()|
+POL opportunities|opp_ins_super|INSERT||is_super()
+POL opportunities|opp_read_pub|SELECT|(status = 'published'::text)|
+POL opportunities|opp_read_super|SELECT|is_super()|
+POL opportunities|opp_upd_super|UPDATE|is_super()|is_super()
+POL profiles|profiles_insert_own|INSERT||(auth.uid() = id)
+POL profiles|profiles_select_own|SELECT|(auth.uid() = id)|
+POL profiles|profiles_select_super|SELECT|is_super()|
+POL profiles|profiles_update_own|UPDATE|(auth.uid() = id)|(auth.uid() = id)
+POL resource_categories|rescat_del_super|DELETE|is_super()|
+POL resource_categories|rescat_ins_super|INSERT||is_super()
+POL resource_categories|rescat_read|SELECT|true|
+POL resource_categories|rescat_upd_super|UPDATE|is_super()|is_super()
+POL schedules|schedules_delete|DELETE|can_manage_full_cat(faculty, category, department, year)|
+POL schedules|schedules_insert|INSERT||can_manage_cat(faculty, category, department, year)
+POL schedules|schedules_read|SELECT|true|
+POL schedules|schedules_update|UPDATE|can_manage_cat(faculty, category, department, year)|can_manage_cat(faculty, category, department, year)
+POL scholarships|sch_del_super|DELETE|is_super()|
+POL scholarships|sch_ins_super|INSERT||is_super()
+POL scholarships|sch_read_pub|SELECT|(pub = 'published'::text)|
+POL scholarships|sch_read_super|SELECT|is_super()|
+POL scholarships|sch_upd_super|UPDATE|is_super()|is_super()
+POL suggestion_status_history|sugg_hist_super_all|ALL|is_super()|is_super()
+POL suggestions|sugg_super_all|ALL|is_super()|is_super()
+POL term_misses|tm_delete|DELETE|can_review_terms()|
+POL term_misses|tm_read|SELECT|can_review_terms()|
+POL term_reports|tr_delete|DELETE|can_review_terms()|
+POL term_reports|tr_insert_own|INSERT||(user_id = auth.uid())
+POL term_reports|tr_read|SELECT|((user_id = auth.uid()) OR can_review_terms())|
+POL term_reports|tr_update|UPDATE|can_review_terms()|can_review_terms()
+POL term_suggestions|ts_insert_own|INSERT||(user_id = auth.uid())
+POL term_suggestions|ts_read_accepted|SELECT|(status = 'accepted'::text)|
+POL term_suggestions|ts_read|SELECT|((user_id = auth.uid()) OR can_review_terms())|
+POL term_suggestions|ts_review_delete|DELETE|can_review_terms()|
+POL term_suggestions|ts_review_update|UPDATE|can_review_terms()|can_review_terms()
+FN approve_request|c348b22cd26791666ee0ec4982e35ced
+FN can_manage_cat|1e04cc4d667d2c3d210b8b9de4e349e0
+FN can_manage_full_cat|c47f46f6b24fd9b330f357ce276eedd6
+FN can_manage_full|71e98833550e968bf5e58ea5c27932c0
+FN can_manage|e45de3ff65c59c2d0011d43e0444bd7d
+FN can_review_terms|e901f9a5a481bee21ab56923b8963316
+FN is_faculty_admin|d096f2d47b693ca850db213725426fd7
+FN is_root|7adabf05148362e775ea9f80ffe2363e
+FN is_super|d967eddc64f275cefc592a6eb05bc902
+FN is_track_admin|a5c72139a9316ade78d51c79de829ed9
+FN my_email|7427cda3c7f9c926dea46cf0a4c4f19d
+FN reject_request|9b6faaa1f91732db4db4c90261020d08
+FN request_grant_add|02bd2494834c3b66c46d88f3d732ab35
+FN request_grant_remove|64cfdc1c454a1f8d147a245db883ca36
+FN set_super|3c2b3ad31d1d29e8efd1294108b19234
+GRANT 110|emangamal2542006@gmail.com|faculty|full|girls-assiut||
+GRANT 111|khadigamohmed08@gmail.com|faculty|full|girls-cairo||
+GRANT 244|mustafa.m.b.cr7@gmail.com|faculty|full|boys-cairo||
+GRANT 324|mustafa.m.b.cr7@gmail.com|cohort|full|boys-cairo|chemistry|2
+GRANT 344|yossefyossefali7@gmail.com|track|full|boys-cairo|physics-math|

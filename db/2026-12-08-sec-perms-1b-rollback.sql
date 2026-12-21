@@ -1,0 +1,27 @@
+-- ROLLBACK لـ 2026-12-08-sec-perms-1b.sql
+BEGIN;
+GRANT EXECUTE ON FUNCTION public.about_comments_on() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.acad_touch() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.content_touch() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.cp_list() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.cp_toggle(p_key text, p_done boolean) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.experiences_guard() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.handle_new_user() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.news_touch() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.notif_files() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.notif_program_open() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.notif_schedules() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.notif_simple() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.opp_touch() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.pf_clean_list(p_in text[], p_max integer, p_len integer) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.pf_item_delete(p_id bigint) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.pf_item_save(p_id bigint, p_kind text, p_title text, p_org text, p_role text, p_start date, p_end date, p_desc text, p_link text) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.pf_load() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.pf_profile_save(p_headline text, p_summary text, p_skills text[], p_interests text[], p_goal text, p_show_email boolean) TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.sch_touch() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.suggestions_status_log() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.suggestions_touch() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.term_reports_limit() TO PUBLIC;
+GRANT EXECUTE ON FUNCTION public.term_suggestions_limit() TO PUBLIC;
+ALTER DEFAULT PRIVILEGES FOR ROLE postgres IN SCHEMA public GRANT EXECUTE ON FUNCTIONS TO PUBLIC;
+COMMIT;

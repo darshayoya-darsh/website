@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
+const p = await b.newPage();
+p.on('console', (m) => console.log('CONSOLE', m.type(), m.text().slice(0, 200)));
+p.on('pageerror', (e) => console.log('PAGEERROR', String(e).slice(0, 200)));
+await p.goto('https://darshayoya-darsh.github.io/website/test/', { waitUntil: 'load' });
+await p.evaluate(() => localStorage.setItem('azu-lang', 'en'));
+const p2 = await b.newPage();
+p2.on('console', (m) => console.log('P2', m.type(), m.text().slice(0, 200)));
+await p2.goto('https://darshayoya-darsh.github.io/website/test/', { waitUntil: 'load' });
+console.log('tag:', await p2.evaluate(() => (document.getElementById('azu-splash-tag') || {}).textContent));
+console.log('stored:', await p2.evaluate(() => localStorage.getItem('azu-lang')));
+await b.close();
