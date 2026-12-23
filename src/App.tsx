@@ -45,6 +45,8 @@ const AuthPage = lazyChunk(() => import('./AuthPage').then(m => ({ default: m.Au
 const AdminPage = lazyChunk(() => import('./AdminPage').then(m => ({ default: m.AdminPage })));
 import { MfaGate } from './MfaGate';
 const ScheduleTool = lazyChunk(() => import('./ScheduleTool').then(m => ({ default: m.ScheduleTool })));
+const CoursePanel = lazyChunk(() => import('./CoursePanel').then(m => ({ default: m.CoursePanel })));
+const MyPlanPage = lazyChunk(() => import('./MyPlan').then(m => ({ default: m.MyPlanPage })));
 const DeckMakerPage = lazyChunk(() => import('./DeckMaker').then(m => ({ default: m.DeckMakerPage })));
 const LabPage = lazyChunk(() => import('./Lab').then(m => ({ default: m.LabPage })));
 const DictionaryPage = lazyChunk(() => import('./Dictionary').then(m => ({ default: m.DictionaryPage })));
@@ -77,6 +79,7 @@ const ExperiencesPage = lazyChunk(() => import('./Experiences').then(m => ({ def
 const SuggestionsPage = lazyChunk(() => import('./Suggestions').then(m => ({ default: m.SuggestionsPage })));
 const NotificationsPage = lazyChunk(() => import('./Notifications').then(m => ({ default: m.NotificationsPage })));
 import { HeaderBell } from './AdminBell';
+import { TOOLS, STUDY_TOOL } from './tools';
 const OpportunitiesPage = lazyChunk(() => import('./Opportunities').then(m => ({ default: m.OpportunitiesPage })));
 const ResearchHub = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchHub })));
 const ResearchAcademy = lazyChunk(() => import('./Research').then(m => ({ default: m.ResearchAcademy })));
@@ -363,6 +366,7 @@ function MyPanel() {
 
 function Home() {
     const lang = useLang();
+    const auth = useAuth();
     const schList = useScholarships();
     const [stats, setStats] = React.useState<HomeStats | null>(null);
     React.useEffect(() => {
@@ -402,15 +406,8 @@ function Home() {
         });
     }, []);
     return <>
-        {(lastCourse || myCohort) && <section className="azu-section azu-mycourses" dir="auto">
-            {/* العنوان والزراير في سطر واحد: الشريط القديم كان بيسيب عنوان لوحده وزراير
-                لوحدها على مساحة فاضية، فكان شكله مكسور لما يكون فيه زرار واحد بس. */}
-            <div className="azu-mycourses-row">
-                <span className="azu-mycourses-label">{pickLang('My courses', 'مقرراتي')}</span>
-                {myCohort && <Link to={myCohort} className="azu-btn azu-btn-primary">{pickLang('My cohort\'s courses', 'مقررات دفعتي')}</Link>}
-                {lastCourse && <Link to={lastCourse.to} className="azu-btn azu-btn-outline">{pickLang(`Continue: ${lastCourse.label}`, `كمّل: ${lastCourse.label}`)}</Link>}
-            </div>
-        </section>}
+        {/* شريط «مقرراتي / مقررات دفعتي» تحت الهيدر اتشال بطلب مصطفى (٢٠ ديسمبر):
+            كان بيتكرر فوق وتحت، وزر «مقرراتي» جوه كارت الترحيب بيكفي. */}
         <section className="azu-hero">
             <div className="azu-hero-bg" ref={bgRef} style={{ backgroundImage: `url(${heroPhoto})` }} aria-hidden="true" />
             <div className="azu-hero-inner">
@@ -420,7 +417,9 @@ function Home() {
                 <p className="azu-hero-text">{t('home.text')}</p>
                 <div className="azu-hero-actions">
                     <Link to="/academic" className="azu-btn azu-btn-primary">{t('home.explore')} <Icon name="arrow" size={16} /></Link>
-                    <Link to="/signin" className="azu-btn azu-btn-ghost">{t('home.login')}</Link>
+                    {auth?.user
+                        ? <Link to="/account" className="azu-btn azu-btn-ghost">{t('header.account')}</Link>
+                        : <Link to="/signin" className="azu-btn azu-btn-ghost">{t('home.login')}</Link>}
                 </div>
                 <div className="azu-scroll"><Icon name="down" size={16} /> {t('home.scroll')}</div>
             </div>
@@ -933,7 +932,7 @@ function TrackChooser({ faculty, dept, year }: { faculty: Faculty; dept: Dept; y
     const base = yearBase(faculty, dept, year);
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
-        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)}</div>
         <h1 className="azu-title" dir="auto">{readLang() === 'en' ? `${dept.en} — ${YEAR_NAMES[year]}` : `${dept.ar} — ${YEAR_NAMES[year]}`}</h1>
         <StudyNotice />
         <p className="azu-lead">{t('acad.choose_track')}</p>
@@ -955,7 +954,7 @@ function YearPage({ faculty, dept, year }: { faculty: Faculty; dept: Dept; year:
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <StudyNotice />
-        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)}</div>
         <h1 className="azu-title" dir="auto">{readLang() === 'en' ? `${dept.en} — ${YEAR_NAMES[year]}` : `${dept.ar} — ${YEAR_NAMES[year]}`}</h1>
         <div className="azu-termbtns" dir="auto">
             <Link to={`${base}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
@@ -1014,7 +1013,7 @@ function TrackTermsPage({ faculty, dept, year, ti }: { faculty: Faculty; dept: D
     const tbase = `${base}/track/${ti}`;
     return <section className="azu-section azu-flow">
         <Crumb items={acadCrumb(faculty, dept, year, { ti, name: track.track })} />
-        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })}</div>
+        <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)}</div>
         <h1 className="azu-title">{readLang() === 'en' ? <>{YEAR_NAMES[year]}<bdi dir="rtl" style={{ display: 'block' }}>{track.track}</bdi></> : <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · {YEAR_NAMES[year]}</>}</h1>
         <div className="azu-termbtns" dir="auto">
             <Link to={`${tbase}/term/1`} className="azu-termbtn"><Icon name="books" size={20} /> {TERM_NAMES[1]}</Link>
@@ -1175,7 +1174,9 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         <h1 className="azu-title" dir="auto">{course[1]}</h1>
         {course[0] && <div dir="auto"><span className="azu-coursebtn-code">{course[0]}</span></div>}
         {!cat && (() => {
-            const total = resCats.reduce((n, r) => n + (files[r.id] ?? []).length + live.rows.filter(f => f.kind === r.id).length, 0);
+            const known = new Set(resCats.map((r) => r.id));
+            const extra = live.rows.filter((f) => !known.has(f.kind));
+            const total = resCats.reduce((n, r) => n + (files[r.id] ?? []).length + live.rows.filter(f => f.kind === r.id).length, 0) + extra.length;
             const latest = sortLive(live.rows).slice().sort((a, b) => b.id - a.id).slice(0, 3);
             return <>
                 <p className="azu-admin-note" dir="auto">{total === 1 ? t('acad.items_one') : t('acad.items_n', { n: total })}</p>
@@ -1196,6 +1197,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                 </div>}
             </>;
         })()}
+        {!cat && <CoursePanel faculty={faculty.id} dept={dept.id} year={year} names={[course[0], course[1]]} />}
         {!cat && terms.length > 0 && <div className="azu-course-latest" dir="auto">
             <b>{pickLang('Terms from the dictionary', 'مصطلحات من القاموس')}</b>
             <div className="azu-course-latest-row">
@@ -1219,6 +1221,11 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                         <span className="azu-res-count">{count === 1 ? t('acad.items_one') : t('acad.items_n', { n: count })}</span>
                     </button>;
             })}
+            {live.rows.some(f => !resCats.some(r => r.id === f.kind)) && <button type="button" className="azu-res azu-res-open" onClick={() => { setCatId('__other'); window.scrollTo(0, 0); }}>
+                <Icon name="other" size={24} />
+                <span className="azu-res-name">{t('subj.other_files')}</span>
+                <span className="azu-res-count">{t('acad.items_n', { n: live.rows.filter(f => !resCats.some(r => r.id === f.kind)).length })}</span>
+            </button>}
         </div>}
         {cat && <div dir="auto">
             <div className="azu-items-head">
@@ -1231,7 +1238,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                     <span className="azu-item-badge">{pickLang('Link','رابط')}</span>
                     <span className="azu-item-title">{f.title}</span>
                 </a>)}
-                {catLive.map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
+                {(cat.id === '__other' ? sortLive(live.rows.filter(f => !resCats.some(r => r.id === f.kind))) : catLive).map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
                     <span className="azu-item-badge">{(f.ext || 'File').toUpperCase()}</span>
                     <span className="azu-item-title">{f.title}</span>
                     <span className="azu-item-meta">{sizeText(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · ' + t('files.opens_in_site') : ' · ' + t('files.download')}</span>
@@ -1251,26 +1258,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
 
 function ToolsHub() {
     useLang();
-    const ready = [
-        { to: '/tools/microscope', icon: 'microscope', title: 'Virtual Microscope', en: '', titleAr: 'الميكروسكوب', textAr: 'شرائح مجهرية حقيقية بترخيص حر: بشرة البصل، ودم، وبكتيريا، وبطانة المريء. غيّر العدسة ٤× و١٠× و٤٠×، واضبط البؤرة بإيدك، ودوس على أي جزء يطلع اسمه.', text: 'Real microscope slides under a free licence: onion epidermis, blood, bacteria and oesophagus lining. Change the 4x, 10x and 40x objective, focus by hand, and tap any part to read its name.' },
-        { to: '/tools/sky', icon: 'telescope', title: 'Sky Telescope', en: '', titleAr: 'التلسكوب', textAr: 'السماء الحقيقية فوقك: نجوم كتالوج هيبارخوس، والشمس والقمر بطوره، والكواكب في مواضعها الحقيقية، والكوكبات بأسمائها. اسحب وقرّب ودوس على أي جسم.', text: 'The real sky above you: Hipparcos stars, the Sun, the Moon with its phase and the planets at their true places, with the constellations named. Drag, zoom and tap any object.' },
-        { to: '/tools/grapher', icon: 'sigma', title: 'Function Plotter', en: '', titleAr: 'راسم الدوال', textAr: 'اكتب الدالة وتشوف رسمها فورًا، وغيّر المعاملات والمجال والتقريب والرسم بيتحدّث معاك. اسحب وكبّر بإيدك.', text: 'Type a function and see its graph at once, then change the parameters, window or rounding and the curve follows. Drag and zoom by hand.' },
-        { to: '/tools/lab-report', icon: 'flask', title: 'Lab Report Builder', en: '', titleAr: 'مولّد تقارير التجارب', textAr: 'هيكل تقرير تجربة جاهز، وجداول بتحسب المعادلات والمتوسط والانحراف المعياري وميل الخط ونسبة الخطأ، وتصدير PDF عربي وإنجليزي.', text: 'A ready lab report structure with tables that work out formulas, mean, standard deviation, the line of best fit and the percentage error, and export to PDF in Arabic or English.' },
-        ...(STUDY_ENABLED ? [{ to: '/tools/study', icon: 'spark', title: 'Study Helper', en: '', titleAr: 'مساعد المذاكرة', textAr: 'ارفع محاضرة PDF وتاخد ملخص وأسئلة على شكل امتحان وكروت مراجعة مبنية من نصها هي.', text: 'Upload a lecture PDF and get a summary, exam-style questions and flashcards built from its own text.' }] : []),
-        { to: '/tools/deck', icon: 'slide', title: 'Presentation Builder', en: '', titleAr: 'منشئ العرض التقديمي', textAr: 'اكتب عناوينك ونقطك، اختار القالب والخط، ونزّل ملف PowerPoint جاهز للعرض — كله في متصفحك من غير سيرفر.', text: 'Write your headings and points, pick a template and font, and download a ready PowerPoint file — all in your browser, no server.' },
-        { to: '/tools/calculator', icon: 'calc', title: 'Academic Calculator', en: '', titleAr: 'الحاسبة الأكاديمية', textAr: 'احسب GPA للترم والتراكمي والدرجة المتوقعة، وشوف الدرجات اللي محتاجها للدرجة اللي بتستهدفها.', text: 'Calculate your semester and cumulative GPA and expected grade, and see the marks you need to reach your target grade.' },
-        { to: '/tools/schedule', icon: 'clock', title: 'My Schedule', en: '', titleAr: 'جدولي', textAr: 'شوف جدول دفعتك بالقسم والسنة والشعبة، احفظه على حسابك، أو ضيفه لجوجل كالندر على موبايلك.', text: 'See your batch timetable by department, year and track, save it to your account, or add it to Google Calendar on your phone.' },
-        { to: '/tools/lab', icon: 'atom', title: 'Virtual Lab', en: '', titleAr: 'المعمل الافتراضي', textAr: 'تجارب محاكاة في الفيزياء والكيمياء والأحياء والتشريح والنبات من مصادر مجانية متعددة، شغالة جوه الموقع أو بروابط لأصحابها.', text: 'Simulated experiments in physics, chemistry, biology, anatomy and botany from several free sources, running inside the site or linking to their owners.' },
-        { to: '/tools/dictionary', icon: 'books', title: 'Scientific Dictionary', en: '', titleAr: 'المعجم العلمي', textAr: 'مصطلحات علمية بالإنجليزي والعربي مع تعريف مختصر، وبحث سريع وفلتر للمجال، وتقدر تقترح مصطلح جديد.', text: 'Science terms in English and Arabic with short definitions, quick search and a field filter. You can also suggest a new term.' },
-        { to: '/tools/periodic', icon: 'atom', title: 'Interactive Periodic Table', en: '', titleAr: 'الجدول الدوري التفاعلي', textAr: 'الـ118 عنصر بخصائصهم، ملوّنين حسب الفئة أو الحالة الفيزيائية عند أي درجة حرارة أو الكهروسلبية.', text: 'All 118 elements with their properties, colored by category, physical state at any temperature, or electronegativity.' },
-        { to: '/tools/models', icon: 'atom', title: '3D Models', en: '', titleAr: 'مجسمات ثلاثية الأبعاد', textAr: 'جزيئات حيوية حقيقية من بنك بيانات البروتين، ومجسمات مراصد ومركبات ناسا. لفّ وقرّب بنفسك.', text: 'Real biomolecules from the Protein Data Bank, plus NASA observatory and spacecraft models. Rotate and zoom them yourself.' },
-        { to: '/tools/planner', icon: 'clock', title: 'Study Planner', en: '', titleAr: 'مخطط المذاكرة', textAr: 'عدّاد تنازلي للامتحانات، وخطة مذاكرة مقترحة، ومؤقت بومودورو. بياناتك بتفضل في متصفحك بس.', text: 'Exam countdowns, a suggested study plan and a Pomodoro timer. Your data stays in your browser only.' },
-        { to: '/tools/software', icon: 'code', title: 'Scientific Software Hub', en: '', titleAr: 'مركز البرامج العلمية', textAr: 'دليل البرامج المستخدمة في كل مجال: إيه هو، وبيتستخدم في إيه، ومتطلباته، وروابط رسمية ومصادر تعلّم.', text: 'A guide to the software used in each field: what it is, what it is used for, its requirements, official links and learning resources.' },
-        { to: '/tools/journey', icon: 'target', title: 'My Path', en: '', titleAr: 'مساري', textAr: 'خريطة سنتك، والتوصيات، وملفك العلمي، وسيرتك الذاتية في صفحة واحدة، كلها من بيانات حسابك.', text: 'Your year map, recommendations, scientific profile and CV on one page, all built from your account data.' },
-        { to: '/tools/roadmap', icon: 'books', title: 'Study Roadmap', en: '', titleAr: 'خريطة الدراسة', textAr: 'مقررات سنتك وشعبتك من اللوائح الرسمية، مقسّمة على الترمين.', text: 'The courses of your year and track from the official bylaws, split across the two semesters.' },
-        { to: '/tools/portfolio', icon: 'spark', title: 'Scientific Portfolio', en: '', titleAr: 'الملف العلمي', textAr: 'سجّل مقرراتك وشهاداتك ومشاريعك وأبحاثك، ونزّل سيرة ذاتية PDF من بياناتك. الملف خاص بيك.', text: 'Record your courses, certificates, projects and research, and download a PDF CV from your data. The file is private to you.' },
-        { to: '/tools/recommendations', icon: 'target', title: 'Recommendations', en: '', titleAr: 'التوصيات', textAr: 'برامج ومجالات بحثية وتجارب معملية على حسب قسمك وسنتك واهتماماتك، بقواعد ثابتة على محتوى المنصة.', text: 'Programs, research areas and lab experiments based on your department, year and interests, using fixed rules over the platform content.' },
-    ];
+    const ready = [...TOOLS, ...(STUDY_ENABLED ? [STUDY_TOOL] : [])];
     const soon = [t('tools.soon1'), t('tools.soon2')];
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.tools') }]} />
@@ -1624,6 +1612,7 @@ export function MemberApp() {
                 <Route path="/tools/grapher" element={<GrapherPage />} />
                 <Route path="/tools/lab-report" element={<LabReportPage />} />
                 <Route path="/tools/schedule" element={<ScheduleTool />} />
+                <Route path="/tools/my-plan" element={<MyPlanPage />} />
                 <Route path="/tools/lab" element={<SectionGate k="lab"><LabPage /></SectionGate>} />
                 <Route path="/tools/sky" element={<SkyTool />} />
                 <Route path="/tools/microscope" element={<MicroscopeTool />} />

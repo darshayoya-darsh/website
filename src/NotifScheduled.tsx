@@ -271,8 +271,8 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
                         <br />{L('Goes out', 'هيتبعت')}: <b>{formatInTz(sendAt.toISOString(), tz, lang)}</b> ({TZS.find((z) => z.id === tz)?.[lang] || tz})
                     </>}
                 </div>
-                {past && kind === 'later' && <div className="azu-admin-err">{L('That moment has already passed.', 'الوقت ده فات.')}</div>}
-                {err && <div className="azu-admin-err" dir="auto">{err}</div>}
+                {past && kind === 'later' && <div className="azu-admin-err" role="alert">{L('That moment has already passed.', 'الوقت ده فات.')}</div>}
+                {err && <div className="azu-admin-err" dir="auto" role="alert">{err}</div>}
                 {ok && <div className="azu-admin-ok" dir="auto">{ok}</div>}
                 <button type="submit" className="azu-btn azu-btn-primary" disabled={busy}>
                     {busy ? L('Sending…', 'جاري الإرسال…') : kind === 'now' ? L('Send now', 'ابعت دلوقتي') : L('Schedule it', 'احجز الإرسال')}
@@ -300,7 +300,7 @@ export function NotifScheduled({ lang }: { lang: 'ar' | 'en' }) {
             <div className="azu-admin-h"><Icon name="clock" size={18} /> {L('Scheduled notifications', 'الإشعارات المجدولة')}{rows ? ` (${rows.filter((r) => r.status === 'pending').length})` : ''}</div>
             <p className="azu-admin-note" dir="auto">{L('Each row goes out once, at its own moment, to its own audience. A sent row stays here as a record of what went out and when.', 'كل صف بيتبعت مرة واحدة في ميعاده ولجمهوره. الصف بعد الإرسال بيفضل هنا كسجل للي اتبعت وامتى.')}</p>
             {rows === null && <p className="azu-admin-note">{L('One moment…', 'لحظة…')}</p>}
-            {listErr && <div className="azu-admin-err" dir="auto">{listErr}</div>}
+            {listErr && <div className="azu-admin-err" dir="auto" role="alert">{listErr}</div>}
             {rows && rows.length === 0 && <p className="azu-admin-note" dir="auto">{L('Nothing scheduled yet.', 'مفيش حاجة مجدولة لحد دلوقتي.')}</p>}
             {rows && rows.map((r) => {
                 const st = r.status === 'pending' ? L(`Scheduled for ${formatInTz(r.send_at, r.tz, lang)}`, `مجدول: ${formatInTz(r.send_at, r.tz, lang)}`)

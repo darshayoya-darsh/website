@@ -7,6 +7,7 @@ import { pwnedCount } from './pwned';
 import { bylawTracksFor } from './bylaw';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './data';
 import { myGrants, listRequests } from './admin';
+import { rpc, rest } from './api';
 import { Avatar, downscaleAvatar } from './Avatar';
 import { humanErr } from './errs';
 import { useLang, t, readLang } from './i18n';
@@ -243,6 +244,7 @@ function AccountDetails() {
             {u.faculty && u.department && u.year && <p className="azu-auth-note" dir={readLang() === 'ar' ? 'rtl' : 'ltr'}>{pickLang('These details are locked. Use a change request below if something is wrong.', 'البيانات دي مقفولة. لو فيها حاجة غلط، استخدم طلب التغيير تحت.')}</p>}
         </div>
         {u.faculty && u.department && u.year && <MyAcademicChange />}
+        <StudentAlumniCard />
         <div className="azu-account-block">
             <h3 className="azu-account-h">{pickLang('Name', ACC_AR.nameHead)}</h3>
             <label className="azu-field">{pickLang('Full name', ACC_AR.fullName)}
@@ -278,6 +280,68 @@ function AccountDetails() {
             </button>
         </div>
     </>;
+}
+
+
+/* السويتش بين طالب وخريج: الخريج بيسيب سنة التخرج، والرجوع لطالب بيتأكد إن البيانات
+   الدراسية كاملة. التحقق كله في الداتابيز (profile_set_kind) مش في الشاشة. */
+const KIND_GRAD_YEARS: number[] = Array.from({ length: new Date().getFullYear() - 1989 }, (_, i) => new Date().getFullYear() - i);
+
+function StudentAlumniCard() {
+    useLang();
+    const session = useAuth();
+    const [cur, setCur] = React.useState<'student' | 'alumni' | null>(null);
+    const [pick, setPick] = React.useState<'student' | 'alumni'>('student');
+    const [grad, setGrad] = React.useState('');
+    const [busy, setBusy] = React.useState(false);
+    const [msg, setMsg] = React.useState<{ ok: boolean; t: string } | null>(null);
+
+    React.useEffect(() => {
+        if (!session) return;
+        let on = true;
+        rest(`/profiles?select=account_kind,id&id=eq.${session.user.id}`)
+            .then((r) => (r.ok ? r.json() : []))
+            .then((rows: { account_kind?: string | null }[]) => {
+                if (!on) return;
+                const k = rows?.[0]?.account_kind === 'alumni' ? 'alumni' : 'student';
+                setCur(k); setPick(k);
+            })
+            .catch(() => { if (on) setCur('student'); });
+        return () => { on = false; };
+    }, [session]);
+
+    if (!session) return null;
+    const save = async () => {
+        setBusy(true); setMsg(null);
+        try {
+            await rpc('profile_set_kind', { p_kind: pick, p_grad_year: pick === 'alumni' ? grad : null });
+            setCur(pick);
+            setMsg({ ok: true, t: pick === 'alumni'
+                ? pickLang('Your account is now a graduate account. The graduate section and the graduate data form are open for you.', 'حسابك بقى حساب خريج. قسم الخريجين وبيانات الخريجين اتفتحوا لك.')
+                : pickLang('Your account is a student account again.', 'حسابك رجع حساب طالب.') });
+        } catch (ex) {
+            setMsg({ ok: false, t: humanErr(ex, pickLang('The change was not saved. Try again.', 'التغيير ما اتحفظش. جرّب تاني.')) });
+        } finally { setBusy(false); }
+    };
+
+    return <div className="azu-account-block">
+        <h3 className="azu-account-h">{pickLang('Student or graduate', 'طالب ولا خريج؟')}</h3>
+        <p className="azu-auth-note">{pickLang('Switch this when you finish your studies. A graduate account opens the graduate section and asks for your graduation year.', 'بدّل هنا لما تخلص دراستك. حساب الخريج بيفتح قسم الخريجين وبياخد سنة التخرج.')}</p>
+        <div className="azu-account-actions" role="group" aria-label={pickLang('Account kind', 'نوع الحساب')}>
+            <button type="button" className={`azu-btn ${pick === 'student' ? 'azu-btn-primary' : 'azu-btn-outline'}`} aria-pressed={pick === 'student'} onClick={() => setPick('student')} disabled={busy}>{pickLang('Student', 'طالب')}</button>
+            <button type="button" className={`azu-btn ${pick === 'alumni' ? 'azu-btn-primary' : 'azu-btn-outline'}`} aria-pressed={pick === 'alumni'} onClick={() => setPick('alumni')} disabled={busy}>{pickLang('Graduate', 'خريج')}</button>
+        </div>
+        {pick === 'alumni' && <label className="azu-field">{pickLang('Graduation year', 'سنة التخرج')}
+            <select className="azu-input" value={grad} onChange={(e) => setGrad(e.target.value)}>
+                <option value="">{pickLang('Choose…', 'اختار…')}</option>
+                {KIND_GRAD_YEARS.map((y) => <option key={y} value={y}>{y}</option>)}
+            </select>
+        </label>}
+        {msg && <div className={msg.ok ? 'azu-admin-ok' : 'azu-auth-err'} role={msg.ok ? 'status' : 'alert'}>{msg.t}</div>}
+        <button type="button" className="azu-btn azu-btn-primary" disabled={busy || pick === cur || (pick === 'alumni' && !grad)} onClick={save}>
+            {busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Save', 'حفظ')}
+        </button>
+    </div>;
 }
 
 export function AccountPage() {

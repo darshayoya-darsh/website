@@ -1799,6 +1799,9 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 .azu-res-open { cursor: pointer; font-family: inherit; }
 .azu-res-open:hover { border-color: var(--azu-faint); box-shadow: 0 6px 18px rgba(var(--azu-hero-rgb),.1); }
 .azu-res-count { font-size: 12.5px; color: #3b6e6f; }
+/* المقرر المختار في «خطّتي» لازم يبان مختار بوضوح، مش يعتمد على النص بس. */
+.azu-res-on { border-color: var(--azu-fill); box-shadow: inset 0 0 0 2px var(--azu-fill); background: var(--azu-card); }
+.azu-res-on .azu-res-count { color: var(--azu-fill); font-weight: 700; }
 .azu-items-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
 .azu-items-title { font-size: 20px; margin: 0; color: var(--azu-ink); }
 .azu-items-grid { display: grid; gap: 12px; grid-template-columns: repeat(2, 1fr); margin-top: 16px; }

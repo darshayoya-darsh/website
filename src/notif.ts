@@ -43,7 +43,28 @@ export const NOTIF_EVENT_LABEL: Record<string, string> = {
     suggestion: 'Update on your suggestion',
     'alumni.contact': 'Contact request',
     'alumni.signup': 'New graduate',
+    'quiz.daily': 'Term of the day',
 };
+
+/* النصوص المولّدة: بتتحسب وقت العرض من مفتاح الإشعار، مش وقت الإنشاء،
+   عشان الإشعار القديم يتبع لغة الواجهة الحالية. */
+const NOTIF_TEXT: Record<string, { en: { title: string; body: string }; ar: { title: string; body: string } }> = {
+    'quiz.daily': {
+        en: {
+            title: 'Term of the day from the dictionary',
+            body: 'A term from your department is waiting. Open the dictionary and answer — points count on the leaderboard.',
+        },
+        ar: {
+            title: 'سؤال النهارده من المعجم',
+            body: 'عندك مصطلح من قسمك مستني إجابة. افتح المعجم وجاوب — النقط بتتحسب في لوحة الصدارة.',
+        },
+    },
+};
+
+export function notifText(k: string | null, field: 'title' | 'body', fallback: string): string {
+    const row = k ? NOTIF_TEXT[k] : undefined;
+    return row ? pickLang(row.en[field], row.ar[field]) : fallback;
+}
 
 export function notifEventAr(k: string | null): string {
     const en = (k && NOTIF_EVENT_LABEL[k]) || 'Notification';

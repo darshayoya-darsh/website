@@ -15,6 +15,7 @@ import { t, readLang } from './i18n';
 import { pickLang } from './labels';
 import { call } from './api';
 import './strings_dict';
+import { UnifiedSearch } from './UnifiedSearch';
 
 const SUB_EN: Record<string, string> = { physics: 'Physics', chemistry: 'Chemistry', astromet: 'Astronomy and meteorology', botany: 'Botany', micro: 'Microbiology', math: 'Mathematics', cs: 'Computer science', geology: 'Geology', zoology: 'Zoology' };
 const subName = (id: string, ar?: string) => pickLang(SUB_EN[id] || id, ar || id);
@@ -154,7 +155,7 @@ function Suggest({ onDone }: { onDone: () => void }) {
             await call('/term_suggestions', { method: 'POST', body: JSON.stringify({ subject, area, en: en.trim(), ar: ar.trim(), def: def.trim() }), headers: { Prefer: 'return=minimal' } }, true);
             setOk(t('dict.sg_ok'));
             setEn(''); setAr(''); setDef(''); onDone();
-        } catch (e) { setErr(humanErr(e, 'Something went wrong.')); }
+        } catch (e) { setErr(humanErr(e, pickLang('Something went wrong.', 'حصلت مشكلة.'))); }
         setBusy(false);
     };
     return <div className="azu-admin-card" dir="auto">
@@ -382,6 +383,7 @@ export function DictionaryPage() {
                 onRel={(en) => { setQ(en); setSubject('all'); setArea('all'); setLetter('all'); setLimit(PAGE); window.scrollTo({ top: 0, behavior: 'smooth' }); }} />)}
         </div>
         {list.length > limit && <p dir="auto"><button type="button" className="azu-btn azu-btn-outline" onClick={() => setLimit(limit + PAGE)}>{t('dict.show_more')}</button></p>}
+        <UnifiedSearch q={q} />
 
         <div dir="auto">
             {session

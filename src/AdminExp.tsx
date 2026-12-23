@@ -43,11 +43,11 @@ export function ExpAdmin() {
         {shown.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title">{r.title}</span>
-                <span className="azu-admin-row-meta">{r.field} · {r.place} · {r.author_kind === 'graduate' ? 'Graduate' : 'Student'} · {ST_AR[r.status] || r.status}</span>
+                <span className="azu-admin-row-meta">{r.field} · {r.place} · {r.author_kind === 'graduate' ? L('Graduate', 'خريج') : L('Student', 'طالب')} · {L(ST_AR[r.status] || r.status, ST_AR_AR[r.status] || r.status)}</span>
                 {openId === r.id && <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.body}</span>}
             </div>
             <div className="azu-admin-row-actions">
-                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setOpenId(openId === r.id ? null : r.id)}>{openId === r.id ? 'Hide text' : 'Read'}</button>
+                <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setOpenId(openId === r.id ? null : r.id)}>{openId === r.id ? L('Hide text', 'اخفي النص') : L('Read', 'اقرا')}</button>
                 {r.status !== 'published' && <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'published'), L('The experience was published.', 'التجربة اتنشرت.'))}>{L('Publish', 'نشر')}</button>}
                 {r.status === 'pending' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), L('Rejected.', 'اترفضت.'))}>{L('Reject', 'رفض')}</button>}
                 {r.status === 'published' && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={() => act(() => setExpStatus(r.id, 'rejected'), L('Unpublished.', 'اتلغى نشرها.'))}>{L('Unpublish', 'إلغاء النشر')}</button>}

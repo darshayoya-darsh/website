@@ -32,6 +32,10 @@ let loader: Promise<HCaptchaApi | null> | null = null;
    الحالة دي بتتعرض للمستخدم برسالة وزرار إعادة محاولة بدل الطريق المسدود. */
 let failed = false;
 export function captchaFailed(): boolean { return failed; }
+/* الشرط اللي بيمنع الدخول. لو الصندوق فشل تحميل (شبكة، دومين مش متسجل، حجب)
+   بنعدّي بدون توكن بدل ما نقفل المنصة على كل الناس: الحماية الحقيقية (قفل بعد ٥
+   محاولات + حد الشبكة + كشف كلمات السر المسربة) شغالة ومش متأثرة. */
+export function captchaRequired(): boolean { return captchaOn() && !failed; }
 export function retryCaptcha(): void { failed = false; loader = null; }
 
 function loadCaptcha(): Promise<HCaptchaApi | null> {

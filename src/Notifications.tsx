@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth } from './auth';
-import { NotifRow, notifFeed, notifUnread, notifMarkRead, notifEventAr, notifWhen, NOTIF_CHANGED, notifChanged, pushCurrent, pushOn, pushOff, pushSupported, isIOS, isStandalone, isBrave } from './notif';
+import { NotifRow, notifFeed, notifUnread, notifMarkRead, notifEventAr, notifText, notifWhen, NOTIF_CHANGED, notifChanged, pushCurrent, pushOn, pushOff, pushSupported, isIOS, isStandalone, isBrave } from './notif';
 import { humanErr } from './errs';
 import { useLang } from './i18n';
 import { pickLang } from './labels';
@@ -69,7 +69,7 @@ function PushCard() {
                 : <div className="azu-push-note">{pickLang('The browser cannot reach the notification service on this device. Try Chrome, and make sure Google services are enabled on your phone.', NTF_AR.pushNoService)}</div>)}
             {state === 'error' && <div className="azu-push-note">{pickLang('An unexpected error happened while turning on notifications. Try again, and if it continues, try from Chrome.', NTF_AR.pushError)}</div>}
             {busy && phase && <div className="azu-push-phase">{phase}</div>}
-            {err && <div className="azu-admin-err">{err}</div>}
+            {err && <div className="azu-admin-err" role="alert">{err}</div>}
         </div>
         <button type="button" className={`azu-btn ${state === 'on' ? 'azu-btn-outline' : 'azu-btn-primary'}`} disabled={busy} onClick={() => turn(state !== 'on')}>
             {busy ? pickLang('One moment…', NTF_AR.busy) : state === 'on' ? pickLang('Turn off notifications', NTF_AR.turnOff) : pickLang('Turn on notifications', NTF_AR.turnOn)}
@@ -113,7 +113,7 @@ export function NotificationsPage() {
         {head}
         <PushCard />
         <p className="azu-notif-lead" dir="auto">{pickLang('Everything added to your department, schedule changes, and admin notices.', NTF_AR.lead)} {marking ? pickLang('Marking as read…', NTF_AR.marking) : ''}</p>
-        {err && <p className="azu-admin-err" dir="auto">{err}</p>}
+        {err && <p className="azu-admin-err" dir="auto" role="alert">{err}</p>}
         {rows === null && !err && <p dir="auto">{pickLang('One moment…', NTF_AR.loading)}</p>}
         {rows && rows.length === 0 && <p dir="auto">{pickLang('No notifications yet.', NTF_AR.empty)}</p>}
         {rows && rows.length > 0 && <ul className="azu-notif-list">
@@ -122,8 +122,10 @@ export function NotificationsPage() {
                     <span className="azu-notif-tag">{notifEventAr(r.event_key)}</span>
                     <span className="azu-notif-when">{notifWhen(r.created_at)}</span>
                 </div>
-                <div className="azu-notif-title" dir="auto">{r.title}</div>
-                {r.body && <div className="azu-notif-body" dir="auto">{r.body}</div>}
+                {/* نص الإشعارات المولّدة بيتحسب وقت العرض من مفتاحه، فيتبع لغة الواجهة
+                    حتى لو الطالب غيّرها بعد ما الإشعار وصل. */}
+                <div className="azu-notif-title" dir="auto">{notifText(r.event_key, 'title', r.title)}</div>
+                {r.body && <div className="azu-notif-body" dir="auto">{notifText(r.event_key, 'body', r.body)}</div>}
                 {r.link && (r.link.startsWith('/')
                     ? <Link to={r.link} className="azu-notif-link">{pickLang('Open', NTF_AR.open)} <Icon name="arrow" size={14} /></Link>
                     : <a href={r.link} target="_blank" rel="noreferrer" className="azu-notif-link">{pickLang('Open', NTF_AR.open)} <Icon name="extlink" size={14} /></a>)}

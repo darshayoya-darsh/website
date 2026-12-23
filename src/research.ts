@@ -241,6 +241,12 @@ export const RESOURCES: Resource[] = [
 
     /* ---------- Research tools ---------- */
     {
+        id: 'ekb', name: 'Egyptian Knowledge Bank (EKB)', ar: 'بنك المعرفة المصري',
+        url: 'https://www.ekb.eg/', kind: 'database', access: 'free', level: 'beginner', disc: [],
+        about: 'Egypt\'s national digital library: a very large collection of journals, books and databases, opened free of charge to every Egyptian. It is organised into portals — Readers, Scientific Research & Higher Education, Basic Education and Kids — plus a section for Egyptian research output. Registration is free: Register → Scientific Research & Higher Education → University Student.',
+        uses: ['Reach paid journals and databases your university does not subscribe to', 'Search the Scientific Research & Higher Education portal for your field', 'Follow Egyptian research output in your discipline', 'To register: Register → Scientific Research & Higher Education → University Student'],
+    },
+    {
         id: 'google-scholar', name: 'Google Scholar', ar: 'Google Scholar', url: 'https://scholar.google.com/',
         kind: 'tool', access: 'free', level: 'beginner', disc: [],
         about: 'A search engine for scientific papers and studies that also shows who cited each paper.',

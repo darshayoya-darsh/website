@@ -9,6 +9,7 @@ import { ConfirmDelete } from './ConfirmDelete';
 /* Messages from the Contact and Report forms. Super admin only (RLS enforces it too). */
 
 const KIND_LABEL: Record<string, string> = { contact: 'Contact', report: 'Problem report', suggestion: 'Suggestion' };
+const KIND_LABEL_AR: Record<string, string> = { contact: 'تواصل', report: 'بلاغ مشكلة', suggestion: 'اقتراح' };
 
 function fmtDate(iso: string): string {
     try { return new Date(iso).toLocaleString(dateLoc(), { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }); }
@@ -48,7 +49,7 @@ export function MessagesAdmin() {
         {(rows || []).map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
                 <span className="azu-admin-row-title" dir="auto">{!r.read_at && <strong>{L('New · ', 'جديد · ')}</strong>}{firstLine(r.body) || L('(empty)', '(فاضية)')}</span>
-                <span className="azu-admin-row-meta" dir="auto">{fmtDate(r.created_at)} · {KIND_LABEL[r.kind] || r.kind} · {r.name}</span>
+                <span className="azu-admin-row-meta" dir="auto">{fmtDate(r.created_at)} · {pickLang(KIND_LABEL[r.kind] || r.kind, KIND_LABEL_AR[r.kind] || r.kind)} · {r.name}</span>
                 {openId === r.id && <div dir="auto" style={{ display: 'grid', gap: 8 }}>
                     <span className="azu-admin-row-meta" style={{ whiteSpace: 'pre-wrap' }}>{r.body}</span>
                     {r.subject && <span className="azu-admin-row-meta">Subject: {r.subject}</span>}

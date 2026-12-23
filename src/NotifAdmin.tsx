@@ -64,7 +64,7 @@ function WeeklyNoticeCard() {
             {msg && <div className="azu-admin-ok" dir="auto">{msg}</div>}
             <button type="button" className="azu-btn azu-btn-primary" onClick={save} disabled={busy}>{busy ? pickLang('Saving…', 'بيتحفظ…') : pickLang('Save', 'حفظ')}</button>
         </div>}
-        {err && <div className="azu-admin-err" dir="auto">{err}</div>}
+        {err && <div className="azu-admin-err" dir="auto" role="alert">{err}</div>}
     </div>;
 }
 
@@ -111,7 +111,7 @@ export function NotifAdmin() {
                 </label>
                 <p className="azu-admin-note" dir="auto">{pickLang('The limit prevents repeat noise: once the number is reached, extra automatic notifications are collected into the weekly digest.', 'الحد بيمنع الزحمة: أول ما الرقم يوصل، الإشعارات التلقائية الزيادة بتتجمع في الملخص الأسبوعي.')}</p>
                 {setMsg && <div className="azu-admin-ok" dir="auto">{setMsg}</div>}
-                {setErr && <div className="azu-admin-err" dir="auto">{setErr}</div>}
+                {setErr && <div className="azu-admin-err" dir="auto" role="alert">{setErr}</div>}
                 <button type="button" className="azu-btn azu-btn-outline" onClick={saveSet} disabled={savingSet}>{savingSet ? pickLang('Saving…', 'بيتحفظ…') : pickLang('Save setting', 'حفظ الإعداد')}</button>
             </div>
         </div>

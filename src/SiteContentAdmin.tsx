@@ -86,7 +86,7 @@ export function SiteContentAdmin() {
     const draftLines = drafts.map((d) => {
         const def = SITE_TEXT.find((t) => t.key === d.key);
         const live = pubOf(d.key)?.value ?? def?.def ?? '';
-        return `${def?.label ?? d.key}: «${clip(live) || L('empty', 'فاضي')}» → «${clip(d.value) || 'empty'}»`;
+        return `${def ? L(def.label, def.ar || def.label) : d.key}: «${clip(live) || L('empty', 'فاضي')}» → «${clip(d.value) || L('empty', 'فاضي')}»`;
     });
 
     return <div className="azu-admin-panel">
@@ -344,8 +344,14 @@ function ProgSection({ rows, busy, run }: { rows: ProgRow[] | null; busy: boolea
     </div>;
 }
 
-const TBL_AR: Record<string, string> = { site_content: 'Site text', site_faq: 'FAQ item', site_switches: 'Section', program_settings: 'Programme' };
+const TBL_AR: Record<string, string> = { site_content: 'Site text', site_faq: 'FAQ item', site_switches: 'Section', program_settings: 'Programme',
+    site_dict: 'Glossary term', alumni_profiles: 'Alumni profile', activities: 'Activity', lab_sims: 'Lab simulation',
+    admin_grants: 'Supervisor permission', research_resources: 'Research resource', el_names: 'Element name' };
+const TBL_LIVE_AR: Record<string, string> = { site_content: 'نص الموقع', site_faq: 'سؤال شائع', site_switches: 'قسم', program_settings: 'برنامج',
+    site_dict: 'مصطلح في القاموس', alumni_profiles: 'ملف خريج', activities: 'نشاط', lab_sims: 'محاكاة معملية',
+    admin_grants: 'صلاحية مشرف', research_resources: 'مصدر بحثي', el_names: 'اسم عنصر' };
 const OP_AR: Record<string, string> = { insert: 'Add', update: 'Edit', delete: 'Delete' };
+const OP_LIVE_AR: Record<string, string> = { insert: 'إضافة', update: 'تعديل', delete: 'مسح' };
 
 function HistSection({ rows, busy, run }: { rows: HistRow[] | null; busy: boolean; run: (f: () => Promise<void>, m: string) => Promise<void> }) {
     if (!rows) return <p className="azu-admin-note">One moment…</p>;
@@ -360,8 +366,8 @@ function HistSection({ rows, busy, run }: { rows: HistRow[] | null; busy: boolea
         <p className="azu-admin-note">{L('The last 100 edits. "Revert" restores the value from before the edit.', 'آخر 100 تعديل. «تراجع» بيرجّع القيمة اللي كانت قبل التعديل.')}</p>
         {rows.map((r) => <div key={r.id} className="azu-admin-row">
             <div className="azu-admin-row-main">
-                <span className="azu-admin-row-title" dir="auto">{TBL_AR[r.tbl] || r.tbl} · {OP_AR[r.op] || r.op} · {r.key || ''}</span>
-                <span className="azu-admin-row-meta" dir="auto">{when(r.ts)} · {r.actor_email || 'Unknown'} · {brief(r)}</span>
+                <span className="azu-admin-row-title" dir="auto">{L(TBL_AR[r.tbl] || r.tbl, TBL_LIVE_AR[r.tbl] || r.tbl)} · {L(OP_AR[r.op] || r.op, OP_LIVE_AR[r.op] || r.op)} · {r.key || ''}</span>
+                <span className="azu-admin-row-meta" dir="auto">{when(r.ts)} · {r.actor_email || L('System', 'النظام')} · {brief(r)}</span>
             </div>
             <div className="azu-admin-row-actions">
                 {r.undone

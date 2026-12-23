@@ -18,7 +18,15 @@ export function MfaGate() {
     const [attempt, setAttempt] = React.useState(0);
     const [busy, setBusy] = React.useState(false);
     React.useEffect(() => { const i = setInterval(tick, 30000); return () => clearInterval(i); }, []);
-    const gated = needsMfa(session);
+    /* راوت الدخول: مفيش أي تحقق مطلوب هناك. مودال تحقق فوق صفحة دخول = باب مسدود. */
+    const [route, setRoute] = React.useState(() => { try { return window.location.hash; } catch { return ''; } });
+    React.useEffect(() => {
+        const onHash = () => { try { setRoute(window.location.hash); } catch { /* SSR */ } };
+        window.addEventListener('hashchange', onHash);
+        return () => window.removeEventListener('hashchange', onHash);
+    }, []);
+    const onSignInRoute = route.startsWith('#/signin');
+    const gated = needsMfa(session) && !onSignInRoute;
     React.useEffect(() => {
         if (!gated) { setFactor(undefined); setEnroll(null); setCode(''); return; }
         let live = true;
@@ -31,6 +39,12 @@ export function MfaGate() {
         return () => { live = false; };
     }, [gated, attempt]);
     const retry = () => { setErr(''); setLoadErr(''); setFactor(undefined); setEnroll(null); setAttempt((n) => n + 1); };
+    /* الخروج من البوابة لازم يودّي على صفحة الدخول، مش على الصفحة الرئيسية:
+       اللي واقف قصاد البوابة عايز يدخل، مش يتفرّج على الموقع. */
+    const exitToSignIn = () => {
+        signOut();
+        try { window.location.hash = '#/signin'; } catch { /* no router: the state change alone is enough */ }
+    };
     if (!gated) return null;
     const fid = enroll?.id || factor;
     const submit = async (e: React.FormEvent) => {
@@ -50,17 +64,20 @@ export function MfaGate() {
                     <p dir="ltr" style={{ wordBreak: 'break-all', fontFamily: 'monospace', textAlign: 'center' }}>{enroll.secret}</p>
                 </>
                 : <p>{t('mfa.code_note')}</p>}
-            {fid
-                ? <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" autoFocus />
-                : !loadErr && <p>{t('mfa.preparing')}</p>}
+            {/* خانة الكود بتظهر دايمًا في خطوة الكود، حتى لو الحالة لسه بتتحمّل:
+                شاشة بتطلب كود من غير خانة كود بتبان مكسورة ومفيش منها مخرج. */}
+            <input className="azu-input" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" autoFocus disabled={!fid} />
+            {!fid && !loadErr && <p>{t('mfa.preparing')}</p>}
             {loadErr && <div role="alert">
                 <p style={{ color: '#255e63' }}>{loadErr}</p>
+                <p style={{ fontSize: 13 }}>{t('mfa.expired_note')}</p>
+                <button type="button" className="azu-btn" onClick={exitToSignIn}>{t('mfa.signin_again')}</button>
                 <button type="button" className="azu-btn azu-btn-outline" onClick={retry}>{t('mfa.retry')}</button>
             </div>}
             {err && <p role="alert" style={{ color: '#255e63' }}>{err}</p>}
             <div className="azu-modal-actions">
                 <button type="submit" className="azu-btn" disabled={busy || !fid}>{t('mfa.verify')}</button>
-                <button type="button" className="azu-btn azu-btn-outline" onClick={() => signOut()}>{t('gate.signout')}</button>
+                <button type="button" className="azu-btn azu-btn-outline" onClick={exitToSignIn}>{t('gate.signout')}</button>
             </div>
         </form>
     </div>;

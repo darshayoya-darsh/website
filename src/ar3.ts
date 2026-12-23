@@ -247,6 +247,7 @@ export const NOTIF_EVENT_AR: Record<string, string> = {
     manual: 'رسالة من الإدارة',
     digest: 'ملخص أسبوعي',
     'weekly.fixed': 'تنبيه أسبوعي',
+    'quiz.daily': 'سؤال اليوم',
     suggestion: 'تحديث على مقترحك',
     'alumni.contact': 'طلب تواصل',
     'alumni.signup': 'خريج جديد',
