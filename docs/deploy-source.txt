@@ -1,0 +1,22 @@
+# Deploy source record
+
+live deploy    : bae53953  (gh-pages commit, 2026-12-23)
+live bundle    : index-Bu61l41a.js
+source commit  : 251d2ad4d9ce002a3ee5ae9b4ca02da7dbe7c618
+source branch  : release/2026-12-23
+verified       : fresh clone of that commit, 0 uncommitted files,
+                 npm ci (root) + npm ci (web/) + build
+                 -> dist/assets/index-Bu61l41a.js  (same hash as live)
+
+Build:
+  cd web
+  AZU_LANE=live AZU_BASE=/website/ \
+    VITE_SUPA_URL=https://nhufspxzwbtvmamukpoa.supabase.co \
+    AZU_SUPA_KEY=<publishable key> \
+    npm run build
+
+Note: the previous live build (index-CH_zr5a5.js) was built from the
+livefix working tree, which had source files that were never committed
+(src/tools.ts, CoursePanel.tsx, MyPlan.tsx, UnifiedSearch.tsx) plus
+uncommitted edits. That tree is now committed as release/2026-12-23 so a
+clean checkout reproduces live exactly.
