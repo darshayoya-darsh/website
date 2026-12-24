@@ -1,0 +1,48 @@
+name: content-snapshot
+# المحتوى المشترك (المقررات، الأخبار، المنح، الأسئلة الشائعة، البرامج، نصوص الموقع) بيتحوّل
+# ملفات JSON ثابتة على gh-pages كل ٥ دقايق، فالموقع بيقراها من كاش GitHub بدل ما يضرب قاعدة
+# البيانات مع كل طالب. لوحة الإشراف بتقرا من قاعدة البيانات زي ما هي، فالمشرف بيشوف تعديله
+# فورًا — الطلبة بيشوفوه في خلال ~٥ دقايق.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: content-snapshot
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: تجهيز psql
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+      - name: توليد ملفات المحتوى
+        env:
+          BACKUP_DB_URL: ${{ secrets.BACKUP_DB_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BACKUP_DB_URL:-}" ]; then echo "::error::content needs the BACKUP_DB_URL secret"; exit 2; fi
+          node scripts/gen-content.mjs "$RUNNER_TEMP/content"
+          ls -l "$RUNNER_TEMP/content"
+      - name: نشر الملفات على gh-pages
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          git clone --depth 1 --branch gh-pages "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pub
+          mkdir -p pub/content
+          cp content/*.json pub/content/
+          cd pub
+          git add -A content
+          if git diff --cached --quiet; then echo "المحتوى ما اتغيرش"; exit 0; fi
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -m "content: refresh shared content snapshot $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push origin HEAD:gh-pages
