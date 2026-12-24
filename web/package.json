@@ -4,7 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "build": "vite build && node scripts/make404.mjs && node scripts/makeSeo.mjs && node scripts/addCsp.mjs && node scripts/noindex.mjs && node scripts/stamp-sw.mjs",
+    "build": "vite build && node scripts/make404.mjs && node scripts/makeSeo.mjs && node scripts/addCsp.mjs && node scripts/noindex.mjs && node scripts/stamp-sw.mjs && node scripts/checkBundleSize.mjs dist",
     "preview": "vite preview",
     "test": "node ../scripts/test.mjs"
   },

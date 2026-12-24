@@ -73,7 +73,7 @@ import { cityLabel, pickLang, pickList, hoursLabel, langLabel } from './labels';
 /* English and Arabic names for the software fields, and the Arabic for each grade band. */
 import { PROGRAM_AR } from './programAr';
 import { clearJustConfirmed, useAuth, getAuth, SUPA_URL, SUPA_KEY, WORKER_BASE, sendVerifyCode, verifyEmailCode } from './auth';
-import { CaptchaBox, captchaOn } from './captcha';
+import { CaptchaBox, LazyCaptcha, captchaOn } from './captcha';
 import { Reveal, Crumb, onVp, inView, vp } from './ui';
 const ExperiencesPage = lazyChunk(() => import('./Experiences').then(m => ({ default: m.ExperiencesPage })));
 const SuggestionsPage = lazyChunk(() => import('./Suggestions').then(m => ({ default: m.SuggestionsPage })));
@@ -1530,7 +1530,7 @@ function EmailVerifyNotice() {
             {justSignedUp && <span style={{ display: 'block' }}>{pickLang('Your account is ready. We sent a confirmation email — if it does not arrive, try sending it again in a few minutes.', 'اتعمل حسابك. بعتنا رسالة تأكيد على بريدك — لو مجتش، جرّب تبعتها تاني بعد شوية.')}</span>}
             <span className="azu-verify-long">{pickLang('Your email is not confirmed yet. Confirm it so you can reset your password if you ever forget it.', 'بريدك لسه مش متأكد. أكده عشان تقدر تستعيد كلمة السر لو نسيتها.')}</span>
             <span className="azu-verify-tiny">{pickLang('Email not confirmed.', 'بريدك مش متأكد.')}</span>
-            {open && !capTok && <span className="azu-captcha"><CaptchaBox onToken={onCapToken} resetKey={capReset} /></span>}
+            {open && !capTok && <span className="azu-captcha"><LazyCaptcha onToken={onCapToken} resetKey={capReset} /></span>}
             {open && <input className="azu-input" inputMode="numeric" autoComplete="one-time-code" style={{ marginInlineStart: 8, width: 110 }} value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))} placeholder="000000" />}
             {msg && <span className="azu-note" style={{ display: 'block', marginTop: 4 }}>{msgText(msg, waitMin)}</span>}
         </span>

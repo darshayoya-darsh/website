@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, signIn, signUp, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, mailCapHit, takeSessionEnded } from './auth';
-import { CaptchaBox, captchaOn, captchaFailed, captchaRequired } from './captcha';
+import { CaptchaBox, LazyCaptcha, captchaOn, captchaFailed, captchaRequired } from './captcha';
 import { pwnedCount } from './pwned';
 import { Acad, EMPTY_ACAD, acadCoreError, savePending } from './academicBasics';
 import { humanErr, humanErrPair } from './errs';
@@ -226,7 +226,7 @@ export function AuthPage() {
                           two: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ثانيتين.',
                           few: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثواني.',
                           many: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثانية.' })}</p>}
-                    <CaptchaBox onToken={setCapTok} resetKey={capReset} />
+                    <LazyCaptcha onToken={setCapTok} resetKey={capReset} />
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (rateHold && wait > 0)} onClick={() => sendCode(true)}>
                         {rateHold && wait > 0 ? pickLang(`Send a new code in ${wait} s`, `ابعت كود جديد بعد ${wait} ثانية`)
                             : busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}
@@ -445,7 +445,7 @@ export function AuthPage() {
                     onClick={async () => { setBusy(true); setErr(''); try { await resendConfirmation(email.trim()); setExistsMail(false); setConfirmSent(true); setCode(''); setCodeMsg(pickLang('We sent a new confirmation code to your email. Check your Spam folder too.', ACC_AR.resendNew)); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); } finally { setBusy(false); } }}>
                     {pickLang('Send me a new confirmation code', ACC_AR.existsSendCode)}
                 </button>}
-                <CaptchaBox onToken={setCapTok} resetKey={capReset} />
+                <LazyCaptcha onToken={setCapTok} resetKey={capReset} />
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (mode === 'in' && lock > 0)} onClick={submit}>
                     {mode === 'in' && lock > 0 ? pickLang(`Wait ${lock} s`, `استنى ${lock} ثانية`)
                         : busy ? pickLang('One moment…', ACC_AR.oneMoment) : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}

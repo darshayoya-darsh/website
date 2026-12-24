@@ -63,6 +63,31 @@ function loadCaptcha(): Promise<HCaptchaApi | null> {
 }
 
 /* الصندوق نفسه. resetKey اتغيّر يعني امسح الإجابة واطلب واحدة جديدة. */
+/* الصندوق كان بيبدأ التحميل مع أول رسم. سكربت hCaptcha لوحده ~1.3 ميجا
+   (hsw.js + api.js + إطار hcaptcha.html)، وده كان بيأخّر أول رسم على شبكة الموبايل
+   لخمس ثواني تقريبًا. دلوقتي بيبدأ بعد أول رسم (٢.٥ ثانية) أو أول ما المستخدم يلمس
+   الصفحة — أيهما أسبق. الصندوق نفسه ما اتغيّرش، والقفل على الدخول زي ما هو. */
+export function LazyCaptcha(props: { onToken: (t: string) => void; resetKey: number }) {
+    const [arm, setArm] = React.useState(false);
+    React.useEffect(() => {
+        if (arm || !captchaOn()) return;
+        let done = false;
+        const go = () => { if (!done) { done = true; setArm(true); } };
+        const t = window.setTimeout(go, 2500);
+        window.addEventListener('pointerdown', go, { once: true } as AddEventListenerOptions);
+        window.addEventListener('focusin', go, { once: true });
+        window.addEventListener('keydown', go, { once: true });
+        return () => {
+            window.clearTimeout(t);
+            window.removeEventListener('pointerdown', go);
+            window.removeEventListener('focusin', go);
+            window.removeEventListener('keydown', go);
+        };
+    }, [arm]);
+    if (!arm) return null;
+    return <CaptchaBox {...props} />;
+}
+
 export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void; resetKey: number }) {
     const box = React.useRef<HTMLDivElement>(null);
     const widget = React.useRef<number | null>(null);
