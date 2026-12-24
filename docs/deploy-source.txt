@@ -1,8 +1,8 @@
 # Deploy source record
 
-live deploy    : bae53953  (gh-pages commit, 2026-12-23)
-live bundle    : index-Bu61l41a.js
-source commit  : 251d2ad4d9ce002a3ee5ae9b4ca02da7dbe7c618
+live deploy    : a00cf70f  (gh-pages commit, 2026-12-24)
+live bundle    : index-CEyXB9Qt.js
+source commit  : 2145b4adb (perf: defer hCaptcha + bundle budget)
 source branch  : release/2026-12-23
 verified       : fresh clone of that commit, 0 uncommitted files,
                  npm ci (root) + npm ci (web/) + build
