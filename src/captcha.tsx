@@ -36,6 +36,15 @@ export function captchaFailed(): boolean { return failed; }
    بنعدّي بدون توكن بدل ما نقفل المنصة على كل الناس: الحماية الحقيقية (قفل بعد ٥
    محاولات + حد الشبكة + كشف كلمات السر المسربة) شغالة ومش متأثرة. */
 export function captchaRequired(): boolean { return captchaOn() && !failed; }
+
+/* هل صندوق التحقق جاهز يرسم؟ بيتسأل قبل ما نقول للطالب «كمّل الصندوق»
+   وهو لسه ما اتحمّلش أصلًا (شبكة بطيئة: السكربت ١.٣ ميجا). */
+export function captchaReady(): boolean { return typeof window !== 'undefined' && !!window.hcaptcha; }
+/* الصندوق بيتفتح بأول لمسة على الفورم أو بأمر من الفورم نفسه وقت الضغط على «دخول»،
+   ومفيش مؤقت بيحمّله في الخلفية: اللي مش بيسجّل دخول مش بينزّل ١.٣ ميجا على الفاضي. */
+let armed = false;
+const armListeners = new Set<() => void>();
+export function armCaptcha(): void { armed = true; armListeners.forEach((l) => l()); }
 export function retryCaptcha(): void { failed = false; loader = null; }
 
 function loadCaptcha(): Promise<HCaptchaApi | null> {
@@ -71,14 +80,15 @@ export function LazyCaptcha(props: { onToken: (t: string) => void; resetKey: num
     const [arm, setArm] = React.useState(false);
     React.useEffect(() => {
         if (arm || !captchaOn()) return;
+        if (armed) { setArm(true); return; }
         let done = false;
-        const go = () => { if (!done) { done = true; setArm(true); } };
-        const t = window.setTimeout(go, 2500);
+        const go = () => { if (!done) { done = true; armed = true; setArm(true); } };
+        armListeners.add(go);
         window.addEventListener('pointerdown', go, { once: true } as AddEventListenerOptions);
         window.addEventListener('focusin', go, { once: true });
         window.addEventListener('keydown', go, { once: true });
         return () => {
-            window.clearTimeout(t);
+            armListeners.delete(go);
             window.removeEventListener('pointerdown', go);
             window.removeEventListener('focusin', go);
             window.removeEventListener('keydown', go);
