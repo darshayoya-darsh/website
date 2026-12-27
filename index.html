@@ -1,11 +1,18 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.hcaptcha.com 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-j26w5fZy4d+3cJCAVDgc6IwZn5ATvUEBKtoFDoPUKFg=' 'sha256-HxaXpfl8A+TOUJjogWBoRYHGRGEjhynkBnntPu7lypg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://nhufspxzwbtvmamukpoa.supabase.co https://azu-science-agent.darshayoya.workers.dev https://files.rcsb.org https://api.pwnedpasswords.com https://api.hcaptcha.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.hcaptcha.com 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-tEv47mTBpxhSZvthsF2MGpbjmDTHxDN1myS0/P/FrlE=' 'sha256-j26w5fZy4d+3cJCAVDgc6IwZn5ATvUEBKtoFDoPUKFg=' 'sha256-HxaXpfl8A+TOUJjogWBoRYHGRGEjhynkBnntPu7lypg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://nhufspxzwbtvmamukpoa.supabase.co https://azu-science-agent.darshayoya.workers.dev https://files.rcsb.org https://api.pwnedpasswords.com https://api.hcaptcha.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://darshayoya-darsh.github.io/website/" />
     <script>(function(){var m=location.pathname.match(/^\/(website\/test|website)\/?/);var base=m?'/'+m[1]+'/':'/';var p=location.pathname.slice(base.length);if(p&&!location.hash)location.replace(base+'#/'+p+location.search);})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- مسار الطوارئ: ?reset=1 بيمسح كل service worker وكل الكاشات ويعيد التحميل.
+         سكربت صغير في الـHTML نفسه عشان يشتغل حتى لو جسم الصفحة فاضي تمامًا. -->
+    <script>(function(){try{if(!/[?&]reset=1/.test(location.search))return;}catch(e){return;}
+(function(){var go=function(){try{var u=new URL(location.href);u.searchParams.delete('reset');u.searchParams.set('fresh',String(Date.now()));location.replace(u.toString());}catch(e){location.reload();}};
+var jobs=[];try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));}}catch(e){}
+try{if(window.caches&&caches.keys){jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));}}catch(e){}
+Promise.all(jobs).then(go,go);})();})();</script>
     <!-- First paint before the bundle arrives: the hero's own dark teal, so no white flash. -->
     <style>
 html,body{margin:0;background:#243a3a}
@@ -78,7 +85,7 @@ html,body{margin:0;background:#243a3a}
     <meta name="twitter:title" content="AZU Science | Student platform for the Faculty of Science, Al-Azhar University" />
     <meta name="twitter:image" content="https://darshayoya-darsh.github.io/website/og.jpg" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AZU Science","url":"https://darshayoya-darsh.github.io/website/","inLanguage":["ar","en"],"description":"A student-run platform for the science faculties of Al-Azhar University."}</script>
-  <script type="module" crossorigin src="/website/assets/index-DIDHacPC.js"></script>
+  <script type="module" crossorigin src="/website/assets/index-DEei7xHV.js"></script>
   <link rel="stylesheet" crossorigin href="/website/assets/index-C0qLe9Sh.css">
 </head>
   <body>
