@@ -1,11 +1,11 @@
 /* Service worker — AZU Science
-   نسخة الكاش بتتغيّر مع كل نشر (qIYddFNQ بيستبدلها سكربت البناء)،
+   نسخة الكاش بتتغيّر مع كل نشر (DIDHacPC بيستبدلها سكربت البناء)،
    و index.html بيتجاب من الشبكة الأول عشان أي رفعة جديدة توصل فورًا.
    نفس الملف فيه كمان استقبال إشعارات الويب. */
-const VERSION = 'qIYddFNQ';
+const VERSION = 'DIDHacPC';
 const SHELL = 'azu-shell-' + VERSION;
 const ASSETS = 'azu-assets-' + VERSION;
-const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.png", "./assets/index-qIYddFNQ.js", "./assets/index-C0qLe9Sh.css"];
+const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.png", "./assets/index-DIDHacPC.js", "./assets/index-C0qLe9Sh.css"];
 
 self.addEventListener('install', (e) => {
     e.waitUntil((async () => {
@@ -49,14 +49,25 @@ self.addEventListener('fetch', (e) => {
         return;
     }
 
-    /* أصول بأسماء فيها هاش: الكاش الأول (الاسم بيتغيّر مع كل بناء). */
+    /* أصول بأسماء فيها هاش: الشبكة الأول، والكاش احتياطي.
+       ٢٧ ديسمبر: كان الكاش الأول، ولو الشبكة رجّعت خطأ أثناء النشر (404/503) كان
+       الخطأ بيعدّي للـchunk فيفشل تحميل الراوت ويطلع «الصفحة محتاجة تحديث».
+       دلوقتي: نجيب من الشبكة، نخزّن الرد السليم بس، ولو الشبكة فشلت نرجع المخزّن. */
     if (/\/assets\//.test(u.pathname)) {
         e.respondWith((async () => {
-            const hit = await caches.match(req);
-            if (hit) return hit;
-            const r = await fetch(req);
-            if (r.ok) (await caches.open(ASSETS)).put(req, r.clone());
-            return r;
+            try {
+                const r = await fetch(req);
+                if (r && r.ok) {
+                    const c = await caches.open(ASSETS);
+                    c.put(req, r.clone()).catch(() => {});
+                    return r;
+                }
+                const hit = await caches.match(req);
+                return hit || r;
+            } catch {
+                const hit = await caches.match(req);
+                return hit || Response.error();
+            }
         })());
         return;
     }
