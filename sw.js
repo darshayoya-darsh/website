@@ -1,11 +1,11 @@
 /* Service worker — AZU Science
-   نسخة الكاش بتتغيّر مع كل نشر (G_rEijo7 بيستبدلها سكربت البناء)،
+   نسخة الكاش بتتغيّر مع كل نشر (x4Ftmu_V بيستبدلها سكربت البناء)،
    و index.html بيتجاب من الشبكة الأول عشان أي رفعة جديدة توصل فورًا.
    نفس الملف فيه كمان استقبال إشعارات الويب. */
-const VERSION = 'G_rEijo7';
+const VERSION = 'x4Ftmu_V';
 const SHELL = 'azu-shell-' + VERSION;
 const ASSETS = 'azu-assets-' + VERSION;
-const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.png", "./assets/index-G_rEijo7.js", "./assets/index-C0qLe9Sh.css"];
+const PRECACHE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./icon-maskable-512.png", "./apple-touch-icon.png", "./favicon.png", "./assets/index-x4Ftmu_V.js", "./assets/index-C0qLe9Sh.css"];
 
 self.addEventListener('install', (e) => {
     e.waitUntil((async () => {
