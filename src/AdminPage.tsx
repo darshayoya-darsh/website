@@ -822,11 +822,9 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 : scope === 'track' ? `تراك ${department}` : `مستوى ${year} في ${department}`;
             return pickLang(`Faculty supervisor — ${en}`, `مشرف كلية — ${ar}`);
         }
+        /* ٢٨ ديسمبر (بند ١٣): فرع الأنشطة اتشال — القسم ده مبقى مش موجود في الشاشة،
+           فسطر «مقرر أسرة — كل اللجان» كان مستحيل الوصول له أصلًا. */
         const it = SEC.items?.find((x) => x.id === item);
-        if (section === 'activities') {
-            return it ? pickLang(`Family officer — ${it.en}`, `مقرر أسرة — ${it.ar}`)
-                : pickLang('Family officer — all committees', 'مقرر أسرة — كل اللجان');
-        }
         const tabEn = secDef?.en || section;
         const tabAr = secDef?.ar || section;
         return it ? pickLang(`Tab supervisor — ${tabEn} — ${it.en}`, `مشرف تاب — ${tabAr} — ${it.ar}`)
@@ -872,8 +870,10 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         <label className="azu-field">{pickLang('Student email', 'إيميل الطالب')}
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} placeholder="student@example.com" />
         </label>
-        <Select value={section} label={pickLang('Section', 'القسم')} onChange={(v) => { setSection(v); setItem(''); }}>
-            {SECTION_DEFS.map((x) => <option key={x.id} value={x.id}>{pickLang(x.en, x.ar)}</option>)}
+        {/* ٢٨ ديسمبر (بند ١+٢): «اكتيفيتيز» اتشالت من هنا — مناصب الأنشطة بتتعمل من شاشة
+            المراقبين بس، عشان يبقى فيه مصدر واحد ومفيش أمين بيتضاف بصلاحية ناقصة. */}
+        <Select value={section} label={pickLang('Section they will supervise', 'القسم اللي هيتشرف عليه')} onChange={(v) => { setSection(v); setItem(''); }}>
+            {SECTION_DEFS.filter((x) => x.id !== 'activities').map((x) => <option key={x.id} value={x.id}>{pickLang(x.en, x.ar)}</option>)}
         </Select>
         {/* ٢٨ ديسمبر: الاسم فضل «القسم» بقرار مصطفى، والسطر ده بيوضّح إنه قسم في اللوحة. */}
         <p className="azu-admin-note" style={{ marginTop: -4 }}>{pickLang('A section of the supervision panel, not the academic department.', 'قسم في لوحة الإشراف، مش القسم الأكاديمي.')}</p>
@@ -2435,7 +2435,9 @@ export function AdminPage() {
     }
 
     const g = grants || [];
-    const facultyIds = [...new Set(g.filter((x) => x.scope === 'faculty' && x.perms !== 'upload_only').map((x) => x.faculty))];
+    /* ٢٨ ديسمبر (بند ١٠): مقرر الأسرة عنده scope='faculty' بس هو مش مشرف كلية أكاديمي،
+       فمكانش لازم يطلع في اللافتة «مشرف كلية». استثنيناه من الحساب. */
+    const facultyIds = [...new Set(g.filter((x) => x.scope === 'faculty' && x.perms !== 'upload_only' && x.kind !== 'family_officer').map((x) => x.faculty))];
     const isFacultyAdmin = !isSuper && facultyIds.length > 0;
     const deptGrant = !isSuper && !isFacultyAdmin ? g.find((x) => x.scope === 'track' && x.perms !== 'upload_only') : undefined;
     const isDeptAdmin = !!deptGrant;
