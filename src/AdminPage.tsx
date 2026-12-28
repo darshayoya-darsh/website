@@ -885,7 +885,9 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
             </Select>}
         </div>}
         <PermsPicker scope={scope} value={perms} onChange={setPerms} />
-        <TabsPicker value={tabs} onChange={setTabs} />
+        {/* ٢٨ ديسمبر ٢٠٢٦: بلوك «التابات اللي المشرف يقدر يفتحها» اتشال من شاشة الإضافة
+            بطلب مصطفى. الافتراضي زي ما كان بالحرف: `tabs` بيفضل null والتابات بتتحدد
+            تلقائي على تاب القسم (SECTION_TAB) — مفيش مشرف جديد بياخد كل التابات. */}
         <label className="azu-check" style={{ marginBottom: 8 }}>
             <input type="checkbox" checked={canPub} onChange={(e) => setCanPub(e.target.checked)} />
             {pickLang('Can publish too (edit + publish)', 'يقدر ينشر كمان (تعديل + نشر)')}
@@ -1111,7 +1113,9 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
 
     const direct = isSuper;
     const needle = q.trim().toLowerCase();
-    const rows = tier === 'super' ? [] : grants.filter((g) => g.scope === TIER_SCOPE[tier] && (!needle || g.email.toLowerCase().includes(needle)));
+    /* صف منحة من غير إيميل كان بيوقّع التاب كله: `g.email.toLowerCase()` على undefined.
+       الداتابيز المفروض ما تسمحش بده، بس الصفوف القديمة أو نقص في القراءة بيوصل. */
+    const rows = tier === 'super' ? [] : grants.filter((g) => g.scope === TIER_SCOPE[tier] && (!needle || (g.email || '').toLowerCase().includes(needle)));
     const supers = (accounts || []).filter((a) => a.role === 'admin' && (!needle || (a.email || '').toLowerCase().includes(needle) || (a.full_name || '').toLowerCase().includes(needle)));
     const pending = new Set(requests.filter((r) => r.status === 'pending' && r.action === 'remove').map((r) => r.target_email + r.scope + r.track + r.year));
     /* Who may act on a row of this tier. */
