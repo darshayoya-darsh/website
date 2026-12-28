@@ -3,7 +3,8 @@
    الأساس المعتمد من مصطفى: مقرر أسرة (نشر/تعديل/حذف/موافقة) · مقرر مساعد (نشر/تعديل بدون حذف)
    · أمين لجنة (لجنته بس) · أمين مساعد (يبعت للاعتماد). */
 import React from 'react';
-import { addGrant } from './admin';
+import { addGrant, myGrants } from './admin';
+import type { Grant } from './admin';
 import { FACULTIES } from './data';
 import { COMMITTEES } from './newtabs';
 import { pickLang, cityLabel } from './labels';
@@ -127,6 +128,14 @@ export function AdminObservers() {
     const needCommittee = duty === 'activities' && !!pos.committee;
     const ready = email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee);
 
+    /* ٢٨ ديسمبر (بند ١٥): قايمة المناصب الحالية تحت الفورم، عشان السوبر أدمن يتأكد من
+       الإضافة في نفس المكان بدل ما يروح شاشة تانية. */
+    const [current, setCurrent] = React.useState<Grant[] | null>(null);
+    const reloadCurrent = React.useCallback(() => {
+        myGrants().then((rows) => setCurrent(rows.filter((r) => r.kind === 'family_officer'))).catch(() => setCurrent([]));
+    }, []);
+    React.useEffect(() => { reloadCurrent(); }, [reloadCurrent]);
+
     const add = async () => {
         if (!ready || busy) return;
         setErr(''); setOk(''); setBusy(true);
@@ -134,6 +143,7 @@ export function AdminObservers() {
             await addGrant({ ...(plan.row as Record<string, unknown>), tabs: plan.tabs } as never);
             setOk(pickLang('Observer added.', 'المراقب اتضاف.'));
             setEmail('');
+            reloadCurrent();
         } catch {
             setErr(pickLang('Could not add. Try again.', 'مش قادرين نضيف. جرّب تاني.'));
         } finally { setBusy(false); }
@@ -142,7 +152,6 @@ export function AdminObservers() {
     const rights = (p: Position) => [
         p.publish ? pickLang('publish', 'ينشر') : pickLang('submits for approval', 'يبعت للاعتماد'),
         pickLang('edits', 'يعدل'),
-        p.remove ? pickLang('deletes', 'يحذف') : null,
         p.review ? pickLang('approves join requests and reports', 'يوافق على طلبات الانضمام والبلاغات') : null,
     ].filter(Boolean).join(' · ');
 
@@ -198,6 +207,20 @@ export function AdminObservers() {
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={add}>
             {busy ? pickLang('Adding…', 'بيتضاف…') : pickLang('Add observer', 'إضافة مراقب')}
         </button>
+
+        {current && current.length > 0 && <div className="azu-admin-grants" style={{ marginTop: 16 }}>
+            <h4 className="azu-admin-h" style={{ fontSize: 15 }}>{pickLang('Current positions', 'المناصب الحالية')} ({current.length})</h4>
+            {current.map((g) => <div key={g.id} className="azu-admin-row">
+                <div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
+                    <span className="azu-admin-row-meta" dir="auto">
+                        {String(g.scope) === 'committee' ? pickLang('Committee secretary', 'أمين لجنة') : pickLang('Family officer', 'مقرر أسرة')}
+                        {g.committee ? ` · ${g.committee}` : ''}{g.faculty ? ` · ${g.faculty}` : ''}
+                        {' · '}{g.can_publish ? pickLang('publishes', 'ينشر') : pickLang('submits for approval', 'يبعت للاعتماد')}
+                    </span>
+                </div>
+            </div>)}
+        </div>}
 
     </div>;
 }
