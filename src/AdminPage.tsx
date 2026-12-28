@@ -505,7 +505,16 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
             /* Renumber the group 1..n so equal or zero values never block a swap. */
             const order = g.map((x) => x.id); order.splice(i, 1); order.splice(i + dir, 0, f.id);
             const next = new Map(order.map((id, k) => [id, k + 1]));
-            for (const x of g) if ((x.sort_order ?? 0) !== next.get(x.id)) await patchFile(x.id, { sort_order: next.get(x.id) });
+            /* One request per changed row, so a connection that drops half way used to
+               leave the group half renumbered with no way back. What was already
+               written is put back before the error is shown. */
+            const done: FileRow[] = [];
+            try {
+                for (const x of g) if ((x.sort_order ?? 0) !== next.get(x.id)) { await patchFile(x.id, { sort_order: next.get(x.id) }); done.push(x); }
+            } catch (e) {
+                for (const x of done.reverse()) { try { await patchFile(x.id, { sort_order: x.sort_order ?? 0 }); } catch { /* best effort */ } }
+                throw e;
+            }
             setFiles(files.map((x) => next.has(x.id) ? { ...x, sort_order: next.get(x.id) } : x));
         } catch (ex) { setErr(humanErr(ex, 'Could not change the order.')); }
         finally { setBusyId(0); }

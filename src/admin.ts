@@ -640,9 +640,21 @@ export const acadSetTrackPos = (f: string, d: string, y: number, track: string, 
     acadWrite(`/academic_courses?${acadQ(f, d, y)}&track=eq.${encodeURIComponent(track)}`, 'PATCH', { track_pos: pos });
 /* Swap two courses' order inside one track and term (the unique index needs a free slot in between). */
 export async function acadSwapPos(a: AcadAdminRow, b: AcadAdminRow): Promise<void> {
+    /* Three patches because the unique index needs a free slot in between. If one
+       of them fails, the first course used to stay on the temporary slot (pos 199)
+       for good, which put it at the wrong end of the term. Both rows are put back
+       where they were before the error goes up. */
     await acadWrite(`/academic_courses?id=eq.${a.id}`, 'PATCH', { pos: 199 });
-    await acadWrite(`/academic_courses?id=eq.${b.id}`, 'PATCH', { pos: a.pos });
-    await acadWrite(`/academic_courses?id=eq.${a.id}`, 'PATCH', { pos: b.pos });
+    try {
+        await acadWrite(`/academic_courses?id=eq.${b.id}`, 'PATCH', { pos: a.pos });
+        await acadWrite(`/academic_courses?id=eq.${a.id}`, 'PATCH', { pos: b.pos });
+    } catch (e) {
+        /* b first: it may be holding a's old slot, and a cannot take it back until
+           that slot is free again. */
+        try { await acadWrite(`/academic_courses?id=eq.${b.id}`, 'PATCH', { pos: b.pos }); } catch { /* best effort */ }
+        try { await acadWrite(`/academic_courses?id=eq.${a.id}`, 'PATCH', { pos: a.pos }); } catch { /* best effort */ }
+        throw e;
+    }
 }
 
 export async function patchFile(id: number, patch: { title?: string; sort_order?: number }): Promise<void> {
