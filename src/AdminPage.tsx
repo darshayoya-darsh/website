@@ -861,6 +861,8 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         <Select value={section} label={pickLang('Section', 'القسم')} onChange={(v) => { setSection(v); setItem(''); }}>
             {SECTION_DEFS.map((x) => <option key={x.id} value={x.id}>{pickLang(x.en, x.ar)}</option>)}
         </Select>
+        {/* ٢٨ ديسمبر: الاسم فضل «القسم» بقرار مصطفى، والسطر ده بيوضّح إنه قسم في اللوحة. */}
+        <p className="azu-admin-note" style={{ marginTop: -4 }}>{pickLang('A section of the supervision panel, not the academic department.', 'قسم في لوحة الإشراف، مش القسم الأكاديمي.')}</p>
         {section !== 'academic' && SEC.items && <Select value={item} label={pickLang('Item', 'العنصر')} onChange={setItem}>
             <option value="">{pickLang('Choose…', 'اختار…')}</option>
             {SEC.items.map((x) => <option key={x.id} value={x.id}>{pickLang(x.en, x.ar)}</option>)}
