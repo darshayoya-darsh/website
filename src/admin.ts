@@ -625,7 +625,9 @@ async function acadWrite(path: string, method: string, body?: unknown): Promise<
 }
 /* Flat search across every faculty, department and year. Super admin only screen. */
 export async function acadSearch(q: string, limit = 200): Promise<AcadAdminRow[]> {
-    const t = q.trim().replace(/[*,()]/g, ' ');
+    /* % and _ are wildcards inside ilike, so a term containing them matched far more
+       than the admin typed. They are stripped with the other PostgREST separators. */
+    const t = q.trim().replace(/[*,()%_\\"]/g, ' ');
     if (t.length < 2) return [];
     const enc = encodeURIComponent(t);
     const r = await rest(`/academic_courses?select=id,faculty,dept,year,track,track_pos,term,pos,code,name&or=(name.ilike.*${enc}*,code.ilike.*${enc}*)&order=faculty.asc,dept.asc,year.asc,track_pos.asc,term.asc,pos.asc&limit=${limit}`);

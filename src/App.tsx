@@ -227,7 +227,10 @@ function CountUp({ value }: { value: string }) {
 function TopBar() {
     useLang();
     const [scrolled, setScrolled] = React.useState(false);
-    const qs = React.useMemo(() => new URLSearchParams(window.location.search), []);
+    /* Read from the router, not window.location: with hash routing the query lives
+       inside the hash, so window.location.search was empty and ?menu / ?search did
+       nothing on the URLs the site actually serves. */
+    const qs = React.useMemo(() => new URLSearchParams(useLocation().search), [useLocation().search]);
     const [menuOpen, setMenuOpen] = React.useState(() => qs.has('menu'));
     const [searchOpen, setSearchOpen] = React.useState(() => qs.has('search'));
     React.useEffect(() => {
