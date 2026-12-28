@@ -143,7 +143,7 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
         catch (ex) { setErr(humanErr(ex, t('files.open_err'))); }
     };
 
-    const kindAr = (id: string) => FILE_KINDS.find((k) => k.id === id)?.ar || id;
+    const kindLabel = (id: string) => { const k = FILE_KINDS.find((x) => x.id === id); return k ? pickLang(k.en, k.ar) : id; };
     return <div className="azu-block" dir="auto">
         <div className="azu-minihead">{t('files.heading')}: {ar}</div>
         {rows === null && <p className="azu-admin-note">{t('files.loading')}</p>}
@@ -152,7 +152,7 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
             {rows.map((f) => <div key={f.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title">{f.title}</span>
-                    <span className="azu-admin-row-meta">{kindAr(f.kind)} · {f.course_code} · {YEAR_NAMES[f.year] || f.year} · {fmtSize(f.size_bytes)}</span>
+                    <span className="azu-admin-row-meta">{kindLabel(f.kind)} · {f.course_code} · {YEAR_NAMES[f.year] || f.year} · {fmtSize(f.size_bytes)}</span>
                 </div>
                 <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => open(f.id)}>{t('files.open')}</button>

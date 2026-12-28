@@ -54,7 +54,7 @@ const deptName = (id: string) => { const d = DEPARTMENTS.find((x) => x.id === id
 const progName = (id: string) => { const p = PROGRAMS.find((x) => x.id === id); return p ? pickLang(p.en, p.ar) : id; };
 const trackName = (category: string, id: string) => category === 'special' ? progName(id) : deptName(id);
 const trackKind = (category: string) => category === 'special' ? tr('adm.t.programme') : tr('adm.t.department');
-const kindName = (id: string) => { const c = getResCats().find((k) => k.id === id); if (c) return catLabel(c); const fallback = FILE_KINDS.find((k) => k.id === id)?.ar; if (fallback && id !== 'other') return fallback; if (id === 'other') return pickLang('Other', 'أخرى'); if (id === 'sched_lecture') return pickLang('Lecture schedule', 'جدول المحاضرات'); if (id === 'sched_exam') return pickLang('Exam schedule', 'جدول الامتحانات'); return id; };
+const kindName = (id: string) => { const c = getResCats().find((k) => k.id === id); if (c) return catLabel(c); const fallback = FILE_KINDS.find((k) => k.id === id); if (fallback && id !== 'other') return pickLang(fallback.en, fallback.ar); if (id === 'other') return pickLang('Other', 'أخرى'); if (id === 'sched_lecture') return pickLang('Lecture schedule', 'جدول المحاضرات'); if (id === 'sched_exam') return pickLang('Exam schedule', 'جدول الامتحانات'); return id; };
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
     if (g.scope === 'section') {

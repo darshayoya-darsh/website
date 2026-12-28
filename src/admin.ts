@@ -117,20 +117,22 @@ export async function adminOverview(): Promise<OverviewCounts> {
     return r.json();
 }
 
-export const FILE_KINDS: { id: string; ar: string }[] = [
-    { id: 'exam', ar: 'Past exam' },
-    { id: 'lecture', ar: 'Lecture' },
-    { id: 'slides', ar: "Doctor's slides" },
-    { id: 'book', ar: 'Faculty book' },
-    { id: 'other', ar: 'Other' },
+/* The Arabic column used to hold the English words, so every Arabic screen showed
+   "Past exam" and "Lecture". Both names are kept and the screen picks by language. */
+export const FILE_KINDS: { id: string; en: string; ar: string }[] = [
+    { id: 'exam', en: 'Past exam', ar: 'امتحان سابق' },
+    { id: 'lecture', en: 'Lecture', ar: 'محاضرة' },
+    { id: 'slides', en: "Doctor's slides", ar: 'سلايدات الدكتور' },
+    { id: 'book', en: 'Faculty book', ar: 'كتاب الكلية' },
+    { id: 'other', en: 'Other', ar: 'أخرى' },
 ];
 
 /* The four buttons inside every course page; file kind ids map to them. */
-export const COURSE_BUTTONS: { kind: string; res: string; ar: string }[] = [
-    { kind: 'exam', res: 'exams', ar: 'Past exams' },
-    { kind: 'lecture', res: 'lectures', ar: 'Lectures' },
-    { kind: 'slides', res: 'slides', ar: "Doctor's slides" },
-    { kind: 'book', res: 'book', ar: 'Faculty book' },
+export const COURSE_BUTTONS: { kind: string; res: string; en: string; ar: string }[] = [
+    { kind: 'exam', res: 'exams', en: 'Past exams', ar: 'امتحانات سابقة' },
+    { kind: 'lecture', res: 'lectures', en: 'Lectures', ar: 'المحاضرات' },
+    { kind: 'slides', res: 'slides', en: "Doctor's slides", ar: 'سلايدات الدكتور' },
+    { kind: 'book', res: 'book', en: 'Faculty book', ar: 'كتاب الكلية' },
 ];
 
 export const courseLabel = (c: [string, string]) => (c[0] ? `${c[0]} ${c[1]}` : c[1]);
