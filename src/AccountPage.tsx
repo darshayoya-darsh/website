@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
-import { useAuth, signOut, signOutAllDevices, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, sessionAal } from './auth';
+import { useAuth, getAuth, signOut, signOutAllDevices, signOutOtherDevices, uploadAvatar, removeAvatar, updateProfile, changePassword, isReauthError, sessionAal } from './auth';
 import { isHeic, toDisplayable, HEIC_FAIL_EN, HEIC_FAIL_AR } from './heic';
 import { pwnedCount } from './pwned';
 import { bylawTracksFor } from './bylaw';
@@ -185,8 +185,14 @@ function AccountDetails() {
             const seen = await pwnedCount(pw);
             if (seen > 0) { setMsg({ k: 'pw', ok: false, t: pickLang('This password has appeared in known data breaches. Choose a different one that you have not used on any other site.', 'كلمة السر دي ظهرت في تسريبات معروفة. اختار كلمة سر تانية مش مستخدمة في أي موقع تاني.') }); return; }
             await changePassword(pw, curPw);
+            /* The reset flow already ends the other sessions; a change from this
+               page must do the same, or a device signed in with the old password
+               keeps working after the student changed it to lock it out. */
+            const others = await signOutOtherDevices(getAuth()?.access_token || '');
             setPw(''); setPw2(''); setCurPw('');
-            setMsg({ k: 'pw', ok: true, t: pickLang('Password changed.', ACC_AR.savedPw) });
+            setMsg({ k: 'pw', ok: true, t: others
+                ? pickLang('Password changed. Every other device signed in to this account has been signed out.', 'تم تغيير كلمة السر، وقفلنا الجلسات على أي جهاز تاني كان فاتح حسابك.')
+                : pickLang('Password changed. We could not sign out the other devices, so sign out there if the old password still works.', 'تم تغيير كلمة السر. بس مش قادرين نقفل الأجهزة التانية، فاعمل خروج منها لو الباسورد القديم لسه شغال.') });
         } catch (ex) {
             if (isReauthError(ex)) { setReauth(true); return; }
             setMsg({ k: 'pw', ok: false, t: humanErr(ex, pickLang('Could not save. Try again.', ACC_AR.errSave)) });
