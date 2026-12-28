@@ -8,7 +8,7 @@ import { pickLang } from './labels';
 import { DEPARTMENTS, PROGRAMS, YEAR_NAMES } from './data';
 import { DAY_AR, fmtTime, getSaved, isoDay, loadSchedule, loadCalendarExams, loadScheduleFiles } from './schedule';
 import type { SlotRow } from './schedule';
-import { fileUrl } from './admin';
+import { openFileTab } from './admin';
 
 /* «يومي» — the student's own day, on the home page.
    Real data only: today's lectures and the next exam come from the schedule of the
@@ -133,7 +133,7 @@ export function DayCard() {
                     <div className="azu-day-year">{schedFile.title}</div>
                     <a className="azu-day-link" href="#" onClick={async (e) => {
                         e.preventDefault();
-                        try { window.open(await fileUrl(schedFile.id), '_blank', 'noopener'); } catch { /* الرابط الموقّع فشل — المستخدم يجرّب من صفحة الجدول */ }
+                        try { await openFileTab(schedFile.id); } catch { /* الرابط الموقّع فشل — المستخدم يجرّب من صفحة الجدول */ }
                     }}>{L('Open the uploaded schedule', 'افتح الجدول المرفوع')} <Icon name="arrow" size={14} /></a>
                 </div>}
                 <div className="azu-day-block azu-day-wide">
@@ -162,7 +162,7 @@ export function DayCard() {
                             <div className="azu-day-course">{schedFile.title}</div>
                             <a className="azu-day-link" href="#" onClick={async (e) => {
                                 e.preventDefault();
-                                try { window.open(await fileUrl(schedFile.id), '_blank', 'noopener'); } catch { /* يجرّب من صفحة الجدول */ }
+                                try { await openFileTab(schedFile.id); } catch { /* يجرّب من صفحة الجدول */ }
                             }}>{L('Open the uploaded timetable', 'افتح الجدول المرفوع')} <Icon name="arrow" size={14} /></a>
                         </div>
                         : <div className="azu-day-empty">{!rows || rows.length === 0

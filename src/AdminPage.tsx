@@ -10,7 +10,7 @@ import { useAuth, mfaStatus, mfaEnroll, mfaVerify, sessionAal } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
-import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
+import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { COMMITTEES } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -456,7 +456,7 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
 
     const open = async (id: number) => {
         setErr('');
-        try { window.open(await fileUrl(id), '_blank'); }
+        try { await openFileTab(id); }
         catch (ex) { setErr(humanErr(ex, 'Could not open the file.')); }
     };
     /* الأرشفة بدل الحذف: الملف بيتشال من العرض ويروح سلة المحذوفات، والتخزين مابيتلمسش.

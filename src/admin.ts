@@ -370,6 +370,24 @@ export async function fileUrl(id: number): Promise<string> {
     return data.url;
 }
 
+/* Opening a file runs a round trip for the signed link, and a tab opened after an
+   await no longer counts as a user gesture, so the browser blocks it. The tab is
+   therefore opened first, while the tap still counts, and pointed at the link when
+   it arrives. If the link fails the tab is closed again and the caller shows its
+   own message; if the browser refused the tab outright the file opens in this one
+   instead of nothing happening at all. */
+export async function openFileTab(id: number): Promise<void> {
+    const tab = typeof window !== 'undefined' ? window.open('', '_blank') : null;
+    try {
+        const url = await fileUrl(id);
+        if (tab && !tab.closed) tab.location.href = url;
+        else window.location.assign(url);
+    } catch (e) {
+        try { if (tab && !tab.closed) tab.close(); } catch { /* already gone */ }
+        throw e;
+    }
+}
+
 export function fmtSize(bytes: number): string {
     if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`;

@@ -104,7 +104,7 @@ const PlannerPage = lazyChunk(() => import('./Planner').then(m => ({ default: m.
 import { STUDY_ENABLED } from './studyEnabled';
 const StudyHelperPage = lazyChunk(() => import('./StudyHelper').then(m => ({ default: m.StudyHelperPage })));
 const MessagePage = lazyChunk(() => import('./MessagePage').then(m => ({ default: m.MessagePage })));
-import { fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
+import { openFileTab, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { loadSubject, type Term as DictTerm } from './dictData';
 import { useResCats, catLabel } from './resStore';
@@ -139,7 +139,7 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
     const open = async (id: number) => {
         setErr(''); setNeedSignIn(false);
         if (!getAuth()) { setNeedSignIn(true); return; }
-        try { window.open(await fileUrl(id), '_blank'); }
+        try { await openFileTab(id); }
         catch (ex) { setErr(humanErr(ex, t('files.open_err'))); }
     };
 
@@ -1091,7 +1091,7 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     const open = async (id: number) => {
         setMsg(''); setNeedSignIn(false);
         if (!getAuth()) { setNeedSignIn(true); return; }
-        try { window.open(await fileUrl(id), '_blank'); } catch (ex) { setMsg(humanErr(ex, t('files.open_err'))); }
+        try { await openFileTab(id); } catch (ex) { setMsg(humanErr(ex, t('files.open_err'))); }
     };
     return { rows: rows as (FileRow & { kind: string })[], loading, open, msg, needSignIn };
 }

@@ -8,10 +8,10 @@ import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES } from './dat
 import { bylawTracksFor } from './bylaw';
 import {
     DAY_ORDER, DAY_AR, KIND_AR, SCHED_AR, fmtTime, loadSchedule, addSlot, deleteSlot, getSaved, saveCohort, buildIcs,
-    loadScheduleFiles, uploadScheduleFile, fileUrl, isoDay, loadCalendar,
+    loadScheduleFiles, uploadScheduleFile, isoDay, loadCalendar,
 } from './schedule';
 import type { SlotRow, SchedType, CalRow } from './schedule';
-import { deleteFile } from './admin';
+import { deleteFile, openFileTab } from './admin';
 import { loadBatchLinks, saveBatchLinks, extractUrl, checkWhatsapp, checkTelegram } from './batchLinks';
 import type { FileRow } from './admin';
 import { humanErr } from './errs';
@@ -127,7 +127,7 @@ export function ScheduleTool() {
     const openFile = async (id: number) => {
         setErr('');
         if (!session) { setErr(t('sch.err_open_signin')); return; }
-        try { window.open(await fileUrl(id), '_blank', 'noopener'); } catch (ex) { setErr(humanErr(ex, t('sch.err_open'))); }
+        try { await openFileTab(id); } catch (ex) { setErr(humanErr(ex, t('sch.err_open'))); }
     };
 
     const save = async () => {

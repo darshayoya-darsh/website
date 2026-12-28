@@ -1,7 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
 import { ensureFreshToken, WORKER_BASE } from './auth';
-import { fileUrl } from './admin';
+import { fileUrl, openFileTab } from './admin';
 import { humanErr } from './errs';
 import { pickLang } from './labels';
 
@@ -173,7 +173,7 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
     }, [doc, isPdf, saved]);
 
     const download = async () => {
-        try { window.open(await fileUrl(item.id), '_blank'); } catch (e) { setErr(humanErr(e, pickLang('Could not download.','مش قادرين نحمّل الملف.'))); }
+        try { await openFileTab(item.id); } catch (e) { setErr(humanErr(e, pickLang('Could not download.','مش قادرين نحمّل الملف.'))); }
     };
     const onVisible = React.useCallback((n: number) => {
         setCur(n);
