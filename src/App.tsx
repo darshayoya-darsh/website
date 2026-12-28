@@ -679,7 +679,7 @@ function SectionGate({ k, children }: { k: string; children: React.ReactNode }) 
         <h1 className="azu-title">{t('acad.closed_title')}</h1>
         <p className="azu-intro" dir="auto">{readLang() === 'ar'
             ? <>القسم ده مش متاح دلوقتي. ارجع لـ<Link to="/">الصفحة الرئيسية</Link> أو جرّب تاني بعد شوية.</>
-            : <>This department is not available right now. Go back to the <Link to="/">home page</Link> or try again later.</>}</p>
+            : <>{pickLang('This department is not available right now.', 'القسم ده مش متاح دلوقتي.')} <Link to="/">{pickLang('Go back to the home page', 'ارجع للصفحة الرئيسية')}</Link> {pickLang('or try again later.', 'أو جرّب تاني بعدين.')}</>}</p>
     </section>;
 }
 
@@ -732,7 +732,7 @@ function SpecialPrograms({ faculty }: { faculty: Faculty }) {
 
         {COMPARE_OPEN && faculty.id !== 'girls-cairo' && <div className="azu-compare">
             <div className="azu-kicker">{t('acad.compare_kicker')}</div>
-            <h3 className="azu-subtitle" dir="auto">Not sure what to choose? Compare the programming and software specializations</h3>
+            <h3 className="azu-subtitle" dir="auto">{pickLang('Not sure what to choose? Compare the programming and software specializations', 'مش عارف تختار إيه؟ قارن بين تخصصات البرمجة والبرمجيات')}</h3>
             <Reveal stagger className="azu-compare-grid">
                 {COMPARE_PROGRAMS.map(c => <div key={c.name} className="azu-compare-card">
                     <div className="azu-compare-name" dir="auto">{c.name}</div>
@@ -920,7 +920,7 @@ function acadCrumb(faculty: Faculty, dept: Dept, year?: number, track?: { ti: nu
 function Flow404({ backTo, backLabel }: { backTo: string; backLabel: string }) {
     return <>
         <div className="azu-kicker">404</div>
-        <h1 className="azu-title">Page not found.</h1>
+        <h1 className="azu-title">{pickLang('Page not found.', 'الصفحة مش موجودة.')}</h1>
         <p><Link to={backTo} className="azu-btn azu-btn-outline">{backLabel}</Link></p>
     </>;
 }
@@ -1051,7 +1051,7 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
         <div className="azu-kicker">{pickLang(dept.en.toUpperCase(), dept.ar)} — {t('acad.year_term', { n: year })} — {t('acad.term', { n: term })}</div>
         <h1 className="azu-title">{readLang() === 'en' ? <>{YEAR_NAMES[year]} · {TERM_NAMES[term]}{tracks.length > 1 ? <bdi dir="rtl" style={{ display: 'block' }}>{track.track}</bdi> : null}</> : <>{tracks.length > 1 ? <>{t('acad.track_label')}<bdi dir="rtl">{track.track}</bdi> · </> : null}{YEAR_NAMES[year]} · {TERM_NAMES[term]}</>}</h1>
         {courses.length === 0
-            ? <div className="azu-empty"><Icon name="books" size={30} /><p>Coming soon. The courses of this track have not been documented yet.</p></div>
+            ? <div className="azu-empty"><Icon name="books" size={30} /><p>{pickLang('Coming soon. The courses of this track have not been documented yet.', 'قريبًا. مقررات الشعبة دي لسه ماتوثقتش.')}</p></div>
             : <>
                 <div className="azu-course-search">
                     <input className="azu-input" dir="auto" value={q} onChange={(e) => setQ(e.target.value)}
