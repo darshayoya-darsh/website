@@ -132,7 +132,9 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
             .catch(() => fetch(q, { headers: { apikey: SUPA_KEY } }))
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error('x'))))
             .then((d) => { if (on) setRows(Array.isArray(d) ? d : []); })
-            .catch(() => { if (on) { setRows([]); setErr(t('files.load_err')); } });
+            /* An outage is not an empty list: rows stays null so the block shows the
+               error instead of "no files", which reads as "the content was removed". */
+            .catch(() => { if (on) { setRows(null); setErr(t('files.load_err')); } });
         return () => { on = false; };
     }, [faculty, track]);
 
@@ -146,7 +148,7 @@ function LiveFiles({ faculty, track, ar }: { faculty: string; track: string; ar:
     const kindLabel = (id: string) => { const k = FILE_KINDS.find((x) => x.id === id); return k ? pickLang(k.en, k.ar) : id; };
     return <div className="azu-block" dir="auto">
         <div className="azu-minihead">{t('files.heading')}: {ar}</div>
-        {rows === null && <p className="azu-admin-note">{t('files.loading')}</p>}
+        {rows === null && !err && <p className="azu-admin-note">{t('files.loading')}</p>}
         {rows !== null && rows.length === 0 && <p className="azu-admin-note">{t('files.empty')}</p>}
         {rows !== null && rows.length > 0 && <div>
             {rows.map((f) => <div key={f.id} className="azu-admin-row">
@@ -1084,6 +1086,9 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     React.useEffect(() => {
         let on = true;
         setLoading(true);
+        /* A different course starts empty: keeping the previous rows showed one
+           course's files under another course's title until the answer arrived. */
+        setRows([]); setMsg('');
         const q = `${SUPA_URL}/rest/v1/files?select=id,title,kind,size_bytes,ext,sort_order&faculty=eq.${faculty}&department=eq.${dept}&year=eq.${year}&course_code=eq.${encodeURIComponent(label)}&status=eq.live&order=sort_order.asc,id.asc&limit=100`;
         fetch(`${WORKER_URL}/files-list?faculty=${encodeURIComponent(faculty)}&dept=${encodeURIComponent(dept)}&year=${year}&course=${encodeURIComponent(label)}`).then(r => { if (!r.ok) throw new Error('x'); return r; }).catch(() => fetch(q, { headers: { apikey: SUPA_KEY } })).then(r => r.ok ? r.json() : Promise.reject(new Error('x'))).then(d => { if (on) setRows(Array.isArray(d) ? d : []); }).catch(() => { if (on) setMsg(t('files.load_err')); }).finally(() => { if (on) setLoading(false); });
         return () => { on = false; };
