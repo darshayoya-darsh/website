@@ -2528,7 +2528,23 @@ export function AdminPage() {
         .map((gr) => ({ ...gr, tabs: gr.tabs.filter((t) => t.id === 'overview' || allowed.has(t.id)) }))
         .filter((gr) => gr.tabs.length > 0);
     const canTab = (t: string) => allowed === null || t === 'overview' || allowed.has(t);
-    const tabVisible = visGroups.some((gr) => gr.tabs.some((t) => t.id === tab));
+    /* بند «الأقسام» (٢٩ ديسمبر): مشرف القسم التعيين كان بيديله تاب قسمه، بس التاب
+       مكانش بيظهر له أصلًا لأن (rescats/sch) كانوا متحطّطين جوه مجموعة السوبر أدمن،
+       فكان بيشوف «نظرة عامة» وبس. دلوقتي تاب القسم بيتضاف من SECTION_TAB —
+       نفس المصدر اللي التعيين بياخد منه — وبيعدّي على نفس بوابة canTab. */
+    const SECTION_TAB_DEF: Record<string, { ar: string; en: string }> = {
+        research: { ar: 'تصنيفات المصادر', en: 'Resource categories' },
+        scholarships: { ar: 'المنح', en: 'Scholarships' },
+    };
+    const extraSectionTabs = Array.from(sections)
+        .map((sec) => SECTION_TAB[sec])
+        .filter((t) => !!t && !!SECTION_TAB_DEF[t])
+        .filter((t) => canTab(t))
+        .filter((t) => !visGroups.some((gr) => gr.tabs.some((x) => x.id === t)));
+    const navGroups = extraSectionTabs.length
+        ? [...visGroups, { ar: pickLang('Your section', 'قسمك'), tabs: extraSectionTabs.map((id) => ({ id: id as Tab, ar: pickLang(SECTION_TAB_DEF[id].en, SECTION_TAB_DEF[id].ar), icon: 'books' as const })) }]
+        : visGroups;
+    const tabVisible = navGroups.some((gr) => gr.tabs.some((t) => t.id === tab));
     const cur: Tab = tabVisible ? tab : 'overview';
     /* المشرف لو فتح تاب مش في نطاقه: منقولهوش لنظرة عامة في صمت — نقول له السبب. */
     const outOfScope = !tabVisible && tab !== 'overview';
@@ -2536,7 +2552,7 @@ export function AdminPage() {
         {head}
         {loadErr && <p className="azu-admin-err" dir="auto" role="alert">{loadErr}</p>}
         <div className="azu-admin-shell">
-            <AdminTabNav groups={visGroups} cur={cur} pick={pick} label={tr('adm.nav_label')} />
+            <AdminTabNav groups={navGroups} cur={cur} pick={pick} label={tr('adm.nav_label')} />
             <div className="azu-admin-main">
                 {outOfScope && <p className="azu-admin-note" dir="auto" role="status">{tr('adm.t.tab_out_of_scope')}</p>}
                 {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} canTab={canTab} />}
