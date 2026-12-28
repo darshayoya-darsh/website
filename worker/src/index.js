@@ -115,17 +115,26 @@ async function fileCatalog(env, token, uid) {
     const catalogCache = { at: 0, text: '' };
     try {
         const kmap = await kindMap(env, token);
+        /* The catalogue only carries the newest 120 files, so it must not tell the
+           assistant that 120 is how many files exist. The real total comes from
+           count=exact on the same request. */
         const r = await fetch(`${env.SUPA_URL}/rest/v1/files?status=eq.live&select=faculty,department,year,course_code,title,kind&order=created_at.desc&limit=120`, {
-            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}` },
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}`, Prefer: 'count=exact' },
         });
         if (!r.ok) return catalogCache.text;
         const rows = await r.json();
+        const cr = r.headers.get('content-range') || '';
+        const totalMatch = /\/(\d+)\s*$/.exec(cr);
+        const total = totalMatch ? Number(totalMatch[1]) : 0;
         let text;
         if (!Array.isArray(rows) || !rows.length) {
             text = 'لا توجد ملفات مرفوعة حتى الآن؛ تُضاف تباعًا.';
         } else {
             const lines = rows.map((f) => `- ${f.course_code}: ${f.title} (${kmap[f.kind] || KIND_AR[f.kind] || f.kind}، ${DEPT_AR[f.department] || f.department}، ${YEAR_AR[f.year] || f.year}، ${FACULTY_AR[f.faculty] || f.faculty})`);
-            text = `عدد الملفات المتاحة الآن ${rows.length}:\n${lines.join('\n')}`;
+            const head = total > rows.length
+                ? `أحدث ${rows.length} ملف من أصل ${total} ملف متاح الآن (الأقدم غير معروض هنا، فلو سأل الطالب عن ملف قديم قل إن القائمة هنا محدودة):`
+                : `عدد الملفات المتاحة الآن ${rows.length}:`;
+            text = `${head}\n${lines.join('\n')}`;
         }
         catalogPut(uid, text);
         return text;
