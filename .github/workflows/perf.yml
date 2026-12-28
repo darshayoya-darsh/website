@@ -20,6 +20,10 @@ jobs:
       - name: تثبيت المكتبات
         working-directory: web
         run: npm ci
+      - name: تثبيت مكتبات الجذر (src/ المشترك بيتحل من node_modules بتاع الجذر)
+        # ٢٩ ديسمبر: نفس سبب فشل ci قبل كده — Rollup مش بيلاقي heic2any لو الجذر مش متثبّت،
+        # فالبناء كان بيفشل عند «بناء نسخة الحي» والـlighthouse كان بيتشال معاه.
+        run: npm ci
       - name: بناء نسخة الحي
         working-directory: web
         env:
@@ -41,6 +45,10 @@ jobs:
           cache-dependency-path: web/package-lock.json
       - name: تثبيت المكتبات
         working-directory: web
+        run: npm ci
+      - name: تثبيت مكتبات الجذر (src/ المشترك بيتحل من node_modules بتاع الجذر)
+        # ٢٩ ديسمبر: نفس سبب فشل ci قبل كده — Rollup مش بيلاقي heic2any لو الجذر مش متثبّت،
+        # فالبناء كان بيفشل عند «بناء نسخة الحي» والـlighthouse كان بيتشال معاه.
         run: npm ci
       - name: بناء نسخة الحي
         working-directory: web
