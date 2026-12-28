@@ -20,6 +20,12 @@ jobs:
         working-directory: web
         run: npm ci
 
+      - name: تثبيت مكتبات الجذر (اللي بيستخدمها src/ المشترك)
+        # ٢٨ ديسمبر: src/ في جذر المستودع، وimports زي heic2any بتتحل من node_modules
+        # بتاع الجذر مش من web/. الـCI كان بيثبّت web/ بس، فالبناء كان بيفشل
+        # (Rollup failed to resolve import "heic2any") وكل الخطوات بعده skipped.
+        run: npm ci
+
       - name: فحص ثغرات الاعتماديات (تقرير فقط)
         # بيعرض الثغرات في سجل البناء من غير ما يوقف الـCI — لحد ما نقرر الترقيات.
         # الحالة ٢٠ ديسمبر ٢٠٢٦: ١٠ ثغرات (٢ critical · ٥ high · ٣ moderate)،
