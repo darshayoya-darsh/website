@@ -14,6 +14,7 @@ const REQ_TIMEOUT_MS = 25000;
 async function send(path: string, init: RequestInit | undefined, authed: boolean, prefix: string): Promise<Response> {
     /* مهلة على كل طلب: أي زر حفظ/إرسال لازم ينتهي بحالة (نجاح أو رسالة)، مايفضلش
        معلّق للأبد لو السيرفر ساكت أو الشبكة بتقطّع. */
+    let lastToken = '';
     const attempt = async () => {
         let token: string;
         try {
@@ -29,6 +30,7 @@ async function send(path: string, init: RequestInit | undefined, authed: boolean
             }
             throw e;
         }
+        lastToken = token;
         const ctl = new AbortController();
         let timer: ReturnType<typeof setTimeout> | undefined;
         /* سباق مع مؤقت، مش abort لوحده: طلب ساكت مش بيرجع حتى بعد الإلغاء في بعض الحالات. */
@@ -60,7 +62,7 @@ async function send(path: string, init: RequestInit | undefined, authed: boolean
         /* Renew once, then try the same request again. If the renewal itself fails the
            session is already cleared by forceNewToken's caller path, so the second
            attempt fails fast and the screen shows the sign-in message. */
-        try { await forceNewToken(); } catch { /* fall through to the error below */ }
+        try { await forceNewToken(lastToken); } catch { /* fall through to the error below */ }
         r = await attempt();
     }
     /* جلسة مرفوضة بعد محاولة التجديد: إشارة واحدة لكل الشاشات، وشريط الدخول بيظهر فوق. */

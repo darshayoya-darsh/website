@@ -571,25 +571,106 @@ export function signOut(): void {
 
 /* A 401 means the server no longer accepts the token even though the JWT says it is
    still valid (revoked, password changed elsewhere, clock skew). Renew once and retry. */
-export async function forceNewToken(): Promise<string> {
+export async function forceNewToken(rejectedToken?: string): Promise<string> {
     /* ٢٨ ديسمبر: ده كان جذر عاصفة التجديد. كل طلب راجع 401 كان بينداء تجديد لوحده،
        فلو عشر طلبات وقعت في نفس اللحظة (وكلها بتحصل مع بعض في اللوحة) بيبقى فيه عشر
-       تجديدات متوازية، وكل تجديد بيدوّر الـrefresh token فيفشل اللي بعده وتخرج الجلسة.
-       بقى: لو فيه تجديد شغال بنضم له، ولو مفيش بنعمل واحد بس ونحترم المسافة بين المحاولات. */
-    if (refreshing) return refreshing;
+       تجديدات متوازية، وكل تجديد بيدوّر الـrefresh token فيفشل اللي بعده وتخرج الجلسة. */
     const s = session;
     if (!s) throw new Error(t('auth.err.session_expired'));
+    /* أهم سطر في العاصفة: لو التوكن اللي اترفض بقى قديم — يعني تاب تاني أو طلب موازي
+       جدّد قبله — مفيش أي داعي لطلب شبكة، نرجّع التوكن الجديد اللي في الإيد. */
+    if (rejectedToken && s.access_token && s.access_token !== rejectedToken) return s.access_token;
+    if (refreshing) return refreshing;
+    /* Backoff: تجديدين فاشلين ورا بعض في دقيقة = السيرفر رافض الـrefresh token.
+       التكرار مش بيصلّح حاجة، بيزوّد الضغط وبيطوّل العاصفة. */
+    if (recentRefreshFailures() >= 2) {
+        if (adoptStoredSession(s.refresh_token)) return forceNewToken();
+        clearSessionIfCurrent(s.refresh_token);
+        throw new Error(t('auth.err.session_expired'));
+    }
     refreshing = (async () => {
+        /* قفل بين التابات: تاب واحد بس بيجدد، والباقي بيستنى النسخة الجديدة بدل ما يضرب السيرفر. */
+        const other = await waitForOtherTabRefresh(s.access_token);
+        if (other) return other;
         const gap = refreshGapLeft();
         if (gap > 0) await new Promise((res) => setTimeout(res, gap));
+        /* jitter: ٣ تابات بتفيق في نفس اللحظة مش لازم يضربوا السيرفر في نفس الميلي ثانية. */
+        await new Promise((res) => setTimeout(res, 40 + Math.random() * 350));
         markRefresh();
-        const data = await refreshTokens(s.refresh_token);
-        const u = await loadProfile(String(data.access_token), data.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
-        setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token), user: u });
-        markRefresh();
-        return String(data.access_token);
+        try {
+            const data = await refreshTokens(s.refresh_token);
+            const u = await loadProfile(String(data.access_token), data.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
+            setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token), user: u });
+            markRefresh();
+            markRefreshOk();
+            return String(data.access_token);
+        } catch (e) {
+            markRefreshFail();
+            throw e;
+        }
     })().finally(() => { refreshing = null; });
     return refreshing;
+}
+
+/* ===== قفل التجديد بين التابات (٢٨ ديسمبر) =====
+   القفل في localStorage لأنه بيبان لكل تابات نفس الموقع، ومعاه عدّاد فشل بيوقف
+   المحاولات المتكررة اللي بتطوّل العاصفة. */
+const REFRESH_LOCK_KEY = 'azu_refresh_lock_v1';
+const REFRESH_FAIL_KEY = 'azu_refresh_fail_v1';
+const LOCK_STALE_MS = 8000;
+const TAB_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+function lockOwner(): { id: string; at: number } | null {
+    try {
+        const raw = localStorage.getItem(REFRESH_LOCK_KEY);
+        if (!raw) return null;
+        const v = JSON.parse(raw) as { id?: string; at?: number };
+        if (!v || !v.id || !v.at) return null;
+        return { id: String(v.id), at: Number(v.at) };
+    } catch { return null; }
+}
+
+function tryLock(): void {
+    try { localStorage.setItem(REFRESH_LOCK_KEY, JSON.stringify({ id: TAB_ID, at: Date.now() })); } catch { /* storage blocked */ }
+}
+
+function recentRefreshFailures(): number {
+    try {
+        const raw = localStorage.getItem(REFRESH_FAIL_KEY);
+        if (!raw) return 0;
+        const v = JSON.parse(raw) as { at?: number; count?: number };
+        if (!v || !v.at || !v.count) return 0;
+        return Date.now() - Number(v.at) < 60000 ? Number(v.count) : 0;
+    } catch { return 0; }
+}
+
+function markRefreshFail(): void {
+    try {
+        const n = recentRefreshFailures();
+        localStorage.setItem(REFRESH_FAIL_KEY, JSON.stringify({ at: Date.now(), count: n + 1 }));
+    } catch { /* storage blocked */ }
+}
+
+function markRefreshOk(): void {
+    try { localStorage.removeItem(REFRESH_FAIL_KEY); } catch { /* storage blocked */ }
+}
+
+/* تاب تاني ماسك القفل؟ نستنى لحد ما يحفظ التوكن الجديد (الـstorage listener بيحدّث
+   الجلسة عندنا) بدل ما نعمل تجديد تاني بيفشل. لو مفيش نتيجة في ٦ ثواني بنكمّل بنفسنا. */
+async function waitForOtherTabRefresh(token: string): Promise<string> {
+    const own = lockOwner();
+    if (own && own.id !== TAB_ID && Date.now() - own.at < LOCK_STALE_MS) {
+        const deadline = Date.now() + 6000;
+        while (Date.now() < deadline) {
+            await new Promise((res) => setTimeout(res, 150));
+            const cur = session;
+            if (cur && cur.access_token && cur.access_token !== token) return cur.access_token;
+            const l = lockOwner();
+            if (!l || Date.now() - l.at >= LOCK_STALE_MS) break;
+        }
+    }
+    tryLock();
+    return '';
 }
 
 /* Access tokens live about an hour. Every API call goes through
