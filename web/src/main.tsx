@@ -52,11 +52,19 @@ createRoot(document.getElementById('root')!).render(
     }
 }
 
-/* بند PWA: service worker + دعوة التثبيت (جذر React منفصل عشان مانلمسش شجرة التطبيق). */
-registerServiceWorker();
-{
+/* بند PWA: service worker + دعوة التثبيت (جذر React منفصل عشان مانلمسش شجرة التطبيق).
+   ٢٩ ديسمبر — سرعة أول رسم: الاتنين دول مش محتاجين قبل أول رسم، وكانوا بيتنفّذوا
+   على الـmain thread في نفس اللحظة اللي الـrender بيبدأ فيها. بقوا بعد ما المتصفح
+   يخلص أول رسم (requestIdleCallback)، ومعاهم مهلة احتياطية ٢ ثانية. */
+function afterFirstPaint(fn: () => void) {
+    const idle = (window as any).requestIdleCallback as undefined | ((cb: () => void, o?: { timeout: number }) => void);
+    if (typeof idle === 'function') idle(fn, { timeout: 2000 });
+    else window.setTimeout(fn, 1200);
+}
+afterFirstPaint(() => {
+    registerServiceWorker();
     const host = document.createElement('div');
     host.id = 'azu-install-host';
     document.body.appendChild(host);
     createRoot(host).render(<><OfflineBanner /><InstallPrompt /></>);
-}
+});
