@@ -2370,8 +2370,21 @@ export function AdminPage() {
             <p><Link to="/signin" className="azu-btn azu-btn-primary">{tr('adm.signin')}</Link></p>
         </section>;
     }
-    if (grants === null && !loadErr) return <section className="azu-section azu-flow">{head}<p dir="auto">{tr('adm.loading')}</p></section>;
-    if (!isSuper && (grants || []).length === 0) {
+    /* A failed load is not "no permission". They are two different facts and the
+       panel said the wrong one: a supervisor whose grants did not arrive (weak
+       connection, a 500 from the API) was told their access had been taken away,
+       and the error banner lives inside the panel that never rendered. */
+    if (grants === null) {
+        return <section className="azu-section azu-flow">{head}
+            {loadErr
+                ? <div dir="auto">
+                    <p className="azu-admin-err" role="alert">{pickLang('Your permissions could not be loaded. Check your connection and try again.', 'مش قادرين نحمّل صلاحياتك. اتأكد من النت وجرّب تاني.')}</p>
+                    <button type="button" className="azu-btn azu-btn-primary" onClick={() => { setLoadErr(''); void reload(); }}>{pickLang('Try again', 'جرّب تاني')}</button>
+                </div>
+                : <p dir="auto">{tr('adm.loading')}</p>}
+        </section>;
+    }
+    if (!isSuper && grants.length === 0) {
         return <section className="azu-section azu-flow">{head}
             <p dir="auto">{tr('adm.no_perm')}</p>
         </section>;
