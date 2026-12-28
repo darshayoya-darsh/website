@@ -84,7 +84,6 @@ export function AdminObservers() {
                     can_create: true,
                     can_review: pos.review,
                     can_publish: pos.publish,
-                    can_delete: pos.remove,
                 },
             };
         }

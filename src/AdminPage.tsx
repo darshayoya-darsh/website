@@ -1076,8 +1076,10 @@ function FacultyAdminsPanel({ grants, facultyIds, requests, reloadAll, dept }: {
 }
 
 
-type Tier = 'super' | 'faculty' | 'dept' | 'cohort';
-const TIER_TXT: Record<Tier, [string, string]> = { super: ['Super admin', 'سوبر أدمن'], faculty: ['Faculty supervisors', 'مشرفو الكليات'], dept: ['Department supervisors', 'مشرفو الأقسام'], cohort: ['Cohort supervisors', 'مشرفو الدفعات'] };
+type Tier = 'super' | 'faculty' | 'dept' | 'cohort' | 'committee';
+/* ٢٨ ديسمبر (بند ٨): مناصب الأنشطة (مقرر/أمين/أمين مساعد) مالهاش scope من التلاتة اللي
+   تحت، فمكانتش بتظهر في «المشرفون الحاليون» خالص. بقى ليها تاب رابع. */
+const TIER_TXT: Record<Tier, [string, string]> = { super: ['Super admin', 'سوبر أدمن'], faculty: ['Faculty supervisors', 'مشرفو الكليات'], dept: ['Department supervisors', 'مشرفو الأقسام'], cohort: ['Cohort supervisors', 'مشرفو الدفعات'], committee: ['Activity positions', 'مناصب الأنشطة'] };
 const tierLabel = (t: Tier) => pickLang(TIER_TXT[t][0], TIER_TXT[t][1]);
 const AUDIT_TXT: Record<string, [string, string]> = {
     'files.insert': ['File upload', 'رفع ملف'], 'files.update': ['File edit', 'تعديل ملف'], 'files.delete': ['File deletion', 'حذف ملف'],
@@ -1108,7 +1110,9 @@ const lastText = (m: Map<string, AuditRow> | null | undefined, email: string) =>
     const r = m.get(email.toLowerCase());
     return r ? `${tr('adm.t.last_activity')}: ${auditAr(r.action)} · ${fmtWhen(r.ts)}` : tr('adm.t.last_activity_none');
 };
-const TIER_SCOPE: Record<Exclude<Tier, 'super'>, Scope> = { faculty: 'faculty', dept: 'track', cohort: 'cohort' };
+const TIER_SCOPE: Record<Exclude<Tier, 'super' | 'committee'>, Scope> = { faculty: 'faculty', dept: 'track', cohort: 'cohort' };
+/* مناصب الأنشطة بتتعرّف بالنوع (kind='family_officer') مش بالـscope. */
+const isActivityTier = (t: Tier) => t === 'committee';
 
 /* One list per tier. Super admin acts directly; faculty and department admins
    send requests that the super admin approves. The database enforces the rules. */
@@ -1133,13 +1137,17 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
     const needle = q.trim().toLowerCase();
     /* صف منحة من غير إيميل كان بيوقّع التاب كله: `g.email.toLowerCase()` على undefined.
        الداتابيز المفروض ما تسمحش بده، بس الصفوف القديمة أو نقص في القراءة بيوصل. */
-    const rows = tier === 'super' ? [] : grants.filter((g) => g.scope === TIER_SCOPE[tier] && (!needle || (g.email || '').toLowerCase().includes(needle)));
+    const rows = tier === 'super' ? []
+        : isActivityTier(tier)
+        ? grants.filter((g) => g.kind === 'family_officer' && (!needle || (g.email || '').toLowerCase().includes(needle)))
+        : grants.filter((g) => g.scope === (TIER_SCOPE as Record<string, Scope>)[tier] && (!needle || (g.email || '').toLowerCase().includes(needle)));
     const supers = (accounts || []).filter((a) => a.role === 'admin' && (!needle || (a.email || '').toLowerCase().includes(needle) || (a.full_name || '').toLowerCase().includes(needle)));
     const pending = new Set(requests.filter((r) => r.status === 'pending' && r.action === 'remove').map((r) => r.target_email + r.scope + r.track + r.year));
     /* Who may act on a row of this tier. */
-    const canAct = tier === 'super' ? root : direct || (tier === 'dept' && isFacultyAdmin) || (tier === 'cohort');
+    const canAct = tier === 'super' ? root : isActivityTier(tier) ? direct : direct || (tier === 'dept' && isFacultyAdmin) || (tier === 'cohort');
     const nextTier = tier === 'cohort' ? 'dept' : tier === 'dept' ? 'faculty' : 'super';
     const canPromote = tier === 'super' ? false
+        : isActivityTier(tier) ? false
         : tier === 'faculty' ? root
         : tier === 'dept' ? direct
         : (direct || isFacultyAdmin);
@@ -1341,7 +1349,9 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
             setLast(m);
         }).catch(() => setLast(new Map()));
     }, [isSuper]);
-    const count = (t: Tier) => t === 'super' ? null : grants.filter((g) => g.scope === TIER_SCOPE[t]).length;
+    const count = (t: Tier) => t === 'super' ? null
+        : isActivityTier(t) ? grants.filter((g) => g.kind === 'family_officer').length
+        : grants.filter((g) => g.scope === (TIER_SCOPE as Record<string, Scope>)[t]).length;
     return <div className="azu-flow">
         <div className="azu-admin-card" dir="auto">
             <h3 className="azu-admin-h">{tr('adm.t.team')}</h3>
@@ -2451,6 +2461,8 @@ export function AdminPage() {
         ...(isSuper ? ['super' as Tier, 'faculty' as Tier] : []),
         ...(isSuper || isFacultyAdmin ? ['dept' as Tier] : []),
         ...(mgr ? ['cohort' as Tier] : []),
+        /* مناصب الأنشطة للسوبر أدمن بس — مفيش صلاحية إدارة عليها لغيره. */
+        ...(isSuper ? ['committee' as Tier] : []),
     ];
     type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
     /* تاب «الأدوات» بيظهر لمالك/مدير اللوحة، ولأي مشرف متعيّن عليه في تاباتـه. */
