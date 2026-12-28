@@ -884,7 +884,9 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 {[1, 2, 3, 4].map((y) => <option key={y} value={y}>{YEAR_NAMES[y]}</option>)}
             </Select>}
         </div>}
-        <PermsPicker scope={scope} value={perms} onChange={setPerms} />
+        {/* الصلاحيات بتتشرح حسب نوع التعيين الفعلي: مشرف الكلية/القسم/الدفعة في الأكاديمك،
+            وأي قسم تاني (تاب) بياخد شرح «مشرف قسم» بدل ما كان بيوريه شرح «مشرف دفعة». */}
+        <PermsPicker scope={section === 'academic' ? scope : 'section'} value={perms} onChange={setPerms} />
         {/* ٢٨ ديسمبر ٢٠٢٦: بلوك «التابات اللي المشرف يقدر يفتحها» اتشال من شاشة الإضافة
             بطلب مصطفى. الافتراضي زي ما كان بالحرف: `tabs` بيفضل null والتابات بتتحدد
             تلقائي على تاب القسم (SECTION_TAB) — مفيش مشرف جديد بياخد كل التابات. */}
