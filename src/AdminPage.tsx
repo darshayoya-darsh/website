@@ -10,7 +10,7 @@ import { useAuth, mfaStatus, mfaEnroll, mfaVerify, sessionAal } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
-import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
+import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, toolAccess, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { COMMITTEES, committeeLabel } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -769,16 +769,24 @@ function TabsPicker({ value, onChange }: { value: string[] | null; onChange: (v:
 
 /* تاب «الأدوات»: هدف إشراف. القايمة بتيجي من نفس مصدر صفحة الأدوات العامة
    (tools.ts) عشان محدش يكتب لستة بالإيد تفرق عن الموقع. */
-function ToolsPanel() {
+function ToolsPanel({ allowed }: { allowed: string[] | null }) {
+    /* بند ١٤: مراقب أداة واحدة بيشوف أدواته بس. allowed = null معناها كل الأدوات. */
+    const shown = allowed === null ? TOOLS : TOOLS.filter((t) => allowed.includes(t.id));
     return <div className="azu-admin-card" dir="auto">
         <h3 style={{ marginTop: 0 }}>{pickLang('Tools', 'الأدوات')}</h3>
         <p className="azu-admin-note">
-            {pickLang(`${TOOLS.length} tools live on the site. This list is the same source the public tools page uses.`,
-                `${TOOLS.length} أداة على الموقع. القايمة دي هي نفس المصدر اللي صفحة الأدوات العامة بتستخدمه، فمفيش أداة تظهر هناك وتغيب هنا.`)}
+            {allowed === null
+                ? pickLang(`${TOOLS.length} tools live on the site. This list is the same source the public tools page uses.`,
+                    `${TOOLS.length} أداة على الموقع. القايمة دي هي نفس المصدر اللي صفحة الأدوات العامة بتستخدمه، فمفيش أداة تظهر هناك وتغيب هنا.`)
+                : pickLang(`You supervise ${shown.length} of the site's ${TOOLS.length} tools. The rest are not yours.`,
+                    `انت مشرف على ${shown.length} أداة من ${TOOLS.length} على الموقع. الباقي مش بتاعك.`)}
         </p>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-            {TOOLS.map((t) => <span key={t.id} className="azu-btn azu-btn-outline azu-btn-sm" style={{ cursor: 'default' }} title={t.id}>{pickLang(t.title, t.titleAr)}</span>)}
+            {shown.map((t) => <span key={t.id} className="azu-btn azu-btn-outline azu-btn-sm" style={{ cursor: 'default' }} title={t.id}>{pickLang(t.title, t.titleAr)}</span>)}
         </div>
+        {allowed !== null && !shown.length && <p className="azu-admin-note" style={{ fontWeight: 600 }}>
+            {pickLang('The tool assigned to you is not on the site list any more. Tell the super admin.', 'الأداة المتعيّن عليها مش موجودة في قايمة الموقع. كلّم السوبر أدمن.')}
+        </p>}
     </div>;
 }
 
@@ -2559,7 +2567,7 @@ export function AdminPage() {
                 {cur === 'exp' && isSuper && <ExpAdmin />}
                 {cur === 'sugg' && isSuper && <SuggAdmin />}
                 {cur === 'msgs' && isSuper && <MessagesAdmin />}
-                {cur === 'tools' && <ToolsPanel />}
+                {cur === 'tools' && <ToolsPanel allowed={toolAccess(g)} />}
                 {cur === 'community' && <AdminCommunity />}
                 {cur === 'actadm' && <AdminActivities />}
                 {cur === 'alumadm' && <AdminAlumni />}

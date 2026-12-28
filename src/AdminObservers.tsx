@@ -4,6 +4,7 @@
    · أمين لجنة (لجنته بس) · أمين مساعد (يبعت للاعتماد). */
 import React from 'react';
 import { addGrant, myGrants, setGrantActivityFlags } from './admin';
+import { TOOLS } from './tools';
 import type { Grant } from './admin';
 import { FACULTIES } from './data';
 import { COMMITTEES } from './newtabs';
@@ -33,18 +34,8 @@ const POSITIONS: Position[] = [
 ];
 
 /* الأدوات اللي ممكن يكون عليها مراقب — نفس معرّفات تاب الأدوات في اللوحة. */
-const TOOL_ITEMS: { id: string; ar: string; en: string }[] = [
-    { id: 'dictionary', ar: 'المعجم', en: 'Dictionary' },
-    { id: 'grapher', ar: 'الجرافر', en: 'Grapher' },
-    { id: 'deck', ar: 'صانع العروض', en: 'Deck maker' },
-    { id: 'planner', ar: 'المخطط', en: 'Planner' },
-    { id: 'calculator', ar: 'الحاسبة', en: 'Calculator' },
-    { id: 'periodic', ar: 'الجدول الدوري', en: 'Periodic table' },
-    { id: 'microscope', ar: 'الميكروسكوب', en: 'Microscope' },
-    { id: 'sky', ar: 'السماء', en: 'Sky' },
-    { id: 'models', ar: 'المجسمات', en: '3D models' },
-    { id: 'study', ar: 'مساعد المذاكرة', en: 'Study helper' },
-];
+/* بند ١٤: القايمة من نفس مصدر الموقع (tools.ts) مش ليستة مكتوبة بالإيد. */
+const TOOL_ITEMS: { id: string; ar: string; en: string }[] = TOOLS.map((t) => ({ id: t.id, ar: t.titleAr, en: t.title }));
 
 const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; noteEn: string }[] = [
     { id: 'community', ar: 'مراقب المجتمع', en: 'Community observer', tab: 'community', noteAr: 'جروبات المجتمع وروابطها والبلاغات.', noteEn: 'Community groups, their links and reports.' },

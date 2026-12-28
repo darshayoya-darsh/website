@@ -190,6 +190,17 @@ export async function myGrants(): Promise<Grant[]> {
     }
 }
 
+/* بند ١٤ (٢٩ ديسمبر): بوابة الأدوات في مكان واحد.
+   بترجّع null معناها «كل الأدوات»، أو قايمة معرّفات الأدوات المسموحة.
+   قاعدة عدم الكسر: صف قسمه 'tools' من غير أداة محددة (أو مشرف مالوش صف أدوات أصلاً)
+   بياخد كل الأدوات — مفيش حد وصوله بيقل. */
+export function toolAccess(grants: Grant[]): string[] | null {
+    const rows = grants.filter((x) => x.section === 'tools');
+    if (!rows.length) return null;
+    if (rows.some((x) => !x.item)) return null;
+    return Array.from(new Set(rows.map((x) => String(x.item))));
+}
+
 export async function addGrant(g: Omit<Grant, 'id'>): Promise<void> {
     await rest('/admin_grants', { method: 'POST', body: JSON.stringify(g) });
 }
