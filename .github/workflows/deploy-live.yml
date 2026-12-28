@@ -1,9 +1,9 @@
 name: deploy-live
 # نشر الحي على GitHub Pages من GitHub Actions بمفتاح GITHUB_TOKEN الرسمي بدل التوكن الواسع.
 # المصدر: فرع live. الناتج: جذر gh-pages، مع الحفاظ على مجلد test/ زي ما هو.
+# ٢٨ ديسمبر ٢٠٢٦: الـtrigger بقى يدوي بالكامل. أي دفع على فرع live مش بينشر تاني.
+# السبب: gh-pages هو اللي بيخدم الموقع، وأي نشر تلقائي من فرع قديم بيمسح شغل أحدث منه.
 on:
-  push:
-    branches: [live]
   workflow_dispatch:
     inputs:
       force_publish:
