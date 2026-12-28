@@ -195,11 +195,15 @@ function Uploader({ grants, isSuper, onUploaded }: { grants: Grant[]; isSuper: b
         if (category !== 'basic' || !department || !year) return [] as { label: string; sub: string }[];
         const seen = new Set<string>(); const out: { label: string; sub: string }[] = [];
         const trackList = bylawTracksFor(faculty, department, Number(year));
+        /* tr is the translation function, so tr.length is its arity (1), not the
+           number of tracks: the condition was never true and the track name never
+           appeared, which left two tracks' courses looking identical in the list. */
+        const manyTracks = trackList.length > 1;
         for (const t of trackList) for (const term of [1, 2]) for (const c of (term === 1 ? t.t1 : t.t2)) {
             const label = courseLabel(c);
             if (seen.has(label)) continue;
             seen.add(label);
-            out.push({ label, sub: `${TERM_NAMES[term]}${tr.length > 1 ? ` — ${t.track}` : ''}` });
+            out.push({ label, sub: `${TERM_NAMES[term]}${manyTracks ? ` — ${t.track}` : ''}` });
         }
         return out;
     }, [category, department, year, faculty]);
