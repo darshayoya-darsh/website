@@ -10,7 +10,7 @@ import { useAuth, mfaStatus, mfaEnroll, mfaVerify, sessionAal } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
-import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
+import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { COMMITTEES } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -2011,9 +2011,27 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         catch (ex) { setErr(humanErr(ex, 'Could not complete.')); }
         finally { setBusyId(''); }
     };
+    /* The list comes one page at a time. It used to stop at 1000 rows with no sign
+       that anything was missing, so an account past the cut simply was not there. */
+    const [more, setMore] = React.useState(true);
+    const [moreBusy, setMoreBusy] = React.useState(false);
     React.useEffect(() => {
-        listAccounts().then(setAccounts).catch((ex) => setErr(humanErr(ex, 'Could not load the accounts.')));
+        listAccounts().then((rows) => { setAccounts(rows); setMore(rows.length >= ACCOUNTS_PAGE); })
+            .catch((ex) => setErr(humanErr(ex, 'Could not load the accounts.')));
     }, []);
+    const loadMore = async () => {
+        if (!accounts || moreBusy) return;
+        setMoreBusy(true); setErr('');
+        try {
+            const rows = await listAccounts(accounts.length);
+            setAccounts((cur) => {
+                const seen = new Set((cur || []).map((x) => x.id));
+                return [...(cur || []), ...rows.filter((x) => !seen.has(x.id))];
+            });
+            setMore(rows.length >= ACCOUNTS_PAGE);
+        } catch (ex) { setErr(humanErr(ex, 'Could not load more accounts.')); }
+        finally { setMoreBusy(false); }
+    };
 
     const needle = q.trim().toLowerCase();
     const shown = (accounts || []).filter((a: AccountRow) => !needle
@@ -2103,6 +2121,9 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
             </div>
         </section>)}
         {accounts && shown.length === 0 && <p className="azu-admin-note">{tr('adm.t.no_matching_results')}</p>}
+        {accounts && more && accounts.length >= ACCOUNTS_PAGE && <button type="button" className="azu-btn azu-btn-outline" disabled={moreBusy} onClick={() => void loadMore()}>
+            {moreBusy ? pickLang('One moment…', 'لحظة…') : pickLang(`Load more accounts (${accounts.length} shown)`, `حمّل حسابات أكتر (معروض ${accounts.length})`)}
+        </button>}
     </div>;
 }
 

@@ -268,8 +268,11 @@ export interface AccountRow {
 }
 
 /* RLS limits this to the super admin (profiles_select_super policy). */
-export async function listAccounts(): Promise<AccountRow[]> {
-    const r = await rest('/profiles?select=id,full_name,email,role,faculty,department,year,created_at&order=created_at.desc&limit=1000');
+/* RLS limits this to the super admin (profiles_select_super policy). One page of
+   1000; the screen asks for the next page instead of stopping silently at 1000. */
+export const ACCOUNTS_PAGE = 1000;
+export async function listAccounts(offset = 0): Promise<AccountRow[]> {
+    const r = await rest(`/profiles?select=id,full_name,email,role,faculty,department,year,created_at&order=created_at.desc&limit=${ACCOUNTS_PAGE}&offset=${offset}`);
     return r.json();
 }
 
