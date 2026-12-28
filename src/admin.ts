@@ -34,6 +34,10 @@ export interface Grant {
     item?: string | null;
     /* تابات اللوحة المسموحة له. null = مفيش تحديد = كل التابات زي الأصل. */
     tabs?: string[] | null;
+    /* ٢٨ ديسمبر: نوع التعيين ولجنته (مناصب الأنشطة). قاعدة قديمة مفيهاش
+       الأعمدة دي → القيمة undefined وكل الحسابات القديمة زي ما هي. */
+    kind?: string | null;
+    committee?: string | null;
 }
 
 export interface FileRow {
@@ -154,8 +158,12 @@ export async function myGrants(): Promise<Grant[]> {
        فالفallback لازم يكون try/catch، مش فحص r.ok.) */
     const cols = 'id,email,scope,faculty,category,track,year,perms';
     /* عمود tabs زي can_publish: موجود على التجريبي، ولو مش موجود على القاعدة بنقرا من غيره. */
-    const q = (withPub: boolean, withSection = true, withTabs = false) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}${withSection ? ',section,item' : ''}${withTabs ? ',tabs' : ''}&order=created_at.desc&limit=500`;
+    const q = (withPub: boolean, withSection = true, withTabs = false, withPost = false) => `/admin_grants?select=${cols}${withPost ? ',kind,committee' : ''}${withPub ? ',can_publish' : ''}${withSection ? ',section,item' : ''}${withTabs ? ',tabs' : ''}&order=created_at.desc&limit=500`;
     if (publishColumn) {
+        try {
+            const r = await rest(q(true, true, true, true));
+            return (await r.json()) as Grant[];
+        } catch { /* kind/committee أو tabs مش موجودين على القاعدة دي */ }
         try {
             const r = await rest(q(true, true, true));
             return (await r.json()) as Grant[];
@@ -186,6 +194,43 @@ export async function myGrants(): Promise<Grant[]> {
 export async function addGrant(g: Omit<Grant, 'id'>): Promise<void> {
     await rest('/admin_grants', { method: 'POST', body: JSON.stringify(g) });
 }
+/* ٢٨ ديسمبر: منصب الأنشطة بتاع المستخدم الحالي. أمين اللجنة بيشوف لجنته بس،
+   ومقرر الأسرة بيشوف كل اللجان. قراءة منفصلة عن myGrants عشان أي قاعدة لسه
+   مفيهاش أعمدة kind/committee متكسرش اللوحة كلها. */
+export interface ActivityPost {
+    faculty: string | null;
+    /* null = كل لجان الكلية (مقرر/مقرر مساعد الأسرة). */
+    committee: string | null;
+    scope: 'faculty' | 'committee';
+    create: boolean;
+    publish: boolean;
+    review: boolean;
+    remove: boolean;
+}
+
+export async function myActivityPost(myEmail?: string | null): Promise<ActivityPost | null> {
+    const me = (myEmail || '').trim().toLowerCase();
+    if (!me) return null;
+    try {
+        const r = await rest('/admin_grants?select=email,kind,scope,faculty,committee,can_create,can_publish,can_review,can_delete&order=created_at.desc&limit=50');
+        const rows = (await r.json()) as { email?: string; kind?: string; scope?: string; faculty?: string | null; committee?: string | null; can_create?: boolean; can_publish?: boolean; can_review?: boolean; can_delete?: boolean }[];
+        /* السوبر أدمن بيقرا كل الصفوف، فالفلترة بالإيميل مش اختيارية. */
+        const mine = (Array.isArray(rows) ? rows : []).filter((x) => x.kind === 'family_officer' && (x.email || '').toLowerCase() === me);
+        if (!mine.length) return null;
+        const head = mine.find((x) => x.scope === 'faculty') || mine.find((x) => x.scope === 'committee');
+        if (!head) return null;
+        return {
+            faculty: head.faculty || null,
+            committee: head.scope === 'faculty' ? null : (head.committee || null),
+            scope: head.scope === 'faculty' ? 'faculty' : 'committee',
+            create: mine.some((x) => !!x.can_create),
+            publish: mine.some((x) => !!x.can_publish),
+            review: mine.some((x) => !!x.can_review),
+            remove: mine.some((x) => !!x.can_delete),
+        };
+    } catch { return null; }
+}
+
 /* تابات اللوحة لمشرف: null = كل التابات زي الأصل. السوبر أدمن بس (RLS على admin_grants). */
 export async function setGrantTabs(id: number, tabs: string[] | null): Promise<void> {
     const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ tabs }), headers: { Prefer: 'return=minimal' } });

@@ -7,6 +7,7 @@ import { useLang } from './i18n';
 import { FACULTIES } from './data';
 import { useAuth } from './auth';
 import { rest } from './api';
+import { myActivityPost, type ActivityPost } from './admin';
 import {
     COMMITTEES, activitySave, activityStatus, activityReorder, joinList, joinDecide,
     alumniReview, alumniAdminAdd, contactList, contactDecide, newTabError, activityStatusText, joinStatusText,
@@ -52,6 +53,22 @@ export function AdminActivities() {
     const [note, setNote] = React.useState('');
     const [reqFor, setReqFor] = React.useState<number | null>(null);
     const [reqs, setReqs] = React.useState<JoinRow[] | null>(null);
+    /* ٢٨ ديسمبر: منصب الأنشطة. أمين اللجنة بيشوف لجنته بس والأزرار اللي منصبه
+       مسموح له بيها؛ مقرر الأسرة بيشوف كل اللجان؛ السوبر أدمن post = null. */
+    const [post, setPost] = React.useState<ActivityPost | null>(null);
+    React.useEffect(() => {
+        let dead = false;
+        myActivityPost(auth?.user.email).then((p) => { if (!dead) setPost(p); }).catch(() => setPost(null));
+        return () => { dead = true; };
+    }, []);
+    const myCommittees = post && post.scope === 'committee' && post.committee
+        ? COMMITTEES.filter((c) => c.id === post.committee) : COMMITTEES;
+    const allowPublish = !post || post.publish;
+    const allowReview = !post || post.review;
+    const allowCreate = !post || post.create;
+    /* الصفوف اللي المنصب بيسمح بشوفتها: أمين اللجنة بيشوف لجنته بس. */
+    const shown = rows === null ? null
+        : (post && post.scope === 'committee' && post.committee ? rows.filter((r) => r.committee === post.committee) : rows);
 
     const load = React.useCallback(async (f: string) => {
         setRows(null); setErr('');
@@ -132,6 +149,13 @@ export function AdminActivities() {
             'You write an activity, send it for review, and it shows to students after it is published. Seats and the join mode decide whether students can ask to join.',
             'بتكتب النشاط، وتبعته للمراجعة، وبيظهر للطلبة بعد النشر. المقاعد وطريقة الانضمام هما اللي بيحددوا إذا كان الطالب يقدر يطلب الانضمام.',
         )}</p>
+        {post && <p className="azu-admin-note" style={{ fontWeight: 600 }}>
+            {post.scope === 'committee'
+                ? L(`Your position: secretary of the ${post.committee ? committeeLabel(post.committee) : ''}. You see and manage that committee only.`,
+                    `منصبك: أمين ${post.committee ? committeeLabel(post.committee) : ''}. بتشوف وتدير اللجنة دي بس.`)
+                : L('Your position: family head. You manage every committee in the faculty.',
+                    'منصبك: مقرر الأسرة. بتدير كل لجان الكلية.')}
+        </p>}
 
         {isSuper && <label className="azu-field">{L('Faculty', 'الكلية')}
             <select className="azu-input" value={fac} onChange={(e) => setFac(e.target.value)}>
@@ -147,16 +171,16 @@ export function AdminActivities() {
         </div>}
 
         {!err && <>
-            <button type="button" className="azu-cbtn primary" onClick={() => { setForm({ ...blank }); setOpenForm(!openForm); }}>
+            {allowCreate && <button type="button" className="azu-cbtn primary" onClick={() => { setForm({ ...blank, committee: myCommittees[0]?.id || blank.committee }); setOpenForm(!openForm); }}>
                 {openForm ? L('Close the form', 'اقفل الفورم') : L('Add an activity', 'أضف نشاط')}
-            </button>
+            </button>}
 
             {openForm && <form className="azu-comm-form" onSubmit={submit}>
                 <h4 className="azu-comm-formh">{form.id ? L('Edit activity', 'تعديل نشاط') : L('New activity', 'نشاط جديد')}</h4>
                 <div className="azu-comm-formgrid">
                     <label className="azu-field">{L('Committee', 'اللجنة')}
                         <select className="azu-input" value={form.committee} onChange={(e) => setForm({ ...form, committee: e.target.value })}>
-                            {COMMITTEES.map((c) => <option key={c.id} value={c.id}>{L(c.en, c.ar)}</option>)}
+                            {myCommittees.map((c) => <option key={c.id} value={c.id}>{L(c.en, c.ar)}</option>)}
                         </select>
                     </label>
                     <label className="azu-field">{L('Title (English)', 'العنوان (إنجليزي)')}<input className="azu-input" dir="ltr" value={form.title_en} onChange={(e) => setForm({ ...form, title_en: e.target.value })} required maxLength={140} /></label>
@@ -202,14 +226,14 @@ export function AdminActivities() {
             </label>
 
             {rows === null && <p className="azu-admin-note" role="status">{L('Loading…', 'بيحمّل…')}</p>}
-            {rows !== null && rows.length === 0 && <div className="azu-comm-card is-quiet">
-                <h3 className="azu-comm-h">{L('No activities in this faculty yet', 'لسه مفيش أنشطة في الكلية دي')}</h3>
+            {shown !== null && shown.length === 0 && <div className="azu-comm-card is-quiet">
+                <h3 className="azu-comm-h">{post && post.scope === 'committee' ? L('No activities in your committee yet', 'لسه مفيش أنشطة في لجنتك') : L('No activities in this faculty yet', 'لسه مفيش أنشطة في الكلية دي')}</h3>
                 <p className="azu-comm-p">{L('Add the first one above. Students see nothing until it is published.',
                     'ضيف أول نشاط فوق. الطلبة مش بيشوفوا حاجة لحد النشر.')}</p>
             </div>}
 
             {rows !== null && COMMITTEES.map((c) => {
-                const list = rows.filter((r) => r.committee === c.id);
+                const list = (shown || []).filter((r) => r.committee === c.id);
                 if (!list.length) return null;
                 return <div key={c.id} className="azu-comm-block">
                     <h4 className="azu-comm-formh">{L(c.en, c.ar)}</h4>
@@ -227,9 +251,9 @@ export function AdminActivities() {
                                 /* المرفوض لازم يرجع مسودة الأول: الـtrigger مسموح له draft/archived بس. */
                                 ? act(`st${a.id}`, async () => { await activityStatus(a.id, 'draft'); return activityStatus(a.id, 'pending'); }, L('Status updated.', 'الحالة اتحدثت.'))
                                 : decide(a, 'pending')}>{L('Send for review', 'ابعت للمراجعة')}</button>}
-                            {(a.status === 'pending' || a.status === 'draft') && <button type="button" className="azu-cbtn sm primary" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'published')}>{L('Publish', 'انشر')}</button>}
-                            {a.status === 'pending' && <button type="button" className="azu-cbtn sm danger" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'rejected')}>{L('Reject', 'ارفض')}</button>}
-                            {a.status === 'published' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'archived')}>{L('Archive', 'أرشف')}</button>}
+                            {allowPublish && (a.status === 'pending' || a.status === 'draft') && <button type="button" className="azu-cbtn sm primary" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'published')}>{L('Publish', 'انشر')}</button>}
+                            {allowReview && a.status === 'pending' && <button type="button" className="azu-cbtn sm danger" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'rejected')}>{L('Reject', 'ارفض')}</button>}
+                            {allowPublish && a.status === 'published' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'archived')}>{L('Archive', 'أرشف')}</button>}
                             {a.join_mode === 'request' && <button type="button" className="azu-cbtn sm" onClick={() => openReqs(a.id)}>{L('Join requests', 'طلبات الانضمام')}</button>}
                             {i > 0 && <button type="button" className="azu-cbtn sm ghost" aria-label={L('Move up', 'حرّك لفوق')} disabled={busy === `mv${a.id}`} onClick={() => move(a, -1)}>↑</button>}
                             {i < list.length - 1 && <button type="button" className="azu-cbtn sm ghost" aria-label={L('Move down', 'حرّك لتحت')} disabled={busy === `mv${a.id}`} onClick={() => move(a, 1)}>↓</button>}

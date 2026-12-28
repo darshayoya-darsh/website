@@ -12,7 +12,7 @@ import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
 import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
-import { COMMITTEES } from './newtabs';
+import { COMMITTEES, committeeLabel } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
 import { OPP_SECTION_AR, OPP_STATE_AR2 } from './ar3';
 import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
@@ -57,13 +57,27 @@ const trackKind = (category: string) => category === 'special' ? tr('adm.t.progr
 const kindName = (id: string) => { const c = getResCats().find((k) => k.id === id); if (c) return catLabel(c); const fallback = FILE_KINDS.find((k) => k.id === id); if (fallback && id !== 'other') return pickLang(fallback.en, fallback.ar); if (id === 'other') return pickLang('Other', 'أخرى'); if (id === 'sched_lecture') return pickLang('Lecture schedule', 'جدول المحاضرات'); if (id === 'sched_exam') return pickLang('Exam schedule', 'جدول الامتحانات'); return id; };
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
+    /* القاعدة بتسمح بـ scope = committee / item / all، ونوع Scope في admin.ts
+       لسه الأربعة القديمة. بنقارن كنص عشان ما نوسّعش النوع ونكسر LEVEL_INFO. */
+    const sc: string = g.scope;
     if (g.scope === 'section') {
         const sec = SECTION_DEFS.find((x) => x.id === (g.section || ''));
         const it = sec?.items?.find((x) => x.id === (g.item || ''));
         const secName = sec ? pickLang(sec.en, sec.ar) : (g.section || '');
         return it ? `${secName} · ${pickLang(it.en, it.ar)}` : secName;
     }
-    if (g.scope === 'faculty') return `${tr('adm.t.faculty_of')}${facultyName(g.faculty)}`;
+    if (g.scope === 'faculty') return g.kind === 'family_officer'
+        ? `${pickLang('Family head', 'مقرر الأسرة')} — ${facultyName(g.faculty)}`
+        : `${tr('adm.t.faculty_of')}${facultyName(g.faculty)}`;
+    /* ٢٨ ديسمبر: منصب على لجنة واحدة، وعنصر جوه قسم (تولز). قبل كده كانوا
+       بيقعوا في فرع «دفعة» ويطلعوا باسم قسم فاضي والفرقة الأولى. */
+    if (sc === 'committee') return `${pickLang('Committee secretary', 'أمين لجنة')} · ${committeeLabel(g.committee || '')} — ${facultyName(g.faculty)}`;
+    if (sc === 'item' || sc === 'all') {
+        const sec = SECTION_DEFS.find((x) => x.id === (g.section || ''));
+        const it = sec?.items?.find((x) => x.id === (g.item || ''));
+        const secName = sec ? pickLang(sec.en, sec.ar) : (g.section || '');
+        return it ? `${secName} · ${pickLang(it.en, it.ar)}` : secName;
+    }
     if (g.scope === 'track') return `${trackKind(cat)} ${trackName(cat, g.track || '')} — ${facultyName(g.faculty)}`;
     return `${trackKind(cat)} ${trackName(cat, g.track || '')}, ${YEAR_NAMES[g.year || 1]} — ${facultyName(g.faculty)}`;
 };
