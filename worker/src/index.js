@@ -261,7 +261,6 @@ const ALLOWED_TYPES = new Set([
     'image/png',
     'image/webp',
 ]);
-const FILE_KINDS_HINT = 'exam, lecture, slides, book, other, sched_lecture, sched_exam';
 const KIND_ALWAYS = new Set(['other', 'sched_lecture', 'sched_exam']);
 let kindsCache = { at: 0, map: null };
 /* Course-page categories live in the resource_categories table (super admin managed); cache 5 minutes. */
