@@ -317,6 +317,7 @@ Object.assign(STRINGS, {
     'msg.from': { en: 'Your email (optional)', ar: 'بريدك (اختياري)' },
     'msg.problem': { en: 'Describe the problem', ar: 'اوصف المشكلة' },
     'msg.body': { en: 'Your message', ar: 'رسالتك' },
+    'msg.sending': { en: 'Sending…', ar: 'بيبعت…' },
     'msg.sent': { en: 'Your message was sent. Thank you.', ar: 'رسالتك اتبعتت. شكرا لك.' },
     'msg.failed': { en: 'We could not send your message just now. Your text is still here, so you can try again in a moment.', ar: 'مقدرناش نبعت رسالتك دلوقتي. نصك لسه موجود، جرب تاني بعد لحظة.' },
     'msg.signin': { en: 'Sign in to send a message from this page.', ar: 'سجل الدخول عشان تبعت رسالة من الصفحة دي.' },
