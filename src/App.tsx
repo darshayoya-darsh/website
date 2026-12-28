@@ -104,7 +104,9 @@ const PlannerPage = lazyChunk(() => import('./Planner').then(m => ({ default: m.
 import { STUDY_ENABLED } from './studyEnabled';
 const StudyHelperPage = lazyChunk(() => import('./StudyHelper').then(m => ({ default: m.StudyHelperPage })));
 const MessagePage = lazyChunk(() => import('./MessagePage').then(m => ({ default: m.MessagePage })));
-import { openFileTab, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
+/* fileUrl لازم تتستورد: زر «تحميل المقرر للأوفلاين» بينداها، وكانت غير معرّفة هنا
+   فكان بيرمي ReferenceError أول ما الطالب يضغطه. */
+import { openFileTab, fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { loadSubject, type Term as DictTerm } from './dictData';
 import { useResCats, catLabel } from './resStore';
