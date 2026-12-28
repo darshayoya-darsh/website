@@ -1,4 +1,5 @@
 import React from 'react';
+import { fetchContent } from './contentUrl';
 import { SUPA_URL, SUPA_KEY } from './auth';
 import { CONTACT_EMAIL } from './data';
 import type { Lang } from './i18n';
@@ -144,7 +145,26 @@ export function loadSite(): Promise<SiteState> {
             return Promise.resolve(cache);
         } catch { /* نسخة قديمة أو تالفة: بنقرأ من الشبكة */ }
     }
-    return fetchSite();
+    inflight = fetchStaticBundle().then((s) => {
+        if (s) { cache = s; loaded = true; listeners.forEach((fn) => fn(cache)); return s; }
+        inflight = null;
+        return fetchSite();
+    });
+    return inflight;
+}
+
+/* الحزمة الثابتة: نفس الثمانية جداول في ملف واحد على كاش الشبكة (content/site-bundle.json).
+   بتتحمّل مرة واحدة وبتتخزن في المتصفح بنفس كاش العشر دقايق. لو الملف مش موجود أو تالف،
+   بنرجع للطريقة القديمة (٨ طلبات على قاعدة البيانات) — يعني الفشل مش بيمنع المحتوى. */
+async function fetchStaticBundle(): Promise<SiteState | null> {
+    try {
+        const j = await fetchContent<{ v: number; text?: unknown[]; sw?: unknown[]; prog?: unknown[]; faq?: unknown[]; lab?: unknown[]; res?: unknown[]; dict?: unknown[]; eln?: unknown[] }>('site-bundle');
+        if (!j) return null;
+        if (!j || j.v !== 1 || !Array.isArray(j.text) || !Array.isArray(j.prog)) return null;
+        const parsed = parse({ text: j.text, sw: j.sw || [], prog: j.prog, faq: j.faq || [], faqErr: false, lab: j.lab || [], res: j.res || [], dict: j.dict || [], eln: j.eln || [] } as Parameters<typeof parse>[0]);
+        writeCache<RawSite>(SITE_CACHE, { text: j.text, sw: j.sw || [], prog: j.prog, faq: j.faq || [], lab: j.lab || [], res: j.res || [], dict: j.dict || [], eln: j.eln || [] });
+        return parsed;
+    } catch { return null; }
 }
 
 function fetchSite(): Promise<SiteState> {

@@ -143,9 +143,17 @@ export const alumniAdminAdd = (payload: Record<string, unknown>) =>
 /* عدّاد "مستنيين الموافقة" في لوحة الإدارة. بيقرأ نفس الجدول اللي اللوحة بتقرأ منه،
    فالحماية (RLS) هي اللي بتحدد النطاق: مشرف الكلية بيشوف كليته، والسوبر بيشوف الكل. */
 export async function alumniQueueCount(): Promise<number> {
-    const r = await rest('/alumni_profiles?select=id&deleted_at=is.null&status=in.(pending,draft)&limit=500');
-    const j = await r.json();
-    return Array.isArray(j) ? j.length : 0;
+    /* ٢٧ ديسمبر: كان بيسحب لحد ٥٠٠ صف عشان يعدّهم — قراءة كاملة للجدول عشان رقم واحد.
+       بقى HEAD مع count=exact: السيرفر بيرجّع العدد في الهيدر ومفيش أي صف بيتنقل. */
+    try {
+        const r = await rest('/alumni_profiles?select=id&deleted_at=is.null&status=in.(pending,draft)&limit=1', {
+            method: 'HEAD',
+            headers: { Prefer: 'count=exact', Range: '0-0' },
+        });
+        const cr = r.headers.get('content-range') || '';
+        const n = Number(cr.split('/')[1]);
+        return Number.isFinite(n) && n >= 0 ? n : 0;
+    } catch { return 0; }
 }
 export const contactRequest = (alumniId: number, purpose: string, message: string) =>
     rpc<{ ok: boolean; id: number; status: ContactStatus; reaches_alumni_in_app: boolean }>('alumni_contact_request', { p_alumni_id: alumniId, p_purpose: purpose, p_message: message });

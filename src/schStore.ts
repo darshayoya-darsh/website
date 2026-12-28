@@ -1,4 +1,5 @@
 import React from 'react';
+import { fetchContent } from './contentUrl';
 import { SUPA_URL, SUPA_KEY } from './auth';
 import { FALLBACK_UPDATED } from './fallback';
 import { readCache, writeCache, clearCache } from './cache';
@@ -52,7 +53,22 @@ function load(): Promise<Scholarship[]> {
             inflight = import('./scholarships').then(({ setScholarships }) => { setScholarships(cache!); return cache!; });
             return inflight;
         }
-        inflight = fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&deleted_at=is.null&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
+        /* المنح بقت ملف ثابت (content/scholarships.json). نفس نمط الأخبار: ملف أولًا،
+           وقاعدة البيانات لو الملف مش موجود. */
+        inflight = (async () => {
+            try {
+                const j = await fetchContent('scholarships');
+                if (j) {
+                    if (Array.isArray(j.rows) && j.rows.length) {
+                        cache = (j.rows as SchRow[]).map(rowToSch);
+                        writeCache(SCH_CACHE, cache);
+                        const { setScholarships } = await import('./scholarships');
+                        setScholarships(cache);
+                        return cache;
+                    }
+                }
+            } catch { /* fall through to the database */ }
+            return fetch(`${SUPA_URL}/rest/v1/scholarships?select=${SCH_COLS}&pub=eq.published&deleted_at=is.null&order=sort.asc,id.asc&limit=500`, { headers: { apikey: SUPA_KEY } })
             .then((r) => { if (!r.ok) throw new Error('sch'); return r.json(); })
             .then(async (rows: SchRow[]) => {
                 if (!Array.isArray(rows)) throw new Error('sch');
@@ -76,6 +92,7 @@ function load(): Promise<Scholarship[]> {
                 cache = SCHOLARSHIPS;
                 return cache;
             });
+        })();
     }
     return inflight;
 }

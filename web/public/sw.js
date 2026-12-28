@@ -49,14 +49,25 @@ self.addEventListener('fetch', (e) => {
         return;
     }
 
-    /* أصول بأسماء فيها هاش: الكاش الأول (الاسم بيتغيّر مع كل بناء). */
+    /* أصول بأسماء فيها هاش: الشبكة الأول، والكاش احتياطي.
+       ٢٧ ديسمبر: كان الكاش الأول، ولو الشبكة رجّعت خطأ أثناء النشر (404/503) كان
+       الخطأ بيعدّي للـchunk فيفشل تحميل الراوت ويطلع «الصفحة محتاجة تحديث».
+       دلوقتي: نجيب من الشبكة، نخزّن الرد السليم بس، ولو الشبكة فشلت نرجع المخزّن. */
     if (/\/assets\//.test(u.pathname)) {
         e.respondWith((async () => {
-            const hit = await caches.match(req);
-            if (hit) return hit;
-            const r = await fetch(req);
-            if (r.ok) (await caches.open(ASSETS)).put(req, r.clone());
-            return r;
+            try {
+                const r = await fetch(req);
+                if (r && r.ok) {
+                    const c = await caches.open(ASSETS);
+                    c.put(req, r.clone()).catch(() => {});
+                    return r;
+                }
+                const hit = await caches.match(req);
+                return hit || r;
+            } catch {
+                const hit = await caches.match(req);
+                return hit || Response.error();
+            }
         })());
         return;
     }

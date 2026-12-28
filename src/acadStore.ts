@@ -3,6 +3,7 @@ import { SUPA_URL, SUPA_KEY } from './auth';
 import { setAcad } from './bylaw';
 import type { BylawTrack } from './bylaw';
 import { buildAcad, type AcadRow } from './acadRows';
+import { fetchContent } from './contentUrl';
 export { buildAcad, type AcadRow } from './acadRows';
 
 const COLS = 'faculty,dept,year,track,track_pos,term,pos,code,name';
@@ -17,6 +18,23 @@ async function loadStaticCatalog(): Promise<Map<string, BylawTrack[]>> {
     const data = await r.json();
     if (data.version !== 1 || !Array.isArray(data.groups) || !data.groups.length) throw new Error('invalid catalog snapshot');
     return new Map(data.groups);
+}
+
+/* المحتوى المشترك بقى ملف ثابت على الشبكة (content/courses.json) بيتولّد من قاعدة البيانات.
+   الملف بيتحمّل مرة واحدة وبيتخزن في المتصفح بنفس بصمة الجدول، فكل زيارة بعد كده بتاخد
+   الملف من الكاش (٣٩١ كيلو خام ≈ ٧٠ كيلو مضغوط) بدل خمس طلبات على قاعدة البيانات.
+   لو الملف مش موجود أو ناقص، بنرجع لطريق قاعدة البيانات القديم زي ما هو. */
+const CONTENT_BASE = (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL || '/website/';
+async function loadStaticCourses(): Promise<{ at: string; rows: AcadRow[] } | null> {
+    try {
+        const j = await fetchContent('courses');
+        if (!j) return null;
+        if (!j || j.v !== 1 || !Array.isArray(j.rows) || j.rows.length < 100) return null;
+        const rows = j.rows.map((a: (string | number)[]) => ({
+            faculty: a[0], dept: a[1], year: a[2], track: a[3], track_pos: a[4], term: a[5], pos: a[6], code: a[7], name: a[8],
+        })) as AcadRow[];
+        return { at: String(j.at || ''), rows };
+    } catch { return null; }
 }
 
 let loaded = 0;
@@ -84,6 +102,18 @@ export function loadAcad(force = false): Promise<number> {
     if (force) inflight = null;
     if (!inflight) {
         inflight = (async () => {
+            const snap = await loadStaticCourses();
+            if (snap && snap.rows.length >= 100) {
+                const stamp = 'static:' + snap.at;
+                const c = readCache();
+                const rows = !force && c && c.stamp === stamp && c.rows.length >= 100 ? c.rows : snap.rows;
+                if (rows !== snap.rows) {
+                    /* نفس بصمة الملف: مفيش داعي نعيد الكتابة */
+                } else writeCache({ stamp, rows });
+                setAcad(buildAcad(rows));
+                loaded += 1;
+                return loaded;
+            }
             const { stamp, count } = await acadStamp();
             if (!force) {
                 const c = readCache();

@@ -114,11 +114,15 @@ async function askStudy(body: unknown, signal?: AbortSignal) {
             throw err;
         }
         if (res.status === 429) throw new StudyError(t('st.err_cap'));
-        /* Translate by status: the Worker's own wording is English and would land
-           inside an Arabic page. The raw text stays in the console for diagnosis. */
+        /* الكود اللي الـWorker بيرجّعه هو اللي بيحدد الرسالة: «الخدمة مضغوطة» غير
+           «الملف أكبر من الحد» غير «الملف مفيهوش نص». نص الـWorker عمره ما بيوصل للطالب. */
         if (typeof data?.error === 'string' && data.error.trim()) console.error('[study]', res.status, data.error.trim());
+        const code = typeof data?.error === 'string' ? data.error : '';
+        if (code === 'too_long') throw new StudyError(t('st.err_toolong'));
+        if (code === 'no_text') throw new StudyError(t('st.err_notext'));
+        if (code === 'no_question') throw new StudyError(t('st.err_noquestion'));
+        if (code === 'busy' || res.status === 503) throw new StudyError(t('st.err_off'));
         if (res.status === 400) throw new StudyError(t('st.err_badreq'));
-        if (res.status === 503) throw new StudyError(t('st.err_off'));
         throw new StudyError(t('st.err_pack'));
     }
     if (!data || typeof data !== 'object') throw new StudyError(t('st.err_read'));

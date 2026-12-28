@@ -10,13 +10,7 @@ import { useAuth, mfaStatus, mfaEnroll, mfaVerify, sessionAal } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
-import {
-    Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow,
-    myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn,
-    listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs,
-    uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch,
-    NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput,
-} from './admin';
+import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, fileUrl, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { COMMITTEES } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -25,6 +19,7 @@ import { listOppsAdmin, saveOpp, deleteOpp } from './admin';
 import { ConfirmDialog } from './ConfirmDialog';
 import { t as tr, useLang, dateLoc } from './i18n';
 import { pickLang, yearLabel, cityLabel } from './labels';
+import { SearchMissAdmin } from './SearchMissAdmin';
 import { plural } from './plural';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
@@ -36,6 +31,7 @@ import { AdminActivities, AdminAlumni } from './AdminNewTabs';
 import { alumniQueueCount } from './newtabs';
 import { AcadAdmin } from './AdminAcad';
 import { ResCatsAdmin } from './AdminResCats';
+import { AdminObservers } from './AdminObservers';
 import { SiteContentAdmin } from './SiteContentAdmin';
 import { NotifAdmin } from './NotifAdmin';
 import { useResCats, getResCats, loadResCats, catLabel } from './resStore';
@@ -678,6 +674,7 @@ export const TAB_DEFS: { group: string; groupEn: string; tabs: { id: string; ar:
     ] },
     { group: 'الفريق والطلبات', groupEn: 'Team and requests', tabs: [
         { id: 'admins', ar: 'إضافة مشرف', en: 'Add an admin' },
+        { id: 'observers', ar: 'إضافة مراقب', en: 'Add an observer' },
         { id: 'team', ar: 'المشرفون الحاليون', en: 'Current supervisors' },
         { id: 'approvals', ar: 'الموافقات', en: 'Approvals' },
         { id: 'changes', ar: 'طلبات تغيير البيانات', en: 'Academic change requests' },
@@ -1877,39 +1874,6 @@ function GradeScaleAdmin() {
 
 
 /* تقرير البحث من غير نتيجة: أكتر الكلمات اللي الطلبة دوّروا عليها ومالقوش حاجة. */
-function SearchMissAdmin() {
-    useLang();
-    const L = pickLang;
-    const [rows, setRows] = React.useState<SearchMissRow[] | null>(null);
-    const [err, setErr] = React.useState('');
-    React.useEffect(() => { listSearchMisses().then(setRows).catch(() => setErr(L('The report could not be loaded.', 'مش قادر أحمّل التقرير.'))); }, []);
-    if (err) return <p className="azu-admin-err" role="alert">{err}</p>;
-    if (!rows) return <p className="azu-admin-note">{L('Loading…', 'بيحمّل…')}</p>;
-    const groups = new Map<string, { term: string; n: number; last: string; langs: Set<string> }>();
-    for (const r of rows) {
-        const g = groups.get(r.term) || { term: r.term, n: 0, last: r.created_at, langs: new Set<string>() };
-        g.n += 1;
-        if (r.lang) g.langs.add(r.lang);
-        if (r.created_at > g.last) g.last = r.created_at;
-        groups.set(r.term, g);
-    }
-    const top = [...groups.values()].sort((a, b) => b.n - a.n).slice(0, 50);
-    return <div className="azu-admin-card">
-        <h3 className="azu-admin-h">{L('Searches with no result', 'بحث بلا نتيجة')}</h3>
-        <p className="azu-admin-note">{L(`${rows.length} misses recorded, ${groups.size} different words. Showing the ${top.length} most frequent.`, `${rows.length} تسجيل، ${groups.size} كلمة مختلفة. بنعرض أكتر ${top.length} كلمة.`)}</p>
-        {top.length === 0 && <p className="azu-admin-note">{L('Nothing yet. A word is recorded when a student searches and gets no result.', 'لسه مفيش. الكلمة بتتسجل لما الطالب يدوّر ومالقاش نتيجة.')}</p>}
-        <div className="azu-admin-bars">
-            {top.map((g) => {
-                const pct = top[0] ? Math.round((g.n / top[0].n) * 100) : 0;
-                return <div className="azu-admin-bar-row" key={g.term}>
-                    <span className="azu-admin-bar-label" dir="auto">{g.term}</span>
-                    <span className="azu-admin-bar-track"><span className="azu-admin-bar-fill" style={{ width: `${pct}%` }} /></span>
-                    <b className="azu-admin-badge">{g.n}</b>
-                </div>;
-            })}
-        </div>
-    </div>;
-}
 
 function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, facultyIds, requests, reload, go, canTab }: {
     role: string; g: Grant[]; files: FileRow[]; mineFiles: FileRow[]; isSuper: boolean; isFacultyAdmin: boolean; facultyIds: string[];
@@ -2274,7 +2238,49 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'misses' | 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes' | 'tools';
+type Tab = 'misses' | 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes' | 'tools' | 'observers';
+
+/* شريط تابات لوحة الإدارة. على الموبايل بيتسكرول أفقياً، والسهم بيبان بس لما يبقى
+   فيه تابات مخفية في الاتجاه ده، عشان يبان إن فيه كمان بدل ما التاب يتقص وخلاص.
+   مكوّن منفصل عشان الهوكس متتصلش بعد return مبكر في لوحة الإدارة. */
+type AdminTabItem = { id: Tab; ar: string; icon: string; badge?: number };
+function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs: AdminTabItem[] }[]; cur: Tab; pick: (t: Tab) => void; label: string }) {
+    const navRef = React.useRef<HTMLElement | null>(null);
+    const [edges, setEdges] = React.useState({ start: false, end: false });
+    const sync = React.useCallback(() => {
+        const n = navRef.current;
+        if (!n) return;
+        const max = n.scrollWidth - n.clientWidth;
+        if (max <= 2) { setEdges({ start: false, end: false }); return; }
+        const at = Math.abs(n.scrollLeft);
+        setEdges({ start: at > 2, end: at < max - 2 });
+    }, []);
+    React.useEffect(() => {
+        sync();
+        window.addEventListener('resize', sync);
+        return () => window.removeEventListener('resize', sync);
+    }, [sync, cur]);
+    const nudge = (next: boolean) => {
+        const n = navRef.current;
+        if (!n) return;
+        const rtl = getComputedStyle(n).direction === 'rtl';
+        n.scrollBy({ left: 240 * (next ? 1 : -1) * (rtl ? -1 : 1), behavior: 'smooth' });
+    };
+    return <div className={`azu-admin-navwrap${edges.start ? ' is-start' : ''}${edges.end ? ' is-end' : ''}`}>
+        <nav ref={navRef} className="azu-admin-nav" dir="auto" aria-label={label} onScroll={sync}>
+            {groups.map((gr, gi) => <React.Fragment key={gi}>
+                {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
+                {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}
+                    aria-label={t.ar} aria-describedby={t.badge ? `azu-tab-count-${t.id}` : undefined}>
+                    <Icon name={t.icon as never} size={16} /> <span>{t.ar}</span>
+                    {!!t.badge && <span className="azu-admin-badge" id={`azu-tab-count-${t.id}`} aria-label={pickLang(`${t.badge} new request`, `${t.badge} طلب جديد`)}>{t.badge}</span>}
+                </button>)}
+            </React.Fragment>)}
+        </nav>
+        {edges.end && <button type="button" className="azu-admin-navmore is-next" aria-label={pickLang('More tabs', 'تابات كمان')} onClick={() => nudge(true)}><Icon name="arrow" size={16} /></button>}
+        {edges.start && <button type="button" className="azu-admin-navmore is-prev" aria-label={pickLang('Previous tabs', 'تابات قبل كده')} onClick={() => nudge(false)}><Icon name="arrow" size={16} /></button>}
+    </div>;
+}
 
 export function AdminPage() {
     useLang();
@@ -2335,7 +2341,11 @@ export function AdminPage() {
         }
     }, []);
 
-    React.useEffect(() => { if (session) reload(); }, [session, reload]);
+    /* ٢٧ ديسمبر: الاعتماد على كائن الجلسة نفسه كان بيعيد تحميل كل بيانات اللوحة
+       (جرانتس + ٣٠٠ ملف + الطلبات + عدّاد الخريجين) مع كل تجديد توكن، لأن التجديد
+       بيعمل كائن جلسة جديد بنفس المستخدم. الهوية بس هي اللي بتغيّر الصلاحيات. */
+    const uid = session?.user.id;
+    React.useEffect(() => { if (uid) reload(); }, [uid, reload]);
     React.useEffect(() => {
         if (!session) { setAlumQueue(0); return; }
         let dead = false;
@@ -2343,6 +2353,11 @@ export function AdminPage() {
         return () => { dead = true; };
     }, [session, tab]);
     React.useEffect(() => { void loadResCats(); }, []);
+    /* سجل القراءة: التابات اللي فيها بيانات حساسة بتتسجل لما تتفتح (مش كل صف). */
+    React.useEffect(() => {
+        const sensitive = ['audit', 'logins', 'accounts', 'feedback', 'changes', 'msgs', 'sugg'];
+        if (sensitive.includes(tab)) void logAdminRead(tab);
+    }, [tab]);
 
     const head = <>
         <div className="azu-kicker">{tr('adm.kicker')}</div>
@@ -2427,47 +2442,6 @@ export function AdminPage() {
         ] }] : []),
     ];
 
-/* شريط تابات لوحة الإدارة. على الموبايل بيتسكرول أفقياً، والسهم بيبان بس لما يبقى
-   فيه تابات مخفية في الاتجاه ده، عشان يبان إن فيه كمان بدل ما التاب يتقص وخلاص.
-   مكوّن منفصل عشان الهوكس متتصلش بعد return مبكر في لوحة الإدارة. */
-type AdminTabItem = { id: Tab; ar: string; icon: string; badge?: number };
-function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs: AdminTabItem[] }[]; cur: Tab; pick: (t: Tab) => void; label: string }) {
-    const navRef = React.useRef<HTMLElement | null>(null);
-    const [edges, setEdges] = React.useState({ start: false, end: false });
-    const sync = React.useCallback(() => {
-        const n = navRef.current;
-        if (!n) return;
-        const max = n.scrollWidth - n.clientWidth;
-        if (max <= 2) { setEdges({ start: false, end: false }); return; }
-        const at = Math.abs(n.scrollLeft);
-        setEdges({ start: at > 2, end: at < max - 2 });
-    }, []);
-    React.useEffect(() => {
-        sync();
-        window.addEventListener('resize', sync);
-        return () => window.removeEventListener('resize', sync);
-    }, [sync, cur]);
-    const nudge = (next: boolean) => {
-        const n = navRef.current;
-        if (!n) return;
-        const rtl = getComputedStyle(n).direction === 'rtl';
-        n.scrollBy({ left: 240 * (next ? 1 : -1) * (rtl ? -1 : 1), behavior: 'smooth' });
-    };
-    return <div className={`azu-admin-navwrap${edges.start ? ' is-start' : ''}${edges.end ? ' is-end' : ''}`}>
-        <nav ref={navRef} className="azu-admin-nav" dir="auto" aria-label={label} onScroll={sync}>
-            {groups.map((gr, gi) => <React.Fragment key={gi}>
-                {gr.ar && <div className="azu-admin-group">{gr.ar}</div>}
-                {gr.tabs.map((t) => <button key={t.id} type="button" className={`azu-admin-tab${cur === t.id ? ' is-on' : ''}`} onClick={() => pick(t.id)} aria-current={cur === t.id ? 'page' : undefined}
-                    aria-label={t.ar} aria-describedby={t.badge ? `azu-tab-count-${t.id}` : undefined}>
-                    <Icon name={t.icon as never} size={16} /> <span>{t.ar}</span>
-                    {!!t.badge && <span className="azu-admin-badge" id={`azu-tab-count-${t.id}`} aria-label={pickLang(`${t.badge} new request`, `${t.badge} طلب جديد`)}>{t.badge}</span>}
-                </button>)}
-            </React.Fragment>)}
-        </nav>
-        {edges.end && <button type="button" className="azu-admin-navmore is-next" aria-label={pickLang('More tabs', 'تابات كمان')} onClick={() => nudge(true)}><Icon name="arrow" size={16} /></button>}
-        {edges.start && <button type="button" className="azu-admin-navmore is-prev" aria-label={pickLang('Previous tabs', 'تابات قبل كده')} onClick={() => nudge(false)}><Icon name="arrow" size={16} /></button>}
-    </div>;
-}
 
     /* التابات المسموحة: null = كل التابات (الوضع القديم). «نظرة عامة» تفضل دايمًا. */
     const allowed = allowedTabSet(g, (session?.user.email || '').toLowerCase(), root);
@@ -2475,13 +2449,17 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
         .map((gr) => ({ ...gr, tabs: gr.tabs.filter((t) => t.id === 'overview' || allowed.has(t.id)) }))
         .filter((gr) => gr.tabs.length > 0);
     const canTab = (t: string) => allowed === null || t === 'overview' || allowed.has(t);
-    const cur: Tab = visGroups.some((gr) => gr.tabs.some((t) => t.id === tab)) ? tab : 'overview';
+    const tabVisible = visGroups.some((gr) => gr.tabs.some((t) => t.id === tab));
+    const cur: Tab = tabVisible ? tab : 'overview';
+    /* المشرف لو فتح تاب مش في نطاقه: منقولهوش لنظرة عامة في صمت — نقول له السبب. */
+    const outOfScope = !tabVisible && tab !== 'overview';
     return <section className="azu-section azu-flow">
         {head}
         {loadErr && <p className="azu-admin-err" dir="auto" role="alert">{loadErr}</p>}
         <div className="azu-admin-shell">
             <AdminTabNav groups={visGroups} cur={cur} pick={pick} label={tr('adm.nav_label')} />
             <div className="azu-admin-main">
+                {outOfScope && <p className="azu-admin-note" dir="auto" role="status">{tr('adm.t.tab_out_of_scope')}</p>}
                 {cur === 'overview' && <OverviewPanel role={role} g={g} files={files} mineFiles={mineFiles} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} facultyIds={facultyIds} requests={requests} reload={reload} go={pick} canTab={canTab} />}
                 {cur === 'stats' && !!isSuper && <StatsBoard />}
                 {cur === 'grades' && !!isSuper && <GradeScaleAdmin />}
@@ -2494,6 +2472,7 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
                 {cur === 'batch' && <BatchLinksAdmin canEdit={(f, d, y) => canManage(g, !!isSuper, f, d, y)} />}
                 {cur === 'files' && <FilesList grants={g} isSuper={!!isSuper} files={files} setFiles={setFiles} hasMore={filesMore} onMore={loadMoreFiles} />}
                 {cur === 'admins' && isSuper && <GrantsManager grants={g} reload={reload} />}
+                {cur === 'observers' && isSuper && <AdminObservers />}
                 {cur === 'admins' && isDeptAdmin && <FacultyAdminsPanel dept={deptGrant} grants={g} facultyIds={[deptGrant!.faculty]} requests={requests} reloadAll={reload} />}
                 {cur === 'admins' && isFacultyAdmin && <FacultyAdminsPanel grants={g} facultyIds={facultyIds} requests={requests} reloadAll={reload} />}
                 {cur === 'team' && teamTiers.length > 0 && <TeamPanel tiers={teamTiers} grants={g} requests={requests} isSuper={!!isSuper} isFacultyAdmin={isFacultyAdmin} reloadAll={reload} />}

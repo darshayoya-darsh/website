@@ -1,4 +1,5 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { swScriptUrl } from './pwa';
 import { pickLang } from './labels';
 import { readLang } from './i18n';
 import { NTF_AR, NOTIF_EVENT_AR } from './ar3';
@@ -208,7 +209,8 @@ function b64ToBytes(b: string): ArrayBuffer {
 
 async function swReg(): Promise<ServiceWorkerRegistration> {
     const base = (import.meta as unknown as { env: { BASE_URL: string } }).env.BASE_URL || '/';
-    const reg = await navigator.serviceWorker.register(base + 'sw.js', { scope: base });
+    /* نفس اسم النسخة اللي pwa.ts بيسجّل بيه، عشان ما يبقاش فيه تسجيلين لنفس النطاق. */
+    const reg = await navigator.serviceWorker.register(swScriptUrl(), { scope: base });
     await navigator.serviceWorker.ready;
     return reg;
 }

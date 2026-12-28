@@ -23,7 +23,10 @@ let n = 0;
 for (const f of walk('dist')) {
     let h = readFileSync(f, 'utf8');
     if (h.includes('http-equiv="Content-Security-Policy"')) continue;
-    const hashes = [...h.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
+    /* ٢٧ ديسمبر: كان بيحسب هاش للسكربتات اللي من غير أي attributes بس، فبلوك
+       JSON-LD (<script type="application/ld+json">) كان بيتحظر بالـCSP. بنحسب هاش
+       لأي سكربت inline (من غير src) سواء عنده type أو لأ. */
+    const hashes = [...h.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`);
     const csp = [
         `default-src 'self'`,
         `script-src 'self' https://js.hcaptcha.com ${hashes.join(' ')}`.trim(),

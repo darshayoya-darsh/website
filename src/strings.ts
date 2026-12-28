@@ -711,6 +711,8 @@ Object.assign(STRINGS, {
     'adm.t.shortcuts': { en: 'Shortcuts', ar: 'اختصارات' },
     'adm.t.file_upload': { en: 'File upload', ar: 'رفع ملف' },
     'adm.t.files': { en: 'Files', ar: 'الملفات' },
+    /* تاب خارج نطاق المشرف: رسالة صريحة بدل ما يتودّى لنظرة عامة من غير ما يفهم ليه. */
+    'adm.t.tab_out_of_scope': { en: 'This tab is outside your scope. Ask a super admin if you need it.', ar: 'التاب ده خارج نطاقك. لو محتاجه، اطلبه من سوبر أدمن.' },
     'adm.t.schedule_upload': { en: 'Schedule upload', ar: 'رفع الجدول' },
     'adm.t.your_permission_scope': { en: 'Your permission scope', ar: 'نطاق صلاحيتك' },
     'adm.t.file_breakdown': { en: 'File breakdown', ar: 'تفصيل الملفات' },

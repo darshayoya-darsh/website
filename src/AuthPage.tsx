@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, signIn, signUp, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, mailCapHit, takeSessionEnded } from './auth';
-import { CaptchaBox, LazyCaptcha, captchaOn, captchaFailed, captchaRequired, captchaReady, armCaptcha } from './captcha';
+import { CaptchaBox, LazyCaptcha, captchaOn, captchaFailed, captchaRequired, captchaReady, armCaptcha, ensureCaptcha } from './captcha';
 import { pwnedCount } from './pwned';
 import { Acad, EMPTY_ACAD, acadCoreError, savePending } from './academicBasics';
 import { humanErr, humanErrPair } from './errs';
@@ -152,7 +152,14 @@ export function AuthPage() {
             if (captchaRequired() && !capTok) {
             /* الصندوق لسه بيحمّل (شبكة بطيئة): منقولهاش «كمّل الصندوق» وفيش صندوق.
                بنفتحه فورًا ونطلب منه ثانية. القفل زي ما هو: من غير توكن مفيش دخول. */
-            if (!captchaReady()) { armCaptcha(); setErr(pickLang('The verification box is still loading. Give it a second, then press again.', 'صندوق التحقق لسه بيحمّل. استنى ثانية وجرّب تاني.')); return; }
+            if (!captchaReady()) {
+                setBusy(true);
+                const okCap = await ensureCaptcha();
+                setBusy(false);
+                if (!okCap) { setErr(pickLang('The verification box could not load. Check your connection and try again.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.')); return; }
+                setErr(pickLang('The verification box is ready. Press again to continue.', 'صندوق التحقق جاهز. اضغط تاني عشان تكمّل.'));
+                return;
+            }
             setErr(captchaFailed()
                 ? pickLang('The verification box could not load. Check your connection and press "Try again" in the box above.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت واضغط «حاول تاني» في الصندوق فوق.')
                 : pickLang('Please complete the verification box first.', 'كمّل صندوق التحقق الأول.'));
@@ -340,7 +347,12 @@ export function AuthPage() {
         }
         if (captchaRequired() && !capTok) {
             setErr('');
-            if (!captchaReady()) { armCaptcha(); setErrPair({ en: 'The verification box is still loading. Give it a second, then press again.', ar: 'صندوق التحقق لسه بيحمّل. استنى ثانية وجرّب تاني.' }); return; }
+            if (!captchaReady()) {
+                const okCap = await ensureCaptcha();
+                if (!okCap) { setErrPair({ en: 'The verification box could not load. Check your connection and try again.', ar: 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.' }); return; }
+                setErrPair({ en: 'The verification box is ready. Press again to continue.', ar: 'صندوق التحقق جاهز. اضغط تاني عشان تكمّل.' });
+                return;
+            }
             setErrPair({ en: 'Please complete the verification box first.', ar: 'كمّل صندوق التحقق الأول.' }); return;
         }
         setBusy(true);

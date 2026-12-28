@@ -345,6 +345,8 @@ async function loadProfile(access_token: string, user: { id: string; email?: str
    deployed it answers 404, and sign-in falls back to the project directly, so
    the page keeps working either way. */
 export const WORKER_BASE = WORKER_ORIGIN;
+/* توكن الجلسة الحالي — بيستخدمه «انشر دلوقتي» عشان يطلب من الـWorker يحدّث الملف فورًا. */
+export function currentAccessToken(): string { return session?.access_token || ''; }
 
 /* Renewal goes through the Worker, which records the use and ends a session that
    sat idle for 30 days or lived 90 days. Falls back to the project directly only
@@ -570,12 +572,24 @@ export function signOut(): void {
 /* A 401 means the server no longer accepts the token even though the JWT says it is
    still valid (revoked, password changed elsewhere, clock skew). Renew once and retry. */
 export async function forceNewToken(): Promise<string> {
+    /* ٢٨ ديسمبر: ده كان جذر عاصفة التجديد. كل طلب راجع 401 كان بينداء تجديد لوحده،
+       فلو عشر طلبات وقعت في نفس اللحظة (وكلها بتحصل مع بعض في اللوحة) بيبقى فيه عشر
+       تجديدات متوازية، وكل تجديد بيدوّر الـrefresh token فيفشل اللي بعده وتخرج الجلسة.
+       بقى: لو فيه تجديد شغال بنضم له، ولو مفيش بنعمل واحد بس ونحترم المسافة بين المحاولات. */
+    if (refreshing) return refreshing;
     const s = session;
     if (!s) throw new Error(t('auth.err.session_expired'));
-    const data = await refreshTokens(s.refresh_token);
-    const u = await loadProfile(String(data.access_token), data.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
-    setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token), user: u });
-    return data.access_token as string;
+    refreshing = (async () => {
+        const gap = refreshGapLeft();
+        if (gap > 0) await new Promise((res) => setTimeout(res, gap));
+        markRefresh();
+        const data = await refreshTokens(s.refresh_token);
+        const u = await loadProfile(String(data.access_token), data.user as { id: string; email?: string; user_metadata?: Record<string, unknown> });
+        setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token), user: u });
+        markRefresh();
+        return String(data.access_token);
+    })().finally(() => { refreshing = null; });
+    return refreshing;
 }
 
 /* Access tokens live about an hour. Every API call goes through
@@ -629,6 +643,22 @@ function adoptStoredSession(usedRefreshToken?: string): boolean {
     } catch { return false; }
 }
 
+/* ٢٧ ديسمبر: عاصفة تجديد — اتسجّل ٣١٦ تجديد توكن في ثانية واحدة لحساب واحد،
+   فـGoTrue حدّ الطلبات ورجّع 5xx وظهر «الخدمة مشغولة» في خطوة الأوثنتيكيتور.
+   القفل هنا مشترك بين التابات (localStorage) وبيمنع أي تجديدين أقل من ٥ ثواني. */
+const REFRESH_AT_KEY = 'azu_refresh_at_v1';
+const MIN_REFRESH_GAP_MS = 5000;
+function refreshGapLeft(): number {
+    try {
+        const at = Number(localStorage.getItem(REFRESH_AT_KEY) || 0);
+        if (!Number.isFinite(at) || at <= 0) return 0;
+        return Math.max(0, MIN_REFRESH_GAP_MS - (Date.now() - at));
+    } catch { return 0; }
+}
+function markRefresh(): void {
+    try { localStorage.setItem(REFRESH_AT_KEY, String(Date.now())); } catch { /* storage blocked */ }
+}
+
 export async function ensureFreshToken(): Promise<string> {
     const s = session;
     if (!s) throw new Error(t('auth.err.session_expired'));
@@ -636,6 +666,10 @@ export async function ensureFreshToken(): Promise<string> {
     if (exp && exp - Date.now() / 1000 > 60) return s.access_token;
     if (!refreshing) {
         refreshing = (async () => {
+            /* المسافة الإلزامية: لو تاب تاني جدّد قبلنا بلحظات، نستنى الدور بدل ما نضرب السيرفر. */
+            const gap = refreshGapLeft();
+            if (gap > 0) await new Promise((res) => setTimeout(res, gap));
+            markRefresh();
             let lastErr: unknown = null;
             /* Two attempts: a dropped connection on mobile data must not end the session. */
             for (let attempt = 1; attempt <= 2; attempt++) {
@@ -649,6 +683,7 @@ export async function ensureFreshToken(): Promise<string> {
                         return now.access_token;
                     }
                     setSession({ access_token: String(data.access_token), refresh_token: String(data.refresh_token), user: u });
+                    markRefresh();
                     return String(data.access_token);
                 } catch (e) {
                     lastErr = e;

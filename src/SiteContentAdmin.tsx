@@ -4,11 +4,7 @@ import { plural } from './plural';
 const L = (en: string, ar: string) => pickLang(en, ar);
 import React from 'react';
 import { Icon } from './Icon';
-import {
-    contentList, draftList, draftSave, draftDrop, contentPublish, faqListAdmin, faqSave, faqDelete,
-    switchesList, switchSet, progList, progSave, histList, histUndo,
-    type ContentRow, type ContentDraft, type FaqRow, type SwitchRow, type ProgRow, type HistRow,
-} from './admin';
+import { contentList, draftList, draftSave, draftDrop, contentPublish, faqListAdmin, faqSave, faqDelete, switchesList, switchSet, progList, progSave, histList, histUndo, type ContentRow, type ContentDraft, type FaqRow, type SwitchRow, type ProgRow, type HistRow, publishContentNow } from './admin';
 import { SITE_TEXT, SITE_SWITCHES, loadSite, resetSite, type TextDef } from './siteStore';
 import { PROGRAMS } from './data';
 import { LabAdmin } from './LabAdmin';
@@ -47,6 +43,7 @@ export function SiteContentAdmin() {
     const [err, setErr] = React.useState('');
     const [ok, setOk] = React.useState('');
     const [busy, setBusy] = React.useState(false);
+    const [pubState, setPubState] = React.useState<'idle' | 'pending' | 'done' | 'queued'>('idle');
     const [askPub, setAskPub] = React.useState(false);
     const [askDrop, setAskDrop] = React.useState(false);
 
@@ -122,7 +119,7 @@ export function SiteContentAdmin() {
             confirmLabel={plural(draftCount,
                 { one: 'Publish {n} change', other: 'Publish {n} changes' },
                 { one: 'انشر تغيير واحد', two: 'انشر تغييرين', few: 'انشر {n} تغييرات', many: 'انشر {n} تغيير' })} busy={busy}
-            onConfirm={() => { setAskPub(false); void run(async () => { await contentPublish(); }, L('The changes were published to the site.', 'التغييرات اتنشرت على الموقع.')); }}
+            onConfirm={() => { setAskPub(false); void run(async () => { await contentPublish(); setPubState('pending'); try { await publishContentNow(['site', 'site-bundle']); setPubState('done'); } catch { setPubState('queued'); } }, L('The changes were published to the site.', 'التغييرات اتنشرت على الموقع.')); }}
             onCancel={() => setAskPub(false)} />}
         {askDrop && <ConfirmDialog
             title={L('Discard all drafts', 'الغِ كل المسودات')}
@@ -142,6 +139,9 @@ export function SiteContentAdmin() {
                 { one: 'الغِ مسودة واحدة', two: 'الغِ مسودتين', few: 'الغِ {n} مسودات', many: 'الغِ {n} مسودة' })} busy={busy}
             onConfirm={() => { setAskDrop(false); void run(async () => { for (const d of drafts) await draftDrop(d.key); }, L('The drafts were discarded.', 'المسودات اتلغت.')); }}
             onCancel={() => setAskDrop(false)} />}
+        {pubState === 'pending' && <p className="azu-admin-row-meta" role="status">{L('Publishing to the shared files…', 'قيد النشر…')}</p>}
+        {pubState === 'done' && <p className="azu-admin-row-meta" role="status">{L('Live now, no waiting.', 'اتنشر دلوقتي — من غير انتظار.')}</p>}
+        {pubState === 'queued' && <p className="azu-admin-row-meta" role="status">{L('Queued: it appears within two minutes.', 'قيد النشر — هيظهر خلال دقيقتين.')}</p>}
         {ok && <p className="azu-admin-ok" role="status">{ok}</p>}
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
 

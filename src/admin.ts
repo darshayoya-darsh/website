@@ -1,4 +1,4 @@
-import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE } from './auth';
+import { ensureFreshToken, SUPA_URL, SUPA_KEY, WORKER_BASE, currentAccessToken } from './auth';
 import { rest, rpc } from './api';
 import { currentLang } from './labels';
 
@@ -25,6 +25,9 @@ export interface Grant {
     track: string | null;
     year: number | null;
     perms: 'full' | 'upload_only';
+    /* ٢٧ ديسمبر: حذف منفصل عن النشر. العمود موجود على التجريبي؛ على الحي لسه،
+       والقراءة بتتعامل مع غيابه زي can_publish. */
+    can_delete?: boolean;
     can_publish?: boolean;
     /* القسم والعنصر جوه القسم لمشرفي الأقسام الجديدة. */
     section?: string | null;
@@ -65,10 +68,24 @@ export type GradeRow = { letter: string; label_en: string | null; label_ar: stri
 export async function listGradeScale(): Promise<GradeRow[]> {
     /* الأعمدة الحقيقية في الجدول: points و min_percent. الأسماء القديمة (pts / min_pct / pos)
        كانت بترجع 400 على الحي، فالمقياس الموجود في القاعدة عمره ما اتطبق. */
-    const r = await rest('/grade_scale?select=letter,label_en,label_ar,points,min_percent&order=min_percent.desc');
-    if (!r.ok) return [];
-    const raw = await r.json() as { letter: string; label_en: string | null; label_ar: string | null; points: number | string; min_percent: number | string }[];
-    return raw.map((x, i) => ({ letter: x.letter, label_en: x.label_en, label_ar: x.label_ar, pts: Number(x.points), min_pct: Number(x.min_percent), pos: i }));
+    /* ٢٧ ديسمبر: قاعدة التجريبي لسه بأسماء الأعمدة القديمة (pts / min_pct)، فطلب
+       points بيرجّع 400 ويفضّل المقياس فاضي. بنجرّب الأسماء الجديدة الأول، ولو
+       فشلت نقرا القديمة — الاتنين بيشتغلوا من غير ما نغيّر قاعدة. */
+    type RawGrade = { letter: string; label_en: string | null; label_ar: string | null; points?: number | string; pts?: number | string; min_percent?: number | string; min_pct?: number | string };
+    let raw: RawGrade[] = [];
+    try {
+        const r = await rest('/grade_scale?select=letter,label_en,label_ar,points,min_percent&order=min_percent.desc&limit=200');
+        raw = await r.json() as RawGrade[];
+    } catch {
+        try {
+            const r2 = await rest('/grade_scale?select=letter,label_en,label_ar,pts,min_pct&order=min_pct.desc&limit=200');
+            raw = await r2.json() as RawGrade[];
+        } catch { return []; }
+    }
+    return raw.map((x, i) => ({
+        letter: x.letter, label_en: x.label_en, label_ar: x.label_ar,
+        pts: Number(x.points ?? x.pts ?? 0), min_pct: Number(x.min_percent ?? x.min_pct ?? 0), pos: i,
+    }));
 }
 export async function saveGradeScale(rows: { letter: string; pts: number; min_pct: number }[]): Promise<void> {
     for (const row of rows) {
@@ -82,6 +99,13 @@ export async function saveGradeScale(rows: { letter: string; pts: number; min_pc
 
 /* تقرير البحث من غير نتيجة: آخر 500 تسجيل، والتجميع في المتصفح. */
 export type SearchMissRow = { term: string; lang: string | null; faculty: string | null; created_at: string };
+export interface WeeklyMiss { week_start: string; total: number; top: { term: string; n: number }[]; created_at: string }
+export async function weeklyMissReport(): Promise<WeeklyMiss | null> {
+    try {
+        const rows = await rpc<WeeklyMiss[]>('search_misses_weekly_last', {});
+        return Array.isArray(rows) && rows[0] ? rows[0] : null;
+    } catch { return null; }
+}
 export async function listSearchMisses(): Promise<SearchMissRow[]> {
     const r = await rest('/search_misses?select=term,lang,faculty,created_at&order=created_at.desc&limit=500');
     return (await r.json()) as SearchMissRow[];
@@ -125,7 +149,7 @@ export async function myGrants(): Promise<Grant[]> {
        فالفallback لازم يكون try/catch، مش فحص r.ok.) */
     const cols = 'id,email,scope,faculty,category,track,year,perms';
     /* عمود tabs زي can_publish: موجود على التجريبي، ولو مش موجود على القاعدة بنقرا من غيره. */
-    const q = (withPub: boolean, withSection = true, withTabs = false) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}${withSection ? ',section,item' : ''}${withTabs ? ',tabs' : ''}&order=created_at.desc`;
+    const q = (withPub: boolean, withSection = true, withTabs = false) => `/admin_grants?select=${cols}${withPub ? ',can_publish' : ''}${withSection ? ',section,item' : ''}${withTabs ? ',tabs' : ''}&order=created_at.desc&limit=500`;
     if (publishColumn) {
         try {
             const r = await rest(q(true, true, true));
@@ -543,7 +567,7 @@ const acadQ = (f: string, d: string, y: number) => `faculty=eq.${encodeURICompon
 /* Resource categories (course-page buttons): super admin manages them, everyone reads. */
 export interface ResCatRow { id: string; ar: string; en?: string | null; icon: string; pos: number; }
 export async function resCatsList(): Promise<ResCatRow[]> {
-    const r = await rest('/resource_categories?select=id,ar,en,icon,pos&order=pos.asc');
+    const r = await rest('/resource_categories?select=id,ar,en,icon,pos&order=pos.asc&limit=200');
     return r.json();
 }
 export async function resCatAdd(row: ResCatRow): Promise<void> {
@@ -631,6 +655,21 @@ export async function draftSave(key: string, value: string): Promise<void> {
 }
 export async function draftDrop(key: string): Promise<void> {
     await adminContent('content.discard', { key });
+}
+/* «انشر دلوقتي»: الـWorker بيعيد توليد ملفات المحتوى المشترك فورًا بدل انتظار الدقيقتين. */
+export async function publishContentNow(names: string[]): Promise<string[]> {
+    const r = await fetch(`${WORKER_BASE}/content/refresh`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${currentAccessToken()}` },
+        body: JSON.stringify({ names }),
+    });
+    if (!r.ok) throw new Error('refresh ' + r.status);
+    const d = await r.json().catch(() => ({}));
+    return Array.isArray(d && d.published) ? d.published as string[] : [];
+}
+/* سجل قراءة: بيتسجل «فتح صفحة حساسة» — مش كل صف. الرصد في القاعدة، والقراءة للسوبر أدمن. */
+export async function logAdminRead(page: string): Promise<void> {
+    try { await rpc('admin_read_log', { p_page: page, p_detail: {} }); } catch { /* السجل عمره ما يمنع الشاشة */ }
 }
 export async function contentPublish(): Promise<number> {
     const d = await adminContent('content.publish', {});

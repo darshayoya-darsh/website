@@ -6,6 +6,20 @@
     <link rel="canonical" href="https://darshayoya-darsh.github.io/website/" />
     <script>(function(){var m=location.pathname.match(/^\/(website\/test|website)\/?/);var base=m?'/'+m[1]+'/':'/';var p=location.pathname.slice(base.length);if(p&&!location.hash)location.replace(base+'#/'+p+location.search);})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- مسار الطوارئ: ?reset=1 بيمسح كل service worker وكل الكاشات ويعيد التحميل.
+         سكربت صغير في الـHTML نفسه عشان يشتغل حتى لو جسم الصفحة فاضي تمامًا. -->
+    <script>(function(){var m;try{m=location.search.match(/[?&]reset=([12])/);}catch(e){return;}if(!m)return;
+var deep=m[1]==='2';
+(function(){var go=function(){try{var u=new URL(location.href);u.searchParams.delete('reset');u.searchParams.set('fresh',String(Date.now()));location.replace(u.toString());}catch(e){location.reload();}};
+var jobs=[];
+try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister();}));}));}}catch(e){}
+try{if(window.caches&&caches.keys){jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k);}));}));}}catch(e){}
+if(deep){
+ try{localStorage.clear();}catch(e){}
+ try{sessionStorage.clear();}catch(e){}
+ try{if(indexedDB&&indexedDB.databases){jobs.push(indexedDB.databases().then(function(ds){return Promise.all((ds||[]).map(function(d){return new Promise(function(res){try{var rq=indexedDB.deleteDatabase(d.name);rq.onsuccess=rq.onerror=rq.onblocked=function(){res();};}catch(e){res();}});}));}));}}catch(e){}
+}
+Promise.all(jobs).then(go,go);})();})();</script>
     <!-- First paint before the bundle arrives: the hero's own dark teal, so no white flash. -->
     <style>
 html,body{margin:0;background:#243a3a}
@@ -78,6 +92,10 @@ html,body{margin:0;background:#243a3a}
     <meta name="twitter:title" content="AZU Science | Student platform for the Faculty of Science, Al-Azhar University" />
     <meta name="twitter:image" content="https://darshayoya-darsh.github.io/website/og.jpg" />
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"AZU Science","url":"https://darshayoya-darsh.github.io/website/","inLanguage":["ar","en"],"description":"A student-run platform for the science faculties of Al-Azhar University."}</script>
+  <!-- ٢٨ ديسمبر: صندوق التحقق بيتحمّل من نطاق خارجي وقت الدخول؛ توصيل مسبق بيوفر
+       مصافحة TLS كاملة (على 3G ده ~٠.٨ ثانية) قبل ما السكربت يبدأ. -->
+  <link rel="preconnect" href="https://js.hcaptcha.com" crossorigin>
+  <link rel="dns-prefetch" href="https://js.hcaptcha.com">
 </head>
   <body>
     <div id="azu-splash" role="status" aria-live="polite">

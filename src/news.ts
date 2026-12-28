@@ -1,4 +1,5 @@
 import React from 'react';
+import { fetchContent } from './contentUrl';
 import { SUPA_URL, SUPA_KEY, WORKER_BASE, LS_KEY } from './auth';
 import { useLang } from './i18n';
 import { readCache, writeCache } from './cache';
@@ -60,7 +61,27 @@ function load(lang: string): Promise<NewsItem[] | null> {
     const saved = readCache<NewsItem[]>(`news_${lang}`);
     if (saved) { cache[lang] = saved.v; return Promise.resolve(saved.v); }
     if (!inflight[lang]) {
-        inflight[lang] = fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&news_date=lte.${(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}&order=news_date.desc,id.desc&limit=30`,
+        /* الأخبار بقت ملف ثابت (content/news.json) بيتولّد من نفس الجدول: طلب واحد على
+           كاش الشبكة بدل طلب على قاعدة البيانات. لو الملف مش موجود أو تالف، الطلب بيروح
+           لقاعدة البيانات زي الأول — يعني الفشل مش بيمنع الأخبار. */
+        inflight[lang] = (async () => {
+            try {
+                const j = await fetchContent('news');
+                if (j) {
+                    if (Array.isArray(j.rows)) {
+                        const d = new Date();
+                        const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                        const rows = j.rows.filter((x: { lang?: string; date?: string }) => x.lang === lang && String(x.date || '') <= today).slice(0, 30)
+                            .map((x: Record<string, unknown>) => ({ ...x, news_date: x.date, status: 'live' })) as NewsRow[];
+                        if (rows.length) {
+                            cache[lang] = rows.map(rowToItem);
+                            writeCache(`news_${lang}`, cache[lang]);
+                            return cache[lang];
+                        }
+                    }
+                }
+            } catch { /* fall through to the database */ }
+            return fetch(`${SUPA_URL}/rest/v1/news?select=id,news_date,chip,title,body,points,image_key,image_alt,source_label,source_href,status&status=eq.live&lang=eq.${lang}&news_date=lte.${(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })()}&order=news_date.desc,id.desc&limit=30`,
             { headers: { apikey: SUPA_KEY, ...(newsToken() ? { Authorization: `Bearer ${newsToken()}` } : {}) } })
             .then((r) => (r.ok ? r.json() : null))
             .then((rows: NewsRow[] | null) => {
@@ -70,6 +91,7 @@ function load(lang: string): Promise<NewsItem[] | null> {
                 return cache[lang];
             })
             .catch(() => { inflight[lang] = null; cache[lang] = null; return null; });
+        })();
     }
     return inflight[lang]!;
 }

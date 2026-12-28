@@ -47,6 +47,23 @@ const armListeners = new Set<() => void>();
 export function armCaptcha(): void { armed = true; armListeners.forEach((l) => l()); }
 export function retryCaptcha(): void { failed = false; loader = null; }
 
+/* ٢٨ ديسمبر: الضغط على «دخول» قبل ما صندوق التحقق يجهز كان بيرجّع رسالة
+   «لسه بيحمّل… جرّب تاني» — يعني المستخدم لازم يضغط مرتين، وعلى شبكة بطيقة
+   السكربت ~١.٣ ميجا فده بياخد ثواني طويلة. الدالة دي بتفتح الصندوق وتستناه
+   بدل ما ترمي رسالة، واللي بعدها بيكمّل لوحده. القفل زي ما هو: من غير توكن مفيش دخول. */
+export async function ensureCaptcha(maxMs = 20000): Promise<boolean> {
+    if (!captchaOn()) return true;
+    if (window.hcaptcha) return true;
+    armCaptcha();
+    const t0 = Date.now();
+    while (Date.now() - t0 < maxMs) {
+        if (window.hcaptcha) return true;
+        if (failed) return false;
+        await new Promise((r) => setTimeout(r, 200));
+    }
+    return false;
+}
+
 function loadCaptcha(): Promise<HCaptchaApi | null> {
     if (!captchaOn()) return Promise.resolve(null);
     if (window.hcaptcha) return Promise.resolve(window.hcaptcha);
@@ -83,11 +100,15 @@ export function LazyCaptcha(props: { onToken: (t: string) => void; resetKey: num
         if (armed) { setArm(true); return; }
         let done = false;
         const go = () => { if (!done) { done = true; armed = true; setArm(true); } };
+        /* ٢٨ ديسمبر: بدل ما نستنى أول لمسة، بنبدأ التحميل بعد أول رسم بـ١.٥ ثانية.
+           اللي فاتح صفحة الدخول أصلًا هو مرشّح للدخول، وده بيمنع رسالة «لسه بيحمّل». */
+        const idle = window.setTimeout(go, 1500);
         armListeners.add(go);
         window.addEventListener('pointerdown', go, { once: true } as AddEventListenerOptions);
         window.addEventListener('focusin', go, { once: true });
         window.addEventListener('keydown', go, { once: true });
         return () => {
+            window.clearTimeout(idle);
             armListeners.delete(go);
             window.removeEventListener('pointerdown', go);
             window.removeEventListener('focusin', go);

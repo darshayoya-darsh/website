@@ -5955,3 +5955,15 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 /* زرار اختيار الصورة: شكل زرار حقيقي وواضح في الفاتح والغامق */
 .azu-suggest-pick { display: inline-flex; align-items: center; justify-content: center; padding: 8px 10px; cursor: pointer; text-align: center; border-radius: 10px; font-weight: 600; background: rgba(75,107,99,.14); color: #1f3a35; border: 1px solid rgba(75,107,99,.55); }
 html.pal-new .azu-suggest-pick, html.pal-mid .azu-suggest-pick, html.pal-dark .azu-suggest-pick { background: rgba(247,240,220,.14); color: #f7f0dc; border-color: rgba(247,240,220,.5); }
+
+/* ===== ٢٨ ديسمبر: إزالة الأسهم الصغيرة بعد النصوص (طلب مصطفى) =====
+   «Explore Platform →»، «My courses →»، «افتح الجدول المرفوع →» … النص زي ما هو
+   والزر شغال زي ما هو، بس السهم الصغير بيتشال. أسهم التنقل الوظيفية بتفضل مكانها:
+   تمرير تابات لوحة الإشراف وأزرار السابق/التالي في أداة العرض. */
+.azu-btn svg[data-i="arrow"],
+.azu-news-more svg[data-i="arrow"],
+.azu-day-link svg[data-i="arrow"],
+.azu-notif-link svg[data-i="arrow"],
+.azu-rh-step-go svg[data-i="arrow"],
+.azu-rh-sec-go svg[data-i="arrow"],
+.azu-card-arrow { display: none !important; }

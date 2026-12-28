@@ -52,6 +52,10 @@ registerStrings({
     'st.ask_busy': { en: 'Looking in the file...', ar: 'بندور في الملف...' },
     'st.ask_none': { en: 'The material does not answer this one.', ar: 'المادة مش بتجاوب على السؤال ده.' },
     'st.err_cap': { en: 'You have reached the limit for this hour. Try again a little later.', ar: 'وصلت لحد الاستخدام للساعة دي. جرب تاني بعد شوية.' },
+    /* الحالتين مختلفين ومحتاجين رسالتين مختلفتين: مشكلة في الملف نفسه، ولا الخدمة مضغوطة. */
+    'st.err_toolong': { en: 'This file is bigger than the Study Helper can read. Upload a smaller part of it and try again.', ar: 'الملف أكبر من الحد اللي مساعد المذاكرة بيقراه. ارفع جزء أصغر منه وجرّب تاني.' },
+    'st.err_notext': { en: 'This file has no readable text. If it is a scanned picture, it needs a text version first.', ar: 'الملف ده مفيهوش نص مقروء. لو صور ممسوحة، محتاج نسخة نصية الأول.' },
+    'st.err_noquestion': { en: 'Write your question first, then send it.', ar: 'اكتب سؤالك الأول وبعدها ابعته.' },
     'st.err_badreq': { en: 'That request could not be used. Check the file or the question and try again.', ar: 'الطلب ده مش قابل للاستخدام. راجع الملف أو السؤال وجرب تاني.' },
     'st.err_off': { en: 'The Study Helper is not available right now. Try again in a few minutes.', ar: 'مساعد المذاكرة مش متاح دلوقتي. جرب تاني بعد كام دقيقة.' },
     'st.text_file': { en: 'Text file', ar: 'ملف نصي' },

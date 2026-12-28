@@ -348,6 +348,9 @@ function cors(extra = {}) {
         'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type, Authorization, Range',
         'Access-Control-Expose-Headers': 'Content-Range, Accept-Ranges, Content-Length, X-Cache',
+        /* كاش الـpreflight: من غيره كروم بيرجع يسأل OPTIONS كل شوية، وده طلب زيادة لكل
+           نقطة نهاية على الـWorker قبل كل طلب حقيقي. ساعة واحدة زي Supabase بالظبط. */
+        'Access-Control-Max-Age': '3600',
         ...extra,
     };
 }
@@ -1177,13 +1180,13 @@ async function handleNewsImage(request, url, env) {
    The counter lives in KV and resets with the UTC day. */
 /* The provider's free plan sends 300 emails a day; 280 leaves room for password resets
    and notifications, and stops the forms from pushing the provider into a silent failure. */
-const DAILY_MAIL_CAP = 280;
+const DAILY_MAIL_CAP = 450;
 
 /* سقف لكل إيميل ولكل عنوان على مسارات الحساب (تسجيل، استرجاع، إعادة إرسال).
    Supabase نفسه بيحدّ ٢٠٠ إيميل/ساعة على مستوى المشروع كله، وده مش كفاية:
    حد واحد يقدر يستهلكه كله ويقفل التسجيل على الكل، أو يغرق إيميل طالب معيّن. */
 const AUTH_MAIL_EMAIL_MAX = 3, AUTH_MAIL_EMAIL_WINDOW = 3600;
-const AUTH_MAIL_IP_MAX = 10, AUTH_MAIL_IP_WINDOW = 3600;
+const AUTH_MAIL_IP_MAX = 100, AUTH_MAIL_IP_WINDOW = 3600;
 
 function normEmail(v) { return String(v || '').trim().toLowerCase().slice(0, 254); }
 function clientIp(request) { return request.headers.get('CF-Connecting-IP') || 'unknown'; }
@@ -1212,6 +1215,148 @@ async function mailDayBlocked(env) {
 async function mailBump(env) {
     const { key, used } = await mailUsedToday(env);
     try { await env.AZU_CACHE.put(key, String(used + 1), { expirationTtl: 172800 }); } catch { /* عدّ تقريبي */ }
+}
+
+/* ---- المحتوى المشترك كملفات ثابتة على الحافة --------------------------------
+   الجداول اللي كل زائر بيقراها (المقررات، الأخبار، المنح، الأسئلة، البرامج، نصوص
+   الموقع، القاموس، المعمل، المصادر) بتتحوّل JSON في KV، والموقع بيقراها من هنا
+   بدل ما يضرب قاعدة البيانات مع كل طالب. التحديث كل دقيقتين، وبيتعمل بس لو بصمة
+   الجدول اتغيرت (عدد الصفوف + آخر تعديل) — يعني مفيش قراءة كاملة على الفاضي.
+   الأعمدة مكتوبة بالاسم: أي عمود داخلي ما بيتسربش لملف بيتحمّل على النت. */
+const CONTENT_FILES = {
+    courses: 'academic_courses?select=faculty,dept,year,track,track_pos,term,pos,code,name&order=id.asc',
+    news: 'news?select=id,news_date,lang,chip,title,body,points,image_key,image_alt,source_label,source_href&status=eq.live&order=news_date.desc,id.desc&limit=60',
+    scholarships: 'scholarships?select=id,sort,name,ar,country,country_en,cc,levels,fields,coverage,eligibility,conditions,deadline,status_note,coverage_en,eligibility_en,conditions_en,deadline_en,status_note_en,url,extra_label,extra_label_en,extra_url,pub&pub=eq.published&deleted_at=is.null&order=sort.asc,id.asc&limit=500',
+    faq: 'site_faq?select=id,pos,q,a&status=eq.live&order=pos.asc,id.asc&limit=200',
+    programs: 'program_settings?select=program_id,is_open,hours,lang,duration,about,highlight_title,highlight_text,why,careers,gains&order=program_id&limit=300',
+    site: 'site_content?select=key,value&limit=300',
+    'batch-links': 'batch_links?select=faculty,category,department,year,track,whatsapp_url,telegram_url&order=id.asc&limit=2000',
+};
+/* الحزمة الواحدة اللي صفحة البداية بتقراها: ٨ جداول في طلب واحد. */
+const BUNDLE_PARTS = {
+    text: 'site_content?select=key,value&limit=300',
+    sw: 'site_switches?select=key,enabled&order=key&limit=50',
+    prog: 'program_settings?select=program_id,is_open,hours,lang,duration,about,highlight_title,highlight_text,why,careers,gains&order=program_id&limit=300',
+    faq: 'site_faq?select=q,a,lang&status=eq.live&order=pos.asc,id.asc&limit=200',
+    lab: 'lab_sims?select=id,pos,section_id,sub_id,topic,kind,sim_id,label,url,source&status=eq.live&order=section_id.asc,pos.asc,id.asc&limit=300',
+    res: 'research_resources?select=id,pos,name,ar,url,kind,access,level,disc,about,uses,note&status=eq.live&order=pos.asc,id.asc&limit=300',
+    dict: 'site_dict?select=id,pos,en,ar,def,subject,area,linkable&status=eq.live&order=pos.asc,id.asc&limit=600',
+    eln: 'el_names?select=z,ar&status=eq.live&order=z.asc&limit=200',
+};
+async function supaRows(env, path) {
+    const r = await fetch(`${env.SUPA_URL}/rest/v1/${path}`, {
+        headers: { apikey: env.SUPA_SERVICE_KEY, Authorization: `Bearer ${env.SUPA_SERVICE_KEY}` },
+    });
+    if (!r.ok) throw new Error('content read ' + r.status);
+    const j = await r.json();
+    return Array.isArray(j) ? j : [];
+}
+/* قراءة كاملة بالصفحات: PostgREST بيرجّع ١٠٠٠ صف كحد أقصى في الطلب الواحد،
+   والكتالوج ٣٦٩٩ صف — من غير التقسيم كان الملف بيطلع ناقص. */
+async function supaRowsAll(env, path, pageSize = 1000) {
+    const out = [];
+    for (let off = 0; off < 50000; off += pageSize) {
+        const sep = path.includes('?') ? '&' : '?';
+        const rows = await supaRows(env, `${path}${sep}limit=${pageSize}&offset=${off}`);
+        out.push(...rows);
+        if (rows.length < pageSize) break;
+    }
+    return out;
+}
+
+/* بصمة رخيصة للجدول: عدد الصفوف + آخر updated_at. */
+async function tableStamp(env, table) {
+    const r = await fetch(`${env.SUPA_URL}/rest/v1/${table}?select=updated_at&order=updated_at.desc&limit=1`, {
+        headers: { apikey: env.SUPA_SERVICE_KEY, Authorization: `Bearer ${env.SUPA_SERVICE_KEY}`, Prefer: 'count=exact' },
+    });
+    if (!r.ok) return 'x';
+    const j = await r.json().catch(() => []);
+    const last = Array.isArray(j) && j[0] ? String(j[0].updated_at || '') : '';
+    const cr = r.headers.get('content-range') || '';
+    const m = /\/(\d+)\s*$/.exec(cr);
+    return `${m ? m[1] : '?'}-${last}`;
+}
+async function contentTick(env) {
+    if (!env.AZU_CACHE || !env.SUPA_SERVICE_KEY) { console.log('content: skip', !!env.AZU_CACHE, !!env.SUPA_SERVICE_KEY); return; }
+    let wrote = 0;
+    const jobs = [];
+    for (const [name, path] of Object.entries(CONTENT_FILES)) {
+        jobs.push((async () => {
+            const table = path.split('?')[0];
+            const stamp = await tableStamp(env, table).catch(() => 'x');
+            const key = `content:${name}`;
+            const known = await env.AZU_CACHE.get(`cstamp:v2:${name}`).catch(() => null);
+            if (known === stamp) return;
+            const rows = await supaRowsAll(env, path);
+            if (!rows.length) return;
+            await env.AZU_CACHE.put(key, JSON.stringify({ v: 1, at: new Date().toISOString(), rows }), { expirationTtl: 86400 });
+            await env.AZU_CACHE.put(`cstamp:v2:${name}`, stamp, { expirationTtl: 86400 });
+            wrote++;
+        })().catch((e) => console.log('content fail', name, String(e).slice(0, 120))));
+    }
+    jobs.push((async () => {
+        const parts = Object.entries(BUNDLE_PARTS);
+        const stamps = await Promise.all(parts.map(([, p]) => tableStamp(env, p.split('?')[0]).catch(() => 'x')));
+        const stamp = stamps.join('|');
+        const known = await env.AZU_CACHE.get('cstamp:v2:site-bundle').catch(() => null);
+        if (known === stamp) return;
+        const rows = await Promise.all(parts.map(([, p]) => supaRows(env, p)));
+        const body = { v: 1, at: new Date().toISOString() };
+        parts.forEach(([k], i) => { body[k] = rows[i]; });
+        if (!body.prog || !body.prog.length) return;
+        await env.AZU_CACHE.put('content:site-bundle', JSON.stringify(body), { expirationTtl: 86400 });
+        await env.AZU_CACHE.put('cstamp:v2:site-bundle', stamp, { expirationTtl: 86400 });
+    })().catch(() => {}));
+    await Promise.all(jobs);
+    console.log('content: wrote', wrote);
+}
+
+/* «انشر دلوقتي»: إعادة توليد ملفات المحتوى فورًا بدل انتظار الدورة (كل دقيقتين).
+   محمي: لازم توكن جلسة سوبر أدمن بخطوتين (aal2) — نفس شرط is_super في القاعدة. */
+async function refreshContent(request, env) {
+    const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
+    if (!tok) return json({ error: 'forbidden' }, 401);
+    let claims = {};
+    try {
+        const part = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        claims = JSON.parse(atob(part));
+    } catch { return json({ error: 'forbidden' }, 401); }
+    if (claims.aal !== 'aal2' || !claims.sub) return json({ error: 'mfa required' }, 401);
+    const pr = await fetch(`${env.SUPA_URL}/rest/v1/profiles?id=eq.${claims.sub}&select=role`, {
+        headers: { apikey: env.SUPA_SERVICE_KEY, Authorization: `Bearer ${env.SUPA_SERVICE_KEY}` },
+    });
+    const rows = await pr.json().catch(() => []);
+    if (!Array.isArray(rows) || !rows[0] || rows[0].role !== 'admin') return json({ error: 'forbidden' }, 403);
+    if (!env.AZU_CACHE || !env.SUPA_SERVICE_KEY) return json({ error: 'not configured' }, 503);
+    const body = await request.json().catch(() => ({}));
+    const want = Array.isArray(body && body.names) ? body.names.filter((n) => typeof n === 'string') : [];
+    const names = want.length ? want : Object.keys(CONTENT_FILES);
+    const out = [];
+    for (const name of names) {
+        const path = CONTENT_FILES[name];
+        if (!path) continue;
+        const rows2 = await supaRowsAll(env, path).catch(() => []);
+        if (!rows2.length) continue;
+        await env.AZU_CACHE.put(`content:${name}`, JSON.stringify({ v: 1, at: new Date().toISOString(), rows: rows2 }), { expirationTtl: 86400 });
+        await env.AZU_CACHE.put(`cstamp:v2:${name}`, await tableStamp(env, path.split('?')[0]).catch(() => 'x'), { expirationTtl: 86400 });
+        out.push(name);
+    }
+    if (names.includes('site-bundle')) {
+        await env.AZU_CACHE.delete('cstamp:v2:site-bundle').catch(() => {});
+        await contentTick(env).catch(() => {});
+        out.push('site-bundle');
+    }
+    return json({ ok: true, published: out, at: new Date().toISOString() });
+}
+async function serveContent(env, name) {
+    if (!/^[a-z-]{2,20}$/.test(name)) return json({ error: 'not found' }, 404);
+    let raw = null;
+    try { raw = await env.AZU_CACHE.get(`content:${name}`); } catch { raw = null; }
+    if (!raw) return json({ error: 'not ready' }, 503);
+    return new Response(raw, {
+        status: 200,
+        headers: cors({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120' }),
+    });
 }
 
 /* ---- Sign-in lockout, counted in the database ----------------------------
@@ -2027,25 +2172,25 @@ async function deckAiLeft(env, userId) {
 
 async function handleDeckAi(request, env, url) {
     const token = bearer(request);
-    if (!token) return json({ error: 'Sign in to use the assistant.' }, 401);
+    if (!token) return json({ error: 'signin' }, 401);
     const user = await verifyUser(env, token);
-    if (!user?.id) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
+    if (!user?.id) return json({ error: 'signin' }, 401);
 
     if (request.method === 'GET') {
         return json({ left: await deckAiLeft(env, user.id), cap: DECK_AI_DAY });
     }
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
-    if (!env.GROQ_API_KEY) return json({ error: 'The assistant is not available right now.' }, 503);
+    if (!env.GROQ_API_KEY) return json({ error: 'off' }, 503);
 
     /* الرصيد بيتخصم بعد نجاح الرد بس: طلب فشل أو الشبكة قطعت ما بياخدش رسالة من الطالب. */
     const left = await deckAiLeft(env, user.id);
     const hourUsed = await kvUsed(env, `${user.id}:deckai:hour`, 3600);
     if (left <= 0 || hourUsed >= DECK_AI_HOUR) {
-        return json({ error: 'You have reached the limit. Try again later.', left, cap: DECK_AI_DAY }, 429);
+        return json({ error: 'cap', left, cap: DECK_AI_DAY }, 429);
     }
 
     let body;
-    try { body = await request.json(); } catch { return json({ error: 'That request could not be read.' }, 400); }
+    try { body = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
     /* مفتاح تكرار: لو نفس الطلب اتبعت تاني (الشبكة قطعت بعد ما الرد اتعمل) بنرجّع
        نفس الرد من الكاش من غير ما نخصم رصيد تاني ومن غير ما ننده الموديل تاني. */
     const reqId = String(body?.reqId || '').replace(/[^A-Za-z0-9-]/g, '').slice(0, 48);
@@ -2059,14 +2204,14 @@ async function handleDeckAi(request, env, url) {
 
     const ask = String(body?.ask || '').replace(/\s+/g, ' ').trim().slice(0, 500);
     const outline = String(body?.outline || '').replace(/\u0000/g, ' ').trim().slice(0, 4000);
-    if (ask.length < 4) return json({ error: 'Write what you need first.' }, 400);
+    if (ask.length < 4) return json({ error: 'no_ask' }, 400);
 
     const r = await groqChat(env, DECK_AI_SYS,
         'The deck so far (titles and points):\n---\n' + (outline || '(empty)') + '\n---\n\nStudent: ' + ask,
         { maxTokens: 700, timeout: 30000 });
     if (!r.text) {
         await logError(env, request, new Error(`deck ai failed (${r.status})`), 503, '/deck-ai');
-        return json({ error: 'The assistant did not answer. Try again.' }, 503);
+        return json({ error: 'busy' }, 503);
     }
     await kvBump(env, `${user.id}:deckai:day`, 86400);
     await kvBump(env, `${user.id}:deckai:hour`, 3600);
@@ -2080,21 +2225,21 @@ async function handleDeckAi(request, env, url) {
 async function handleStudy(request, env) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     const token = bearer(request);
-    if (!token) return json({ error: 'Sign in to use the Study Helper.' }, 401);
+    if (!token) return json({ error: 'signin' }, 401);
     const user = await verifyUser(env, token);
-    if (!user?.id) return json({ error: 'Your session has expired. Please sign in again.' }, 401);
-    if (!env.GROQ_API_KEY) return json({ error: STUDY_NOT_ON }, 503);
+    if (!user?.id) return json({ error: 'signin' }, 401);
+    if (!env.GROQ_API_KEY) return json({ error: 'study_off' }, 503);
     /* A long lecture is a few calls; the cap keeps one account from draining the free quota. */
     /* The live Worker caps per user through the database (rate_hit + RL_SECRET).
        The test Worker may not have that secret, so the KV counter backs it up. */
     if (await userRateLimited(env, `${user.id}:study`, 60, 3_600_000, token)
         || await kvLimit(env, `${user.id}:study`, 60, 3600)
         || await kvLimit(env, `${user.id}:study:day`, 200, 86400)) {
-        return json({ error: 'You have reached the limit for this hour. Try again a little later.' }, 429);
+        return json({ error: 'cap' }, 429);
     }
 
     let body;
-    try { body = await request.json(); } catch { return json({ error: 'That request could not be read. Please try again.' }, 400); }
+    try { body = await request.json(); } catch { return json({ error: 'bad_request' }, 400); }
     const mode = body?.mode === 'pack' ? 'pack' : (body?.mode === 'ask' ? 'ask' : 'notes');
     let text = String(body?.text || '').replace(/\u0000/g, ' ').replace(/[ \t\u00a0]+/g, ' ').trim();
 
@@ -2102,8 +2247,8 @@ async function handleStudy(request, env) {
        one counter for the whole Study Helper. */
     if (mode === 'ask') {
         const q = String(body?.question || '').replace(/\s+/g, ' ').trim().slice(0, 400);
-        if (q.length < 4) return json({ error: 'Write a question first.' }, 400);
-        if (text.length < 80) return json({ error: 'This file has no readable text to answer from.' }, 400);
+        if (q.length < 4) return json({ error: 'no_question' }, 400);
+        if (text.length < 80) return json({ error: 'no_text' }, 400);
         if (text.length > STUDY_NOTES_MAX) text = text.slice(0, STUDY_NOTES_MAX);
         const r = await groqChat(env,
             STUDY_SYS + ' When a question needs a calculation, show the working step by step and give the final answer with its unit.',
@@ -2113,14 +2258,14 @@ async function handleStudy(request, env) {
             { maxTokens: 900, timeout: 30000 });
         if (!r.text) {
             await logError(env, request, new Error(`study ask failed (${r.status})`), 503, '/study');
-            return json({ error: STUDY_UNAVAILABLE }, 503);
+            return json({ error: 'busy' }, 503);
         }
         return json({ answer: r.text.slice(0, 4000) });
     }
 
     if (mode === 'notes') {
-        if (text.length < 80) return json({ error: 'This part of the file has no readable text.' }, 400);
-        if (text.length > STUDY_CHUNK_MAX) return json({ error: 'That part of the file is too long.' }, 400);
+        if (text.length < 80) return json({ error: 'no_text' }, 400);
+        if (text.length > STUDY_CHUNK_MAX) return json({ error: 'too_long' }, 400);
         const r = await groqChat(env, STUDY_SYS,
             'From the lecture material below, write short factual study notes: what is defined, what the key relations are, and what a student must remember. '
             + 'Use only this material. No introduction, no conclusion, no opinions, no outside facts. One fact per line, at most 20 lines.\n\n---\n'
@@ -2128,12 +2273,12 @@ async function handleStudy(request, env) {
             { maxTokens: 900, timeout: 25000 });
         if (!r.text) {
             await logError(env, request, new Error(`study notes failed (${r.status})`), 503, '/study');
-            return json({ error: STUDY_UNAVAILABLE }, 503);
+            return json({ error: 'busy' }, 503);
         }
         return json({ notes: r.text.slice(0, 4000) });
     }
 
-    if (text.length < 120) return json({ error: 'There is not enough text to build a study pack.' }, 400);
+    if (text.length < 120) return json({ error: 'no_text' }, 400);
     if (text.length > STUDY_NOTES_MAX) text = text.slice(0, STUDY_NOTES_MAX);
     const r = await groqChat(env, STUDY_SYS,
         'Below are notes taken from one lecture. Build a study pack from them only.\n'
@@ -2148,21 +2293,28 @@ async function handleStudy(request, env) {
         { maxTokens: 2200, json: true, timeout: 40000 });
     if (!r.text) {
         await logError(env, request, new Error(`study pack failed (${r.status})`), 503, '/study');
-        return json({ error: STUDY_UNAVAILABLE }, 503);
+        return json({ error: 'busy' }, 503);
     }
     const pack = normalisePack(parseJsonLoose(r.text));
     if (!pack.overview && !pack.keyPoints.length && !pack.questions.length) {
         await logError(env, request, new Error('study pack unparseable'), 502, '/study');
-        return json({ error: 'The study pack could not be built from this file. Please try again, or try a shorter file.' }, 502);
+        return json({ error: 'unparseable' }, 502);
     }
     return json(pack);
 }
 
 export default {
     async scheduled(event, env, ctx) {
+        /* ٢٧ ديسمبر: نسخة الاختبار من غير مجدولات (عشان ما تبعتش إشعارات)، وكان
+           ده بيخلي ملفات المحتوى المشترك عمرها ما تتولد: /content/*.json بترجع
+           503 «not ready» للأبد. العلم ده بيخلي الكرون بتاع التجريبي يولّد
+           المحتوى بس، من غير إشعارات ولا ملخصات. */
+        if (env.CONTENT_ONLY === '1') { ctx.waitUntil(contentTick(env).catch(() => {})); return; }
         /* كل دقيقتين: إرسال إشعارات الموبايل. الأحد 5ص UTC: الملخص الأسبوعي. */
         if (event.cron === '0 5 * * 0') { ctx.waitUntil(digestTick(env)); return; }
         ctx.waitUntil(healthTick(env).catch(() => {}));
+        /* ملفات المحتوى المشترك: بتتولد هنا كل دقيقتين وبتتقدم من /content/*.json. */
+        ctx.waitUntil(contentTick(env).catch(() => {}));
         /* إشعار المصطلح: الكرون كل دقيقتين، فبينده مرة واحدة بس في اليوم — أول
            دقيقتين من الساعة ٣ عصرًا UTC، يعني ٥ مساءً بتوقيت القاهرة. */
         const fired = new Date(event.scheduledTime || Date.now());
@@ -2198,6 +2350,10 @@ export default {
             if (url.pathname === '/feedback') return await handleFeedback(request, env);
             if (url.pathname === '/study') return await handleStudy(request, env);
             if (url.pathname === '/deck-ai') return await handleDeckAi(request, env, url);
+            if (url.pathname === '/content/refresh' && request.method === 'POST') return await refreshContent(request, env);
+            if (url.pathname.startsWith('/content/') && request.method === 'GET') {
+                return await serveContent(env, url.pathname.slice('/content/'.length).replace(/\.json$/, ''));
+            }
             if (url.pathname === '/auth/login') return await handleLogin(request, env);
             if (url.pathname === '/auth/signup') return await handleSignup(request, env, url);
             if (url.pathname === '/auth/password') return await handleSetPassword(request, env);

@@ -1386,7 +1386,16 @@ function DeckMakerInner() {
             const r = await fetch(AI_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ask: aiAsk.trim(), outline, reqId: aiReqId(aiAsk.trim()) }) });
             const d = await r.json().catch(() => null);
             if (!r.ok || !d || typeof d.answer !== 'string') {
-                setAiErr(r.status === 401 ? t('deck.ai_signin') : r.status === 429 ? t('deck.ai_cap') : t('deck.ai_fail'));
+                /* الكود اللي الـWorker بيرجّعه هو اللي بيحدد الرسالة — نص الـWorker الإنجليزي ما بيوصلش للطالب. */
+                const code = typeof d?.error === 'string' ? d.error : '';
+                if (code) console.error('[deck-ai]', r.status, code);
+                setAiErr(
+                    code === 'signin' || r.status === 401 ? t('deck.ai_signin')
+                        : code === 'cap' || r.status === 429 ? t('deck.ai_cap')
+                            : code === 'off' ? t('deck.ai_off')
+                                : code === 'no_ask' ? t('deck.ai_noask')
+                                    : code === 'busy' || r.status === 503 ? t('deck.ai_busy')
+                                        : t('deck.ai_fail'));
                 if (d && typeof d.left === 'number') setAi({ left: d.left, cap: Number(d.cap) || 20 });
             } else {
                 setAiAns(d.answer);
