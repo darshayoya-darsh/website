@@ -250,7 +250,9 @@ function AccountDetails() {
             {u.faculty && u.department && u.year && <p className="azu-auth-note" dir={readLang() === 'ar' ? 'rtl' : 'ltr'}>{pickLang('These details are locked. Use a change request below if something is wrong.', 'البيانات دي مقفولة. لو فيها حاجة غلط، استخدم طلب التغيير تحت.')}</p>}
         </div>
         {u.faculty && u.department && u.year && <MyAcademicChange />}
-        <StudentAlumniCard />
+        {/* ٢٨ ديسمبر (طلب المستخدم): قسم «طالب ولا خريج؟» اتشال من الواجهة.
+            بيانات الحساب زي ما هي: مفيش أي تغيير في kind ولا في الصفوف.
+            profile_set_kind سايبها في القاعدة زي ما هي. */}
         <div className="azu-account-block">
             <h3 className="azu-account-h">{pickLang('Name', ACC_AR.nameHead)}</h3>
             <label className="azu-field">{pickLang('Full name', ACC_AR.fullName)}
