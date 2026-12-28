@@ -34,7 +34,11 @@ for (const f of walk('dist')) {
         `font-src 'self' data: https://fonts.gstatic.com`,
         `img-src 'self' data: blob: https:`,
         `media-src 'self' blob: https:`,
-        `connect-src 'self' ${SUPA_ORIGIN} ${WORKER_ORIGIN} https://files.rcsb.org https://api.pwnedpasswords.com https://api.hcaptcha.com`,
+        /* ٢٨ ديسمبر: hCaptcha بيحمّل صورته من ساب-دومين عشوائي لكل تحدي
+           (https://<hash>.w.hcaptcha.com)، وكان بيتحجب بالـCSP فيطلع خطأين في
+           الكونسول على كل صفحة فيها الويدجت، والفحص الآلي كان بيفشل بيهم.
+           api.hcaptcha.com مش كفاية — لازم النطاق كله. */
+        `connect-src 'self' ${SUPA_ORIGIN} ${WORKER_ORIGIN} https://files.rcsb.org https://api.pwnedpasswords.com https://api.hcaptcha.com https://*.hcaptcha.com`,
         `frame-src https:`,
         `object-src 'none'`,
         `base-uri 'self'`,
