@@ -3,7 +3,7 @@
    الأساس المعتمد من مصطفى: مقرر أسرة (نشر/تعديل/حذف/موافقة) · مقرر مساعد (نشر/تعديل بدون حذف)
    · أمين لجنة (لجنته بس) · أمين مساعد (يبعت للاعتماد). */
 import React from 'react';
-import { addGrant, myGrants } from './admin';
+import { addGrant, myGrants, setGrantActivityFlags } from './admin';
 import type { Grant } from './admin';
 import { FACULTIES } from './data';
 import { COMMITTEES } from './newtabs';
@@ -218,6 +218,15 @@ export function AdminObservers() {
                         {g.committee ? ` · ${g.committee}` : ''}{g.faculty ? ` · ${g.faculty}` : ''}
                         {' · '}{g.can_publish ? pickLang('publishes', 'ينشر') : pickLang('submits for approval', 'يبعت للاعتماد')}
                     </span>
+                </div>
+                <div className="azu-admin-row-actions">
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                        onClick={async () => {
+                            setBusy(true); setErr(''); setOk('');
+                            try { await setGrantActivityFlags(g.id, { publish: !g.can_publish }); reloadCurrent(); }
+                            catch { setErr(pickLang('Could not change publishing. Try again.', 'مش قادرين نغيّر صلاحية النشر. جرّب تاني.')); }
+                            finally { setBusy(false); }
+                        }}>{g.can_publish ? pickLang('Withdraw publishing', 'اسحب النشر') : pickLang('Allow publishing', 'اسمح بالنشر')}</button>
                 </div>
             </div>)}
         </div>}

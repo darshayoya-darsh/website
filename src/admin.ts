@@ -239,6 +239,16 @@ export async function setGrantTabs(id: number, tabs: string[] | null): Promise<v
 }
 
 /* بند ٦: صلاحية النشر منفصلة عن التعديل. السوبر أدمن بس (RLS على admin_grants). */
+/* ٢٨ ديسمبر (بند ١٦): تعديل صلاحية منصب موجود من غير مسح وإعادة إضافة.
+   بيحدّث العلمين اللي الموديل بيعتمد عليهم للمناصب: النشر والاعتماد. */
+export async function setGrantActivityFlags(id: number, flags: { publish?: boolean; review?: boolean }): Promise<void> {
+    const body: Record<string, unknown> = {};
+    if (typeof flags.publish === 'boolean') body.can_publish = flags.publish;
+    if (typeof flags.review === 'boolean') body.can_review = flags.review;
+    if (!Object.keys(body).length) return;
+    await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+}
+
 export async function setGrantPublish(id: number, canPublish: boolean): Promise<void> {
     const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ can_publish: canPublish }), headers: { Prefer: 'return=minimal' } });
     if (!r.ok) throw new Error('publish');
