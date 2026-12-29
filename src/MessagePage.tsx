@@ -30,6 +30,33 @@ export function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     const auth = useAuth();
     const uid = auth?.user?.id || '';
     const ready = !!uid;
+    /* مسودة: لو الجلسة وقعت والطالب اتحوّل لشاشة الزائر، الفورم بيتفك والنص اللي كتبه
+       بيروح. بنحفظه في sessionStorage (بتتابع التاب بس، وبتتمسح مع قفله) ونرجّعه أول
+       ما الصفحة تفتح تاني. مفتاح باسم الحساب عشان مسودة طالب ما تظهرش لحد تاني. */
+    const draftKey = `azu_draft_${kind}_${uid}_v1`;
+    const [draftReady, setDraftReady] = React.useState(false);
+    React.useEffect(() => {
+        if (!uid) return;
+        try {
+            const raw = sessionStorage.getItem(draftKey);
+            if (raw) {
+                const d = JSON.parse(raw) as { name?: string; from?: string; msg?: string };
+                if (d && typeof d === 'object') {
+                    if (d.name) setName(d.name);
+                    if (d.from) setFrom(d.from);
+                    if (d.msg) setMsg((m) => (m && m.trim() ? m : String(d.msg)));
+                }
+            }
+        } catch { /* لا مسودة أو التخزين مقفول */ }
+        setDraftReady(true);
+    }, [draftKey, uid]);
+    React.useEffect(() => {
+        if (!draftReady || !uid) return;
+        try {
+            if (!name && !from && !msg) sessionStorage.removeItem(draftKey);
+            else sessionStorage.setItem(draftKey, JSON.stringify({ name, from, msg }));
+        } catch { /* التخزين ممتلئ أو مقفول */ }
+    }, [draftReady, uid, draftKey, name, from, msg]);
     const [state, setState] = React.useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
     /* Honeypot: hidden from people and from screen readers; only a bot fills it in. */
     const [hp, setHp] = React.useState('');
@@ -42,6 +69,7 @@ export function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         setState('sending');
         try {
             await msgSend({ kind, name: name.trim(), email: from.trim() || undefined, body: msg.trim(), page: isReport ? window.location.href : undefined, user_id: uid, hp });
+            try { sessionStorage.removeItem(draftKey); } catch { /* التخزين مقفول */ }
             setState('sent');
         } catch (e) {
             /* The server refuses three things with a plain Arabic sentence of its own
