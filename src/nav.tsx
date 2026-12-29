@@ -145,28 +145,29 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
        والمقررات المعروفة بس. المحتوى اللي في القاعدة (مصطلحات المعجم، مصادر البحث،
        الملفات المرفوعة) مكانش بيتلاقى. ده بيضيفه كمجموعة زيادة — قراءة بس. */
     const [live, setLive] = React.useState<SearchItem[]>([]);
-    React.useEffect(() => {
-        const term = q.trim();
+    /* بننادي الدالة من نفس onChange بدل ما نعتمد على effect بيراقب الحالة:
+       الـeffect كان بيتبني صح بس الطلب مكانش بيطلع أصلًا في الأوفرلاي. */
+    const liveTimer = React.useRef<number | null>(null);
+    const runLive = React.useCallback((raw: string) => {
+        if (liveTimer.current) window.clearTimeout(liveTimer.current);
+        const term = raw.trim();
         if (term.length < 3) { setLive([]); return; }
-        let on = true;
-        const id = window.setTimeout(() => {
-            /* النجمة لازم تفضل نجمة: PostgREST مش بيفهم %2A كـwildcard. */
+        liveTimer.current = window.setTimeout(() => {
             const enc = `*${encodeURIComponent(term)}*`;
             Promise.all([
                 call(`/site_dict?select=en,ar,def&or=(en.ilike.${enc},ar.ilike.${enc})&limit=6`).then((r) => r.json()).catch(() => []),
                 call(`/research_resources?select=name,ar,about&or=(name.ilike.${enc},ar.ilike.${enc})&limit=6`).then((r) => r.json()).catch(() => []),
                 call(`/files?select=title,kind&title=ilike.${enc}&deleted_at=is.null&limit=6`).then((r) => r.json()).catch(() => []),
             ]).then(([dict, res, files]) => {
-                if (!on) return;
                 const out: SearchItem[] = [];
                 for (const d of Array.isArray(dict) ? dict : []) out.push({ g: pickLang('Platform content', 'محتوى المنصة'), t: `${d.en || ''} — ${d.ar || ''}`, s: (d.def || '').slice(0, 90), to: `/tools/dictionary?q=${encodeURIComponent(d.en || d.ar || '')}`, k: normAr(`${d.en || ''} ${d.ar || ''} ${d.def || ''}`) });
                 for (const r of Array.isArray(res) ? res : []) out.push({ g: pickLang('Platform content', 'محتوى المنصة'), t: r.name || r.ar || '', s: (r.about || '').slice(0, 90), to: '/research', k: normAr(`${r.name || ''} ${r.ar || ''} ${r.about || ''}`) });
                 for (const f of Array.isArray(files) ? files : []) out.push({ g: pickLang('Files', 'ملفات'), t: f.title || '', to: '/academic', k: normAr(f.title || '') });
                 setLive(out.slice(0, 12));
             });
-        }, 350);
-        return () => { on = false; window.clearTimeout(id); };
-    }, [q]);
+        }, 300);
+    }, []);
+    React.useEffect(() => { if (initial.trim()) runLive(initial); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, []);
     const all = [...results, ...live];
     const byGroup: Record<string, typeof all> = {};
     for (const r of all) (byGroup[r.g] ??= []).push(r);
@@ -176,7 +177,7 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
                 <Icon name="search" size={18} />
                 <input ref={inputRef} className="azu-search-input" dir="auto"
                     placeholder={t('search.placeholder')}
-                    value={q} onChange={(e) => setQ(e.target.value)} />
+                    value={q} onChange={(e) => { setQ(e.target.value); runLive(e.target.value); }} />
                 <button type="button" className="azu-iconbtn" aria-label={t('search.close')} onClick={onClose}><Icon name="close" size={17} /></button>
             </div>
             <div className="azu-search-results">
