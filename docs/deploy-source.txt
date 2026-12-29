@@ -1,12 +1,16 @@
 # Deploy source record
 
-live deploy    : a00cf70f  (gh-pages commit, 2026-12-24)
-live bundle    : index-CEyXB9Qt.js
-source commit  : 2145b4adb (perf: defer hCaptcha + bundle budget)
-source branch  : release/2026-12-23
-verified       : fresh clone of that commit, 0 uncommitted files,
-                 npm ci (root) + npm ci (web/) + build
-                 -> dist/assets/index-Bu61l41a.js  (same hash as live)
+live deploy    : (this commit)  2026-12-29 11:46 UTC
+live bundle    : index-DpSlCbpT.js
+source commit  : 378c8f18f (review fixes: cross-tab sign-out, anonymous refresh, dead session;
+                 atomic file ordering via files_next_sort counter; IP login cap 600/h;
+                 offline file storage in Cache Storage)
+source branch  : release/2026-12-28
+trial bundle   : index-B2GxT_4i.js
+trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
+db changes     : files-next-sort.sql then file-sort-seq.sql (file_sort_seq + counter-based
+                 files_next_sort), seeded from max(sort_order) per scope; usage_* tables
+                 and functions for internal measurement
 
 Build:
   cd web
@@ -15,8 +19,5 @@ Build:
     AZU_SUPA_KEY=<publishable key> \
     npm run build
 
-Note: the previous live build (index-CH_zr5a5.js) was built from the
-livefix working tree, which had source files that were never committed
-(src/tools.ts, CoursePanel.tsx, MyPlan.tsx, UnifiedSearch.tsx) plus
-uncommitted edits. That tree is now committed as release/2026-12-23 so a
-clean checkout reproduces live exactly.
+Note: gh-pages root is built from release/2026-12-28 and pushed by hand; the live
+branch must stay identical and deploy-live.yml stays workflow_dispatch-only.
