@@ -86,7 +86,7 @@ export const STRINGS: Record<string, Row> = {
     /* ---------- home ---------- */
     'home.eyebrow': { en: 'AL-AZHAR UNIVERSITY', ar: 'جامعة الأزهر' },
     'home.sub': { en: 'The Student Platform for the Faculties of Science', ar: 'منصة طلاب كليات العلوم' },
-    'home.text': { en: 'Everything you need for your studies, research, opportunities and student life, in one place.', ar: 'كل ما تحتاجه في الدراسة والبحث العلمي والفرص والحياة الجامعية، في مكان واحد.' },
+    'home.text': { en: 'Everything for your studies, research, opportunities and student life, in one place.', ar: 'دراستك وبحثك وفرصك وحياتك الجامعية في مكان واحد.' },
     'home.explore': { en: 'Explore Platform', ar: 'استكشف المنصة' },
     'home.login': { en: 'Student Login', ar: 'دخول الطالب' },
     'home.scroll': { en: 'Scroll Down', ar: 'انزل للأسفل' },
@@ -235,7 +235,7 @@ Object.assign(STRINGS, {
 Object.assign(STRINGS, {
     'home.explore_kicker': { en: 'EXPLORE', ar: 'استكشف' },
     'home.explore_title': { en: 'What are you looking for?', ar: 'بتدوّر على إيه؟' },
-    'home.explore_lead': { en: 'Access everything you need with just one click.', ar: 'كل اللي تحتاجه بضغطة واحدة.' },
+    'home.explore_lead': { en: 'Pick a section.', ar: 'اختار قسم.' },
     'home.words': { en: 'STUDY · RESEARCH · GROW · BELONG', ar: 'ادرس · ابحث · انمُ · انتمِ' },
     'home.news_kicker': { en: 'LATEST UPDATES', ar: 'آخر المستجدات' },
     'home.news_title': { en: 'News & Announcements', ar: 'الأخبار والإعلانات' },
@@ -283,7 +283,7 @@ Object.assign(STRINGS, {
 Object.assign(STRINGS, {
     'tools.kicker': { en: 'STUDENT TOOLS', ar: 'أدوات الطالب' },
     'tools.title': { en: 'Student tools', ar: 'أدوات الطالب' },
-    'tools.lead': { en: 'Smart services that support your studies.', ar: 'خدمات ذكية بتدعم دراستك.' },
+    'tools.lead': { en: 'Tools that save you time.', ar: 'أدوات بتوفر وقتك.' },
     'tools.soon1': { en: 'Unified university calendar', ar: 'التقويم الجامعي الموحد' },
     'tools.soon2': { en: 'Science problem bank', ar: 'بنك مسائل العلوم' },
 });
