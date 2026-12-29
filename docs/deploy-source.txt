@@ -6,8 +6,10 @@ source commit  : 378c8f18f (review fixes: cross-tab sign-out, anonymous refresh,
                  atomic file ordering via files_next_sort counter; IP login cap 600/h;
                  offline file storage in Cache Storage)
 source branch  : release/2026-12-28
-trial bundle   : index-B2GxT_4i.js
+trial bundle   : index-CIIOQKRa.js
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
+trial source   : 26aa79669 (activity-positions batch 2 + observer screen panel entry
+                 + deploy gate scripts/check-admin-tabs.mjs)
 db changes     : files-next-sort.sql then file-sort-seq.sql (file_sort_seq + counter-based
                  files_next_sort), seeded from max(sort_order) per scope; usage_* tables
                  and functions for internal measurement
