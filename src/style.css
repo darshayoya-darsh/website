@@ -106,8 +106,8 @@
 .azu-hero-inner > *:nth-child(4) { animation-delay: .30s; }
 .azu-hero-inner > *:nth-child(5) { animation-delay: .42s; }
 .azu-hero-inner > *:nth-child(6) { animation-delay: .55s; }
-.azu-eyebrow { font-size: 11.5px; letter-spacing: .26em; font-weight: 600; color: #bdc8bb; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; }
-.azu-eyebrow::before { content: ""; width: 34px; height: 1.5px; background: var(--azu-faint); }
+/* ٢٩ ديسمبر: الشرطة اللي كانت جنب العنوان الصغير اتشالت بطلب مصطفى. */
+.azu-eyebrow { font-size: 11.5px; letter-spacing: .26em; font-weight: 600; color: #bdc8bb; margin-bottom: 14px; display: flex; align-items: center; }
 .azu-hero-title {
     font-family: var(--azu-font-display); font-weight: 400;
     font-size: 58px; line-height: 1.04; margin: 0 0 10px;
@@ -332,7 +332,6 @@ a.azu-stat:focus-visible { outline: 2px solid #bac6ba; outline-offset: 4px; bord
 .azu-faculty-ar { font-size: 21px; font-weight: 600; color: var(--azu-ink); }
 .azu-faculty-en { font-size: 12.5px; color: var(--azu-muted); }
 .azu-faculty-city { font-size: 13px; color: var(--azu-accent); font-weight: 600; margin-top: 8px; display: flex; align-items: center; gap: 8px; }
-.azu-faculty-city::before { content: ""; width: 18px; height: 2px; background: var(--azu-faint); border-radius: 2px; }
 
 .azu-choice-grid { display: grid; gap: 18px; grid-template-columns: 1fr; }
 @media (min-width: 700px) { .azu-choice-grid { grid-template-columns: 1fr 1fr; } }
@@ -435,12 +434,10 @@ a.azu-stat:focus-visible { outline: 2px solid #bac6ba; outline-offset: 4px; bord
     box-shadow: 0 4px 14px rgba(var(--azu-hero-rgb),.06);
 }
 .azu-callout-title { font-weight: 700; color: var(--azu-accent); font-size: 14px; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
-.azu-callout-title::before { content: ""; width: 16px; height: 2px; background: var(--azu-faint); border-radius: 2px; }
 .azu-callout p { margin: 0; font-size: 13.5px; color: var(--azu-muted); line-height: 1.75; }
 .azu-block { margin-top: 34px; }
 .azu-subtitle { font-family: var(--azu-font-display); font-weight: 400; font-size: 26px; color: var(--azu-ink); margin: 0 0 18px; }
 .azu-minihead { font-size: 13px; font-weight: 700; color: var(--azu-accent); letter-spacing: .02em; margin: 18px 0 10px; display: flex; align-items: center; gap: 9px; }
-.azu-minihead::before { content: ""; width: 14px; height: 2px; background: var(--azu-faint); border-radius: 2px; }
 .azu-ticks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .azu-ticks li { position: relative; padding-inline-start: 20px; font-size: 13.5px; color: var(--azu-mid2); line-height: 1.7; }
 .azu-ticks li::before { content: ""; position: absolute; inset-inline-start: 0; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: linear-gradient(135deg, var(--azu-mid), var(--azu-deep)); box-shadow: 0 1px 4px rgba(25,86,92,.4); }
@@ -525,7 +522,6 @@ a.azu-stat:focus-visible { outline: 2px solid #bac6ba; outline-offset: 4px; bord
 }
 .azu-career:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(var(--azu-hero-rgb),.11); }
 .azu-career-title { font-size: 15px; font-weight: 700; color: var(--azu-ink); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
-.azu-career-title::before { content: ""; width: 14px; height: 2px; background: var(--azu-accent); border-radius: 2px; }
 
 /* special programs */
 .azu-prog-grid { display: grid; gap: 14px; grid-template-columns: 1fr; margin-top: 24px; }
@@ -5863,7 +5859,6 @@ html.pal-mid .azu-gr-err { color: #ffc9c2; }
 .azu-mycourses { padding-top: 8px; padding-bottom: 8px; }
 .azu-mycourses-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
 .azu-mycourses-label { font-size: 13px; font-weight: 700; color: var(--azu-accent); letter-spacing: .02em; display: flex; align-items: center; gap: 9px; margin-inline-end: 2px; }
-.azu-mycourses-label::before { content: ""; width: 14px; height: 2px; background: var(--azu-faint); border-radius: 2px; flex: none; }
 @media (max-width: 620px) {
     /* على الموبايل العنوان بيبقى سطر لوحده فاضي: الزرار نفسه بيقول «مقررات دفعتي»،
        فبنشيل العنوان ونسيب الزرار بعرض الشاشة. */
