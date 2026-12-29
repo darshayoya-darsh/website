@@ -4,6 +4,7 @@ import React from 'react';
 import { Link } from '@app/router';
 import { Icon } from './Icon';
 import { pickLang } from './labels';
+import { call } from './api';
 import { t } from './i18n';
 import { DAY_ORDER, KIND_AR, fmtTime, loadSchedule, type SlotRow } from './schedule';
 
@@ -43,13 +44,28 @@ export function CoursePanel({ faculty, dept, year, names, code }: { faculty: str
 
     /* ٢٩ ديسمبر (بند كود المقرر): المطابقة بقت بالكود الأول، والاسم يبقى احتياطي.
        صفوف الجدول القديمة اللي اتعبّت من خريطة الاسم الإنجليزي بقى عندها course_code. */
+    /* ٢٩ ديسمبر: لو الصف المعروض كوده فاضي، بنجيب الكود من أي صف تاني لنفس
+       (كلية/قسم/سنة/ترم) بنفس الاسم — قراءة بس، مفيش أي تعديل على المقررات. */
+    const [resolvedCode, setResolvedCode] = React.useState('');
+    React.useEffect(() => {
+        if (code && code.trim()) { setResolvedCode(code.trim()); return; }
+        const nm = names[1] || names[0] || '';
+        if (!nm) { setResolvedCode(''); return; }
+        let on = true;
+        call(`/academic_courses?select=code&faculty=eq.${faculty}&dept=eq.${dept}&year=eq.${year}&name=eq.${encodeURIComponent(nm)}&code=neq.&limit=1`)
+            .then((r) => r.json())
+            .then((rows2: { code?: string }[]) => { if (on) setResolvedCode((rows2?.[0]?.code || '').trim()); })
+            .catch(() => { if (on) setResolvedCode(''); });
+        return () => { on = false; };
+    }, [code, faculty, dept, year, names.join('|')]);
+    const matchCode = (code && code.trim()) || resolvedCode;
     const slots = React.useMemo(() => (rows || []).filter((r) => {
         const rc = (r.course_code || '').trim();
         /* صف عنده كود: الكود هو الفيصل. صف قديم من غير كود: مطابقة الاسم زي الأول
            عشان ما نخفيش جدول موجود. */
-        if (code && rc) return rc === code.trim();
+        if (matchCode && rc) return rc === matchCode;
         return hitCourse(r.course, names);
-    }), [rows, key, code]);
+    }), [rows, key, matchCode]);
     const people = React.useMemo(() => {
         const map = new Map<string, Set<string>>();
         for (const s of slots) {
