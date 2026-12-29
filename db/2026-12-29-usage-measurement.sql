@@ -61,15 +61,15 @@ stable
 security definer
 set search_path to 'public'
 as $fn$
-declare d integer := greatest(1, least(coalesce(p_days, 14), 120));
-        since date := ((now() at time zone 'Africa/Cairo')::date - d + 1);
+declare v_days integer := greatest(1, least(coalesce(p_days, 14), 120));
+        since date := ((now() at time zone 'Africa/Cairo')::date - v_days + 1);
         known text[] := array['home','academic','tools','research','activities','community','alumni','scholarships','experiences','opportunities','news','about','contact','report','account','notifications','signin','privacy','terms','notes','admin'];
 begin
   if not (public.is_super() or exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin')) then
     raise exception 'forbidden' using errcode = '42501';
   end if;
   return jsonb_build_object(
-    'days', d,
+    'days', v_days,
     'total_views', (select coalesce(sum(views),0) from public.usage_daily where d >= since),
     'signed_in_views', (select coalesce(sum(signed_in_views),0) from public.usage_daily where d >= since),
     'unique_visitors', (select count(distinct session_id) from public.usage_sessions where d >= since),
