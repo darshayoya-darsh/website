@@ -1134,6 +1134,10 @@ const lastText = (m: Map<string, AuditRow> | null | undefined, email: string) =>
 const TIER_SCOPE: Record<Exclude<Tier, 'super' | 'committee'>, Scope> = { faculty: 'faculty', dept: 'track', cohort: 'cohort' };
 /* مناصب الأنشطة بتتعرّف بالنوع (kind='family_officer') مش بالـscope. */
 const isActivityTier = (t: Tier) => t === 'committee';
+/* ٢٩ ديسمبر: منصب أنشطة ممكن يتكتب بـkind='family_officer' (شاشة المراقبين) أو
+   بـscope='committee' / section='activities' (المسار القديم). فلتر واحد للاتنين
+   (العدّاد والقايمة) عشان ما يحصلش تعارض بين «مناصب الأنشطة (0)» والصف الموجود. */
+const isActivityGrant = (g: Grant) => g.kind === 'family_officer' || g.scope === 'committee' || g.section === 'activities';
 
 /* One list per tier. Super admin acts directly; faculty and department admins
    send requests that the super admin approves. The database enforces the rules. */
@@ -1164,7 +1168,7 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
            بـscope='committee' / section='activities' (المسار القديم). الفلتر كان بيمسك
            النوع الأول بس، فالصفوف القديمة كانت بتختفي من القايمة — «مناصب الأنشطة (0)»
            مع إن الصف موجود في الداتابيز. */
-        ? grants.filter((g) => (g.kind === 'family_officer' || g.scope === 'committee' || g.section === 'activities') && (!needle || (g.email || '').toLowerCase().includes(needle)))
+        ? grants.filter((g) => isActivityGrant(g) && (!needle || (g.email || '').toLowerCase().includes(needle)))
         : grants.filter((g) => g.scope === (TIER_SCOPE as Record<string, Scope>)[tier] && (!needle || (g.email || '').toLowerCase().includes(needle)));
     const supers = (accounts || []).filter((a) => a.role === 'admin' && (!needle || (a.email || '').toLowerCase().includes(needle) || (a.full_name || '').toLowerCase().includes(needle)));
     const pending = new Set(requests.filter((r) => r.status === 'pending' && r.action === 'remove').map((r) => r.target_email + r.scope + r.track + r.year));
@@ -1375,7 +1379,7 @@ function TeamPanel({ tiers, grants, requests, isSuper, isFacultyAdmin, reloadAll
         }).catch(() => setLast(new Map()));
     }, [isSuper]);
     const count = (t: Tier) => t === 'super' ? null
-        : isActivityTier(t) ? grants.filter((g) => g.kind === 'family_officer').length
+        : isActivityTier(t) ? grants.filter(isActivityGrant).length
         : grants.filter((g) => g.scope === (TIER_SCOPE as Record<string, Scope>)[t]).length;
     return <div className="azu-flow">
         <div className="azu-admin-card" dir="auto">
