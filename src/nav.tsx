@@ -150,7 +150,8 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
         if (term.length < 3) { setLive([]); return; }
         let on = true;
         const id = window.setTimeout(() => {
-            const enc = encodeURIComponent(`*${term}*`);
+            /* النجمة لازم تفضل نجمة: PostgREST مش بيفهم %2A كـwildcard. */
+            const enc = `*${encodeURIComponent(term)}*`;
             Promise.all([
                 call(`/site_dict?select=en,ar,def&or=(en.ilike.${enc},ar.ilike.${enc})&limit=6`).then((r) => r.json()).catch(() => []),
                 call(`/research_resources?select=name,ar,about&or=(name.ilike.${enc},ar.ilike.${enc})&limit=6`).then((r) => r.json()).catch(() => []),
