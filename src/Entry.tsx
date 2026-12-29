@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTrackViews } from './usage';
 import { FileCard, Link, Navigate, Route, Routes } from '@app/router';
 import { ThemeSwitch } from './ThemeSwitch';
 import { LangSwitch } from './LangSwitch';
@@ -40,6 +41,7 @@ function RightsLine() {
 function GuestApp() {
     useLang();
     useRouteTitle();
+    useTrackViews();
     const guestHeaderRef = React.useRef<HTMLElement | null>(null);
     useHeaderStagger(guestHeaderRef);
     return <FileCard>

@@ -7,6 +7,7 @@ import './style.css';
 import { ScrollToTop, useRouteTitle } from './ShellShared';
 import React from 'react';
 import { FileCard, Link, NavLink, Navigate, Route, Routes, useLocation } from '@app/router';
+import { useTrackViews } from './usage';
 import { STATIC_NEWS } from './newsStatic';
 import heroPhoto from './photos/hero-building.webp';
 import { NewsItem, useLiveNews, mergeNews, newsView } from './news';
@@ -1557,6 +1558,7 @@ function EmailVerifyNotice() {
 export function MemberApp() {
     useLang();
     const { pathname } = useLocation();
+    useTrackViews();
     useAcad(staticCatalogPilot && pathname.startsWith('/academic'));
     useRouteTitle();
     /* Academic catalog loads only on the pages that show courses (study, course, tools, admin),
