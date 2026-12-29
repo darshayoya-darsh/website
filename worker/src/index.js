@@ -2324,7 +2324,7 @@ export default {
            ده بيخلي ملفات المحتوى المشترك عمرها ما تتولد: /content/*.json بترجع
            503 «not ready» للأبد. العلم ده بيخلي الكرون بتاع التجريبي يولّد
            المحتوى بس، من غير إشعارات ولا ملخصات. */
-        if (env.CONTENT_ONLY === '1') { ctx.waitUntil(contentTick(env).catch(() => {})); return; }
+        if (env.CONTENT_ONLY === '1') { ctx.waitUntil(contentTick(env).catch(() => {})); ctx.waitUntil(pushTick(env).catch(() => {})); return; }
         /* كل دقيقتين: إرسال إشعارات الموبايل. الأحد 5ص UTC: الملخص الأسبوعي. */
         if (event.cron === '0 5 * * 0') { ctx.waitUntil(digestTick(env)); return; }
         ctx.waitUntil(healthTick(env).catch(() => {}));
