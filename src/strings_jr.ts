@@ -4,7 +4,7 @@ import { registerStrings } from './strings';
 registerStrings({
     'jr.kicker': { en: 'MY PATH', ar: 'مساري' },
     'jr.title': { en: 'My Path', ar: 'مساري' },
-    'jr.lead': { en: 'Everything in one place, built on your account data: your year map, recommendations tied to your courses, and the portfolio your CV comes from.', ar: 'كل حاجة في مكان واحد، مبنية على بيانات حسابك: خريطة سنتك، والتوصيات المربوطة بمقرراتك، والملف العلمي اللي السيرة الذاتية بتتبني منه.' },
+    'jr.lead': { en: 'Your year map, recommendations and scientific profile in one page, built from your account data.', ar: 'خريطة سنتك وتوصياتك وملفك العلمي في صفحة واحدة، من بيانات حسابك.' },
     'jr.student': { en: 'Student', ar: 'طالب' },
     'jr.dept': { en: 'Department {n}', ar: 'قسم {n}' },
     'jr.courses_n': { en: '{n} courses in your year', ar: '{n} مقرر في سنتك' },

@@ -5,7 +5,7 @@ registerStrings({
     'pl.crumb': { en: 'Study Planner', ar: 'مخطط المذاكرة' },
     'pl.kicker': { en: 'STUDY PLANNER', ar: 'مخطط المذاكرة' },
     'pl.title': { en: 'Study Planner', ar: 'مخطط المذاكرة' },
-    'pl.lead': { en: 'Exam countdowns, a suggested study plan and a Pomodoro timer. The planner and timer work in your browser without an account. The study race is optional and for platform members only.', ar: 'عد تنازلي للامتحانات، وخطة مذاكرة مقترحة، ومؤقت بومودورو. المخطط والمؤقت بيشتغلوا في متصفحك من غير حساب. سباق المذاكرة اختياري ولأعضاء المنصة بس.' },
+    'pl.lead': { en: 'Exam countdowns, a study plan and a Pomodoro timer, all in your browser without an account.', ar: 'عدّاد للامتحانات، وخطة مذاكرة، ومؤقت بومودورو. بيشتغلوا في متصفحك من غير حساب.' },
     'pl.passed': { en: 'Deadline passed', ar: 'الموعد عدّى' },
     'pl.cd_aria': { en: '{d} days, {h} hours and {m} minutes left', ar: 'فاضل {d} يوم و{h} ساعة و{m} دقيقة' },
     'pl.exams_h': { en: 'Your exams and countdown', ar: 'امتحاناتك والعد التنازلي' },

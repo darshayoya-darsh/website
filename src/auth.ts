@@ -702,6 +702,10 @@ function clearSessionIfCurrent(refreshToken: string | undefined) {
     if (session && refreshToken && session.refresh_token === refreshToken) {
         /* السبب لازم يبان في الكونسول: من غيره الخروج الصامت مش بيتشخص. */
         console.warn('[auth] session cleared: the server rejected the refresh token');
+        /* ٢٩ ديسمبر: مسار «السيرفر رفض توكن التحديث» كان بيمسح الجلسة في صمت،
+           فالطالب بيقع على صفحة الزائر من غير رسالة. SessionExpired.tsx بيسمع
+           للحدث ده، وكان بيتبعت من api.ts على 401 بس. */
+        try { window.dispatchEvent(new Event('azu:session-expired')); } catch { /* بيئة من غير window */ }
         setSession(null);
     }
 }

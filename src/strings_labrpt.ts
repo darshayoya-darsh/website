@@ -8,7 +8,7 @@ registerStrings({
     /* ---------- lab report builder ---------- */
     'lr.kicker': { en: 'STUDENT TOOLS', ar: 'أدوات الطالب' },
     'lr.title': { en: 'Lab report builder', ar: 'مولّد تقارير التجارب' },
-    'lr.lead': { en: 'A ready report structure: objective, equipment, procedure, data, calculations and results. The tables work out formulas, the mean, the standard deviation, the line of best fit and the percentage error, and the report exports to PDF in Arabic or English.', ar: 'هيكل تقرير تجربة جاهز: الهدف والأدوات والخطوات والبيانات والحسابات والنتائج. الجداول بتحسب المعادلات والمتوسط والانحراف المعياري وميل الخط ونسبة الخطأ لوحدها، والتقرير بيتصدّر PDF عربي أو إنجليزي.' },
+    'lr.lead': { en: 'A ready lab report structure, with tables that work out the mean, standard deviation, line of best fit and percentage error, and export to PDF in Arabic or English.', ar: 'هيكل تقرير تجربة جاهز، وجداول بتحسب المتوسط والانحراف وميل الخط ونسبة الخطأ، وتصدير PDF عربي وإنجليزي.' },
     'lr.export': { en: 'Export PDF', ar: 'تصدير PDF' },
     'lr.lang': { en: 'Report language', ar: 'لغة التقرير' },
     'lr.round': { en: 'Rounding', ar: 'التقريب' },
