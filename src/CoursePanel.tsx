@@ -31,10 +31,14 @@ export function CoursePanel({ faculty, dept, year, names }: { faculty: string; d
         let on = true;
         setRows(null);
         setFailed(false);
+        /* ٢٩ ديسمبر: الصفحة كانت تقف على «One moment…» للأبد لو الطلب علّق.
+           دلوقتي فيه مهلة ٨ ثواني، وبعدها بتظهر حالة فاضية مفهومة بدل السبينر. */
+        let done = false;
+        const timer = window.setTimeout(() => { if (on && !done) { done = true; setRows([]); setFailed(true); } }, 8000);
         loadSchedule({ faculty, category: 'basic', department: dept, year })
-            .then((all) => { if (on) setRows(Array.isArray(all) ? all : []); })
-            .catch(() => { if (on) { setRows([]); setFailed(true); } });
-        return () => { on = false; };
+            .then((all) => { if (on && !done) { done = true; window.clearTimeout(timer); setRows(Array.isArray(all) ? all : []); } })
+            .catch(() => { if (on && !done) { done = true; window.clearTimeout(timer); setRows([]); setFailed(true); } });
+        return () => { on = false; window.clearTimeout(timer); };
     }, [faculty, dept, year]);
 
     const slots = React.useMemo(() => (rows || []).filter((r) => hitCourse(r.course, names)), [rows, key]);
