@@ -22,6 +22,11 @@ const ICS_DAY: Record<number, string> = { 1: 'MO', 2: 'TU', 3: 'WE', 4: 'TH', 5:
 export const KIND_AR: Record<string, string> = { lecture: 'Lecture', section: 'Section', lab: 'Lab' };
 
 const COLS = 'id,faculty,category,department,year,track,day,start_time,end_time,course,course_code,kind,room,instructor,sched_type,exam_date';
+/* ٢٩ ديسمبر: قاعدة الحي لسه مفيهاش العمود course_code، والاستعلام اللي بيطلبه بيرجع
+   42703 فكان الجدول بيفضل فاضي على الحي من غير ما حد يعرف ليه. لو الخطأ كان عن العمود
+   ده بالذات بنعيد الطلب من غيره — النتيجة نفس الجدول من غير الكود. */
+const COLS_NO_CODE = 'id,faculty,category,department,year,track,day,start_time,end_time,course,kind,room,instructor,sched_type,exam_date';
+const missingCode = (e: unknown) => /course_code/i.test(String((e as Error)?.message || ''));
 const hm = (t: string) => t.slice(0, 5);
 export const fmtTime = (t: string) => hm(t);
 
@@ -29,8 +34,16 @@ const q = (c: { faculty: string; category: string; department: string; year: num
     `faculty=eq.${encodeURIComponent(c.faculty)}&category=eq.${c.category}&department=eq.${encodeURIComponent(c.department)}&year=eq.${c.year}`;
 
 export async function loadSchedule(c: { faculty: string; category: string; department: string; year: number }): Promise<SlotRow[]> {
-    const r = await call(`/schedules?select=${COLS}&${q(c)}&order=exam_date.asc.nullsfirst,day.asc,start_time.asc&limit=300`);
-    return r.json();
+    const path = (cols: string) => `/schedules?select=${cols}&${q(c)}&order=exam_date.asc.nullsfirst,day.asc,start_time.asc&limit=300`;
+    let r: Response;
+    try {
+        r = await call(path(COLS));
+    } catch (e) {
+        if (!missingCode(e)) throw e;
+        r = await call(path(COLS_NO_CODE));
+    }
+    const rows = await r.json();
+    return Array.isArray(rows) ? rows : [];
 }
 /* التقويم الأكاديمي المركزي: فترات الدراسة والامتحانات والأجازات لكل كلية، من الخريطة الزمنية.
    «يومي» بياخد منها أقرب امتحان لأن موعده واحد لكل فرق الكلية، مش لكل قسم لوحده. */
@@ -61,7 +74,14 @@ export async function loadCalendarExams(c: Cohort, lang: 'ar' | 'en' = 'ar'): Pr
 const isoWeekday = (iso: string) => { const d = new Date(iso + 'T00:00:00'); return d.getDay() === 0 ? 7 : d.getDay(); };
 
 export async function addSlot(s: Omit<SlotRow, 'id'>): Promise<void> {
-    await call('/schedules', { method: 'POST', body: JSON.stringify(s), headers: { Prefer: 'return=minimal' } }, true);
+    try {
+        await call('/schedules', { method: 'POST', body: JSON.stringify(s), headers: { Prefer: 'return=minimal' } }, true);
+    } catch (e) {
+        /* نفس السبب: قاعدة الحي مفيهاش course_code، فبنحفظ الصف من غير العمود. */
+        if (!missingCode(e)) throw e;
+        const { course_code: _drop, ...rest } = s as SlotRow & { course_code?: string | null };
+        await call('/schedules', { method: 'POST', body: JSON.stringify(rest), headers: { Prefer: 'return=minimal' } }, true);
+    }
 }
 export async function deleteSlot(id: number): Promise<void> {
     const r = await call(`/schedules?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } }, true);
