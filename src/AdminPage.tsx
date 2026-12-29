@@ -911,7 +911,19 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
         </div>}
         {/* الصلاحيات بتتشرح حسب نوع التعيين الفعلي: مشرف الكلية/القسم/الدفعة في الأكاديمك،
             وأي قسم تاني (تاب) بياخد شرح «مشرف قسم» بدل ما كان بيوريه شرح «مشرف دفعة». */}
-        <PermsPicker scope={section === 'academic' ? scope : 'section'} value={perms} onChange={setPerms} />
+        {/* ٢٩ ديسمبر (بند ١٢): اختيار «كامل / رفع بس» معناه صلاحيات ملفات، ومش منطبق
+            على مناصب الأنشطة ولا مشرفي التابات — القسم/المنصب هو اللي بيحدد، بنقولها
+            صريح بدل ما نعرض خيارات مالهاش معنى. */}
+        {section === 'academic'
+            ? <PermsPicker scope={scope} value={perms} onChange={setPerms} />
+            : <div className="azu-admin-permbox">
+                <p className="azu-admin-note" style={{ fontWeight: 600 }}>{section === 'activities'
+                    ? pickLang('The position sets the permissions — nothing to pick here.', 'المنصب هو اللي بيحدد الصلاحيات — مفيش اختيار هنا.')
+                    : pickLang('This supervisor works inside this section only — no file or schedule rights.', 'المشرف ده بيشتغل جوه القسم ده بس — مفيش صلاحيات ملفات أو جداول.')}</p>
+                <p className="azu-admin-note">{section === 'activities'
+                    ? pickLang('Family head: publishes, edits, deletes and approves requests in every committee. Family deputy: publishes and edits. Committee secretary: publishes in his committee. Assistant secretary: sends for approval.', 'مقرر الأسرة: ينشر ويعدل ويحذف ويعتمد الطلبات في كل اللجان. مقرر مساعد: ينشر ويعدل. أمين اللجنة: ينشر في لجنته. أمين مساعد: يبعت للاعتماد.')
+                    : pickLang('If the section is wrong, change it above; the position itself is set on the observer screen.', 'لو القسم غلط، عدّله من فوق؛ والمنصب نفسه بيتحدد من شاشة المراقبين.')}</p>
+            </div>}
         {/* ٢٨ ديسمبر ٢٠٢٦: بلوك «التابات اللي المشرف يقدر يفتحها» اتشال من شاشة الإضافة
             بطلب مصطفى. الافتراضي زي ما كان بالحرف: `tabs` بيفضل null والتابات بتتحدد
             تلقائي على تاب القسم (SECTION_TAB) — مفيش مشرف جديد بياخد كل التابات. */}

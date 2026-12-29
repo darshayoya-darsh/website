@@ -37,6 +37,10 @@ export interface Grant {
        الأعمدة دي → القيمة undefined وكل الحسابات القديمة زي ما هي. */
     kind?: string | null;
     committee?: string | null;
+    /* ٢٩ ديسمبر: الصلاحيات اللي المنصب بيحددها (الأنشطة). */
+    can_create?: boolean;
+    can_delete?: boolean;
+    can_review?: boolean;
 }
 
 export interface FileRow {
@@ -258,6 +262,21 @@ export async function setGrantActivityFlags(id: number, flags: { publish?: boole
     if (typeof flags.review === 'boolean') body.can_review = flags.review;
     if (!Object.keys(body).length) return;
     await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(body) });
+}
+
+/* ٢٩ ديسمبر (بند ١٦): تعديل منصب أنشطة بعد الإنشاء — الصلاحيات واللجنة.
+   السوبر أدمن بس (RLS على admin_grants)، ومش بيلمس التابات ولا الإيميل. */
+export interface GrantPositionPatch {
+    scope?: 'faculty' | 'committee';
+    committee?: string | null;
+    can_create?: boolean;
+    can_publish?: boolean;
+    can_review?: boolean;
+    can_delete?: boolean;
+}
+export async function setGrantPosition(id: number, patch: GrantPositionPatch): Promise<void> {
+    const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
+    if (!r.ok) throw new Error('position');
 }
 
 export async function setGrantPublish(id: number, canPublish: boolean): Promise<void> {

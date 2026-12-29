@@ -3,16 +3,17 @@
    الأساس المعتمد من مصطفى: مقرر أسرة (نشر/تعديل/حذف/موافقة) · مقرر مساعد (نشر/تعديل بدون حذف)
    · أمين لجنة (لجنته بس) · أمين مساعد (يبعت للاعتماد). */
 import React from 'react';
-import { addGrant, myGrants, setGrantActivityFlags } from './admin';
+import { addGrant, myGrants, setGrantActivityFlags, setGrantPosition } from './admin';
+import { rest } from './api';
 import { TOOLS } from './tools';
 import type { Grant } from './admin';
 import { FACULTIES } from './data';
-import { COMMITTEES } from './newtabs';
+import { COMMITTEES, committeeLabel } from './newtabs';
 import { pickLang, cityLabel } from './labels';
 
 type Duty = 'community' | 'alumni' | 'activities' | 'tools';
 
-type Position = {
+export type Position = {
     id: string;
     ar: string;
     en: string;
@@ -24,7 +25,7 @@ type Position = {
 };
 
 /* مناصب الأسرة: مقرر ومقرر مساعد على مستوى الكلية، وأمين/أمين مساعد لكل لجنة. */
-const POSITIONS: Position[] = [
+export const POSITIONS: Position[] = [
     { id: 'head', ar: 'مقرر أسرة', en: 'Family head', committee: null, publish: true, remove: true, review: true, submit: false },
     { id: 'deputy', ar: 'مقرر مساعد الأسرة', en: 'Family deputy head', committee: null, publish: true, remove: false, review: false, submit: false },
     ...COMMITTEES.flatMap((c) => ([
@@ -37,11 +38,42 @@ const POSITIONS: Position[] = [
 /* بند ١٤: القايمة من نفس مصدر الموقع (tools.ts) مش ليستة مكتوبة بالإيد. */
 const TOOL_ITEMS: { id: string; ar: string; en: string }[] = TOOLS.map((t) => ({ id: t.id, ar: t.titleAr, en: t.title }));
 
-const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; noteEn: string }[] = [
+/* صلاحيات المنصب في صف واحد — نفس الشكل اللي بيتحفظ في admin_grants. */
+export const positionRights = (p: Position) => ({
+    can_create: true,
+    can_review: p.review,
+    can_publish: p.publish,
+    can_delete: p.remove,
+});
+
+/* مناصب ممكن تكون على الصف ده: على مستوى الأسرة أو على لجنته. */
+const posOptionsFor = (g: Grant): Position[] =>
+    POSITIONS.filter((p) => (String(g.scope) === 'faculty' ? p.committee === null : p.committee === (g.committee || '')));
+const posFor = (g: Grant): Position => {
+    const list = posOptionsFor(g);
+    return list.find((p) => p.publish === !!g.can_publish && p.remove === !!g.can_delete && p.review === !!g.can_review)
+        || list[0] || POSITIONS[0];
+};
+const facOf = (id: string | null | undefined) => FACULTIES.find((f) => f.id === id);
+const facultyLabelEn = (id: string) => (facOf(id)?.en || id);
+const facultyLabelAr = (id: string) => (facOf(id)?.ar || id);
+const posName = (p: Position) => pickLang(p.en, p.ar);
+const posRightsText = (p: Position) => [
+    p.publish ? pickLang('publishes', 'ينشر') : pickLang('sends for approval', 'يبعت للاعتماد'),
+    pickLang('edits', 'يعدل'),
+    p.remove ? pickLang('deletes', 'يحذف') : null,
+    p.review ? pickLang('approves join requests', 'يوافق على طلبات الانضمام') : null,
+].filter(Boolean).join(' · ');
+
+const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; noteEn: string; blocked?: boolean }[] = [
     { id: 'community', ar: 'مراقب المجتمع', en: 'Community observer', tab: 'community', noteAr: 'جروبات المجتمع وروابطها والبلاغات.', noteEn: 'Community groups, their links and reports.' },
     { id: 'alumni', ar: 'مراقب الخريجين', en: 'Graduates observer', tab: 'alumadm', noteAr: 'تاب الخريجين كله: الدليل والموافقات وطلبات التواصل.', noteEn: 'The whole graduates tab: directory, approvals, contact requests.' },
     { id: 'activities', ar: 'مراقب الأنشطة', en: 'Activities observer', tab: 'actadm', noteAr: 'أنشطة كليته، والمنصب بيحدد لجنته وصلاحياته.', noteEn: 'His faculty activities; the position sets his committee and rights.' },
-    { id: 'tools', ar: 'مراقب الأدوات', en: 'Tools observer', tab: 'tools', noteAr: 'الأداة اللي يختارها بس: محتواها وإعداداتها.', noteEn: 'Only the tool he picks: its content and settings.' },
+    /* ٢٩ ديسمبر: التعيين موقوف بقرار مصطفى — تاب الأدوات في اللوحة عرض فقط،
+       فمنصب من غير إجراء بيفتح باب صلاحيات وهمية. */
+    { id: 'tools', ar: 'مراقب الأدوات', en: 'Tools observer', tab: 'tools', blocked: true,
+      noteAr: 'موقوف مؤقتًا: تاب الأدوات في اللوحة للعرض بس، فمفيش إجراء للمراقب هنا لحد ما تتبني شاشات تحرير.',
+      noteEn: 'Paused for now: the Tools tab in the panel is read-only, so there is nothing for an observer to do until editing screens exist.' },
 ];
 
 export function AdminObservers() {
@@ -117,13 +149,24 @@ export function AdminObservers() {
 
     const needFaculty = duty === 'activities';
     const needCommittee = duty === 'activities' && !!pos.committee;
-    const ready = email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee);
+    const ready = duty !== 'tools' && email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee);
 
     /* ٢٨ ديسمبر (بند ١٥): قايمة المناصب الحالية تحت الفورم، عشان السوبر أدمن يتأكد من
        الإضافة في نفس المكان بدل ما يروح شاشة تانية. */
     const [current, setCurrent] = React.useState<Grant[] | null>(null);
+    /* ٢٩ ديسمبر (بند ١٦): تعديل منصب بعد الإنشاء. */
+    const [postEdit, setPostEdit] = React.useState<number | null>(null);
+    const [postDraft, setPostDraft] = React.useState('');
+    /* القايمة محتاجة can_create/can_review/can_delete عشان تعرف المنصب الحالي،
+       وmyGrants مش بتقراهم — بنقرا الصفوف كاملة هنا، ولو القاعدة قديمة نرجع لـmyGrants. */
     const reloadCurrent = React.useCallback(() => {
-        myGrants().then((rows) => setCurrent(rows.filter((r) => r.kind === 'family_officer'))).catch(() => setCurrent([]));
+        rest('/admin_grants?select=id,email,kind,scope,faculty,committee,can_create,can_publish,can_review,can_delete&order=created_at.desc&limit=200')
+            .then((r) => r.json())
+            .then((rows) => {
+                const list = (Array.isArray(rows) ? rows : []) as Grant[];
+                setCurrent(list.filter((r) => r.kind === 'family_officer'));
+            })
+            .catch(() => { myGrants().then((rows) => setCurrent(rows.filter((r) => r.kind === 'family_officer'))).catch(() => setCurrent([])); });
     }, []);
     React.useEffect(() => { reloadCurrent(); }, [reloadCurrent]);
 
@@ -160,8 +203,8 @@ export function AdminObservers() {
 
         <div className="azu-field">{pickLang('Responsibility (one only)', 'المسؤولية (واحدة بس)')}
             <div style={{ display: 'grid', gap: 6 }}>
-                {DUTIES.map((d) => <label key={d.id} className="azu-check" style={{ alignItems: 'flex-start' }}>
-                    <input type="radio" name="obs-duty" checked={duty === d.id} onChange={() => setDuty(d.id)} />
+                {DUTIES.map((d) => <label key={d.id} className="azu-check" style={{ alignItems: 'flex-start', opacity: d.blocked ? 0.65 : 1 }}>
+                    <input type="radio" name="obs-duty" checked={duty === d.id} disabled={d.blocked} onChange={() => setDuty(d.id)} />
                     <span><strong>{pickLang(d.en, d.ar)}</strong><br /><span className="azu-admin-note" style={{ margin: 0 }}>{pickLang(d.noteEn, d.noteAr)}</span></span>
                 </label>)}
             </div>
@@ -205,12 +248,14 @@ export function AdminObservers() {
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
                     <span className="azu-admin-row-meta" dir="auto">
-                        {String(g.scope) === 'committee' ? pickLang('Committee secretary', 'أمين لجنة') : pickLang('Family officer', 'مقرر أسرة')}
-                        {g.committee ? ` · ${g.committee}` : ''}{g.faculty ? ` · ${g.faculty}` : ''}
-                        {' · '}{g.can_publish ? pickLang('publishes', 'ينشر') : pickLang('submits for approval', 'يبعت للاعتماد')}
+                        {posName(posFor(g))}
+                        {g.committee ? ` · ${committeeLabel(g.committee)}` : ''}{g.faculty ? ` — ${pickLang(facultyLabelEn(g.faculty), facultyLabelAr(g.faculty))}` : ''}
                     </span>
+                    <span className="azu-admin-row-meta" dir="auto">{posRightsText(posFor(g))}</span>
                 </div>
                 <div className="azu-admin-row-actions">
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy || posOptionsFor(g).length === 0}
+                        onClick={() => { setPostEdit(g.id); setPostDraft(posFor(g).id); setErr(''); setOk(''); }}>{pickLang('Change position', 'تعديل المنصب')}</button>
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
                         onClick={async () => {
                             setBusy(true); setErr(''); setOk('');
@@ -219,6 +264,27 @@ export function AdminObservers() {
                             finally { setBusy(false); }
                         }}>{g.can_publish ? pickLang('Withdraw publishing', 'اسحب النشر') : pickLang('Allow publishing', 'اسمح بالنشر')}</button>
                 </div>
+                {postEdit === g.id && <div className="azu-admin-card" style={{ marginTop: 10 }}>
+                    <label className="azu-field">{pickLang('Position', 'المنصب')}
+                        <select className="azu-input" value={postDraft} onChange={(e) => setPostDraft(e.target.value)}>
+                            {posOptionsFor(g).map((p) => <option key={p.id} value={p.id}>{posName(p)}</option>)}
+                        </select>
+                    </label>
+                    <p className="azu-admin-note">{pickLang('Permissions from this position: ', 'صلاحيات المنصب ده: ')}{posRightsText(POSITIONS.find((p) => p.id === postDraft) || posFor(g))}</p>
+                    <div className="azu-admin-row-actions">
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={async () => {
+                            const p = POSITIONS.find((x) => x.id === postDraft);
+                            if (!p) return;
+                            setBusy(true); setErr(''); setOk('');
+                            try {
+                                await setGrantPosition(g.id, { scope: p.committee ? 'committee' : 'faculty', committee: p.committee, ...positionRights(p) });
+                                setOk(pickLang('Position updated.', 'المنصب اتحدث.')); setPostEdit(null); reloadCurrent();
+                            } catch { setErr(pickLang('Could not change the position. Try again.', 'مش قادرين نغيّر المنصب. جرّب تاني.')); }
+                            finally { setBusy(false); }
+                        }}>{pickLang('Save position', 'حفظ المنصب')}</button>
+                        <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => setPostEdit(null)}>{pickLang('Cancel', 'إلغاء')}</button>
+                    </div>
+                </div>}
             </div>)}
         </div>}
 
