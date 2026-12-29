@@ -108,6 +108,7 @@ const MessagePage = lazyChunk(() => import('./MessagePage').then(m => ({ default
 /* fileUrl لازم تتستورد: زر «تحميل المقرر للأوفلاين» بينداها، وكانت غير معرّفة هنا
    فكان بيرمي ReferenceError أول ما الطالب يضغطه. */
 import { openFileTab, fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } from './admin';
+import { saveFile, removeFile, listOffline, clearAll, offlineUrl, isSaved, savedBytes, supportsOffline } from './offline';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { loadSubject, type Term as DictTerm } from './dictData';
 import { useResCats, catLabel } from './resStore';
@@ -1101,8 +1102,19 @@ function useCourseLive(faculty: string, dept: string, year: number, label: strin
     }, [faculty, dept, year, label]);
     const open = async (id: number) => {
         setMsg(''); setNeedSignIn(false);
+        /* ٢٩ ديسمبر (الأوفلاين): لو مفيش نت والملف محفوظ على الجهاز، بيفتح من الكاش. */
+        if (!navigator.onLine) {
+            const local = await offlineUrl(id);
+            if (local) { window.open(local, '_blank', 'noopener'); return; }
+            setMsg(pickLang('You are offline and this file is not saved on this device.', 'مفيش نت والملف ده مش محفوظ على الجهاز.'));
+            return;
+        }
         if (!getAuth()) { setNeedSignIn(true); return; }
-        try { await openFileTab(id); } catch (ex) { setMsg(humanErr(ex, t('files.open_err'))); }
+        try { await openFileTab(id); } catch (ex) {
+            const local = await offlineUrl(id);
+            if (local) { window.open(local, '_blank', 'noopener'); return; }
+            setMsg(humanErr(ex, t('files.open_err')));
+        }
     };
     return { rows: rows as (FileRow & { kind: string })[], loading, open, msg, needSignIn };
 }
@@ -1148,22 +1160,32 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
     /* تحميل المقرر للأوفلاين: تنزيل متتابع من المتصفح، ملف ورا ملف، مع عدّاد تقدّم.
        مفيش ضغط على السيرفر لأن الملفات بتيجي من روابط موقّعة قصيرة العمر. */
     const [dl, setDl] = React.useState<{ done: number; total: number; running: boolean }>({ done: 0, total: 0, running: false });
-    const downloadCourse = async () => {
+    /* ٢٩ ديسمبر (الأوفلاين): بدل ما ننزّل الملفات لمجلد التحميلات — بنحفظها في كاش
+       المتصفح عشان تتفتح من جوه المنصة من غير نت. البايتات في Cache Storage،
+       والقائمة الصغيرة في localStorage. */
+    const saveCourse = async () => {
         const rows = sortLive(live.rows);
         if (rows.length === 0) return;
         setDl({ done: 0, total: rows.length, running: true });
         for (let i = 0; i < rows.length; i++) {
             try {
-                const url = await fileUrl(rows[i].id);
-                const a = document.createElement('a');
-                a.href = url; a.download = rows[i].title || `file-${rows[i].id}`; a.rel = 'noopener';
-                document.body.appendChild(a); a.click(); a.remove();
+                if (!isSaved(rows[i].id)) {
+                    const url = await fileUrl(rows[i].id);
+                    await saveFile(rows[i].id, url, { title: rows[i].title || `file-${rows[i].id}`, ext: rows[i].ext || '', size: rows[i].size_bytes || 0, course: courseLabel(course) });
+                }
             } catch { /* ملف فشل مايوقفش الباقي */ }
             setDl({ done: i + 1, total: rows.length, running: true });
-            await new Promise((r) => setTimeout(r, 900));
         }
         setDl((d) => ({ ...d, running: false }));
+        setOffVer((v) => v + 1);
     };
+    const clearCourse = async () => {
+        const rows = sortLive(live.rows);
+        for (const f of rows) { try { await removeFile(f.id); } catch { /* ignore */ } }
+        setOffVer((v) => v + 1);
+    };
+    const [offVer, setOffVer] = React.useState(0);
+    const offSaved = React.useMemo(() => listOffline().filter((m) => m.course === courseLabel(course)), [offVer, live.rows]);
     const sizeText = (b: number) => b < 1024 ? t('files.size_bytes', { n: b })
         : b < 1048576 ? t('files.size_kb', { n: Math.round(b / 1024) })
         : t('files.size_mb', { n: (b / 1048576).toFixed(1) });
@@ -1194,11 +1216,14 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                 {latest.length > 0 && <div className="azu-course-latest" dir="auto">
                     <b>{pickLang('Latest added', 'آخر ما اتضاف')}</b>
                     <div className="azu-course-latest-row">
-                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={dl.running} onClick={() => void downloadCourse()}>
+                        <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={dl.running || !supportsOffline()} onClick={() => void saveCourse()}>
                             <Icon name="download" size={14} /> {dl.running
-                                ? pickLang(`Downloading ${dl.done} of ${dl.total}`, `بيحمّل ${dl.done} من ${dl.total}`)
-                                : pickLang(`Download the course files (${live.rows.length})`, `حمّل ملفات المقرر (${live.rows.length})`)}
+                                ? pickLang(`Saving ${dl.done} of ${dl.total}`, `بيحفظ ${dl.done} من ${dl.total}`)
+                                : pickLang(`Save the course files for offline (${live.rows.length})`, `احفظ ملفات المقرر للأوفلاين (${live.rows.length})`)}
                         </button>
+                        {offSaved.length > 0 && <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => void clearCourse()}>
+                            {pickLang(`Saved on this device: ${offSaved.length} · ${fmtSize(offSaved.reduce((n, m) => n + m.size, 0))} — remove`, `محفوظ على الجهاز: ${offSaved.length} · ${fmtSize(offSaved.reduce((n, m) => n + m.size, 0))} — امسح`)}
+                        </button>}
                     </div>
                     <div className="azu-course-latest-row">
                         {latest.map((f) => <button key={f.id} type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={() => openItem(f)}>

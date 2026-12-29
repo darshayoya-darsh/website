@@ -17,7 +17,10 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
     e.waitUntil((async () => {
-        const keep = [SHELL, ASSETS];
+        /* ٢٩ ديسمبر: كاش الملفات المحفوظة للأوفلاين (offline.ts) لازم يفضل موجود —
+           قبل كده التنظيف كان بيمسحه مع كل نسخة جديدة من الـSW، فالملفات اللي
+           الطالب حفظها كانت تختفي بعد أي تحديث للموقع. */
+        const keep = [SHELL, ASSETS, 'azu-files-v1'];
         for (const k of await caches.keys()) if (!keep.includes(k)) await caches.delete(k);
         await self.clients.claim();
     })());

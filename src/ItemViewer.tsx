@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ensureFreshToken, WORKER_BASE } from './auth';
 import { fileUrl, openFileTab } from './admin';
+import { offlineUrl } from './offline';
 import { humanErr } from './errs';
 import { pickLang } from './labels';
 
@@ -145,6 +146,12 @@ export function ItemViewer({ item, onClose }: { item: ViewItem; onClose: () => v
                 }
             } catch (e) {
                 if (dead) return;
+                /* ٢٩ ديسمبر (الأوفلاين): قبل أي رسالة خطأ، لو الملف محفوظ على الجهاز
+                   بيفتح من الكاش — يعني من غير نت. */
+                try {
+                    const local = await offlineUrl(item.id);
+                    if (local && !dead) { setEmbed(local); setState('ready'); return; }
+                } catch { /* الكاش مش متاح */ }
                 /* أي فشل في العارض الداخلي بينتهي بعرض الملف نفسه من الرابط الموقّع
                    (بيتطلب وقت الفتح)، مش برسالة إننا مش قادرين. */
                 try {
