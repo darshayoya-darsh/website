@@ -20,6 +20,16 @@ if(deep){
  try{if(indexedDB&&indexedDB.databases){jobs.push(indexedDB.databases().then(function(ds){return Promise.all((ds||[]).map(function(d){return new Promise(function(res){try{var rq=indexedDB.deleteDatabase(d.name);rq.onsuccess=rq.onerror=rq.onblocked=function(){res();};}catch(e){res();}});}));}));}}catch(e){}
 }
 Promise.all(jobs).then(go,go);})();})();</script>
+    <!-- حاجز التأطير: GitHub Pages مش بيبعت رؤوس HTTP، فـframe-ancestors مش متاح في الـCSP
+         (اللي بيوصل كـmeta). من غير الحاجز ده أي حد يقدر يحط لوحة الإدارة جوه iframe فوق
+         صفحته ويخلّي ضغطة واحدة على عنصر شفاف تنفّذ فعل حقيقي باسم الأدمن (clickjacking).
+         بنحاول نفكّ الإطار؛ ولو الأب ممنوع (sandbox) بنخفي الصفحة بدل ما تفضل قابلة للنقر.
+         السكربت ده بيشتغل في صفحتنا بس — الـiframes الداخلية بتحمّل PDF أو محاكاة خارجية،
+         مش index.html، فمش بتتأثر. -->
+    <script>(function(){try{if(window.top===window.self)return;}catch(e){return;}
+try{window.top.location=window.self.location;}catch(e){}
+var hide=function(){try{document.documentElement.style.display='none';}catch(e){}};
+hide();document.addEventListener('DOMContentLoaded',hide);})();</script>
     <!-- First paint before the bundle arrives: the hero's own dark teal, so no white flash. -->
     <style>
 html,body{margin:0;background:#243a3a}
