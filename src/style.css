@@ -1831,6 +1831,8 @@ fieldset.azu-field legend { font-weight: 700; font-size: 13px; padding: 0 6px; c
 
 /* ---------- الإشعارات ---------- */
 .azu-bell { position: relative; }
+.azu-bell-crown { position: absolute; inset-inline-start: -3px; bottom: -3px; color: var(--azu-accent); display: flex; line-height: 0; }
+.azu-bell-crown svg { display: block; }
 .azu-bell-badge { position: absolute; top: -4px; inset-inline-end: -4px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: #2f6669; color: var(--azu-soft); font-size: 10px; font-weight: 700; line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--azu-soft); }
 .azu-notif-lead { color: #366a6d; font-size: 14px; margin: 0 0 14px; }
 .azu-notif-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }

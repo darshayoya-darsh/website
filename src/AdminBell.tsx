@@ -136,6 +136,7 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
             onClick={() => (open ? setOpen(false) : void openPanel())}
         >
             <Icon name="bell" size={18} />
+            <span className="azu-bell-crown" aria-hidden="true"><Icon name="crown" size={10} /></span>
             {unread > 0 && <span className="azu-bell-badge">{unread > 99 ? '99+' : unread}</span>}
         </button>
 
@@ -200,5 +201,7 @@ export function HeaderBell() {
 
     if (!session) return null;
     if (isAdmin === null) return null;
-    return isAdmin ? <AdminBell initialUnread={adminUnread} /> : <NotifBell />;
+    /* ٢٩ ديسمبر: الأدمن بقى عنده الجرسين — جرس الطالب وجرس الإدارة بتاج فوقه.
+       الطالب العادي زي ما هو: جرس واحد. */
+    return isAdmin ? <><NotifBell /><AdminBell initialUnread={adminUnread} /></> : <NotifBell />;
 }
