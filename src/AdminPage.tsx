@@ -2506,6 +2506,9 @@ export function AdminPage() {
 
         ...(mgr ? [{ ar: tr('adm.group.team'), tabs: [
             { id: 'admins' as Tab, ar: tr('adm.tab.admins'), icon: 'user' },
+            /* ٢٩ ديسمبر: شاشة «إضافة مراقب» كانت مبنية من غير مدخل في الشريط،
+               فكانت مستحيلة الفتح حتى للسوبر أدمن. سوبر أدمن بس. */
+            ...(isSuper ? [{ id: 'observers' as Tab, ar: pickLang('Add an observer', 'إضافة مراقب'), icon: 'user' }] : []),
             { id: 'team' as Tab, ar: tr('adm.tab.team'), icon: 'users' },
         ] }, { ar: tr('adm.group.requests'), tabs: [
             { id: 'approvals' as Tab, ar: isSuper ? tr('adm.tab.approvals') : tr('adm.tab.my_requests'), icon: 'shield', badge: isSuper ? pending : 0 },
