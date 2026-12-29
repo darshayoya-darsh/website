@@ -1,4 +1,4 @@
-import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { ensureFreshToken, SUPA_URL, SUPA_KEY, getAuth } from './auth';
 import { uploadCourseFile, fileUrl } from './admin';
 import type { FileRow } from './admin';
 import { call } from './api';
@@ -35,12 +35,16 @@ const q = (c: { faculty: string; category: string; department: string; year: num
 
 export async function loadSchedule(c: { faculty: string; category: string; department: string; year: number }): Promise<SlotRow[]> {
     const path = (cols: string) => `/schedules?select=${cols}&${q(c)}&order=exam_date.asc.nullsfirst,day.asc,start_time.asc&limit=300`;
+    /* ٢٩ ديسمبر: الجدول بيتقرا بتوكن الطالب مش بمفتاح الزائر. الزائر مالوش grant على
+       schedules (القراءة محمية بـ my_scope)، فالطلب بالزائر كان بيرجع 42501 والجدول
+       بيفضل فاضي للكل. الطالب المسجّل بيشوف دفعاته بس، وده اللي السياسة بتضمنه. */
+    const authed = !!getAuth();
     let r: Response;
     try {
-        r = await call(path(COLS));
+        r = await call(path(COLS), {}, authed);
     } catch (e) {
         if (!missingCode(e)) throw e;
-        r = await call(path(COLS_NO_CODE));
+        r = await call(path(COLS_NO_CODE), {}, authed);
     }
     const rows = await r.json();
     return Array.isArray(rows) ? rows : [];
