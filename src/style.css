@@ -160,8 +160,8 @@
 .azu-section { padding: 56px 28px; }
 @media (min-width: 768px) { .azu-section { padding: 68px 44px; } }
 .azu-section-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; margin-bottom: 32px; }
-.azu-kicker { font-size: 11px; letter-spacing: .22em; font-weight: 600; color: var(--azu-accent); margin-bottom: 10px; display: flex; align-items: center; gap: 10px; }
-.azu-kicker::after { content: ""; width: 34px; height: 1.5px; background: var(--azu-faint); }
+/* ٢٩ ديسمبر: الشرطة اللي كانت بعد العنوان الصغير اتشالت بطلب مصطفى. */
+.azu-kicker { font-size: 11px; letter-spacing: .22em; font-weight: 600; color: var(--azu-accent); margin-bottom: 10px; display: flex; align-items: center; }
 .azu-kicker-light { color: #bac6ba; }
 .azu-title { font-family: var(--azu-font-display); font-weight: 400; font-size: 32px; color: var(--azu-ink); margin: 0 0 8px; }
 @media (min-width: 768px) { .azu-title { font-size: 37px; } }
