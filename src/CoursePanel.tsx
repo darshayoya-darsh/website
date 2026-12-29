@@ -48,6 +48,18 @@ export function CoursePanel({ faculty, dept, year, names }: { faculty: string; d
         }
         return [...map.entries()];
     }, [slots]);
+    /* ٢٩ ديسمبر (برنامج التطوير، البند ٣): صفحة المادة بقت تفصل تلات حاجات بوضوح —
+       المحاضرات/السكاشن، الامتحانات، والمسؤولون. الامتحانات كانت متخلّطة في أيام
+       الأسبوع، والمسؤول عن المادة مكانش متحدد. قراءة بس، مفيش أي تغيير في البيانات. */
+    const exams = React.useMemo(() => slots.filter((s) => s.sched_type === 'exam')
+        .slice().sort((a, b) => String(a.exam_date || '').localeCompare(String(b.exam_date || ''))), [slots]);
+    const lessons = React.useMemo(() => slots.filter((s) => s.sched_type !== 'exam'), [slots]);
+    /* المسؤول عن المادة: صاحب المحاضرة الأول، وبعده أي حد ظاهر في الجدول. */
+    const head = React.useMemo(() => {
+        const lect = lessons.filter((s) => (s.kind || '').toLowerCase().includes('lect'));
+        const who = (lect[0]?.instructor || lessons[0]?.instructor || '').trim();
+        return who;
+    }, [lessons]);
     const loading = rows === null;
     const kindName = (k: string) => pickLang(KIND_AR[k] || k, t(`sch.k_${k}`));
 
@@ -55,13 +67,13 @@ export function CoursePanel({ faculty, dept, year, names }: { faculty: string; d
         <div className="azu-course-latest" dir="auto">
             <b>{t('subj.sched_title')}{!loading && slots.length > 0 ? ` · ${t('subj.slots_n', { n: slots.length })}` : ''}</b>
             {loading && <p className="azu-admin-note" role="status">{t('gate.one_moment')}</p>}
-            {!loading && slots.length === 0 && <p className="azu-admin-note">
+            {!loading && lessons.length === 0 && <p className="azu-admin-note">
                 {failed ? t('subj.sched_err') : t('subj.sched_empty')}{' '}
                 <Link to="/tools/schedule">{t('subj.sched_all')}</Link>
             </p>}
             {!loading && slots.length > 0 && <>
                 {DAY_ORDER.map((d) => {
-                    const day = slots.filter((s) => s.day === d).sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
+                    const day = lessons.filter((s) => s.day === d).sort((a, b) => String(a.start_time).localeCompare(String(b.start_time)));
                     if (day.length === 0) return null;
                     return <div key={d} className="azu-course-latest-row" style={{ display: 'block' }}>
                         <span className="azu-tag">{t(`sch.day_${d}`)}</span>
@@ -79,7 +91,22 @@ export function CoursePanel({ faculty, dept, year, names }: { faculty: string; d
             </>}
         </div>
         <div className="azu-course-latest" dir="auto">
+            <b>{t('subj.exams_title')}</b>
+            {loading && <p className="azu-admin-note" role="status">{t('gate.one_moment')}</p>}
+            {!loading && exams.length === 0 && <p className="azu-admin-note">{t('subj.exams_empty')}</p>}
+            {!loading && exams.length > 0 && <div className="azu-course-latest-row" style={{ display: 'block' }}>
+                {exams.map((s) => <div key={s.id} className="azu-admin-row-meta" dir="auto">
+                    <span className="azu-tag">{t('subj.exam')}</span>{' '}
+                    {s.exam_date ? new Date(s.exam_date).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' }) : ''}
+                    {s.start_time ? ` · ${fmtTime(s.start_time)}` : ''}{s.room ? ` · ${s.room}` : ''}{s.instructor ? ` · ${s.instructor}` : ''}
+                </div>)}
+            </div>}
+        </div>
+        <div className="azu-course-latest" dir="auto">
             <b>{t('subj.staff_title')}</b>
+            {!loading && head && <p className="azu-admin-note" dir="auto" style={{ fontWeight: 600 }}>
+                {t('subj.head_teacher')}: {head}
+            </p>}
             {loading && <p className="azu-admin-note" role="status">{t('gate.one_moment')}</p>}
             {!loading && people.length === 0 && <p className="azu-admin-note">{t('subj.staff_empty')}</p>}
             {!loading && people.length > 0 && <div className="azu-course-latest-row">
