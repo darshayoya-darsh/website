@@ -1160,7 +1160,11 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
        الداتابيز المفروض ما تسمحش بده، بس الصفوف القديمة أو نقص في القراءة بيوصل. */
     const rows = tier === 'super' ? []
         : isActivityTier(tier)
-        ? grants.filter((g) => g.kind === 'family_officer' && (!needle || (g.email || '').toLowerCase().includes(needle)))
+        /* ٢٩ ديسمبر: منصب أنشطة ممكن يتكتب بـkind='family_officer' (شاشة المراقبين) أو
+           بـscope='committee' / section='activities' (المسار القديم). الفلتر كان بيمسك
+           النوع الأول بس، فالصفوف القديمة كانت بتختفي من القايمة — «مناصب الأنشطة (0)»
+           مع إن الصف موجود في الداتابيز. */
+        ? grants.filter((g) => (g.kind === 'family_officer' || g.scope === 'committee' || g.section === 'activities') && (!needle || (g.email || '').toLowerCase().includes(needle)))
         : grants.filter((g) => g.scope === (TIER_SCOPE as Record<string, Scope>)[tier] && (!needle || (g.email || '').toLowerCase().includes(needle)));
     const supers = (accounts || []).filter((a) => a.role === 'admin' && (!needle || (a.email || '').toLowerCase().includes(needle) || (a.full_name || '').toLowerCase().includes(needle)));
     const pending = new Set(requests.filter((r) => r.status === 'pending' && r.action === 'remove').map((r) => r.target_email + r.scope + r.track + r.year));
