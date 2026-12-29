@@ -1,4 +1,4 @@
-import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
+import { ensureFreshToken, SUPA_URL, SUPA_KEY, LANE } from './auth';
 import { swScriptUrl } from './pwa';
 import { pickLang } from './labels';
 import { readLang } from './i18n';
@@ -178,7 +178,12 @@ export async function weeklyLastScheduled(): Promise<string | null> {
 }
 
 /* ---------- إشعارات الموبايل (Web Push) ---------- */
-export const VAPID_PUBLIC = 'BE9iHffFKw1mMrfdcua6-9w8optKVpw0W9mN5PP01pi4FOkzHYxhgfQvAVzE-E0j5iWeqmZpeRwkN61fz32WklE';
+/* المفتاح العام بيخص الـWorker اللي هيبعت: الحي ليه مفتاحه، والتجريبي ليه مفتاح
+   منفصل اتولّد ليه لوحده (٢٩ ديسمبر) عشان نقدر نختبر الإشعارات على التجريبي من غير
+   ما ننقل مفتاح الحي الخاص لأي مكان تاني. المفتاح العام مش سر. */
+export const VAPID_PUBLIC = LANE === 'test'
+    ? 'BPo0q_yUs-WWMoCilh1L6tyaXxlg2Bc7eomqs3bOwdh-W3u9yN4AvYhl40qJhrK2TSj7rJlV4_lchPVVc28Ah00'
+    : 'BE9iHffFKw1mMrfdcua6-9w8optKVpw0W9mN5PP01pi4FOkzHYxhgfQvAVzE-E0j5iWeqmZpeRwkN61fz32WklE';
 
 export function pushSupported(): boolean {
     return typeof window !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
