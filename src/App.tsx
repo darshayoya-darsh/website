@@ -1207,7 +1207,7 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
                 </div>}
             </>;
         })()}
-        {!cat && <CoursePanel faculty={faculty.id} dept={dept.id} year={year} names={[course[0], course[1]]} />}
+        {!cat && <CoursePanel faculty={faculty.id} dept={dept.id} year={year} names={[course[0], course[1]]} code={course[0]} />}
         {!cat && terms.length > 0 && <div className="azu-course-latest" dir="auto">
             <b>{pickLang('Terms from the dictionary', 'مصطلحات من القاموس')}</b>
             <div className="azu-course-latest-row">

@@ -10,7 +10,7 @@ import { readCache, writeCache } from './cache';
 export interface SlotRow {
     id: number; faculty: string; category: 'basic' | 'special'; department: string; year: number;
     track: string | null; day: number; start_time: string; end_time: string;
-    course: string; kind: 'lecture' | 'section' | 'lab'; room: string | null; instructor: string | null;
+    course: string; course_code?: string | null; kind: 'lecture' | 'section' | 'lab'; room: string | null; instructor: string | null;
     sched_type: 'lecture' | 'exam'; exam_date: string | null;
 }
 export interface Cohort { faculty: string; category: 'basic' | 'special'; department: string; year: number; track: string | null }
@@ -21,7 +21,7 @@ export const DAY_AR: Record<number, string> = { 1: 'Monday', 2: 'Tuesday', 3: 'W
 const ICS_DAY: Record<number, string> = { 1: 'MO', 2: 'TU', 3: 'WE', 4: 'TH', 5: 'FR', 6: 'SA', 7: 'SU' };
 export const KIND_AR: Record<string, string> = { lecture: 'Lecture', section: 'Section', lab: 'Lab' };
 
-const COLS = 'id,faculty,category,department,year,track,day,start_time,end_time,course,kind,room,instructor,sched_type,exam_date';
+const COLS = 'id,faculty,category,department,year,track,day,start_time,end_time,course,course_code,kind,room,instructor,sched_type,exam_date';
 const hm = (t: string) => t.slice(0, 5);
 export const fmtTime = (t: string) => hm(t);
 

@@ -23,7 +23,7 @@ function hitCourse(slotCourse: string, names: string[]): boolean {
     });
 }
 
-export function CoursePanel({ faculty, dept, year, names }: { faculty: string; dept: string; year: number; names: string[] }) {
+export function CoursePanel({ faculty, dept, year, names, code }: { faculty: string; dept: string; year: number; names: string[]; code?: string }) {
     const key = names.join('|');
     const [rows, setRows] = React.useState<SlotRow[] | null>(null);
     const [failed, setFailed] = React.useState(false);
@@ -41,7 +41,15 @@ export function CoursePanel({ faculty, dept, year, names }: { faculty: string; d
         return () => { on = false; window.clearTimeout(timer); };
     }, [faculty, dept, year]);
 
-    const slots = React.useMemo(() => (rows || []).filter((r) => hitCourse(r.course, names)), [rows, key]);
+    /* ٢٩ ديسمبر (بند كود المقرر): المطابقة بقت بالكود الأول، والاسم يبقى احتياطي.
+       صفوف الجدول القديمة اللي اتعبّت من خريطة الاسم الإنجليزي بقى عندها course_code. */
+    const slots = React.useMemo(() => (rows || []).filter((r) => {
+        const rc = (r.course_code || '').trim();
+        /* صف عنده كود: الكود هو الفيصل. صف قديم من غير كود: مطابقة الاسم زي الأول
+           عشان ما نخفيش جدول موجود. */
+        if (code && rc) return rc === code.trim();
+        return hitCourse(r.course, names);
+    }), [rows, key, code]);
     const people = React.useMemo(() => {
         const map = new Map<string, Set<string>>();
         for (const s of slots) {
