@@ -1251,9 +1251,16 @@ const BUNDLE_PARTS = {
     dict: 'site_dict?select=id,pos,en,ar,def,subject,area,linkable&status=eq.live&order=pos.asc,id.asc&limit=600',
     eln: 'el_names?select=z,ar&status=eq.live&order=z.asc&limit=200',
 };
+/* ٢٩ ديسمبر: توليد المحتوى كان بيقف تمامًا على التجريبي لأن الووركر هناك مالوش
+   SUPA_SERVICE_KEY، فكان بيرجّع 503 «not ready» للأبد. الجداول اللي بيتولّد منها
+   المحتوى (site_content/news/courses/scholarships/dict/res) كلها قراءة عامة،
+   فبنستخدم المفتاح العام كاحتياطي — والحي عنده السر فمش بيتأثر. */
+function contentKey(env) { return env.SUPA_SERVICE_KEY || env.SUPA_KEY || ''; }
+
 async function supaRows(env, path) {
+    const key = contentKey(env);
     const r = await fetch(`${env.SUPA_URL}/rest/v1/${path}`, {
-        headers: { apikey: env.SUPA_SERVICE_KEY, Authorization: `Bearer ${env.SUPA_SERVICE_KEY}` },
+        headers: { apikey: key, Authorization: `Bearer ${key}` },
     });
     if (!r.ok) throw new Error('content read ' + r.status);
     const j = await r.json();
@@ -1275,7 +1282,7 @@ async function supaRowsAll(env, path, pageSize = 1000) {
 /* بصمة رخيصة للجدول: عدد الصفوف + آخر updated_at. */
 async function tableStamp(env, table) {
     const r = await fetch(`${env.SUPA_URL}/rest/v1/${table}?select=updated_at&order=updated_at.desc&limit=1`, {
-        headers: { apikey: env.SUPA_SERVICE_KEY, Authorization: `Bearer ${env.SUPA_SERVICE_KEY}`, Prefer: 'count=exact' },
+        headers: { apikey: contentKey(env), Authorization: `Bearer ${contentKey(env)}`, Prefer: 'count=exact' },
     });
     if (!r.ok) return 'x';
     const j = await r.json().catch(() => []);
@@ -1285,7 +1292,7 @@ async function tableStamp(env, table) {
     return `${m ? m[1] : '?'}-${last}`;
 }
 async function contentTick(env) {
-    if (!env.AZU_CACHE || !env.SUPA_SERVICE_KEY) { console.log('content: skip', !!env.AZU_CACHE, !!env.SUPA_SERVICE_KEY); return; }
+    if (!env.AZU_CACHE || !contentKey(env)) { console.log('content: skip', !!env.AZU_CACHE, !!contentKey(env)); return; }
     let wrote = 0;
     const jobs = [];
     for (const [name, path] of Object.entries(CONTENT_FILES)) {
