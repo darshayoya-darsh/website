@@ -122,8 +122,12 @@ export function AuthPage() {
     /* Captcha answer and a counter that clears the box after a failed attempt:
        a token works once, so a second try needs a fresh one. */
     const [capTok, setCapTok] = React.useState('');
+    /* ٢٩ ديسمبر: مرآة للتوكن في ref. الحالة بتتحدّث بشكل غير متزامن، فلو المستخدم
+       عمل autofill وداس «دخول» على طول، محتاجين نعرف التوكن جه ولا لأ من غير ما
+       نستنى إعادة رسم. */
+    const capTokRef = React.useRef('');
     const [capReset, setCapReset] = React.useState(0);
-    const clearCaptcha = React.useCallback(() => { setCapTok(''); setCapReset((n) => n + 1); }, []);
+    const clearCaptcha = React.useCallback(() => { capTokRef.current = ''; setCapTok(''); setCapReset((n) => n + 1); }, []);
     /* A session the Worker ended (30 days idle, or 90 days old) says why here, once. */
     React.useEffect(() => { if (takeSessionEnded()) setErr(pickLang('Your session has ended. Sign in again.', 'جلستك انتهت، سجّل دخول تاني.')); }, []);
     React.useEffect(() => { if (lock <= 0) return; const t = setTimeout(() => setLock((n) => n - 1), 1000); return () => clearTimeout(t); }, [lock]);
@@ -236,7 +240,7 @@ export function AuthPage() {
                           two: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ثانيتين.',
                           few: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثواني.',
                           many: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثانية.' })}</p>}
-                    <LazyCaptcha onToken={setCapTok} resetKey={capReset} />
+                    <LazyCaptcha onToken={(tk) => { capTokRef.current = tk; setCapTok(tk); }} resetKey={capReset} />
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (rateHold && wait > 0)} onClick={() => sendCode(true)}>
                         {rateHold && wait > 0 ? pickLang(`Send a new code in ${wait} s`, `ابعت كود جديد بعد ${wait} ثانية`)
                             : busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}
@@ -345,15 +349,22 @@ export function AuthPage() {
             if (acctType === 'professor' && profSpec.trim().length < 2) { setErr(pickLang('Write your specialisation.', 'اكتب التخصص.')); return; }
             if (acctType === 'professor' && !profRank) { setErr(pickLang('Choose your academic rank.', 'اختار الدرجة العلمية.')); return; }
         }
-        if (captchaRequired() && !capTok) {
+        if (captchaRequired() && !capTok && !capTokRef.current) {
             setErr('');
+            /* ٢٩ ديسمبر: بدل ما نقول «اضغط تاني»، بنستنى التوكن بنفسه.
+               السكربت بيتحمّل، المستخدم بيكمّل الصندوق، وبعدها بنكمّل الدخول لوحده.
+               ومفيش أي طلب بيتنشر من غير توكن — القفل زي ما هو. */
             if (!captchaReady()) {
+                setBusy(true);
                 const okCap = await ensureCaptcha();
+                setBusy(false);
                 if (!okCap) { setErrPair({ en: 'The verification box could not load. Check your connection and try again.', ar: 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.' }); return; }
-                setErrPair({ en: 'The verification box is ready. Press again to continue.', ar: 'صندوق التحقق جاهز. اضغط تاني عشان تكمّل.' });
-                return;
             }
-            setErrPair({ en: 'Please complete the verification box first.', ar: 'كمّل صندوق التحقق الأول.' }); return;
+            setBusy(true);
+            const waited = Date.now();
+            while (Date.now() - waited < 20000 && !capTokRef.current) await new Promise((r) => setTimeout(r, 250));
+            setBusy(false);
+            if (!capTokRef.current) { setErrPair({ en: 'Complete the verification box, then press Sign in.', ar: 'كمّل صندوق التحقق، وبعدها اضغط «دخول».' }); return; }
         }
         setBusy(true);
         try {
@@ -363,10 +374,10 @@ export function AuthPage() {
                 const seen = await pwnedCount(pw);
                 if (seen > 0) { setErr(pickLang('This password has appeared in known data breaches. Choose a different one that you have not used on any other site.', 'كلمة السر دي ظهرت في تسريبات معروفة. اختار كلمة سر تانية مش مستخدمة في أي موقع تاني.')); return; }
             }
-            if (mode === 'in') { await signIn(email.trim(), pw, capTok); clearSigninTries(); }
+            if (mode === 'in') { await signIn(email.trim(), pw, capTokRef.current || capTok); clearSigninTries(); }
             else {
                 savePending(email.trim(), acad);
-                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acadNeeded ? acad.faculty : '', dept: acadNeeded ? acad.dept : '', year: acadNeeded ? acad.year : '', track: acadNeeded ? acad.track : '', gradYear: acadNeeded && kind === 'alumni' ? (acad.gradYear || '') : '', kind, type: acctType, specialty: acctType === 'professor' ? profSpec.trim() : '', rank: acctType === 'professor' ? profRank : '' }, capTok);
+                const r = await signUp(name.trim(), email.trim(), pw, { faculty: acadNeeded ? acad.faculty : '', dept: acadNeeded ? acad.dept : '', year: acadNeeded ? acad.year : '', track: acadNeeded ? acad.track : '', gradYear: acadNeeded && kind === 'alumni' ? (acad.gradYear || '') : '', kind, type: acctType, specialty: acctType === 'professor' ? profSpec.trim() : '', rank: acctType === 'professor' ? profRank : '' }, capTokRef.current || capTok);
                 if (r === 'in') { try { sessionStorage.setItem('azu_signed_up_v1', '1'); } catch { /* private mode */ } }
                 if (r === 'confirm') setConfirmSent(true);
                 else if (r === 'exists') {
@@ -464,7 +475,7 @@ export function AuthPage() {
                     onClick={async () => { setBusy(true); setErr(''); try { await resendConfirmation(email.trim()); setExistsMail(false); setConfirmSent(true); setCode(''); setCodeMsg(pickLang('We sent a new confirmation code to your email. Check your Spam folder too.', ACC_AR.resendNew)); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); } finally { setBusy(false); } }}>
                     {pickLang('Send me a new confirmation code', ACC_AR.existsSendCode)}
                 </button>}
-                <LazyCaptcha onToken={setCapTok} resetKey={capReset} />
+                <LazyCaptcha onToken={(tk) => { capTokRef.current = tk; setCapTok(tk); }} resetKey={capReset} />
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (mode === 'in' && lock > 0)} onClick={submit}>
                     {mode === 'in' && lock > 0 ? pickLang(`Wait ${lock} s`, `استنى ${lock} ثانية`)
                         : busy ? pickLang('One moment…', ACC_AR.oneMoment) : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}

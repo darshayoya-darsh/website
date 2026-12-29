@@ -16,6 +16,7 @@ export const CAPTCHA_SITE_KEY = '608a0dfc-5744-43fc-bf04-5e607f0c746c';
    build's lane is fixed at build time, so nothing here can reach the live bundle. */
 export function captchaOn(): boolean {
     if (LANE === 'test') return false;
+
     return CAPTCHA_SITE_KEY.trim().length > 0;
 }
 
