@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link, NavLink } from '@app/router';
 import { Icon } from './Icon';
-import { searchAll, SEARCH_GROUP_ORDER, logSearchMiss } from './search';
+import { searchAll, SEARCH_GROUP_ORDER, logSearchMiss, normAr, type SearchItem } from './search';
+import { call } from './api';
 import { useAuth } from './auth';
 import { useAcad } from './acadStore';
 import { Avatar } from './Avatar';
@@ -140,8 +141,34 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
         const id = window.setTimeout(() => logSearchMiss(missTerm, document.documentElement.lang || 'ar', me?.user.faculty), 1500);
         return () => window.clearTimeout(id);
     }, [missTerm, results.length, me?.user.faculty]);
-    const byGroup: Record<string, typeof results> = {};
-    for (const r of results) (byGroup[r.g] ??= []).push(r);
+    /* ٢٩ ديسمبر (برنامج التطوير، البند ٢): البحث كان بيلف على الأقسام والصفحات
+       والمقررات المعروفة بس. المحتوى اللي في القاعدة (مصطلحات المعجم، مصادر البحث،
+       الملفات المرفوعة) مكانش بيتلاقى. ده بيضيفه كمجموعة زيادة — قراءة بس. */
+    const [live, setLive] = React.useState<SearchItem[]>([]);
+    React.useEffect(() => {
+        const term = q.trim();
+        if (term.length < 3) { setLive([]); return; }
+        let on = true;
+        const id = window.setTimeout(() => {
+            const enc = encodeURIComponent(`*${term}*`);
+            Promise.all([
+                call(`/site_dict?select=en,ar,def&or=(en.ilike.${enc},ar.ilike.${enc})&limit=6`).then((r) => r.json()).catch(() => []),
+                call(`/research_resources?select=name,ar,about&or=(name.ilike.${enc},ar.ilike.${enc})&limit=6`).then((r) => r.json()).catch(() => []),
+                call(`/files?select=title,kind&title=ilike.${enc}&deleted_at=is.null&limit=6`).then((r) => r.json()).catch(() => []),
+            ]).then(([dict, res, files]) => {
+                if (!on) return;
+                const out: SearchItem[] = [];
+                for (const d of Array.isArray(dict) ? dict : []) out.push({ g: pickLang('Platform content', 'محتوى المنصة'), t: `${d.en || ''} — ${d.ar || ''}`, s: (d.def || '').slice(0, 90), to: `/tools/dictionary?q=${encodeURIComponent(d.en || d.ar || '')}`, k: normAr(`${d.en || ''} ${d.ar || ''} ${d.def || ''}`) });
+                for (const r of Array.isArray(res) ? res : []) out.push({ g: pickLang('Platform content', 'محتوى المنصة'), t: r.name || r.ar || '', s: (r.about || '').slice(0, 90), to: '/research', k: normAr(`${r.name || ''} ${r.ar || ''} ${r.about || ''}`) });
+                for (const f of Array.isArray(files) ? files : []) out.push({ g: pickLang('Files', 'ملفات'), t: f.title || '', to: '/academic', k: normAr(f.title || '') });
+                setLive(out.slice(0, 12));
+            });
+        }, 350);
+        return () => { on = false; window.clearTimeout(id); };
+    }, [q]);
+    const all = [...results, ...live];
+    const byGroup: Record<string, typeof all> = {};
+    for (const r of all) (byGroup[r.g] ??= []).push(r);
     return <dialog ref={ref} className="azu-searchdlg" aria-label={t('header.search')} onClick={(e) => { if (e.target === ref.current) onClose(); }}>
         <div className="azu-search-panel">
             <div className="azu-search-bar">
@@ -152,8 +179,8 @@ export function SearchOverlay({ initial = '', onClose }: { initial?: string; onC
                 <button type="button" className="azu-iconbtn" aria-label={t('search.close')} onClick={onClose}><Icon name="close" size={17} /></button>
             </div>
             <div className="azu-search-results">
-                {q.trim() !== '' && results.length === 0 && <div className="azu-search-empty" dir="auto">{t('search.empty')}</div>}
-                {SEARCH_GROUP_ORDER.filter(g => byGroup[g]?.length).map(g => <div key={g} className="azu-search-group">
+                {q.trim() !== '' && all.length === 0 && <div className="azu-search-empty" dir="auto">{t('search.empty')}</div>}
+                {[...SEARCH_GROUP_ORDER, pickLang('Platform content', 'محتوى المنصة'), pickLang('Files', 'ملفات')].filter(g => byGroup[g]?.length).map(g => <div key={g} className="azu-search-group">
                     <div className="azu-search-group-name" dir="auto">{g}</div>
                     {byGroup[g].slice(0, 8).map((r, i) => <Link key={`${r.to}-${i}`} to={r.to} className="azu-search-item" onClick={onClose} dir="auto">
                         <span className="azu-search-item-t">{pickLang(r.t, r.ta ?? r.t)}</span>
