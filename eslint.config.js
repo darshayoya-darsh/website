@@ -24,10 +24,9 @@ export default tseslint.config(
         },
         rules: {
             /* القواعد اللي بتوقف الـCI: أعطال حقيقية مش ذوق. */
-            /* ١٣ نداء hook شرطي موجود في الكود حاليًا (نفس عطل لوحة الإدارة اللي
-               وقع ٢٧ ديسمبر). القاعدة بتتحوّل لـ'error' في باتش الإصلاح بتاعها،
-               وبعدها البوابة هتمنع أي واحدة جديدة. */
-            'react-hooks/rules-of-hooks': 'warn',
+            /* ٢٩ ديسمبر: الـ١٣ نداء الشرطي اتصلحوا (AccountPage وTermPage وCoursePage)،
+               والقاعدة بقت خطأ بيمنع النشر — نفس عطل لوحة الإدارة اللي وقع ٢٧ ديسمبر. */
+            'react-hooks/rules-of-hooks': 'error',
             'no-cond-assign': 'error',
             'no-fallthrough': 'error',
             'no-self-compare': 'error',

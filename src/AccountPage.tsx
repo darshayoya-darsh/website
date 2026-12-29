@@ -38,6 +38,9 @@ function AvatarEditor() {
     const inputRef = React.useRef<HTMLInputElement>(null);
     const [busy, setBusy] = React.useState(false);
     const [err, setErr] = React.useState('');
+    /* الحالة دي فوق شرط الخروج: hook بعد return مبكر بيتنفّذ في رسمة ومش في التانية،
+       فترتيب الـhooks بيتغيّر والصفحة بتقع لما الجلسة تظهر أو تختفي. */
+    const [askRemove, setAskRemove] = React.useState(false);
     if (!session) return null;
 
     const pick = () => inputRef.current?.click();
@@ -63,7 +66,6 @@ function AvatarEditor() {
             setErr(avatarErrText(ex));
         } finally { setBusy(false); }
     };
-    const [askRemove, setAskRemove] = React.useState(false);
     const remove = async () => {
         setAskRemove(false);
         setBusy(true);

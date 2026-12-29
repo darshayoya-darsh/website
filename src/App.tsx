@@ -234,7 +234,8 @@ function TopBar() {
     /* Read from the router, not window.location: with hash routing the query lives
        inside the hash, so window.location.search was empty and ?menu / ?search did
        nothing on the URLs the site actually serves. */
-    const qs = React.useMemo(() => new URLSearchParams(useLocation().search), [useLocation().search]);
+    const loc = useLocation();
+    const qs = React.useMemo(() => new URLSearchParams(loc.search), [loc.search]);
     const [menuOpen, setMenuOpen] = React.useState(() => qs.has('menu'));
     const [searchOpen, setSearchOpen] = React.useState(() => qs.has('search'));
     React.useEffect(() => {
@@ -1050,6 +1051,17 @@ function TermPage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept: D
         <Flow404 backTo={yearBase(faculty, dept, year)} backLabel={`Back to ${YEAR_NAMES[year]}`} />
     </section>;
     const courses = term === 1 ? track.t1 : track.t2;
+    return <TermCourses faculty={faculty} dept={dept} year={year} term={term} ti={ti} tracks={tracks} track={track} courses={courses} base={base} />;
+}
+
+/* كل hooks الترم (البحث وحالته) في مكوّن منفصل: قبل كده كانت بتتنادى بعد شرطين
+   خروج مبكرين، وده مخالف لقواعد hooks — لو الشرط اتغيّر بين رسمتين، ترتيب
+   الـhooks بيتغيّر والصفحة بتقع. المكوّن ده بيتركّب بس بعد ما الشرطين يعدّوا،
+   فالسلوك زي ما هو بالحرف. */
+function TermCourses({ faculty, dept, year, term, ti, tracks, track, courses, base }: {
+    faculty: Faculty; dept: Dept; year: number; term: number; ti?: number;
+    tracks: BylawTrack[]; track: BylawTrack; courses: BylawCourse[]; base: string;
+}) {
     /* بحث في مقررات الترم: بالاسم أو الكود، وبيتجاهل التشكيل وصيغ الحروف العربية
        (أ/ا، ى/ي، ة/ه) زي باقي البحث في المنصة. */
     const [q, setQ] = React.useState('');
@@ -1135,6 +1147,16 @@ function CoursePage({ faculty, dept, year, term, ti }: { faculty: Faculty; dept:
         <Crumb items={acadCrumb(faculty, dept, year)} />
         <Flow404 backTo={`${base}/${term}`} backLabel={`Back to ${TERM_NAMES[term]} courses`} />
     </section>;
+    return <CourseView faculty={faculty} dept={dept} year={year} term={term} trackIdx={trackIdx} track={track} tracks={tracks} base={base} ci={ci} course={course} />;
+}
+
+/* نفس السبب: كل hooks صفحة المقرر (الملفات الحية، الفئات، التحميل للأوفلاين،
+   مصطلحات المقرر) كانت بعد `if (!course) return`، فترتيب الـhooks كان بيتغيّر
+   لحظة ما المقرر يبقى موجود أو لأ. المكوّن ده بيتركّب بعد الشرط بس. */
+function CourseView({ faculty, dept, year, term, trackIdx, track, tracks, base, ci, course }: {
+    faculty: Faculty; dept: Dept; year: number; term: number; trackIdx: number;
+    track: BylawTrack; tracks: BylawTrack[]; base: string; ci: number; course: BylawCourse;
+}) {
     /* آخر مقرر فتحه الطالب — بيظهر في الرئيسية كـ«كمّل من حيث وقفت». */
     React.useEffect(() => {
         try {
