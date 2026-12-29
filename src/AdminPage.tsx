@@ -20,6 +20,7 @@ import { ConfirmDialog } from './ConfirmDialog';
 import { t as tr, useLang, dateLoc } from './i18n';
 import { pickLang, yearLabel, cityLabel } from './labels';
 import { SearchMissAdmin } from './SearchMissAdmin';
+import { UsageAdmin } from './UsageAdmin';
 import { plural } from './plural';
 import { SchAdmin } from './AdminSch';
 import { ExpAdmin } from './AdminExp';
@@ -2300,7 +2301,7 @@ function TwoFactorCard() {
     </div>;
 }
 
-type Tab = 'misses' | 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes' | 'tools' | 'observers';
+type Tab = 'usage' | 'misses' | 'grades' | 'stats' | 'community' | 'actadm' | 'alumadm' | 'trash' | 'overview' | 'schedule' | 'batch' | 'upload' | 'files' | 'admins' | 'team' | 'approvals' | 'accounts' | 'feedback' | 'audit' | 'logins' | 'news' | 'opps' | 'sch' | 'exp' | 'com' | 'acad' | 'sugg' | 'msgs' | 'rescats' | 'content' | 'notifs' | 'adocs' | 'changes' | 'tools' | 'observers';
 
 /* شريط تابات لوحة الإدارة. على الموبايل بيتسكرول أفقياً، والسهم بيبان بس لما يبقى
    فيه تابات مخفية في الاتجاه ده، عشان يبان إن فيه كمان بدل ما التاب يتقص وخلاص.
@@ -2501,6 +2502,7 @@ export function AdminPage() {
         ...(isSuper ? [{ ar: tr('adm.group.system'), tabs: [
             { id: 'grades' as Tab, ar: pickLang('Grade scale', 'مقياس التقديرات'), icon: 'target' },
             { id: 'misses' as Tab, ar: pickLang('Searches with no result', 'بحث بلا نتيجة'), icon: 'search' },
+            { id: 'usage' as Tab, ar: pickLang('What students open', 'الاستخدام'), icon: 'target' },
             { id: 'content' as Tab, ar: tr('adm.tab.content'), icon: 'journal' },
             { id: 'news' as Tab, ar: tr('adm.tab.news'), icon: 'spark' },
             { id: 'opps' as Tab, ar: tr('adm.tab.opps'), icon: 'briefcase' },
@@ -2559,6 +2561,7 @@ export function AdminPage() {
                 {cur === 'stats' && !!isSuper && <StatsBoard />}
                 {cur === 'grades' && !!isSuper && <GradeScaleAdmin />}
                 {cur === 'misses' && !!isSuper && <SearchMissAdmin />}
+                {cur === 'usage' && !!isSuper && <UsageAdmin />}
                 {cur === 'overview' && !!isSuper && <YearTransfer />}
                 {cur === 'overview' && !!isSuper && <AboutCommentsAdmin />}
                 {cur === 'overview' && !isSuper && <TwoFactorCard />}

@@ -17,7 +17,7 @@ function sessionId(): string {
     try {
         let v = sessionStorage.getItem(SID_KEY);
         if (!v) {
-            v = (Math.random().toString(36).slice(2, 10) + Date.now().toString(36)).slice(0, 32);
+            v = (Math.random().toString(36).slice(2, 10) + Date.now().toString(36)).slice(0, 12);
             sessionStorage.setItem(SID_KEY, v);
         }
         return v;
