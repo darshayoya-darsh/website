@@ -19,3 +19,6 @@ web/dist-local2/
 
 # قالب أسماء المتغيرات لازم يبقى في المستودع (مفيش قيم جواه)
 !.env.example
+
+# build output kept out of the repo (the deploy workflow builds fresh)
+web/dist-live/
