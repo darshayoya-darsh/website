@@ -620,9 +620,15 @@ async function handleUpload(request, env) {
     if (!Number.isInteger(sortOrder) || sortOrder < 0 || sortOrder > 9999) {
         sortOrder = 1;
         try {
-            const last = await restFiles(env, token, `?faculty=eq.${encodeURIComponent(faculty)}&department=eq.${encodeURIComponent(department)}&year=eq.${year}&course_code=eq.${encodeURIComponent(course)}&kind=eq.${encodeURIComponent(kind)}&select=sort_order&order=sort_order.desc&limit=1`);
-            const lr = last.ok ? await last.json() : [];
-            if (lr[0] && Number.isInteger(lr[0].sort_order)) sortOrder = Math.min(lr[0].sort_order + 1, 9999);
+            /* الرقم بييجي من الدالة اللي بتاخد قفل على نفس النطاق: قراءة «آخر رقم + ١»
+               من هنا كانت بتدي نفس الرقم لرفعين في نفس اللحظة. */
+            const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/files_next_sort`, {
+                method: 'POST',
+                headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_faculty: faculty, p_department: department, p_year: year, p_course_code: course, p_kind: kind }),
+            });
+            const n = r.ok ? await r.json() : null;
+            if (Number.isInteger(n)) sortOrder = n;
         } catch { /* keep default */ }
     }
     const ins = await restFiles(env, token, '', {
@@ -834,9 +840,13 @@ async function finishUploadedObject(env, token, user, ticket, t) {
     if (m.kind === 'sched_lecture' || m.kind === 'sched_exam') {
         sortOrder = 1;
         try {
-            const last = await restFiles(env, token, `?faculty=eq.${encodeURIComponent(m.faculty)}&department=eq.${encodeURIComponent(m.department)}&year=eq.${m.year}&course_code=eq.${encodeURIComponent(m.course_code)}&kind=eq.${encodeURIComponent(m.kind)}&select=sort_order&order=sort_order.desc&limit=1`);
-            const lr = last.ok ? await last.json() : [];
-            if (lr[0] && Number.isInteger(lr[0].sort_order)) sortOrder = Math.min(lr[0].sort_order + 1, 9999);
+            const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/files_next_sort`, {
+                method: 'POST',
+                headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ p_faculty: m.faculty, p_department: m.department, p_year: m.year, p_course_code: m.course_code, p_kind: m.kind }),
+            });
+            const n = r.ok ? await r.json() : null;
+            if (Number.isInteger(n)) sortOrder = n;
         } catch { /* keep default */ }
     }
     const ins = await restFiles(env, token, '', {
@@ -1386,7 +1396,10 @@ async function serveContent(env, name) {
    /auth/v1/token is locked too. Database errors fail open: availability beats
    strictness at launch scale. */
 const LOGIN_MAX_FAILS = 5, LOGIN_WINDOW_S = 900, LOGIN_LOCK_S = 900;
-const LOGIN_IP_MAX = 100, LOGIN_IP_LOCK_S = 1800;
+/* ٢٩ ديسمبر: رفعنا حد الـIP من ١٠٠ لـ٦٠٠ في الساعة (طلب مصطفى) — شبكة الكلية
+   كلها بتطلع على IP واحد، فـ١٠٠ كانت بتقفل القسم كله. حد الحساب نفسه (٥ في ١٥
+   دقيقة) زي ما هو. */
+const LOGIN_IP_MAX = 600, LOGIN_IP_LOCK_S = 1800;
 
 async function guardRpc(env, fn, body) {
     try {

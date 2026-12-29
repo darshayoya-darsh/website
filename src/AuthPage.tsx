@@ -44,7 +44,9 @@ function bumpSigninTries(email: string): number {
     let prev: { email: string; n: number; ts: number } | null = null;
     try { prev = JSON.parse(localStorage.getItem(SIGNIN_TRIES_KEY) || 'null'); } catch { prev = null; }
     const same = prev && prev.email === email && now - prev.ts < SIGNIN_TRIES_WINDOW;
-    const next = { email, n: (same ? prev!.n : 0) + 1, ts: now };
+    /* النافذة بتتحسب من أول محاولة مش من آخر واحدة: قبل كده كل محاولة غلط كانت
+       بتصفّر العدّاد الزمني، فخمس محاولات على أسبوع كانوا بيقفلوا الفورم. */
+    const next = { email, n: (same ? prev!.n : 0) + 1, ts: same ? prev!.ts : now };
     try { localStorage.setItem(SIGNIN_TRIES_KEY, JSON.stringify(next)); } catch { /* private mode */ }
     return next.n;
 }

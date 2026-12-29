@@ -82,9 +82,17 @@ function refreshStoredSession() {
             .then((u) => loadProfile(at, u))
             .then((u) => { if (session && session.refresh_token === rt) setSession({ access_token: at, refresh_token: rt, user: u }); });
     applyUser(s.access_token, s.refresh_token).catch(() => {
-        refreshTokens(s.refresh_token)
-            .then((data) => applyUser(String(data.access_token), String(data.refresh_token)))
-            .catch(() => { console.warn('[auth] session kept: refresh failed (network or server), the next request retries'); });
+        /* ٢٩ ديسمبر: كان بينادي refreshTokens على طول، فكل تاب بيفتح بيجدّد بنفس
+           التوكن بره القفل المشترك — أول واحد بيدوّر التوكن والباقي بياخد invalid
+           grant. forceNewToken فيها القفل بين التابات والـsingle-flight والـbackoff. */
+        forceNewToken(s.access_token)
+            .then((at) => applyUser(at, session?.refresh_token || s.refresh_token))
+            .catch((e) => {
+                /* جلسة ميتة ≠ شبكة واقعة: رفض الـrefresh token نهائيًا بيقفل الجلسة
+                   ويرجّع المستخدم للدخول برسالة، بدل ما يفضل معلّق على شاشة أخطاء. */
+                if (tokenRejected(e)) endDeadSession();
+                else console.warn('[auth] session kept: refresh failed (network or server), the next request retries');
+            });
     });
 }
 
