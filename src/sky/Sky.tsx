@@ -127,7 +127,7 @@ const NAMED: [string, string, number, number, number, string][] = [
 
 function namedAt(ra: number, dec: number): [string, string, number, string] | null {
     for (const n of NAMED) {
-        let dra = Math.abs(((n[2] - ra + 540) % 360) - 180);
+        const dra = Math.abs(((n[2] - ra + 540) % 360) - 180);
         const ddec = Math.abs(n[3] - dec);
         if (dra < 0.25 && ddec < 0.25) return [n[0], n[1], n[4], n[5]];
     }

@@ -1,0 +1,10 @@
+.prettierignore
+node_modules/
+web/
+worker/
+db/
+backup/
+docs/
+src/fonts/
+src/photos/
+src/fallback/
