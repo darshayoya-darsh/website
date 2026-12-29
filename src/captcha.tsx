@@ -100,15 +100,15 @@ export function LazyCaptcha(props: { onToken: (t: string) => void; resetKey: num
         if (armed) { setArm(true); return; }
         let done = false;
         const go = () => { if (!done) { done = true; armed = true; setArm(true); } };
-        /* ٢٨ ديسمبر: بدل ما نستنى أول لمسة، بنبدأ التحميل بعد أول رسم بـ١.٥ ثانية.
-           اللي فاتح صفحة الدخول أصلًا هو مرشّح للدخول، وده بيمنع رسالة «لسه بيحمّل». */
-        const idle = window.setTimeout(go, 1500);
+        /* ٢٩ ديسمبر: شيلنا مؤقت الـ١.٥ ثانية. القياس اليومي ورّى إن أول رسم اتأخر ٢٤.٪
+           بعد رفع الحي، والسبب إن سكربت hCaptcha (١.٣ ميجا) كان بيبدأ لوحده بعد أول
+           رسم. دلوقتي بيبدأ **بس** بأول لمسة/تركيز/كتابة من المستخدم، أو لما يدوس
+           «دخول» (ensureCaptcha بتفتحه وتستناه). اللي مش بيسجّل دخول مش بينزّله خالص. */
         armListeners.add(go);
         window.addEventListener('pointerdown', go, { once: true } as AddEventListenerOptions);
         window.addEventListener('focusin', go, { once: true });
         window.addEventListener('keydown', go, { once: true });
         return () => {
-            window.clearTimeout(idle);
             armListeners.delete(go);
             window.removeEventListener('pointerdown', go);
             window.removeEventListener('focusin', go);
