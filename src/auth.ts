@@ -706,6 +706,9 @@ function clearSessionIfCurrent(refreshToken: string | undefined) {
            فالطالب بيقع على صفحة الزائر من غير رسالة. SessionExpired.tsx بيسمع
            للحدث ده، وكان بيتبعت من api.ts على 401 بس. */
         try { window.dispatchEvent(new Event('azu:session-expired')); } catch { /* بيئة من غير window */ }
+        /* ولو الإمساك حصل وقت التحميل، الشريط لسه مش متحمّل فمش هيسمع الحدث.
+           بنسجّل العلم عشان SessionExpired يقراه أول ما يتركّب. */
+        try { sessionStorage.setItem('azu_session_expired', '1'); } catch { /* تخزين مقفول */ }
         setSession(null);
     }
 }
