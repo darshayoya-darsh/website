@@ -80,6 +80,10 @@ jobs:
           test -f web/dist/index.html
           if grep -qi 'noindex' web/dist/index.html; then echo "::error::the live build is marked noindex"; exit 1; fi
           ls web/dist/assets/index-*.js
+      - name: بوابة تابات اللوحة قبل النشر
+        # ٢٩ ديسمبر: النشر بيقف لو فيه تاب في الكود بلا مدخل في شريط اللوحة،
+        # أو تاب من الشريط ناقص من البناء اللي هيتنشر.
+        run: node scripts/check-admin-tabs.mjs web/dist/assets
       - name: نشر جذر gh-pages مع الحفاظ على test/
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

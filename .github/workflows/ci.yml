@@ -65,6 +65,12 @@ jobs:
         working-directory: web
         run: npm run build
 
+      - name: بوابة تابات اللوحة
+        # ٢٩ ديسمبر: تاب في TAB_DEFS بلا مدخل في شريط اللوحة = شاشة موجودة في الكود
+        # ومستحيلة الفتح (ده اللي حصل مع «إضافة مراقب»). البوابة بتقارن الاتنين
+        # وبتتأكد إن كل تابات الشريط موجودة في البناء نفسه. بترجع 1 فتفشل الخطوة.
+        run: node scripts/check-admin-tabs.mjs web/dist/assets
+
       - name: تجهيز المتصفح والفحص
         working-directory: tests
         run: |

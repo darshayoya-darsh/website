@@ -3,8 +3,11 @@
    الاستخدام: node scripts/check-admin-tabs.mjs [dist/assets/index-*.js] */
 import fs from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'url';
 
-const SRC = 'src/AdminPage.tsx';
+/* المسار بيتحسب من مكان السكربت، فالسكربت يشتغل من جذر المستودع أو من web/. */
+const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const SRC = path.join(ROOT, 'src/AdminPage.tsx');
 const lines = fs.readFileSync(SRC, 'utf8').split('\n');
 const findBlock = (startNeedle) => {
     const a = lines.findIndex((l) => l.includes(startNeedle));
