@@ -9,8 +9,15 @@ import { currentLang } from './labels';
 
 const WORKER = WORKER_BASE;
 
-/* 'section' = مشرف قسم (أكاديمك/ريسرش/سكولارشيبس/اكتيفيتيز/خريجين/تولز). الصلاحيات القديمة زي ما هي. */
+/* 'section' = مشرف قسم (أكاديمك/ريسرش/سكولارشيبس/اكتيفيتيز/خريجين/تولز). الصلاحيات القديمة زي ما هي.
+   Scope = المستويات اللي شاشة «إضافة مشرف» بتعرضها، وده مفتاح LEVEL_INFO في AdminPage.
+   GrantScope = كل قيمة ممكن ترجع في عمود scope من قاعدة البيانات، وبتزيد:
+   'committee' (منصب أنشطة/أمين لجنة، بيتكتب من شاشة المراقبين ومسار family_officer)،
+   و'item' و'all' (عنصر جوه قسم، ومنصب على كل الأقسام). النوع القديم كان بيدّعي إن
+   الأربعة دول بس، فـtsc كان بيرفض مقارنة scope === 'committee' في AdminPage —
+   وأي «إصلاح» بحذف المقارنة بيرجّع عيب اختفاء مناصب الأنشطة من قايمة المشرفين. */
 export type Scope = 'cohort' | 'track' | 'faculty' | 'section';
+export type GrantScope = Scope | 'committee' | 'item' | 'all';
 
 /* هل قاعدة البيانات دي فيها عمود can_publish؟ */
 export let publishColumn = true;
@@ -19,7 +26,7 @@ export const canPublishColumn = () => publishColumn;
 export interface Grant {
     id: number;
     email: string;
-    scope: Scope;
+    scope: GrantScope;
     faculty: string;
     category: 'basic' | 'special';
     track: string | null;
