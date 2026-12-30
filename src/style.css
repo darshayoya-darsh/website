@@ -6046,3 +6046,24 @@ html.pal-new .azu-suggest-pick, html.pal-mid .azu-suggest-pick, html.pal-dark .a
    تتشال. رجّعناها على كروت الكلية بس (صفحة الكلية وقايمة الكليات). */
 .azu-choice .azu-card-arrow,
 .azu-faculty-card .azu-card-arrow { display: inline-flex !important; }
+
+
+/* لوحة إشعارات الإدارة (٣٠ ديسمبر ٢٠٢٦): صفحة كاملة بنفس لغة الجرس. */
+.azu-bell-admin .azu-bell-crown { filter: drop-shadow(0 0 1.5px var(--azu-soft)) drop-shadow(0 0 1.5px var(--azu-soft)); }
+.azu-anotif-titlecrown { color: var(--azu-accent); display: inline-flex; vertical-align: -3px; margin-inline-start: 6px; }
+.azu-anotif-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.azu-anotif-chips { display: flex; gap: 6px; }
+.azu-anotif-chip { border: 1px solid #e2dfcc; background: var(--azu-soft); color: #245e63; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+.azu-anotif-chip.is-on { background: var(--azu-accent); border-color: var(--azu-accent); color: #fff; }
+.azu-anotif-actions-right { display: flex; gap: 8px; flex-wrap: wrap; }
+.azu-anotif-page { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.azu-anotif-pagerow { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; background: var(--azu-soft); border: 1px solid #e9e6d4; border-radius: 12px; padding: 12px 14px; }
+.azu-anotif-pagerow.is-new { border-color: var(--azu-accent); box-shadow: inset 3px 0 0 var(--azu-accent); }
+.azu-anotif-pagemain { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.azu-anotif-open { flex: none; white-space: nowrap; }
+.azu-anotif-split { height: 1px; background: #e9e6d4; margin: 8px 6px 2px; }
+.azu-anotif-panelfoot { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+@media (max-width: 640px) {
+    .azu-anotif-pagerow { flex-direction: column; align-items: stretch; }
+    .azu-anotif-open { align-self: flex-start; }
+}

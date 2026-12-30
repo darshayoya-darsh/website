@@ -95,6 +95,7 @@ const PrivacyPage = lazyChunk(() => import('./Legal').then(m => ({ default: m.Pr
 const TermsPage = lazyChunk(() => import('./Legal').then(m => ({ default: m.TermsPage })));
 const AuthPage = lazyChunk(() => import('./AuthPage').then(m => ({ default: m.AuthPage })));
 const AdminPage = lazyChunk(() => import('./AdminPage').then(m => ({ default: m.AdminPage })));
+const AdminNotifsPage = lazyChunk(() => import('./AdminBell').then(m => ({ default: m.AdminNotifsPage })));
 import { MfaGate } from './MfaGate';
 const ScheduleTool = lazyChunk(() => import('./ScheduleTool').then(m => ({ default: m.ScheduleTool })));
 const CoursePanel = lazyChunk(() => import('./CoursePanel').then(m => ({ default: m.CoursePanel })));
@@ -1800,6 +1801,7 @@ export function MemberApp() {
                 <Route path="/signin" element={<AuthPage />} />
                 <Route path="/account" element={<AuthPage />} />
                 <Route path="/admin" element={<AdminPage />} />
+                <Route path="/admin/notifications" element={<AdminNotifsPage />} />
                 <Route path="/faq" element={<FaqPage />} />
                 <Route path="/contact" element={<MessagePage kind="contact" />} />
                 <Route path="/report" element={<MessagePage kind="report" />} />
