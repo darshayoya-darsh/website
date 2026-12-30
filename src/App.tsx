@@ -55,6 +55,7 @@ function FacultyCard({ faculty, className = '' }: { faculty: Faculty; className?
         {/* ٣٠ ديسمبر: في الإنجليزي الاسم الكبير أصلاً فيه المدينة، فكانت بتطلع مرتين.
             السطر الملوّن بيفضل في العربي بس. */}
         {readLang() === 'ar' && <span className="azu-faculty-city">{cityLabel(faculty.city)}</span>}
+        <span className="azu-faculty-facts">{t('acad.fac_facts')}</span>
         <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
     </Link>;
 }
