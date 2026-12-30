@@ -6,7 +6,7 @@ import { useAuth } from './auth';
 import { useLang } from './i18n';
 import { pickLang } from './labels';
 import { humanErr } from './errs';
-import { notifUnread, notifWhen, notifFeed, notifText, NOTIF_CHANGED, type NotifRow } from './notif';
+import { notifWhen } from './notif';
 import { NotifBell } from './Notifications';
 import { AdminNotifRow, AdminNotifState, adminNotifState, adminNotifFeed, adminNotifMarkRead, adminNotifMarkAll, adminNotifText, adminNotifChanged, ADMIN_NOTIF_CHANGED, cachedAdminFlag, rememberAdminFlag } from './adminNotif';
 
@@ -27,11 +27,8 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
     const session = useAuth();
     /* الجرس بيرسم جوه الهيدر اللي أصلاً جاب الحالة، فبنبدأ بالرقم ده بدل نداء تاني فوري. */
     const [unread, setUnread] = React.useState(initialUnread ?? 0);
-    const [studentUnread, setStudentUnread] = React.useState(0);
     const [open, setOpen] = React.useState(false);
     const [rows, setRows] = React.useState<AdminNotifRow[] | null>(null);
-    /* ٣٠ ديسمبر: جرس واحد للأدمن — نفس اللوحة فيها قسم إشعارات الإدارة وقسم إشعاراته العادية. */
-    const [studentRows, setStudentRows] = React.useState<NotifRow[] | null>(null);
     const [err, setErr] = React.useState('');
     const [busy, setBusy] = React.useState(false);
     const wrap = React.useRef<HTMLDivElement>(null);
@@ -40,37 +37,28 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
 
     const uid = session?.user.id;
 
-    const loadAdmin = React.useCallback(() => {
+    const loadCount = React.useCallback(() => {
         adminNotifState()
             .then((s) => setUnread(s.unread))
             .catch(() => { /* الجرس بيسكت لو الشبكة وقعت، مش بيطلع خطأ */ });
     }, []);
-    const loadStudent = React.useCallback(() => {
-        notifUnread().then(setStudentUnread).catch(() => { /* اختياري */ });
-    }, []);
-    const loadCount = React.useCallback(() => { loadAdmin(); loadStudent(); }, [loadAdmin, loadStudent]);
 
     React.useEffect(() => {
         /* بنعتمد على هوية المستخدم مش على كائن الجلسة: تجديد التوكن بيعمل كائن جديد
            بنفس المستخدم، وكان بيخلي الجرس يعيد النداء من غير داعي. */
         if (!uid) return;
-        /* الرقم على الجرس = إدارة + طالب، فالطالب لازم يتحمّل من أول رندر.
-           ٣٠ ديسمبر: كان بيتحمّل بس لو initialUnread كان undefined وقت التنفيذ،
-           فلو حالة الأدمن وصلت الأول الرقم يفضل ناقص لحد ما اللوحة تتفتح. */
-        if (initialUnread === undefined) loadAdmin();
-        loadStudent();
+        /* لو الهيدر ما جابلناش الرقم بعد، بنجيبه مرة واحدة. */
+        if (initialUnread === undefined) loadCount();
         const t = window.setInterval(loadCount, 180000);
         const on = () => loadCount();
         window.addEventListener('focus', on);
         window.addEventListener(ADMIN_NOTIF_CHANGED, on);
-        window.addEventListener(NOTIF_CHANGED, on);
         return () => {
             window.clearInterval(t);
             window.removeEventListener('focus', on);
             window.removeEventListener(ADMIN_NOTIF_CHANGED, on);
-            window.removeEventListener(NOTIF_CHANGED, on);
         };
-    }, [uid, loadCount, loadAdmin, loadStudent, initialUnread]);
+    }, [uid, loadCount, initialUnread]);
 
     /* الرقم اللي الهيدر جابه بيوصل بعد أول رندر؛ بناخده من غير نداء جديد. */
     React.useEffect(() => {
@@ -137,8 +125,6 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
             try { setRows(await adminNotifFeed(40)); }
             catch (ex) { setErr(humanErr(ex, pickLang('Could not load notifications.', 'مش قادر أجيب الإشعارات.'))); }
         }
-        notifUnread().then(setStudentUnread).catch(() => { /* اختياري */ });
-        notifFeed(6).then(setStudentRows).catch(() => setStudentRows([]));
     };
 
     const refresh = async () => {
@@ -173,12 +159,11 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
 
     if (!session) return null;
 
-    /* رقم واحد على الجرس: إشعارات الإدارة + إشعارات الطالب، عشان الأدمن يشوف
-       جرس واحد بدل جرسين متشابهين. */
-    const totalUnread = unread + studentUnread;
-    const label = totalUnread
-        ? pickLang(`Notifications (${totalUnread} new)`, `الإشعارات (${totalUnread} جديد)`)
-        : pickLang('Notifications', 'الإشعارات');
+    /* جرس الإدارة لوحده: الرقم = إشعارات الإدارة بس، وجرس الطالب جنبه في الهيدر
+       شايل إشعارات الطالب زي أي طالب عادي. */
+    const label = unread
+        ? pickLang(`Admin notifications (${unread} new)`, `إشعارات الإدارة (${unread} جديد)`)
+        : pickLang('Admin notifications', 'إشعارات الإدارة');
 
     return <div className="azu-anotif-wrap" ref={wrap}>
         <button
@@ -192,7 +177,7 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
         >
             <Icon name="bell" size={18} />
             <span className="azu-bell-crown" aria-hidden="true"><Icon name="crown" size={13} /></span>
-            {totalUnread > 0 && <span className="azu-bell-badge">{totalUnread > 99 ? '99+' : totalUnread}</span>}
+            {unread > 0 && <span className="azu-bell-badge">{unread > 99 ? '99+' : unread}</span>}
         </button>
 
         {open && pos && createPortal(<div
@@ -231,40 +216,12 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
                 })}
             </ul>}
 
-            <div className="azu-anotif-split" />
-            <div className="azu-anotif-head">
-                <span className="azu-anotif-headtitle">{pickLang('Your notifications', 'إشعاراتك')}</span>
-                <button type="button" className="azu-anotif-clear" onClick={() => { setOpen(false); nav('/notifications'); }}>
-                    {pickLang('Open all', 'افتح الكل')}
-                </button>
-            </div>
-            {studentRows === null && <div className="azu-anotif-empty">{pickLang('Loading…', 'بيحمّل…')}</div>}
-            {studentRows !== null && studentRows.length === 0 && <div className="azu-anotif-empty">
-                {pickLang('Nothing new for you yet.', 'لسه مفيش جديد ليك.')}
-            </div>}
-            {studentRows !== null && studentRows.length > 0 && <ul className="azu-anotif-list">
-                {studentRows.map((r) => <li key={r.id} className={`azu-anotif-item${r.is_read ? '' : ' is-new'}`}>
-                    <button type="button" className="azu-anotif-btn" onClick={() => { setOpen(false); nav('/notifications'); }}>
-                        <span className="azu-anotif-top">
-                            <span className="azu-anotif-kind"><Icon name="bell" size={13} /> {pickLang('Notification', 'إشعار')}</span>
-                            <span className="azu-anotif-when">{notifWhen(r.created_at)}</span>
-                        </span>
-                        <span className="azu-anotif-name">{notifText(r.event_key, 'title', r.title)}</span>
-                        {r.body && <span className="azu-anotif-body">{notifText(r.event_key, 'body', r.body)}</span>}
-                    </button>
-                </li>)}
-            </ul>}
-
             <div className="azu-anotif-foot">
                 <button type="button" className="azu-anotif-footlink" onClick={() => { setOpen(false); nav('/admin/notifications'); }}>
                     <Icon name="crown" size={14} /> {pickLang('All admin notifications', 'كل إشعارات الإدارة')}
                 </button>
                 <button type="button" className="azu-anotif-footlink" onClick={() => { setOpen(false); void refresh(); nav('/admin'); }}>
                     <Icon name="shield" size={14} /> {pickLang('Admin panel', 'لوحة الإشراف')}
-                </button>
-                <button type="button" className="azu-anotif-footlink" onClick={() => { setOpen(false); nav('/notifications'); }}>
-                    <Icon name="bell" size={14} /> {pickLang('Student notifications', 'إشعارات الطالب')}
-                    {studentUnread > 0 ? ` (${studentUnread > 99 ? '99+' : studentUnread})` : ''}
                 </button>
             </div>
         </div>, document.body)}
@@ -414,8 +371,10 @@ export function HeaderBell() {
     }, [uid]);
 
     if (!session) return null;
-    if (isAdmin === null) return null;
-    /* ٣٠ ديسمبر: جرس واحد بس. الأدمن بيشوف جرس واحد بتاج، جواه إشعارات الإدارة
-       وإشعاراته العادية مع بعض؛ الطالب العادي زي ما هو. */
-    return isAdmin ? <AdminBell initialUnread={adminUnread} /> : <NotifBell />;
+    /* ٣٠ ديسمبر (تصحيح مصطفى): جرسين منفصلين. جرس الطالب زي أي طالب عادي،
+       وجرس الإدارة بتاج جنبه للأدمن بأي شكل — role admin أو صف في admin_grants. */
+    return <>
+        <NotifBell />
+        {isAdmin === true && <AdminBell initialUnread={adminUnread} />}
+    </>;
 }
