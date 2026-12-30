@@ -4,7 +4,7 @@ live deploy    : (this commit)  2026-12-30 04:41 UTC
 live bundle    : index-CEzrL6k-.js
 source commit  : a0b75daf2 (usage hit deferred to idle; 0004d facts lines; 0006 icon side)
 source branch  : release/2026-12-28
-trial bundle   : index-BlwJ-Yvr.js
+trial bundle   : index-DC5HZ-1H.js
 trial source   : c4c3e1af2
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
