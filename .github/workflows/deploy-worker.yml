@@ -39,6 +39,18 @@ jobs:
       - name: Syntax check the Worker
         run: node --check worker/src/index.js
 
+      - name: تأكد إن توكن Cloudflare موجود قبل أي محاولة نشر
+        # ٣٠ ديسمبر ٢٠٢٦: السر ده كان فاضي، والنشر كان بيفشل بعد البناء برسالة
+        # wrangler غامضة («set CLOUDFLARE_API_TOKEN»). الخطوة دي بتوقّف الشغل في
+        # أول الطريق برسالة واضحة، عشان السر الفاضي ما يعدّيش صامت تاني.
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "${CLOUDFLARE_API_TOKEN:-}" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN فاضي في أسرار المستودع — النشر مش هيكمل. ضيف التوكن في Settings ← Secrets and variables ← Actions."
+            exit 1
+          fi
+
       - name: Deploy to the trial Worker
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.lane == 'test'
         working-directory: worker
