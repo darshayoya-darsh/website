@@ -33,10 +33,14 @@ let loader: Promise<HCaptchaApi | null> | null = null;
    الحالة دي بتتعرض للمستخدم برسالة وزرار إعادة محاولة بدل الطريق المسدود. */
 let failed = false;
 export function captchaFailed(): boolean { return failed; }
-/* الشرط اللي بيمنع الدخول. لو الصندوق فشل تحميل (شبكة، دومين مش متسجل، حجب)
-   بنعدّي بدون توكن بدل ما نقفل المنصة على كل الناس: الحماية الحقيقية (قفل بعد ٥
-   محاولات + حد الشبكة + كشف كلمات السر المسربة) شغالة ومش متأثرة. */
-export function captchaRequired(): boolean { return captchaOn() && !failed; }
+/* الشرط اللي بيمنع الدخول. طالما المشروع مفعّل عليه الكابتشا، التوكن لازم في كل
+   محاولة — حتى لو الصندوق نفسه فشل يتحمّل. قبل ٣٠ ديسمبر ٢٠٢٦ كان `&& !failed`
+   هنا: أول ما التحميل يفشل بنعدّي بدون توكن، والسيرفر بيرفض الطلب (captcha
+   protection)، والطالب كان بيشوف رسالة «كمّل صندوق التحقق» على صندوق مخفي، وكل
+   محاولة زي دي كانت بتتحسب «كلمة سر غلط» في الطرف الآخر وتقفل حسابه ٩٠٠ ثانية.
+   دلوقتي: من غير توكن مفيش إرسال، والرسالة بتقول الحقيقة (الصندوق مش قادر
+   يتحمّل) مع زرار «حاول تاني». */
+export function captchaRequired(): boolean { return captchaOn(); }
 
 /* هل صندوق التحقق جاهز يرسم؟ بيتسأل قبل ما نقول للطالب «كمّل الصندوق»
    وهو لسه ما اتحمّلش أصلًا (شبكة بطيئة: السكربت ١.٣ ميجا). */
@@ -84,7 +88,12 @@ function loadCaptcha(): Promise<HCaptchaApi | null> {
         s.defer = true;
         s.onerror = done;
         document.head.appendChild(s);
-        setTimeout(done, 8000);
+        /* ٣٠ ديسمبر ٢٠٢٦: كان ٨ ثواني. سكربت hCaptcha لوحده ~١.٣ ميجا (api.js +
+           hsw.js + إطار hcaptcha.html)، وعلى شبكة موبايل بطيئة ٨ ثواني مش كفاية،
+           فالصندوق كان بيتحسب فاشل وهو لسه بيحمّل. ٤٥ ثانية بتسيب مجال للشبكة
+           البطيئة، والفشل بقى بيتسجّل بس لما السكربت نفسه يرجع خطأ حقيقي (onerror)
+           أو لما الـ٤٥ ثانية تخلص من غير تحميل. */
+        setTimeout(done, 45000);
     });
     return loader;
 }
@@ -163,7 +172,9 @@ export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void
     }, [resetKey, onToken, tries, lang]);
     if (!captchaOn()) return null;
     return <>
-        <div className="azu-captcha" ref={box} style={state === 'failed' ? { display: 'none' } : undefined} />
+        {/* الصندوق بيفضل في مكانه حتى لو فشل تحميله: الرسالة بتقول «اضغط حاول تاني
+            في الصندوق فوق»، فلازم يكون في صندوق ظاهر فوق الرسالة. */}
+        <div className="azu-captcha" ref={box} />
         {state === 'failed' && <div className="azu-auth-err" role="alert">
             {readLang() === 'ar'
                 ? 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت واضغط «حاول تاني».'
