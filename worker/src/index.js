@@ -1500,6 +1500,51 @@ function signinLog(env, request, email, code, status) {
     } catch { return Promise.resolve(); }
 }
 
+
+/* ── فحص صحة الدخول اليومي (٣٠ ديسمبر) ─────────────────────────────────────
+   مرة كل ~٢٢ ساعة: بنقرا signin_health_svc من القاعدة، بنسجّل الملخص في
+   error_logs (مسار /signin-health) عشان يبان في لوحة الإدارة، وبنسجّل بلاغ
+   على GitHub بس لو النسبة غير طبيعية. مش بيغيّر أي سلوك للمستخدم. */
+async function signinTick(env) {
+    const kv = env.AZU_CACHE;
+    if (!kv) return;
+    try {
+        const last = Number(await kv.get('signin:last')) || 0;
+        if (Date.now() - last < 22 * 3600 * 1000) return;
+        await kv.put('signin:last', String(Date.now()));
+    } catch { return; }
+    let d = null;
+    try {
+        const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/signin_health_svc`, {
+            method: 'POST',
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`, 'x-azu-rl': env.RL_SECRET || '', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_hours: 24 }),
+            signal: AbortSignal.timeout(8000),
+        });
+        if (r.ok) d = await r.json();
+    } catch { /* soft */ }
+    const summary = d ? JSON.stringify(d) : 'unavailable';
+    try {
+        await fetch(`${env.SUPA_URL}/rest/v1/rpc/error_log_add`, {
+            method: 'POST',
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${env.SUPA_KEY}`, 'x-azu-rl': env.RL_SECRET || '', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ p_route: '/signin-health', p_status: d ? 200 : 500, p_msg: summary, p_user: null, p_ua: '' }),
+            signal: AbortSignal.timeout(4000),
+        });
+    } catch { /* soft */ }
+    if (!d || !d.abnormal) return;
+    const token = env.GH_TOKEN;
+    if (!token) return;
+    try {
+        await fetch('https://api.github.com/repos/darshayoya-darsh/website/issues', {
+            method: 'POST',
+            headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'User-Agent': 'azu-signin', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: 'الدخول: نسبة غير طبيعية في آخر ٢٤ ساعة', body: '```\n' + summary + '\n```\n' }),
+            signal: AbortSignal.timeout(8000),
+        });
+    } catch { /* soft */ }
+}
+
 async function handleLogin(request, env, ctx) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     let b;
@@ -2382,6 +2427,8 @@ export default {
         /* كل دقيقتين: إرسال إشعارات الموبايل. الأحد 5ص UTC: الملخص الأسبوعي. */
         if (event.cron === '0 5 * * 0') { ctx.waitUntil(digestTick(env)); return; }
         ctx.waitUntil(healthTick(env).catch(() => {}));
+        /* فحص صحة الدخول: مرة كل يوم تقريبًا (الكود بيحجز بنفسه في KV). */
+        ctx.waitUntil(signinTick(env).catch(() => {}));
         /* ملفات المحتوى المشترك: بتتولد هنا كل دقيقتين وبتتقدم من /content/*.json. */
         ctx.waitUntil(contentTick(env).catch(() => {}));
         /* إشعار المصطلح: الكرون كل دقيقتين، فبينده مرة واحدة بس في اليوم — أول

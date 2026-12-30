@@ -1,0 +1,4 @@
+-- 2026-12-30 — نسخة signin_health المخصصة للـWorker (سر مشترك بدل جلسة سوبر أدمن)
+-- نفس الحساب بالظبط، لكن الحماية بترويسة x-azu-rl زي error_log_add و login_guard_hit،
+-- عشان الكرون اليومي يقدر يقراها من غير جلسة مستخدم. مفيش أي وصول من المتصفح.
+-- الرجوع: drop function public.signin_health_svc(integer);
