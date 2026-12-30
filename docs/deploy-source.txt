@@ -6,9 +6,9 @@ source commit  : 378c8f18f (review fixes: cross-tab sign-out, anonymous refresh,
                  atomic file ordering via files_next_sort counter; IP login cap 600/h;
                  offline file storage in Cache Storage)
 source branch  : release/2026-12-28
-trial bundle   : index-opQR6k3t.js
+trial bundle   : index-ghO9YbqT.js
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
-trial source   : 1b9d4f321 (dict per course + faculty card badge + faculty card photos) (audit safe batch: GrantScope types + tsc gate, chunk error split,
+trial source   : 6a258a82c (dict per course + faculty card badge + faculty card photos) (audit safe batch: GrantScope types + tsc gate, chunk error split,
                  untrack built output, SEO loop skip, frame guard, ESLint/Prettier, hooks fix) (activity-positions batch 2 + observer screen panel entry
                  + deploy gate scripts/check-admin-tabs.mjs)
 db changes     : files-next-sort.sql then file-sort-seq.sql (file_sort_seq + counter-based
