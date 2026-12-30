@@ -1,14 +1,17 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-30 10:05 UTC
-live bundle    : index-Cj6TVfuS.js
-source commit  : 86ee1c23 (captcha: 45 s slow-load timeout, never send without a token, keep the box visible)
+live deploy    : (this commit)  2026-12-30 10:12 UTC
+live bundle    : index-5tlGvtB1.js
+source commit  : (captcha: slow load is not failure; late arrival clears the message)
 source branch  : captcha-slowload-20261230, one commit on top of release/2026-12-28 8eb63ea70
-trial bundle   : index-BYkAnqEo.js
+trial bundle   : index-BCzfWpcl.js
 trial source   : 86ee1c23
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - captcha: while the loader is still inside its 45 s window a press says "still loading"
+    instead of "could not load", the press stays available, and the sign-in continues by
+    itself once the box arrives and is ticked. A late arrival clears the old message.
   - captcha: slow load (45 s instead of 8 s), the verification box stays visible when the
     load fails, and a failed widget no longer lets the sign-in go out without a token.
     Everything else is release/2026-12-28 at 8eb63ea70, unchanged.
