@@ -1,0 +1,71 @@
+name: deploy-test
+# نشر نسخة التجريبي على gh-pages/test فقط، من فرع تحدده وقت التشغيل.
+# ٣٠ ديسمبر ٢٠٢٦: اتعمل عشان نسخة التجريبي تتبني على GitHub بنفس مسار الحي،
+# بدل ما حد يبنيها على جهازه — والحارس في vite.config بيرفض أي بناء /test/
+# من غير لين التجربة ومفتاحها.
+# مش بيلمس جذر gh-pages ولا مجلد content: بيستبدل test/ بس.
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: 'الفرع اللي يتنشر على التجريبي (افتراضيًا الفرع اللي اتشغّل منه)'
+        type: string
+        default: ''
+permissions:
+  contents: write
+concurrency:
+  group: deploy-test
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_ref || github.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: تثبيت المكتبات
+        working-directory: web
+        run: npm ci
+      - name: بناء نسخة الاختبار
+        working-directory: web
+        env:
+          AZU_LANE: test
+          AZU_BASE: /website/test/
+          AZU_SUPA_URL: https://jmasuuflxbpomzodiyqo.supabase.co
+          VITE_SUPA_URL: https://jmasuuflxbpomzodiyqo.supabase.co
+          AZU_SUPA_KEY: sb_publishable_l1dz5LarW7RJkrCdRH2-Ug_X5D0Orn_
+        run: |
+          set -euo pipefail
+          npm run build
+          test -f dist/index.html
+          grep -q 'noindex' dist/index.html
+          grep -q 'jmasuuflxbpomzodiyqo' dist/assets/index-*.js
+          ls dist/assets/index-*.js
+      - name: نشر test/ مع الحفاظ على الحي
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          git clone --depth 1 --branch gh-pages "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" pub
+          cd pub
+          rm -rf /tmp/azu-prev-test-assets
+          if [ -d test/assets ]; then cp -a test/assets /tmp/azu-prev-test-assets; fi
+          rm -rf test
+          mkdir -p test
+          cp -a "$GITHUB_WORKSPACE/web/dist/." test/
+          if [ -d /tmp/azu-prev-test-assets ]; then
+            mkdir -p test/assets
+            cp -an /tmp/azu-prev-test-assets/. test/assets/ || true
+            rm -rf /tmp/azu-prev-test-assets
+            find test/assets -type f -mtime +14 -delete
+          fi
+          git add -A
+          if git diff --cached --quiet; then echo "no changes to publish"; exit 0; fi
+          git -c user.name="github-actions" -c user.email="actions@github.com" commit -m "deploy: trial build from ${GITHUB_SHA:0:8}"
+          git push origin HEAD:gh-pages
