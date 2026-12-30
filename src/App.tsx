@@ -111,6 +111,7 @@ import { openFileTab, fileUrl, FILE_KINDS, fmtSize, courseLabel, chipLabel } fro
 import { saveFile, removeFile, listOffline, clearAll, offlineUrl, isSaved, savedBytes, supportsOffline } from './offline';
 import { ItemViewer, VIEWABLE, ViewItem } from './ItemViewer';
 import { loadSubject, type Term as DictTerm } from './dictData';
+import { courseAreas, pickCourseTerms } from './dictCourses';
 import { useResCats, catLabel } from './resStore';
 import type { FileRow } from './admin';
 import type { Dept, Program, SpecDetail, Track, Term, ListSection, Software, Faculty } from './data';
@@ -1211,15 +1212,24 @@ function CourseView({ faculty, dept, year, term, trackIdx, track, tracks, base, 
     const sizeText = (b: number) => b < 1024 ? t('files.size_bytes', { n: b })
         : b < 1048576 ? t('files.size_kb', { n: Math.round(b / 1024) })
         : t('files.size_mb', { n: (b / 1048576).toFixed(1) });
-    /* مصطلحات المقرر: بنحمّل قاموس القسم اللي المقرر تابع له ونعرض أول كام مصطلح. */
-    const dictSubject = ({ 'physics-math': 'physics', chemistry: 'chemistry', biology: 'micro', geology: 'geology' } as Record<string, string>)[dept.id];
+    /* مصطلحات المقرر: من المجالات اللي اسم المقرر وكوده بيحددها، مش قاموس القسم كله.
+       المقرر اللي مالوش مجال في القاموس (قرآن، فقه، لغة) مش بيعرض مصطلحات علمية. */
+    const courseCode = course[0];
+    const courseTitle = course[1];
     const [terms, setTerms] = React.useState<DictTerm[]>([]);
     React.useEffect(() => {
-        let live = true;
-        if (!dictSubject) { setTerms([]); return () => { live = false; }; }
-        loadSubject(dictSubject as never).then((all) => { if (live) setTerms(all.slice(0, 6)); }).catch(() => { if (live) setTerms([]); });
-        return () => { live = false; };
-    }, [dictSubject]);
+        let on = true;
+        const areas = courseAreas([courseCode, courseTitle], dept.id);
+        const subjects = [...new Set(areas.map((a) => a.subject))].slice(0, 3);
+        setTerms([]);
+        if (subjects.length === 0) return () => { on = false; };
+        Promise.allSettled(subjects.map((s) => loadSubject(s))).then((res) => {
+            if (!on) return;
+            const all = res.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+            setTerms(pickCourseTerms(all, areas, [courseCode, courseTitle]));
+        }).catch(() => { if (on) setTerms([]); });
+        return () => { on = false; };
+    }, [courseCode, courseTitle, dept.id]);
     const cat = resCats.find(r => r.id === catId) || null;
     const catStatic = cat ? (files[cat.id] ?? []) : [];
     const catLive = cat ? sortLive(live.rows.filter(f => f.kind === cat.id)) : [];
