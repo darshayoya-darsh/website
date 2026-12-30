@@ -56,6 +56,10 @@ jobs:
         working-directory: worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # ٣٠ ديسمبر ٢٠٢٦: من غير الـaccount id، wrangler بيسأل /memberships،
+          # والتوكن المحصور في Workers Scripts:Edit مش مسموح له، فالنشر بيفشل
+          # بـ Authentication error 10000 وهو توكن سليم.
+          CLOUDFLARE_ACCOUNT_ID: 2012e1611c7ff2b3072b9eb0c19a919f
         run: npx --yes wrangler@4 deploy -c wrangler.test.toml
 
       - name: Deploy to the live Worker
@@ -63,6 +67,10 @@ jobs:
         working-directory: worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          # ٣٠ ديسمبر ٢٠٢٦: من غير الـaccount id، wrangler بيسأل /memberships،
+          # والتوكن المحصور في Workers Scripts:Edit مش مسموح له، فالنشر بيفشل
+          # بـ Authentication error 10000 وهو توكن سليم.
+          CLOUDFLARE_ACCOUNT_ID: 2012e1611c7ff2b3072b9eb0c19a919f
         run: npx --yes wrangler@4 deploy -c wrangler.toml
 
       - name: Note what happened
