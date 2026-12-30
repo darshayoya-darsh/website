@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.hcaptcha.com 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-iRBJ3xVL+RXBaKU44voeSCqdcbs/eXDc4Xkd8THAMmU=' 'sha256-j26w5fZy4d+3cJCAVDgc6IwZn5ATvUEBKtoFDoPUKFg=' 'sha256-HxaXpfl8A+TOUJjogWBoRYHGRGEjhynkBnntPu7lypg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://nhufspxzwbtvmamukpoa.supabase.co https://azu-science-agent.darshayoya.workers.dev https://files.rcsb.org https://api.pwnedpasswords.com https://api.hcaptcha.com https://*.hcaptcha.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta charset="UTF-8" /><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://js.hcaptcha.com 'sha256-y3BUdKjPKIYDB5QkZB/f7zR+l3AnHVG49avcPpFt4Js=' 'sha256-iRBJ3xVL+RXBaKU44voeSCqdcbs/eXDc4Xkd8THAMmU=' 'sha256-PgAXbIjeHf/TdRCOh5Qdt6wdiuHhKplptsi5zWiXe58=' 'sha256-j26w5fZy4d+3cJCAVDgc6IwZn5ATvUEBKtoFDoPUKFg=' 'sha256-HxaXpfl8A+TOUJjogWBoRYHGRGEjhynkBnntPu7lypg='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://nhufspxzwbtvmamukpoa.supabase.co https://azu-science-agent.darshayoya.workers.dev https://files.rcsb.org https://api.pwnedpasswords.com https://api.hcaptcha.com https://*.hcaptcha.com; frame-src https:; object-src 'none'; base-uri 'self'; form-action 'self'" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
     <link rel="canonical" href="https://darshayoya-darsh.github.io/website/" />
     <script>(function(){var m=location.pathname.match(/^\/(website\/test|website)\/?/);var base=m?'/'+m[1]+'/':'/';var p=location.pathname.slice(base.length);if(p&&!location.hash)location.replace(base+'#/'+p+location.search);})();</script>
@@ -20,6 +20,16 @@ if(deep){
  try{if(indexedDB&&indexedDB.databases){jobs.push(indexedDB.databases().then(function(ds){return Promise.all((ds||[]).map(function(d){return new Promise(function(res){try{var rq=indexedDB.deleteDatabase(d.name);rq.onsuccess=rq.onerror=rq.onblocked=function(){res();};}catch(e){res();}});}));}));}}catch(e){}
 }
 Promise.all(jobs).then(go,go);})();})();</script>
+    <!-- حاجز التأطير: GitHub Pages مش بيبعت رؤوس HTTP، فـframe-ancestors مش متاح في الـCSP
+         (اللي بيوصل كـmeta). من غير الحاجز ده أي حد يقدر يحط لوحة الإدارة جوه iframe فوق
+         صفحته ويخلّي ضغطة واحدة على عنصر شفاف تنفّذ فعل حقيقي باسم الأدمن (clickjacking).
+         بنحاول نفكّ الإطار؛ ولو الأب ممنوع (sandbox) بنخفي الصفحة بدل ما تفضل قابلة للنقر.
+         السكربت ده بيشتغل في صفحتنا بس — الـiframes الداخلية بتحمّل PDF أو محاكاة خارجية،
+         مش index.html، فمش بتتأثر. -->
+    <script>(function(){try{if(window.top===window.self)return;}catch(e){return;}
+try{window.top.location=window.self.location;}catch(e){}
+var hide=function(){try{document.documentElement.style.display='none';}catch(e){}};
+hide();document.addEventListener('DOMContentLoaded',hide);})();</script>
     <!-- First paint before the bundle arrives: the hero's own dark teal, so no white flash. -->
     <style>
 html,body{margin:0;background:#243a3a}
@@ -96,8 +106,8 @@ html,body{margin:0;background:#243a3a}
        مصافحة TLS كاملة (على 3G ده ~٠.٨ ثانية) قبل ما السكربت يبدأ. -->
   <link rel="preconnect" href="https://js.hcaptcha.com" crossorigin>
   <link rel="dns-prefetch" href="https://js.hcaptcha.com">
-  <script type="module" crossorigin src="/website/assets/index-DP97oHWi.js"></script>
-  <link rel="stylesheet" crossorigin href="/website/assets/index-UhvnlWoQ.css">
+  <script type="module" crossorigin src="/website/assets/index-Ci1OZood.js"></script>
+  <link rel="stylesheet" crossorigin href="/website/assets/index-CInIPG18.css">
 </head>
   <body>
     <div id="azu-splash" role="status" aria-live="polite">

@@ -1,20 +1,25 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-30 01:40 UTC
-live bundle    : index-DP97oHWi.js
-source commit  : 378c8f18f + login fix 2026-12-30 (captcha load timeout 8s->45s, arm at idle,
-                 never submit without a token; files src/captcha.tsx, src/AuthPage.tsx)
-                 atomic file ordering via files_next_sort counter; IP login cap 600/h;
-                 offline file storage in Cache Storage)
+live deploy    : (this commit)  2026-12-30 02:10 UTC
+live bundle    : index-Ci1OZood.js
+source commit  : c4c3e1af2 (release/2026-12-28)
 source branch  : release/2026-12-28
 trial bundle   : index-0g9nx5af.js
+trial source   : c4c3e1af2
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
-trial source   : c4c3e1af2 (dict per course + faculty card badge + faculty card photos) (audit safe batch: GrantScope types + tsc gate, chunk error split,
-                 untrack built output, SEO loop skip, frame guard, ESLint/Prettier, hooks fix) (activity-positions batch 2 + observer screen panel entry
-                 + deploy gate scripts/check-admin-tabs.mjs)
-db changes     : files-next-sort.sql then file-sort-seq.sql (file_sort_seq + counter-based
-                 files_next_sort), seeded from max(sort_order) per scope; usage_* tables
-                 and functions for internal measurement
+
+What this build carries (newest first):
+  - faculty cards: approved building photos for the four faculties (3:2 list cards +
+    2.1:1 wide hero), soft 84px fade at the text edge, no diagonal.
+  - dict: each course shows its own terms (course name/code -> domain), no block for
+    non-science courses.
+  - ui: the arrow badge is back on the faculty cards.
+  - audit safe batch: GrantScope types + tsc gate in CI, chunk-error vs render-error
+    split, built output untracked, SEO loop skipped when AZU_SEO_INTERNAL is off,
+    frame guard in index.html, ESLint/Prettier + lint gate, 13 conditional hooks fixed.
+  - earlier: login captcha (load timeout, arm at idle, never submit without a token),
+    atomic file ordering via files_next_sort counter, IP login cap 600/h, offline file
+    storage in Cache Storage.
 
 Build:
   cd web
