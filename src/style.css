@@ -358,7 +358,10 @@ a.azu-stat:focus-visible { outline: 2px solid #bac6ba; outline-offset: 4px; bord
 .azu-choice:hover .azu-choice-icon { transform: scale(1.1) rotate(-5deg); }
 .azu-choice-title { font-size: 22px; font-weight: 600; }
 .azu-choice-text { font-size: 13px; color: #c2cbbe; }
-.azu-choice .azu-card-arrow { background: linear-gradient(135deg, var(--azu-mid), var(--azu-deep)); inset-inline-start: 28px; bottom: 24px; }
+/* ٣٠ ديسمبر: الدايرة على كروت الكلية كانت بتاخد --azu-mid/--azu-deep، وفي الثيمين
+   المتوسط والداكن الاتنين فاتحين فالسهم الفاتح كان بيختفي جوه دايرة فاتحة.
+   بقت بتاخد ألوان العناصر الملوّنة (fill/fill2/onfill) اللي مضمونة في التلاتة. */
+.azu-choice .azu-card-arrow { background: linear-gradient(135deg, var(--azu-fill), var(--azu-fill2)); color: var(--azu-onfill); inset-inline-start: 28px; bottom: 24px; }
 .azu-page a.azu-choice, .azu-page a.azu-choice:visited { color: var(--azu-bg) !important; }
 
 .azu-dept-list { display: flex; flex-direction: column; gap: 14px; }
@@ -5962,5 +5965,10 @@ html.pal-new .azu-suggest-pick, html.pal-mid .azu-suggest-pick, html.pal-dark .a
 .azu-day-link svg[data-i="arrow"],
 .azu-notif-link svg[data-i="arrow"],
 .azu-rh-step-go svg[data-i="arrow"],
-.azu-rh-sec-go svg[data-i="arrow"],
-.azu-card-arrow { display: none !important; }
+.azu-rh-sec-go svg[data-i="arrow"] { display: none !important; }
+
+/* ٣٠ ديسمبر: الدايرة الملوّنة اللي جوه كروت الكلية (سهم في دايرة) اتشالت مع
+   «الأسهم الصغيرة بعد النص» وهي مش سهم بعد نص — مصطفى قال إنه ما كانش عايزها
+   تتشال. رجّعناها على كروت الكلية بس (صفحة الكلية وقايمة الكليات). */
+.azu-choice .azu-card-arrow,
+.azu-faculty-card .azu-card-arrow { display: inline-flex !important; }
