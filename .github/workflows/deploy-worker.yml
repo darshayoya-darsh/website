@@ -2,6 +2,9 @@ name: deploy-worker
 
 # نشر الـWorker (مساعد AZU Science) — مش بيتنشر لوحده حاليًا.
 # محتاج secret واحد في الريبو: CLOUDFLARE_API_TOKEN (توكن Cloudflare API بصلاحية Workers Scripts:Edit).
+# ٣٠ ديسمبر ٢٠٢٦: wrangler@3 اتغيّر لـ@4. نسخة ٣ بتحزم بـesbuild قديم مابيفهمش
+# `import ... with { type: 'json' }` اللي في worker/src/index.js، فكل نشر كان بيفشل
+# عند البناء — وده سبب إن الـWorker المنشور بقي أقدم من الفرع.
 # الافتراضي: تجريبي بس. الحي بيتنشر باختيار يدوي من تبويب Actions.
 
 on:
@@ -41,14 +44,14 @@ jobs:
         working-directory: worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx --yes wrangler@3 deploy -c wrangler.test.toml
+        run: npx --yes wrangler@4 deploy -c wrangler.test.toml
 
       - name: Deploy to the live Worker
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.lane == 'live'
         working-directory: worker
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx --yes wrangler@3 deploy -c wrangler.toml
+        run: npx --yes wrangler@4 deploy -c wrangler.toml
 
       - name: Note what happened
         run: |
