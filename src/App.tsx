@@ -15,49 +15,6 @@ import logo64 from './photos/azu-logo-64.webp';
 import logo128 from './photos/azu-logo-128.webp';
 import logo256 from './photos/azu-logo-256.webp';
 import aboutPhoto from './photos/founder-mustafa.jpg';
-import photoBoysCairo from './photos/faculty-boys-cairo.webp';
-import photoGirlsCairo from './photos/faculty-girls-cairo.webp';
-import photoBoysAssiut from './photos/faculty-boys-assiut.webp';
-import photoGirlsAssiut from './photos/faculty-girls-assiut.webp';
-/* ٣٠ ديسمبر ٣:٢٣: نسخة عريضة مقصوصة على اليافطة للكارت الأفقي في صفحة الكلية
-   (٢.١:١، اللافتة هي أهم حاجة في الكادر). كروت القايمة لسه على ٣:٢. */
-import wideBoysCairo from './photos/faculty-boys-cairo-wide.webp';
-import wideGirlsCairo from './photos/faculty-girls-cairo-wide.webp';
-import wideBoysAssiut from './photos/faculty-boys-assiut-wide.webp';
-import wideGirlsAssiut from './photos/faculty-girls-assiut-wide.webp';
-
-/* ٣٠ ديسمبر: صورة لكل كلية على كارت الكلية (صور مصطفى، مضغوطة webp ٨٠٠×٥٣٣). */
-const FACULTY_PHOTO: Record<string, string> = {
-    'boys-cairo': photoBoysCairo, 'girls-cairo': photoGirlsCairo,
-    'boys-assiut': photoBoysAssiut, 'girls-assiut': photoGirlsAssiut,
-};
-const FACULTY_PHOTO_WIDE: Record<string, string> = {
-    'boys-cairo': wideBoysCairo, 'girls-cairo': wideGirlsCairo,
-    'boys-assiut': wideBoysAssiut, 'girls-assiut': wideGirlsAssiut,
-};
-
-/* كارت الكلية: صورة المبنى والاسم على نفس الكارت، بينهم حز شفاف بيدوّب الصورة
-   في خلفية الكارت. */
-function FacultyCard({ faculty, className = '' }: { faculty: Faculty; className?: string }) {
-    useLang();
-    const wide = className.includes('azu-faculty-card-hero');
-    return <Link to={`/academic/${faculty.id}`} className={`azu-faculty-card ${className}`}>
-        <span className="azu-faculty-photo">
-            <img src={wide ? FACULTY_PHOTO_WIDE[faculty.id] : FACULTY_PHOTO[faculty.id]} alt="" width={wide ? 1200 : 800} height={wide ? 571 : 533} loading="lazy" decoding="async" />
-        </span>
-        <span className="azu-faculty-icon"><Icon name="cap" size={26} /></span>
-        {/* ٣٠ ديسمبر: في الإنجليزي كان بيطلع السطر الصغير بس والكارت يبان فاضي —
-            الاسم الكبير بقى في الوضعين، والسطر الصغير بيقابله باللغة التانية. */}
-        <span className="azu-faculty-ar" dir="auto">{readLang() === 'ar'
-            ? `كلية العلوم — ${faculty.ar.split(' ')[1]}`
-            : `${faculty.en} — ${cityLabel(faculty.city)}`}</span>
-        <span className="azu-faculty-en">{pickLang(faculty.ar, faculty.en)}</span>
-        {/* ٣٠ ديسمبر: في الإنجليزي الاسم الكبير أصلاً فيه المدينة، فكانت بتطلع مرتين.
-            السطر الملوّن بيفضل في العربي بس. */}
-        {readLang() === 'ar' && <span className="azu-faculty-city">{cityLabel(faculty.city)}</span>}
-        <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
-    </Link>;
-}
 const AboutHeart = lazyChunk(() => import('./AboutHeart').then(m => ({ default: m.AboutHeart })));
 import { DayCard } from './DayCard';
 import { TrackNotice, YearStatusPage } from './YearTransfer';
@@ -622,7 +579,13 @@ function Academic({ notice }: { notice?: string }) {
         <h1 className="azu-title">{t('acad.title')}</h1>
         <p className="azu-lead">{t('acad.lead')}</p>
         <Reveal stagger className="azu-faculty-grid">
-            {FACULTIES.map(f => <FacultyCard key={f.id} faculty={f} />)}
+            {FACULTIES.map(f => <Link key={f.id} to={`/academic/${f.id}`} className="azu-faculty-card">
+                <span className="azu-faculty-icon"><Icon name="cap" size={26} /></span>
+                {readLang() === 'ar' && <span className="azu-faculty-ar" dir="auto">كلية العلوم — {f.ar.split(' ')[1]}</span>}
+                <span className="azu-faculty-en">{pickLang(f.en, f.ar)}</span>
+                <span className="azu-faculty-city">{cityLabel(f.city)}</span>
+                <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
+            </Link>)}
         </Reveal>
     </section>;
 }
@@ -643,8 +606,8 @@ function FacultyPage({ faculty }: { faculty: Faculty }) {
     return <section className="azu-section azu-flow">
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.academic'), to: '/academic' }, { label: `${faculty.ar} — ${cityLabel(faculty.city)}` }]} />
         <StudyNotice />
-        <h1 className="sr-only"><bdi dir="auto">{pickLang(`${faculty.en} — ${cityLabel(faculty.city)}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</bdi></h1>
-        <FacultyCard faculty={faculty} className="azu-faculty-card-hero" />
+        <div className="azu-kicker">{pickLang(`${faculty.en.toUpperCase()} — ${faculty.city.toUpperCase()}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</div>
+        <h1 className="azu-title"><bdi dir="auto">{pickLang(`${faculty.en} — ${cityLabel(faculty.city)}`, `علوم ${faculty.ar.split(' ')[1]} — ${cityLabel(faculty.city)}`)}</bdi></h1>
         <p className="azu-lead">{t('acad.choose_type')}</p>
         <CairoDataNote faculty={faculty} />
         <Reveal stagger className="azu-choice-grid">
