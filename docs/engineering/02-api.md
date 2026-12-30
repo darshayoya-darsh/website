@@ -3,7 +3,7 @@
 > **مولّد آليًا** بـ`node scripts/gen-api-docs.mjs`. ممنوع التعديل باليد: أي تعديل بيتمسح في التوليد الجاي.
 > الـCI يشغّل نفس السكربت بـ`--check` ويفشل لو الملف مش مطابق للكود.
 
-آخر توليد من: `db/*.sql` (231 دالة) و`worker/src/index.js` (29 مسار).
+آخر توليد من: `db/*.sql` (235 دالة) و`worker/src/index.js` (29 مسار).
 
 ## كيف تُستدعى دوال SQL
 
@@ -119,6 +119,7 @@
 | `file_share_open` | `p_token text` | `jsonb` | نعم | `0000-base-schema.sql` |
 | `file_share_revoke` | `p_token text` | `void` | نعم | `0000-base-schema.sql` |
 | `files_insert_guard` | — | `trigger` | نعم | `0000-base-schema.sql` |
+| `files_next_sort` | `p_faculty text`<br>`p_department text`<br>`p_year smallint`<br>`p_course_code text`<br>`p_kind text` | `integer` | نعم | `2026-12-29-file-sort-seq.sql` |
 | `get_pending_profile` | — | `TABLE(faculty text, department text, year integer, track text)` | نعم | `0000-base-schema.sql` |
 | `haemo_delete` | `p_id bigint` | `boolean` | نعم | `0000-base-schema.sql` |
 | `haemo_list` | `p_limit integer DEFAULT 50` | `jsonb` | نعم | `0000-base-schema.sql` |
@@ -238,6 +239,9 @@
 | `term_reports_limit` | — | `trigger` | نعم | `0000-base-schema.sql` |
 | `term_suggestions_limit` | — | `trigger` | نعم | `0000-base-schema.sql` |
 | `term_week_start` | — | `timestamp with time zone` | نعم | `0000-base-schema.sql` |
+| `usage_cleanup` | — | `void` | نعم | `2026-12-29-usage-measurement.sql` |
+| `usage_hit` | `p_path text`<br>`p_section text`<br>`p_signed_in boolean`<br>`p_session text` | `void` | نعم | `2026-12-29-usage-measurement.sql` |
+| `usage_report` | `p_days integer default 14` | `jsonb` | نعم | `2026-12-29-usage-measurement.sql` |
 | `yt_announce` | `p_label text DEFAULT NULL::text` | `jsonb` | نعم | `0000-base-schema.sql` |
 | `yt_execute` | `p_confirm text` | `jsonb` | نعم | `0000-base-schema.sql` |
 | `yt_is_super` | — | `boolean` | نعم | `0000-base-schema.sql` |
