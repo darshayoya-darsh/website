@@ -16,6 +16,11 @@ jobs:
       - name: فحص صيغة كود الـWorker
         run: node --check worker/src/index.js
 
+      - name: حراس مسار الدخول
+        # ٣٠ ديسمبر ٢٠٢٦: اختبارات ثابتة على الكود بتمنع رجوع عيب الدخول (مهلة
+        # صندوق التحقق، إرسال دخول من غير توكن، «لسه بيحمّل» يتعامل كفشل).
+        run: node scripts/login-guards.mjs
+
       - name: تثبيت مكتبات الواجهة
         working-directory: web
         run: npm ci
