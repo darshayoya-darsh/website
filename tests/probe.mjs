@@ -1,0 +1,13 @@
+import puppeteer from 'puppeteer-core';
+const b = await puppeteer.launch({ executablePath: process.env.CHROME_BIN, args: ['--no-sandbox'] });
+const p = await b.newPage();
+const errs = [];
+p.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.text().slice(0, 200)); });
+p.on('pageerror', (e) => errs.push('pageerror: ' + String(e).slice(0, 200)));
+await p.goto(process.argv[2], { waitUntil: 'networkidle2', timeout: 30000 }).catch((e) => errs.push('goto: ' + e.message));
+await new Promise((r) => setTimeout(r, 2000));
+const t = await p.evaluate(() => document.body.innerText.slice(0, 200));
+const disp = await p.evaluate(() => document.documentElement.style.display || '(none set)');
+const top = await p.evaluate(() => window.top === window.self);
+console.log(JSON.stringify({ len: t.length, text: t, display: disp, isTop: top, errs }, null, 1));
+await b.close();

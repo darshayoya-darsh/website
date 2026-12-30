@@ -31,11 +31,23 @@ select 'signup_spike' as alert, count(*) as n from auth.users
  where created_at > now() - interval '24 hours' having count(*) > 200;
 
 -- 6. Activity by someone who is not an admin in the audit log (should never happen).
+--    ٣٠ ديسمبر (بموافقة المالك): التعديل الذاتي على البروفايل — الفاعل هو صاحب البروفايل نفسه —
+--    مش تنبيه. الطالب بيعدّل بياناته الدراسية بنفسه بعد التسجيل، وده سلوك عادي.
+--    الصف بيفضل في سجل التدقيق زي ما هو؛ إحنا بنفلتر التنبيه بس، مش السجل.
+--    أي تعديل على بروفايل حد تاني بيفضل تنبيه عادي (الشرط بيقارن الهدف بالفاعل نفسه).
 select 'audit_actor_not_admin' as alert, a.ts, a.actor_email, a.action from admin_audit a
  where a.ts > now() - interval '26 hours'
    and not exists (select 1 from profiles p where p.id = a.actor and p.role = 'admin')
    and not exists (select 1 from admin_grants g where lower(g.email) = lower(a.actor_email))
    and a.actor is not null
+   and not (a.target = 'profile ' || a.actor::text)  -- تعديل ذاتي على بروفايل الفاعل نفسه
    -- not someone who was promoted to admin before this action (later demotions are caught by check 3)
    and not exists (select 1 from admin_audit r where r.action = 'profiles.role_change' and r.detail->>'to' = 'admin'
                    and r.target = 'profile ' || a.actor::text and r.ts <= a.ts);
+
+-- 6b. معلوماتي فقط — مش تنبيه ومش بيفشل الفحص: عدد التعديلات الذاتية على البروفايل
+--     في آخر ٢٦ ساعة. الرقم ده بيتقال في تقرير المتابعة اليومي من غير تنبيه.
+select 'self_profile_changes' as info, count(*) as n from admin_audit a
+ where a.ts > now() - interval '26 hours'
+   and a.actor is not null
+   and a.target = 'profile ' || a.actor::text;
