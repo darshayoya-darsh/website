@@ -4,7 +4,7 @@ live deploy    : (this commit)  2026-12-30 02:52 UTC
 live bundle    : index-BIVM0j-l.js
 source commit  : b54b67913 (0004d per-faculty facts lines + 0006 icon side)
 source branch  : release/2026-12-28
-trial bundle   : index-CW8w9pxq.js
+trial bundle   : index-CinQ4HRw.js
 trial source   : c4c3e1af2
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
