@@ -29,9 +29,9 @@ export type Position = {
 /* مناصب الأسرة: مقرر ومقرر مساعد على مستوى الكلية، وأمين/أمين مساعد لكل لجنة. */
 export const POSITIONS: Position[] = [
     { id: 'head', ar: 'مقرر أسرة', en: 'Family head', committee: null, publish: true, remove: true, review: true, submit: false },
-    { id: 'deputy', ar: 'مقرر مساعد الأسرة', en: 'Family deputy head', committee: null, publish: true, remove: true, review: false, submit: false },
+    { id: 'deputy', ar: 'مقرر مساعد الأسرة', en: 'Family deputy head', committee: null, publish: true, remove: true, review: true, submit: false },
     ...COMMITTEES.flatMap((c) => ([
-        { id: `${c.id}_lead`, ar: `أمين ${c.ar}`, en: `${c.en} secretary`, committee: c.id, publish: true, remove: true, review: false, submit: false },
+        { id: `${c.id}_lead`, ar: `أمين ${c.ar}`, en: `${c.en} secretary`, committee: c.id, publish: true, remove: true, review: true, submit: false },
         { id: `${c.id}_dep`, ar: `أمين مساعد ${c.ar}`, en: `${c.en} assistant secretary`, committee: c.id, publish: false, remove: false, review: false, submit: true },
     ] as Position[])),
 ];
