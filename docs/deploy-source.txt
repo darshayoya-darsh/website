@@ -1,8 +1,9 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-29 11:46 UTC
-live bundle    : index-DpSlCbpT.js
-source commit  : 378c8f18f (review fixes: cross-tab sign-out, anonymous refresh, dead session;
+live deploy    : (this commit)  2026-12-30 01:40 UTC
+live bundle    : index-DP97oHWi.js
+source commit  : 378c8f18f + login fix 2026-12-30 (captcha load timeout 8s->45s, arm at idle,
+                 never submit without a token; files src/captcha.tsx, src/AuthPage.tsx)
                  atomic file ordering via files_next_sort counter; IP login cap 600/h;
                  offline file storage in Cache Storage)
 source branch  : release/2026-12-28
