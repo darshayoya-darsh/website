@@ -160,6 +160,8 @@ export function AuthPage() {
                بنفتحه فورًا ونطلب منه ثانية. القفل زي ما هو: من غير توكن مفيش دخول. */
             if (!captchaReady()) {
                 setBusy(true);
+                /* فشل معروف مش محتاج عشرين ثانية انتظار: قولها على طول. */
+                if (captchaFailed()) { setBusy(false); setErr(pickLang('The verification box could not load. Check your connection and press "Try again" in the box above.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت واضغط «حاول تاني» في الصندوق فوق.')); return; }
                 const okCap = await ensureCaptcha();
                 setBusy(false);
                 if (!okCap) { setErr(pickLang('The verification box could not load. Check your connection and try again.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.')); return; }
@@ -358,6 +360,8 @@ export function AuthPage() {
                ومفيش أي طلب بيتنشر من غير توكن — القفل زي ما هو. */
             if (!captchaReady()) {
                 setBusy(true);
+                /* فشل معروف مش محتاج عشرين ثانية انتظار: قولها على طول. */
+                if (captchaFailed()) { setBusy(false); setErrPair({ en: 'The verification box could not load. Check your connection and press "Try again" in the box above.', ar: 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت واضغط «حاول تاني» في الصندوق فوق.' }); return; }
                 const okCap = await ensureCaptcha();
                 setBusy(false);
                 if (!okCap) { setErrPair({ en: 'The verification box could not load. Check your connection and try again.', ar: 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.' }); return; }

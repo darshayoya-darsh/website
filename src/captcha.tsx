@@ -36,7 +36,13 @@ export function captchaFailed(): boolean { return failed; }
 /* الشرط اللي بيمنع الدخول. لو الصندوق فشل تحميل (شبكة، دومين مش متسجل، حجب)
    بنعدّي بدون توكن بدل ما نقفل المنصة على كل الناس: الحماية الحقيقية (قفل بعد ٥
    محاولات + حد الشبكة + كشف كلمات السر المسربة) شغالة ومش متأثرة. */
-export function captchaRequired(): boolean { return captchaOn() && !failed; }
+/* الشرط اللي بيمنع الدخول. طالما المشروع مفعّل عليه الكابتشا، التوكن لازم في كل
+   محاولة — حتى لو الصندوق نفسه فشل يتحمّل. قبل ٣٠ ديسمبر ٢٠٢٦ كنا بنعدّي بدون
+   توكن لما التحميل يفشل، والسيرفر كان بيرفض الطلب (captcha protection)، والطالب
+   كان بيشوف رسالة بتطلب منه يعلّم على صندوق مخفي — وكل محاولة زي دي كانت بتتحسب
+   «كلمة سر غلط» وتقفل حسابه. دلوقتي: من غير توكن مفيش إرسال، والرسالة بتقول
+   الحقيقة (الصندوق مش قادر يتحمّل) مع زرار إعادة محاولة. */
+export function captchaRequired(): boolean { return captchaOn(); }
 
 /* هل صندوق التحقق جاهز يرسم؟ بيتسأل قبل ما نقول للطالب «كمّل الصندوق»
    وهو لسه ما اتحمّلش أصلًا (شبكة بطيئة: السكربت ١.٣ ميجا). */
@@ -71,20 +77,29 @@ function loadCaptcha(): Promise<HCaptchaApi | null> {
     if (loader) return loader;
     loader = new Promise((resolve) => {
         let settled = false;
-        const done = () => {
+        const done = (why: 'load' | 'error' | 'slow') => {
             if (settled) return;
             settled = true;
-            if (!window.hcaptcha) failed = true;
+            /* ٣٠ ديسمبر: السبب الحقيقي لفشل الصندوق عند طلبة الموبايل.
+               سكربت hCaptcha ~1.3 ميجا؛ على شبكة موبايل بطيئة بياخد أكتر من ٨ ثواني.
+               قبل كده كان بعد ٨ ثواني بالظبط بنعلّم الصندوق «فشل» نهائيًا، فالصفحة
+               كانت تعدّي الدخول من غير توكن، والسيرفر يرفضه، والطالب يشوف رسالة
+               بتطلب منه يعلّم على صندوق مخفي — وكل محاولة كانت تتحسب «كلمة سر غلط».
+               دلوقتي: «فشل» مابيتعلّمش غير لو السكربت رجع خطأ حقيقي (حجب/شبكة مقطوعة).
+               البطء مش فشل: بنستنى لحد ٤٥ ثانية والسكربت بيكمّل لوحده. */
+            if (!window.hcaptcha && why === 'error') failed = true;
             resolve(window.hcaptcha || null);
         };
-        window.__azuCaptchaLoaded = done;
+        window.__azuCaptchaLoaded = () => done('load');
         const s = document.createElement('script');
         s.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&onload=__azuCaptchaLoaded';
         s.async = true;
         s.defer = true;
-        s.onerror = done;
+        s.onerror = () => done('error');
         document.head.appendChild(s);
-        setTimeout(done, 8000);
+        /* مهلة طويلة للشبكات البطيئة. لو عدّت، بنسيب loader متاح لإعادة المحاولة
+           بدل ما نقفل الصفحة على الطالب. */
+        setTimeout(() => done('slow'), 45000);
     });
     return loader;
 }
@@ -101,15 +116,19 @@ export function LazyCaptcha(props: { onToken: (t: string) => void; resetKey: num
         if (armed) { setArm(true); return; }
         let done = false;
         const go = () => { if (!done) { done = true; armed = true; setArm(true); } };
-        /* ٢٩ ديسمبر: شيلنا مؤقت الـ١.٥ ثانية. القياس اليومي ورّى إن أول رسم اتأخر ٢٤.٪
-           بعد رفع الحي، والسبب إن سكربت hCaptcha (١.٣ ميجا) كان بيبدأ لوحده بعد أول
-           رسم. دلوقتي بيبدأ **بس** بأول لمسة/تركيز/كتابة من المستخدم، أو لما يدوس
-           «دخول» (ensureCaptcha بتفتحه وتستناه). اللي مش بيسجّل دخول مش بينزّله خالص. */
+        /* ٣٠ ديسمبر: بندأ التحميل بعد أول رسم وقت ما المتصفح يبقى فاضي
+           (requestIdleCallback)، مش أول ما المستخدم يلمس الصفحة. السبب: أول ضغطة
+           على «دخول» كانت بتبدأ تحميل ١.٣ ميجا من الأول، فالطالب يستنى ثواني
+           طويلة والزرار معلّق. اللي فاتح صفحة الدخول أصلًا مرشّح للدخول،
+           والتحميل في وقت الخمول مش بيزاحم أول رسم (ده كان سبب تراجعه في ٢٩ ديسمبر). */
+        const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+        const idle = ric ? ric(go, { timeout: 3000 }) : window.setTimeout(go, 2000);
         armListeners.add(go);
         window.addEventListener('pointerdown', go, { once: true } as AddEventListenerOptions);
         window.addEventListener('focusin', go, { once: true });
         window.addEventListener('keydown', go, { once: true });
         return () => {
+            try { if (ric) (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback?.(idle as number); else window.clearTimeout(idle as number); } catch { /* ignore */ }
             armListeners.delete(go);
             window.removeEventListener('pointerdown', go);
             window.removeEventListener('focusin', go);
@@ -163,7 +182,9 @@ export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void
     }, [resetKey, onToken, tries, lang]);
     if (!captchaOn()) return null;
     return <>
-        <div className="azu-captcha" ref={box} style={state === 'failed' ? { display: 'none' } : undefined} />
+        {/* الصندوق بيفضل في مكانه حتى لو فشل تحميله: الطالب لازم يشوف مكان التحقق
+            اللي الرسالة بتتكلم عنه، بدل رسالة بتطلب منه يعلّم على حاجة مش موجودة. */}
+        <div className="azu-captcha" ref={box} />
         {state === 'failed' && <div className="azu-auth-err" role="alert">
             {readLang() === 'ar'
                 ? 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت واضغط «حاول تاني».'

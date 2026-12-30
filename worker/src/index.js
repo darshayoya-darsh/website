@@ -1479,22 +1479,45 @@ async function proxyAuth(env, target, method, body, token) {
     return new Response(text, { status: r.status, headers: cors({ 'Content-Type': 'application/json; charset=utf-8' }) });
 }
 
-async function handleLogin(request, env) {
+/* سجل محاولات الدخول — دائم، في القاعدة، عشان صاحب المنصة يقدر يجاوب «كام محاولة
+   فشلت، إمتى، وبأي سبب» بدل التخمين. بيخزّن الإيميل والسبب فقط، والأيبيه متشفّر
+   (hash) بالسر المشترك، وبيتنضّف بعد ٩٠ يوم. أي فشل في التسجيل مابيوقفش الدخول. */
+function signinLog(env, request, email, code, status) {
+    try {
+        const ip = request.headers.get('CF-Connecting-IP') || '';
+        const ua = (request.headers.get('User-Agent') || '').slice(0, 160);
+        return fetch(`${env.SUPA_URL}/rest/v1/rpc/signin_event_add`, {
+            method: 'POST',
+            headers: {
+                apikey: env.SUPA_KEY,
+                Authorization: `Bearer ${env.SUPA_KEY}`,
+                'x-azu-rl': env.RL_SECRET || '',
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({ p_email: email, p_code: code, p_status: status, p_ip: ip, p_ua: ua }),
+            signal: AbortSignal.timeout(2500),
+        }).catch(() => {});
+    } catch { return Promise.resolve(); }
+}
+
+async function handleLogin(request, env, ctx) {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
     let b;
     try { b = await request.json(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
     const email = String(b?.email || '').trim().toLowerCase();
     const password = String(b?.password || '');
     if (!email || !password) return json({ ok: false, error: 'اكتب الإيميل وكلمة السر.' }, 400);
+    /* التسجيل بعد الرد: ctx.waitUntil بيخلي الكتابة تكمل من غير ما تأخّر الطالب. */
+    const log = (code, status) => { const p = signinLog(env, request, email, code, status); if (ctx && ctx.waitUntil) ctx.waitUntil(p); };
 
     const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
     const emailKey = `e:${email}`, ipKey = `i:${ip}`;
 
     /* Already locked? Answer before touching the sign-in service. */
     const w1 = await guardWait(env, emailKey);
-    if (w1 > 0) return json({ ok: false, code: 'locked', wait: w1 }, 429);
+    if (w1 > 0) { log('locked', 429); return json({ ok: false, code: 'locked', wait: w1 }, 429); }
     const w2 = await guardWait(env, ipKey);
-    if (w2 > 0) return json({ ok: false, code: 'locked', wait: w2 }, 429);
+    if (w2 > 0) { log('locked_ip', 429); return json({ ok: false, code: 'locked', wait: w2 }, 429); }
 
     const r = await fetch(`${env.SUPA_URL}/auth/v1/token?grant_type=password`, {
         method: 'POST',
@@ -1504,25 +1527,43 @@ async function handleLogin(request, env) {
     const d = await r.json().catch(() => ({}));
     if (r.ok) {
         await Promise.all([guardClear(env, emailKey), guardClear(env, ipKey)]);
+        log('ok', 200);
         return json({ ok: true, session: d }, 200);
     }
     const code = `${d?.error_code || ''} ${d?.error || ''} ${d?.msg || ''}`;
+    const errCode = String(d?.error_code || '');
+
+    /* كابتشا مكملش ≠ كلمة سر غلط: المشروع بيرفض الطلب قبل ما يبص على كلمة السر
+       أصلًا. كان بيتحسب محاولة فاشلة ويقفل الحساب بعد ٣–٥ محاولات (اتأكدت على الحي
+       ٣٠ ديسمبر: ٣ طلبات من غير توكن ← قفل ٩٠٠ ثانية). دلوقتي بيرجع بكود خاص،
+       والصفحة بتطلب من الطالب يكمّل الصندوق من غير أي عقوبة. */
+    if (/captcha/i.test(code)) {
+        log('captcha_failed', 400);
+        return json({ ok: false, code: 'captcha', error_code: 'captcha_failed' }, 400);
+    }
 
     /* The Auth hook refuses a locked account with its own sentence; answer as
        the same lock so the page shows one clear line with the wait. */
     if (/كلمة السر الغلط كبير|maximum number of password/i.test(code)) {
         const wait = await guardWait(env, emailKey);
+        log('locked_hook', 429);
         return json({ ok: false, code: 'locked', wait: wait || LOGIN_LOCK_S }, 429);
     }
 
-    const bad = r.status === 400 || r.status === 401 || /invalid_credentials|invalid login|invalid_grant/i.test(code);
+    /* العدّاد بيزيد على رفض بيانات الدخول بس. بريد مش متأكد، أو رفض كابتشا، أو خطأ
+       مؤقت في الخدمة — كل دول مابيقفلوش حساب حد. */
+    const bad = /invalid_credentials|invalid login|invalid_grant|invalid password/i.test(code)
+        || (errCode === '' && (r.status === 400 || r.status === 401));
     if (bad) {
         const [l1, l2] = await Promise.all([
             guardHit(env, emailKey, LOGIN_MAX_FAILS, LOGIN_WINDOW_S, LOGIN_LOCK_S),
             guardHit(env, ipKey, LOGIN_IP_MAX, 3600, LOGIN_IP_LOCK_S),
         ]);
         const lock = Math.max(l1, l2);
+        log(lock > 0 ? 'locked_after_fail' : 'invalid_credentials', lock > 0 ? 429 : r.status);
         if (lock > 0) return json({ ok: false, code: 'locked', wait: lock }, 429);
+    } else {
+        log(errCode || `http_${r.status}`, r.status);
     }
     return json({ ok: false, error_code: d?.error_code || '', msg: d?.msg || d?.message || '', error: d?.error || '' }, r.status);
 }
@@ -2382,7 +2423,7 @@ export default {
             if (url.pathname.startsWith('/content/') && request.method === 'GET') {
                 return await serveContent(env, url.pathname.slice('/content/'.length).replace(/\.json$/, ''));
             }
-            if (url.pathname === '/auth/login') return await handleLogin(request, env);
+            if (url.pathname === '/auth/login') return await handleLogin(request, env, ctx);
             if (url.pathname === '/auth/signup') return await handleSignup(request, env, url);
             if (url.pathname === '/auth/password') return await handleSetPassword(request, env);
             if (url.pathname === '/auth/recover') return await handleRecover(request, env);
