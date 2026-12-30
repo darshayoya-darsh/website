@@ -1,0 +1,18 @@
+-- ٣٠ ديسمبر ٢٠٢٦: موديل صلاحيات مناصب المراقبة اللي مصطفى وافق عليه.
+--
+-- اللي اتعمل على التجريبي (jmasuuflxbpomzodiyqo) من محرر SQL، بالترتيب:
+--   ١) is_faculty_admin بقى يشترط kind='faculty_admin' — قبل كده أي صف بكامل
+--      الصلاحية على مستوى كلية كان بيتحسب «مشرف كلية»، وده اللي كان بيدي مقرر
+--      الأسرة: طلبات تغيير البيانات الأكاديمية + صندوق رسائل الكلية + الخريجين.
+--   ٢) دوال مساعدة جديدة: can_act_create/publish/review/delete، is_community_admin،
+--      is_alumni_admin، is_tool_admin.
+--   ٣) عمود can_delete على admin_grants (الأرشفة بقت صلاحية لوحدها).
+--   ٤) سياسات RLS: معجم site_dict للتلات عمليات بقت بتقبل مراقب الأداة،
+--      وقوايم المجتمع والخريجين بقت بتقبل مراقبها.
+--   ٥) استبدال البوابات داخل الدوال: المجتمع (٧ دوال) → is_community_admin،
+--      الخريجين (٧ دوال) → is_alumni_admin، طلبات الانضمام وترتيب الأنشطة →
+--      activity_right، وactivity_right 'delete' بقى can_delete بدل can_publish،
+--      وdict_set_linkable بيقبل مراقب المعجم.
+--
+-- لسه ماتطبقش على الحي: الحي مش عنده activity_right أصلًا، فنقل الموديل ليه
+-- محتاج كمان إنشاء activity_right + تحويل activity_save/activity_status عليه.

@@ -64,6 +64,8 @@ export function AdminActivities() {
     const myCommittees = post && post.scope === 'committee' && post.committee
         ? COMMITTEES.filter((c) => c.id === post.committee) : COMMITTEES;
     const allowPublish = !post || post.publish;
+    /* ٣٠ ديسمبر: الأرشفة صلاحية لوحدها (can_delete)، مش تابعة للنشر. */
+    const allowDelete = !post || post.remove;
     const allowReview = !post || post.review;
     const allowCreate = !post || post.create;
     /* الصفوف اللي المنصب بيسمح بشوفتها: أمين اللجنة بيشوف لجنته بس. */
@@ -253,7 +255,7 @@ export function AdminActivities() {
                                 : decide(a, 'pending')}>{L('Send for review', 'ابعت للمراجعة')}</button>}
                             {allowPublish && (a.status === 'pending' || a.status === 'draft') && <button type="button" className="azu-cbtn sm primary" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'published')}>{L('Publish', 'انشر')}</button>}
                             {allowReview && a.status === 'pending' && <button type="button" className="azu-cbtn sm danger" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'rejected')}>{L('Reject', 'ارفض')}</button>}
-                            {allowPublish && a.status === 'published' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'archived')}>{L('Archive', 'أرشف')}</button>}
+                            {allowDelete && a.status === 'published' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'archived')}>{L('Archive', 'أرشف')}</button>}
                             {a.join_mode === 'request' && <button type="button" className="azu-cbtn sm" onClick={() => openReqs(a.id)}>{L('Join requests', 'طلبات الانضمام')}</button>}
                             {i > 0 && <button type="button" className="azu-cbtn sm ghost" aria-label={L('Move up', 'حرّك لفوق')} disabled={busy === `mv${a.id}`} onClick={() => move(a, -1)}>↑</button>}
                             {i < list.length - 1 && <button type="button" className="azu-cbtn sm ghost" aria-label={L('Move down', 'حرّك لتحت')} disabled={busy === `mv${a.id}`} onClick={() => move(a, 1)}>↓</button>}

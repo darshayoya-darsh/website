@@ -29,9 +29,9 @@ export type Position = {
 /* مناصب الأسرة: مقرر ومقرر مساعد على مستوى الكلية، وأمين/أمين مساعد لكل لجنة. */
 export const POSITIONS: Position[] = [
     { id: 'head', ar: 'مقرر أسرة', en: 'Family head', committee: null, publish: true, remove: true, review: true, submit: false },
-    { id: 'deputy', ar: 'مقرر مساعد الأسرة', en: 'Family deputy head', committee: null, publish: true, remove: false, review: false, submit: false },
+    { id: 'deputy', ar: 'مقرر مساعد الأسرة', en: 'Family deputy head', committee: null, publish: true, remove: true, review: false, submit: false },
     ...COMMITTEES.flatMap((c) => ([
-        { id: `${c.id}_lead`, ar: `أمين ${c.ar}`, en: `${c.en} secretary`, committee: c.id, publish: true, remove: false, review: false, submit: false },
+        { id: `${c.id}_lead`, ar: `أمين ${c.ar}`, en: `${c.en} secretary`, committee: c.id, publish: true, remove: true, review: false, submit: false },
         { id: `${c.id}_dep`, ar: `أمين مساعد ${c.ar}`, en: `${c.en} assistant secretary`, committee: c.id, publish: false, remove: false, review: false, submit: true },
     ] as Position[])),
 ];
@@ -41,13 +41,14 @@ export const POSITIONS: Position[] = [
 const TOOL_ITEMS: { id: string; ar: string; en: string }[] = TOOLS.map((t) => ({ id: t.id, ar: t.titleAr, en: t.title }));
 
 /* صلاحيات المنصب في صف واحد — نفس الشكل اللي بيتحفظ في admin_grants. */
-/* ٣٠ ديسمبر: can_delete مش عمود في الجدول أصلًا (admin.ts بيسيبه بره الـselect
-   لنفس السبب) — ولو اتبعت في PATCH بيرجع 400 و«تعديل المنصب» يفشل كل مرة.
-   الحذف في المنصة بيمشي مع النشر، مش بعلم لوحده. */
+/* ٣٠ ديسمبر: can_delete بقى عمود في admin_grants، والأرشفة بتسأل عنه لوحده
+   بدل ما تمشي مع النشر. */
 export const positionRights = (p: Position) => ({
     can_create: true,
     can_review: p.review,
     can_publish: p.publish,
+    /* ٣٠ ديسمبر: can_delete بقى عمود في الجدول، والأرشفة بتسأل عنه. */
+    can_delete: p.remove,
 });
 
 /* مناصب ممكن تكون على الصف ده: على مستوى الأسرة أو على لجنته. */
@@ -74,11 +75,11 @@ const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; n
     { id: 'community', ar: 'مراقب المجتمع', en: 'Community observer', tab: 'community', noteAr: 'جروبات المجتمع وروابطها والبلاغات.', noteEn: 'Community groups, their links and reports.' },
     { id: 'alumni', ar: 'مراقب الخريجين', en: 'Graduates observer', tab: 'alumadm', noteAr: 'تاب الخريجين كله: الدليل والموافقات وطلبات التواصل.', noteEn: 'The whole graduates tab: directory, approvals, contact requests.' },
     { id: 'activities', ar: 'مراقب الأنشطة', en: 'Activities observer', tab: 'actadm', noteAr: 'أنشطة كليته، والمنصب بيحدد لجنته وصلاحياته.', noteEn: 'His faculty activities; the position sets his committee and rights.' },
-    /* ٢٩ ديسمبر: التعيين موقوف بقرار مصطفى — تاب الأدوات في اللوحة عرض فقط،
-       فمنصب من غير إجراء بيفتح باب صلاحيات وهمية. */
-    { id: 'tools', ar: 'مراقب الأدوات', en: 'Tools observer', tab: 'tools', blocked: true,
-      noteAr: 'موقوف مؤقتًا: تاب الأدوات في اللوحة للعرض بس، فمفيش إجراء للمراقب هنا لحد ما تتبني شاشات تحرير.',
-      noteEn: 'Paused for now: the Tools tab in the panel is read-only, so there is nothing for an observer to do until editing screens exist.' },
+    /* ٣٠ ديسمبر: المنصب اتفكّ بقرار مصطفى — المراقب بياخد أداة واحدة وبصلاحية كاملة
+       عليها، وده اللي قاعدة البيانات بتفرضه (is_tool_admin + سياسات المعجم). */
+    { id: 'tools', ar: 'مراقب الأدوات', en: 'Tools observer', tab: 'tools',
+      noteAr: 'الأداة اللي يختارها بس، وبصلاحية كاملة عليها هي. مفيش أي حاجة تانية.',
+      noteEn: 'Only the tool he picks, with full control of that tool and nothing else.' },
 ];
 
 export function AdminObservers() {
@@ -156,7 +157,7 @@ export function AdminObservers() {
 
     const needFaculty = duty === 'activities';
     const needCommittee = duty === 'activities' && !!pos.committee;
-    const ready = duty !== 'tools' && email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee);
+    const ready = email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee);
 
     /* ٢٨ ديسمبر (بند ١٥): قايمة المناصب الحالية تحت الفورم، عشان السوبر أدمن يتأكد من
        الإضافة في نفس المكان بدل ما يروح شاشة تانية. */
@@ -247,6 +248,7 @@ export function AdminObservers() {
     const rights = (p: Position) => [
         p.publish ? pickLang('publish', 'ينشر') : pickLang('submits for approval', 'يبعت للاعتماد'),
         pickLang('edits', 'يعدل'),
+        p.remove ? pickLang('delete (archive)', 'يحذف (أرشفة)') : null,
         p.review ? pickLang('approves join requests and reports', 'يوافق على طلبات الانضمام والبلاغات') : null,
     ].filter(Boolean).join(' · ');
 

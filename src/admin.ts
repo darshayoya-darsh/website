@@ -233,8 +233,8 @@ export async function myActivityPost(myEmail?: string | null): Promise<ActivityP
     const me = (myEmail || '').trim().toLowerCase();
     if (!me) return null;
     try {
-        const r = await rest('/admin_grants?select=email,kind,scope,faculty,committee,can_create,can_publish,can_review&order=created_at.desc&limit=50');
-        const rows = (await r.json()) as { email?: string; kind?: string; scope?: string; faculty?: string | null; committee?: string | null; can_create?: boolean; can_publish?: boolean; can_review?: boolean }[];
+        const r = await rest('/admin_grants?select=email,kind,scope,faculty,committee,can_create,can_publish,can_review,can_delete&order=created_at.desc&limit=50');
+        const rows = (await r.json()) as { email?: string; kind?: string; scope?: string; faculty?: string | null; committee?: string | null; can_create?: boolean; can_publish?: boolean; can_review?: boolean; can_delete?: boolean }[];
         /* السوبر أدمن بيقرا كل الصفوف، فالفلترة بالإيميل مش اختيارية. */
         const mine = (Array.isArray(rows) ? rows : []).filter((x) => x.kind === 'family_officer' && (x.email || '').toLowerCase() === me);
         if (!mine.length) return null;
@@ -247,9 +247,9 @@ export async function myActivityPost(myEmail?: string | null): Promise<ActivityP
             create: mine.some((x) => !!x.can_create),
             publish: mine.some((x) => !!x.can_publish),
             review: mine.some((x) => !!x.can_review),
-            /* ٢٨ ديسمبر: عمود can_delete مش موجود في admin_grants أصلًا، وكان في
-               الـselect فبيرجّع 400 وmyActivityPost ترجع null دايمًا. الحذف بيتبع النشر. */
-            remove: mine.some((x) => !!x.can_publish),
+            /* ٣٠ ديسمبر: can_delete بقى عمود حقيقي (الهجرة 2026-12-30). لو القاعدة لسه
+               مفيهاش العمود، بنرجع لسلوك النشر القديم بدل ما نكسر الصفحة. */
+            remove: mine.some((x) => (x.can_delete === undefined ? !!x.can_publish : !!x.can_delete)),
         };
     } catch { return null; }
 }
