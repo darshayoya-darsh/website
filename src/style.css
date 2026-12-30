@@ -4694,7 +4694,7 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-theme-dot { display: none; width: 9px; height: 9px; border-radius: 50%; flex: none; }
 .azu-themes .azu-theme-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .azu-themes .azu-theme-btn:nth-child(1) .azu-theme-dot { background: #f6f3ec; border: 1px solid #cfc9bd; }
-.azu-themes .azu-theme-btn:nth-child(2) .azu-theme-dot { background: #9fc4bf; }
+.azu-themes .azu-theme-btn:nth-child(2) .azu-theme-dot { background: #16211e; border: 1px solid #3b4b47; }
 .azu-themes .azu-theme-btn:nth-child(3) .azu-theme-dot { background: #16211e; border: 1px solid #3b4b47; }
 
 .azu-drawer-search {

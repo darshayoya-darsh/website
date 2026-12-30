@@ -6,7 +6,9 @@ import { readLang } from '../../src/i18n';
 /* Colour mode: the saved one for this tab, or ?pal=old|mid|new on the URL (screenshots). */
 {
     const _p = new URLSearchParams(location.search).get('pal') || '';
-    const MAP: Record<string, ThemeMode> = { old: 'old', mid: 'mid', b: 'mid', new: 'new', c: 'new', a: 'mid' };
+    /* ٣٠ ديسمبر: الوضع المتوسط اتشال. أي رابط قديم بيطلب mid/b/a بيرجع للفاتح،
+       عشان محدش يفضل على كلاس pal-mid مش موجود في السويتش. */
+    const MAP: Record<string, ThemeMode> = { old: 'old', mid: 'old', b: 'old', new: 'new', c: 'new', a: 'old' };
     applyTheme(MAP[_p] || readTheme());
 }
 import { createRoot } from 'react-dom/client';
