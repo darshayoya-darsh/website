@@ -1,3 +1,8 @@
+# ⚠️ اقرأ docs/deploy-notes.md قبل ما تعتمد على الـworkflow ده.
+# ٣٠ ديسمبر ٢٠٢٦: الخطوة الأخيرة (نشر gh-pages) بتفشل دايمًا — جيت هَب بيرفض الدفع:
+#   GH013: Cannot update this protected ref (refs/heads/gh-pages)
+# التوكن اللي الـworkflow بيشتغل بيه مش مستثنى من الحماية، والحماية قرار صاحبه.
+# البناء والبوابات قبلها بيعدّوا وبيتعملوا، والنشر دلوقتي يدوي (كوميت مباشر على gh-pages).
 name: deploy-live
 # نشر الحي على GitHub Pages من GitHub Actions بمفتاح GITHUB_TOKEN الرسمي بدل التوكن الواسع.
 # المصدر: فرع live. الناتج: جذر gh-pages، مع الحفاظ على مجلد test/ زي ما هو.
