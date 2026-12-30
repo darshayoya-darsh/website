@@ -14,5 +14,10 @@
 --      activity_right، وactivity_right 'delete' بقى can_delete بدل can_publish،
 --      وdict_set_linkable بيقبل مراقب المعجم.
 --
--- لسه ماتطبقش على الحي: الحي مش عنده activity_right أصلًا، فنقل الموديل ليه
--- محتاج كمان إنشاء activity_right + تحويل activity_save/activity_status عليه.
+-- اتطبق على الحي كمان (nhufspxzwbtvmamukpoa) بنفس الترتيب، وزيادة عليه:
+--   * إنشاء activity_right (الحي مكانش عنده الدالة دي) وتوحيد بوابات الأنشطة عليها.
+--   * الحي كان عنده can_family بخرايط create/edit/delete/publish/review/submit،
+--     فبقى فيه مصدرين للصلاحية؛ activity_right هو اللي البوابات بتسأله دلوقتي.
+-- التحقق على القاعدتين: db/2026-12-30-permission-model-check.sql — ٢٧ فحص، الستة
+-- مناصب، كلهم بيعدّوا (alumni 3/3 · assistant 4/4 · committee lead 5/5 ·
+-- community 3/3 · family head 7/7 · tools 5/5).
