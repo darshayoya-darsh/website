@@ -1,8 +1,8 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-30 02:22 UTC
-live bundle    : index-DAaDwLXJ.js
-source commit  : 2158c554e (faculty facts line on every card; Mid theme removed)
+live deploy    : (this commit)  2026-12-30 02:52 UTC
+live bundle    : index-BIVM0j-l.js
+source commit  : b54b67913 (0004d per-faculty facts lines + 0006 icon side)
 source branch  : release/2026-12-28
 trial bundle   : index-CW8w9pxq.js
 trial source   : c4c3e1af2
