@@ -41,11 +41,13 @@ export const POSITIONS: Position[] = [
 const TOOL_ITEMS: { id: string; ar: string; en: string }[] = TOOLS.map((t) => ({ id: t.id, ar: t.titleAr, en: t.title }));
 
 /* صلاحيات المنصب في صف واحد — نفس الشكل اللي بيتحفظ في admin_grants. */
+/* ٣٠ ديسمبر: can_delete مش عمود في الجدول أصلًا (admin.ts بيسيبه بره الـselect
+   لنفس السبب) — ولو اتبعت في PATCH بيرجع 400 و«تعديل المنصب» يفشل كل مرة.
+   الحذف في المنصة بيمشي مع النشر، مش بعلم لوحده. */
 export const positionRights = (p: Position) => ({
     can_create: true,
     can_review: p.review,
     can_publish: p.publish,
-    can_delete: p.remove,
 });
 
 /* مناصب ممكن تكون على الصف ده: على مستوى الأسرة أو على لجنته. */
@@ -53,7 +55,8 @@ const posOptionsFor = (g: Grant): Position[] =>
     POSITIONS.filter((p) => (String(g.scope) === 'faculty' ? p.committee === null : p.committee === (g.committee || '')));
 const posFor = (g: Grant): Position => {
     const list = posOptionsFor(g);
-    return list.find((p) => p.publish === !!g.can_publish && p.remove === !!g.can_delete && p.review === !!g.can_review)
+    /* المطابقة بالنشر والاعتماد بس — can_delete مش موجود في الجدول، فمينفعش يفرّق. */
+    return list.find((p) => p.publish === !!g.can_publish && p.review === !!g.can_review)
         || list[0] || POSITIONS[0];
 };
 const facOf = (id: string | null | undefined) => FACULTIES.find((f) => f.id === id);
