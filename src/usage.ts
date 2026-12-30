@@ -33,12 +33,43 @@ export function trackView(pathname: string): void {
     const sid = sessionId();
     if (!sid) return;
     const authed = !!getAuth();
-    try {
-        call('/rpc/usage_hit', {
-            method: 'POST',
-            body: JSON.stringify({ p_path: path, p_section: section, p_signed_in: authed, p_session: sid }),
-        }, authed).catch(() => { /* القياس عمره ما يكسر الصفحة */ });
-    } catch { /* القياس عمره ما يكسر الصفحة */ }
+    pending.push({ path, section, authed, sid });
+    schedule();
+}
+
+/* ٣٠ ديسمبر (طلب الوالد): النداء كان بيطلع مع تغيير المسار نفسه، فكان بيتزاحم مع طلب
+   بيانات الشاشة وبيأخّر «الشبكة هديت» في القياس — والطالب مش مستفيد حاجة من إن النداء
+   يسبق البيانات. بقى بيتأجل لما الصفحة تبقى جاهزة وساكتة، ولو التاب اتقفل أو المستخدم
+   خبّى الصفحة قبل الميعاد بنبعته ساعتها. اللي بيتسجل بالحرف زي ما هو. */
+const HIT_DELAY_MS = 2000;
+type Hit = { path: string; section: string; authed: boolean; sid: string };
+let pending: Hit[] = [];
+let timer: ReturnType<typeof setTimeout> | null = null;
+
+function flush(): void {
+    if (timer) { clearTimeout(timer); timer = null; }
+    if (!pending.length) return;
+    const hits = pending;
+    pending = [];
+    for (const h of hits) {
+        try {
+            call('/rpc/usage_hit', {
+                method: 'POST',
+                body: JSON.stringify({ p_path: h.path, p_section: h.section, p_signed_in: h.authed, p_session: h.sid }),
+            }, h.authed).catch(() => { /* القياس عمره ما يكسر الصفحة */ });
+        } catch { /* القياس عمره ما يكسر الصفحة */ }
+    }
+}
+
+function schedule(): void {
+    if (timer) return;
+    timer = setTimeout(flush, HIT_DELAY_MS);
+}
+
+if (typeof window !== 'undefined') {
+    /* لو الصفحة اختفت قبل الميعاد: من غير ده بنخسر آخر مسار في كل جلسة. */
+    window.addEventListener('pagehide', flush);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush(); });
 }
 
 /* بيتنادى مرة واحدة جوه شل الصفحة، وبيتابع تغيّر المسار. */
