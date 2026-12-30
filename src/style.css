@@ -398,6 +398,15 @@ a.azu-stat:focus-visible { outline: 2px solid #bac6ba; outline-offset: 4px; bord
 .azu-faculty-city { font-size: 13px; color: var(--azu-accent); font-weight: 600; margin-top: 8px; display: flex; align-items: center; gap: 8px; }
 .azu-faculty-facts { font-size: 12.5px; color: var(--azu-muted); margin-top: 3px; }
 
+/* ٣٠ ديسمبر ٤:٤٢ (طلب مصطفى): الأيقونة تقعد في الناحية المقابلة لبداية الكتابة —
+   عربي: يمين زي ما هي، إنجليزي: يمين كمان لأن الكتابة على الشمال. الكارت في
+   القايمة عمود flex (المحور العرضي = align-self)، وكارت صفحة الكلية على الديسكتوب
+   جريد (المحور العرضي = justify-self)، فالاتنين متغطيين. */
+html[dir="ltr"] .azu-faculty-card .azu-faculty-icon { align-self: flex-end; }
+@media (min-width: 820px) {
+    html[dir="ltr"] .azu-faculty-card-hero .azu-faculty-icon { justify-self: end; align-self: center; }
+}
+
 .azu-choice-grid { display: grid; gap: 18px; grid-template-columns: 1fr; }
 @media (min-width: 700px) { .azu-choice-grid { grid-template-columns: 1fr 1fr; } }
 .azu-choice {
