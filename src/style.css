@@ -4859,7 +4859,10 @@ html.pal-old .azu-choice, html.pal-old .azu-choice-title { color: var(--azu-ink)
 .azu-anotif-footlink:hover { text-decoration: underline; }
 
 @media (max-width: 620px) {
-    .azu-anotif-panel { position: fixed; inset-inline: 8px; top: 58px; width: auto; max-height: calc(100vh - 76px); }
+    /* ٣٠ ديسمبر: اللوحة بقت portal على body ومكانها بيتحسب من زرار الجرس في
+       AdminBell، فمفيش قواعد موضع هنا. الـfixed القديم كان بيتحسب جوه الهيدر
+       (عليه transform من الـanimation) فكان عرضه بينزل لـ22px على الموبايل. */
+    .azu-anotif-panel { max-height: calc(100vh - 76px); }
     .azu-anotif-name { font-size: 14px; }
     .azu-anotif-body { font-size: 13px; }
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useNavigate } from '@app/router';
 import { Icon } from './Icon';
 import { useAuth } from './auth';
@@ -35,22 +36,29 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
     const [busy, setBusy] = React.useState(false);
     const wrap = React.useRef<HTMLDivElement>(null);
     const panel = React.useRef<HTMLDivElement>(null);
+    const [pos, setPos] = React.useState<{ top: number; left: number; width: number; maxHeight: number } | null>(null);
 
     const uid = session?.user.id;
 
-    const loadCount = React.useCallback(() => {
+    const loadAdmin = React.useCallback(() => {
         adminNotifState()
             .then((s) => setUnread(s.unread))
             .catch(() => { /* الجرس بيسكت لو الشبكة وقعت، مش بيطلع خطأ */ });
+    }, []);
+    const loadStudent = React.useCallback(() => {
         notifUnread().then(setStudentUnread).catch(() => { /* اختياري */ });
     }, []);
+    const loadCount = React.useCallback(() => { loadAdmin(); loadStudent(); }, [loadAdmin, loadStudent]);
 
     React.useEffect(() => {
         /* بنعتمد على هوية المستخدم مش على كائن الجلسة: تجديد التوكن بيعمل كائن جديد
            بنفس المستخدم، وكان بيخلي الجرس يعيد النداء من غير داعي. */
         if (!uid) return;
-        /* لو الهيدر ما جابلناش الرقم بعد، بنجيبه مرة واحدة. */
-        if (initialUnread === undefined) loadCount();
+        /* الرقم على الجرس = إدارة + طالب، فالطالب لازم يتحمّل من أول رندر.
+           ٣٠ ديسمبر: كان بيتحمّل بس لو initialUnread كان undefined وقت التنفيذ،
+           فلو حالة الأدمن وصلت الأول الرقم يفضل ناقص لحد ما اللوحة تتفتح. */
+        if (initialUnread === undefined) loadAdmin();
+        loadStudent();
         const t = window.setInterval(loadCount, 180000);
         const on = () => loadCount();
         window.addEventListener('focus', on);
@@ -62,7 +70,7 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
             window.removeEventListener(ADMIN_NOTIF_CHANGED, on);
             window.removeEventListener(NOTIF_CHANGED, on);
         };
-    }, [uid, loadCount, initialUnread]);
+    }, [uid, loadCount, loadAdmin, loadStudent, initialUnread]);
 
     /* الرقم اللي الهيدر جابه بيوصل بعد أول رندر؛ بناخده من غير نداء جديد. */
     React.useEffect(() => {
@@ -72,7 +80,11 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
     React.useEffect(() => {
         if (!open) return;
         const onDoc = (e: MouseEvent) => {
-            if (wrap.current && !wrap.current.contains(e.target as Node)) setOpen(false);
+            const t = e.target as Node;
+            if (wrap.current?.contains(t)) return;
+            /* اللوحة بقت portal على body، فمش جوه الـwrap؛ الضغط جواها ما يقفلش. */
+            if (panel.current?.contains(t)) return;
+            setOpen(false);
         };
         const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
         document.addEventListener('mousedown', onDoc);
@@ -84,7 +96,41 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
         };
     }, [open]);
 
+    /* اللوحة بتترسم portal على body عشان تفضل مستقلة عن أي transform أو filter
+       على الهيدر (الهيدر بيعمل animation على أبنائه وبيسيب transform عليهم)،
+       فبنحسب مكانها من مكان زرار الجرس نفسه. */
+    const placePanel = React.useCallback(() => {
+        const btn = wrap.current?.querySelector('button');
+        if (!btn) return;
+        const r = btn.getBoundingClientRect();
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const margin = 8;
+        const width = Math.min(400, vw - margin * 2);
+        const rtl = document.documentElement.dir === 'rtl';
+        /* بنحاذي حرف اللوحة مع حرف الجرس، وبنزحلقها لو خرجت عن الشاشة. */
+        const raw = rtl ? r.left : r.right - width;
+        const left = Math.max(margin, Math.min(raw, vw - width - margin));
+        const top = Math.max(margin, Math.min(r.bottom + 10, vh - 160));
+        const cap = vw > 620 ? 560 : vh;
+        const maxHeight = Math.max(180, Math.min(vh - top - margin, cap));
+        setPos({ top, left, width, maxHeight });
+    }, []);
+
+    React.useEffect(() => {
+        if (!open) return;
+        placePanel();
+        const on = () => placePanel();
+        window.addEventListener('resize', on);
+        window.addEventListener('scroll', on, true);
+        return () => {
+            window.removeEventListener('resize', on);
+            window.removeEventListener('scroll', on, true);
+        };
+    }, [open, placePanel]);
+
     const openPanel = async () => {
+        placePanel();
         setOpen(true);
         setErr('');
         if (rows === null) {
@@ -149,7 +195,14 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
             {totalUnread > 0 && <span className="azu-bell-badge">{totalUnread > 99 ? '99+' : totalUnread}</span>}
         </button>
 
-        {open && <div className="azu-anotif-panel" role="dialog" aria-label={pickLang('Admin notifications', 'إشعارات الإدارة')} tabIndex={-1} ref={panel}>
+        {open && pos && createPortal(<div
+            className="azu-anotif-panel"
+            role="dialog"
+            aria-label={pickLang('Admin notifications', 'إشعارات الإدارة')}
+            tabIndex={-1}
+            ref={panel}
+            style={{ position: 'fixed', top: pos.top, left: pos.left, right: 'auto', bottom: 'auto', width: pos.width, maxHeight: pos.maxHeight }}
+        >
             <div className="azu-anotif-head">
                 <span className="azu-anotif-headtitle">{pickLang('Admin notifications', 'إشعارات الإدارة')}</span>
                 {unread > 0 && <button type="button" className="azu-anotif-clear" disabled={busy} onClick={() => void markAll()}>
@@ -214,7 +267,7 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
                     {studentUnread > 0 ? ` (${studentUnread > 99 ? '99+' : studentUnread})` : ''}
                 </button>
             </div>
-        </div>}
+        </div>, document.body)}
     </div>;
 }
 
