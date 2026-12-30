@@ -1,8 +1,8 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-30 02:52 UTC
-live bundle    : index-BIVM0j-l.js
-source commit  : b54b67913 (0004d per-faculty facts lines + 0006 icon side)
+live deploy    : (this commit)  2026-12-30 04:41 UTC
+live bundle    : index-CEzrL6k-.js
+source commit  : a0b75daf2 (usage hit deferred to idle; 0004d facts lines; 0006 icon side)
 source branch  : release/2026-12-28
 trial bundle   : index-CinQ4HRw.js
 trial source   : c4c3e1af2
