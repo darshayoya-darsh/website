@@ -321,6 +321,68 @@ a.azu-stat:focus-visible { outline: 2px solid #bac6ba; outline-offset: 4px; bord
     transition: transform .25s cubic-bezier(.22,.61,.36,1), box-shadow .25s ease;
 }
 .azu-faculty-card:hover { transform: translateY(-6px); box-shadow: 0 20px 42px rgba(var(--azu-hero-rgb),.14); border-color: var(--azu-onhero); }
+
+/* ===== ٣٠ ديسمبر: صورة الكلية على الكارت نفسه (طلب مصطفى) =====
+   الصورة بتاخد عرض الكارت بالكامل من فوق، وتحتها حز شفاف بيدوّبها في خلفية
+   الكارت (تدرّج من --azu-soft للشفاف)، والاسم تحته على نفس الكارت، والظل تحت
+   الكارت كله. أيقونة الكلية بتقعد نصها على الصورة ونصها على الخلفية عشان
+   الصورة والاسم يبانوا حاجة واحدة. */
+.azu-faculty-card { padding: 0 24px 64px; }
+.azu-faculty-photo { position: relative; display: block; margin: 0 -24px; }
+.azu-faculty-photo img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.azu-faculty-photo::after {
+    content: ""; position: absolute; inset-inline: 0; bottom: -1px; height: 46%;
+    background: linear-gradient(to top, var(--azu-soft) 10%, rgba(0, 0, 0, 0));
+    pointer-events: none;
+}
+.azu-faculty-card .azu-faculty-icon { margin-top: -26px; position: relative; z-index: 1; box-shadow: 0 6px 16px rgba(var(--azu-hero-rgb), .18); }
+.azu-faculty-card .azu-faculty-ar { margin-top: 12px; }
+/* ٣٠ ديسمبر ٣:٢٣ (تعديل مصطفى): الصورة بتتقصّ على اليافطة — لافتة الكلية هي
+   أوضح حاجة في الكارت، مش لقطة واسعة للمبنى. القص نفسه متعمول في ملف webp
+   عريض (٢.١:١) خاص بالكارت الأفقي، فالموبايل بيشوف نفس الكادر من غير تكبير. */
+.azu-faculty-card-hero .azu-faculty-photo { overflow: hidden; }
+.azu-faculty-card-hero .azu-faculty-photo img { aspect-ratio: 2.1 / 1; }
+.azu-faculty-card-hero .azu-faculty-photo::after { height: 26%; }
+.azu-faculty-card-hero { padding-bottom: 34px; }
+/* ٣٠ ديسمبر ٣:٢٦ (ملاحظة مصطفى): على الموبايل الأيقونة كانت بتقع على حرف الصورة
+   السفلي في الإنجليزي، وبتبان تحتها في العربي. بقت تحت الصورة برّه في الاتنين. */
+@media (max-width: 819px) { .azu-faculty-card-hero .azu-faculty-icon { margin-top: 16px; } }
+
+/* على صفحة الكلية: الكارت بيبقى أفقي (صورة جنب الاسم) عشان مياخدش طول الصفحة
+   كلها ويسيب باقيها فاضي.
+   ٣٠ ديسمبر ٣:٢١ (تعديل مصطفى): الصورة بقت في الناحية العكسية للكتابة (عربي:
+   شمال، إنجليزي: يمين)، وبتاخد أكتر من نص الكارت، والحافة بينها وبين النص مايلة
+   ~٤٥° وبتدوب في الشفافية (mask مش لون خلفية) عشان القص يبان مايل ومتدرّج. */
+@media (min-width: 820px) {
+    .azu-faculty-card-hero {
+        display: grid; grid-template-columns: minmax(0, 1fr) 52%;
+        align-items: center; padding: 0 0 30px 26px; min-height: 250px; column-gap: 0;
+    }
+    .azu-faculty-card-hero .azu-faculty-photo {
+        grid-column: 2; grid-row: 1 / span 5; margin: 0 -26px 0 0; height: 100%;
+        -webkit-mask-image: linear-gradient(132deg, rgba(0, 0, 0, 0) 34.2%, #000 35.2%);
+        mask-image: linear-gradient(132deg, rgba(0, 0, 0, 0) 34.2%, #000 35.2%);
+    }
+    .azu-faculty-card-hero .azu-faculty-photo::after { display: none; }
+    /* الصورة بتتفرد على الكارت كله من غير ما تفرض طولها عليه (لو سايبها في
+       التدفّق الطبيعي بتخلي الكارت ٤٠٠px طول). */
+    .azu-faculty-card-hero .azu-faculty-photo img { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; }
+    html[dir="rtl"] .azu-faculty-card-hero { padding: 0 26px 30px 0; }
+    html[dir="rtl"] .azu-faculty-card-hero .azu-faculty-photo { margin: 0 0 0 -26px; }
+    html[dir="rtl"] .azu-faculty-card-hero .azu-faculty-photo {
+        -webkit-mask-image: linear-gradient(228deg, rgba(0, 0, 0, 0) 34.2%, #000 35.2%);
+        mask-image: linear-gradient(228deg, rgba(0, 0, 0, 0) 34.2%, #000 35.2%);
+    }
+    .azu-faculty-card-hero .azu-faculty-icon { margin-top: 0; }
+    .azu-faculty-card-hero .azu-faculty-ar { margin-top: 0; font-size: 26px; }
+    /* ٣٠ ديسمبر (ملاحظة مصطفى): الدايرة كانت في الطرف البعيد من الكارت. بقت جزء
+       من عمود النص (مش absolute) وبتقف تحت المدينة على نفس ناحية الاسم. */
+    .azu-faculty-card-hero .azu-card-arrow { position: static; margin-top: 16px; justify-self: start; inset: auto; }
+}
+@media (max-width: 640px) { .azu-faculty-card { padding: 0 18px 58px; } .azu-faculty-photo { margin: 0 -18px; } }
+
+/* عنوان مخفي بصريًا وبس (للقارئ الشاشي وللـSEO). */
+.azu-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .azu-faculty-card:active { transform: translateY(-2px) scale(.98); }
 .azu-faculty-icon {
     width: 52px; height: 52px; border-radius: 13px;
