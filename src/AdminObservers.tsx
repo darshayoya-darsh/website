@@ -196,14 +196,25 @@ export function AdminObservers() {
         String(g.faculty ?? ''), String(g.committee ?? ''),
         String(g.section ?? ''), String(g.item ?? ''),
     ].join('|');
-    const whereText = (g: Grant) => [
-        posName(posFor(g)),
-        g.committee ? committeeLabel(g.committee) : null,
-        g.faculty ? pickLang(facultyLabelEn(g.faculty), facultyLabelAr(g.faculty)) : null,
-    ].filter(Boolean).join(' · ');
+    /* اسم المنصب من الصف نفسه، مش من أوّل منصب في القايمة: مراقب المجتمع مش
+       «مقرر أسرة»، والرسالة لازم تقول اللي اتكرر بالظبط. */
+    const whereText = (g: Grant) => {
+        const fac = g.faculty ? pickLang(facultyLabelEn(g.faculty), facultyLabelAr(g.faculty)) : null;
+        if (g.kind === 'family_officer') {
+            return [posName(posFor(g)), g.committee ? committeeLabel(g.committee) : null, fac].filter(Boolean).join(' · ');
+        }
+        const d = DUTIES.find((x) => x.id === g.section);
+        const t = g.item ? TOOL_ITEMS.find((x) => x.id === g.item) : null;
+        return [d ? pickLang(d.en, d.ar) : (g.section || ''), t ? pickLang(t.en, t.ar) : null].filter(Boolean).join(' · ');
+    };
+    /* طريق التغيير بيختلف: منصب الأسرة بيتعدل من القايمة تحت، ومراقب تاب بيتشال
+       من «إضافة مشرف» ويتضاف من جديد. */
+    const changeHint = (g: Grant) => (g.kind === 'family_officer'
+        ? pickLang('To change it, use «Change position» in the current positions list below.', 'لو عايز تغيّره، استخدم «تعديل المنصب» في قائمة المناصب تحت.')
+        : pickLang('To change it, remove it from «Add an admin» first, then add it again.', 'لو عايز تغيّره، امسحه من «إضافة مشرف» الأول وبعدها ضيفه من جديد.'));
     const dupText = (g: Grant) => pickLang(
-        `${(g.email || '').trim()} already holds this exact position: ${whereText(g)}. It cannot be added twice. To change it, use «Change position» in the current positions list below.`,
-        `${(g.email || '').trim()} متضاف بالفعل على نفس المنصب: ${whereText(g)}. مش هينفع يتضاف مرتين. لو عايز تغيّره، استخدم «تعديل المنصب» في قائمة المناصب تحت.`,
+        `${(g.email || '').trim()} already holds this exact position: ${whereText(g)}. It cannot be added twice. ${changeHint(g)}`,
+        `${(g.email || '').trim()} متضاف بالفعل على نفس المنصب: ${whereText(g)}. مش هينفع يتضاف مرتين. ${changeHint(g)}`,
     );
 
     const add = async () => {
