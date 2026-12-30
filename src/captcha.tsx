@@ -33,6 +33,18 @@ let loader: Promise<HCaptchaApi | null> | null = null;
    الحالة دي بتتعرض للمستخدم برسالة وزرار إعادة محاولة بدل الطريق المسدود. */
 let failed = false;
 export function captchaFailed(): boolean { return failed; }
+/* اللي مستني الصندوق يوصل (شاشة الدخول) بيتنادى لما الويدجت يتمسك فعلًا، عشان
+   الرسالة القديمة «مش عارف يتحمّل» تتشال لوحدها لو السكربت وصل متأخر. */
+const readyListeners = new Set<() => void>();
+export function onCaptchaReady(fn: () => void): () => void {
+    readyListeners.add(fn);
+    if (typeof window !== 'undefined' && window.hcaptcha) fn();
+    return () => { readyListeners.delete(fn); };
+}
+function markReady(): void {
+    failed = false;
+    readyListeners.forEach((f) => f());
+}
 /* الشرط اللي بيمنع الدخول. طالما المشروع مفعّل عليه الكابتشا، التوكن لازم في كل
    محاولة — حتى لو الصندوق نفسه فشل يتحمّل. قبل ٣٠ ديسمبر ٢٠٢٦ كان `&& !failed`
    هنا: أول ما التحميل يفشل بنعدّي بدون توكن، والسيرفر بيرفض الطلب (captcha
@@ -56,17 +68,23 @@ export function retryCaptcha(): void { failed = false; loader = null; }
    «لسه بيحمّل… جرّب تاني» — يعني المستخدم لازم يضغط مرتين، وعلى شبكة بطيقة
    السكربت ~١.٣ ميجا فده بياخد ثواني طويلة. الدالة دي بتفتح الصندوق وتستناه
    بدل ما ترمي رسالة، واللي بعدها بيكمّل لوحده. القفل زي ما هو: من غير توكن مفيش دخول. */
-export async function ensureCaptcha(maxMs = 20000): Promise<boolean> {
-    if (!captchaOn()) return true;
-    if (window.hcaptcha) return true;
+/* نتيجة الانتظار. الفرق بين «لسه بيحمّل» و«فشل» هو الفرق بين طالب يستنى ثانية
+   وطالب يتقاله إن النت عنده بايظ وهو مفيش عنده مشكلة. */
+export type CaptchaWait = 'ready' | 'loading' | 'failed';
+export async function ensureCaptcha(maxMs = 20000): Promise<CaptchaWait> {
+    if (!captchaOn()) return 'ready';
+    if (window.hcaptcha) return 'ready';
     armCaptcha();
     const t0 = Date.now();
     while (Date.now() - t0 < maxMs) {
-        if (window.hcaptcha) return true;
-        if (failed) return false;
+        if (window.hcaptcha) return 'ready';
+        if (failed) return 'failed';
         await new Promise((r) => setTimeout(r, 200));
     }
-    return false;
+    /* ٣٠ ديسمبر ٢٠٢٦: مهلة الاستنى هنا (٢٠ ثانية) أقصر من مهلة تحميل السكربت
+       (٤٥ ثانية)، فالسكربت لسه بيمشي ولسه ممكن يوصل. طول ما اللودر مجهّزش «فشل»،
+       الرد «لسه بيحمّل» — الواجهة بتطمن الطالب وتستنى، ومش بتقول فشل. */
+    return failed ? 'failed' : 'loading';
 }
 
 function loadCaptcha(): Promise<HCaptchaApi | null> {
@@ -78,7 +96,8 @@ function loadCaptcha(): Promise<HCaptchaApi | null> {
         const done = () => {
             if (settled) return;
             settled = true;
-            if (!window.hcaptcha) failed = true;
+            /* وصل متأخر = مش فشل. الفشل بيتعلّم بس لو السكربت ماوصلش خالص. */
+            failed = !window.hcaptcha;
             resolve(window.hcaptcha || null);
         };
         window.__azuCaptchaLoaded = done;
@@ -147,6 +166,7 @@ export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void
             if (!alive) return;
             if (!api || !box.current) { setState('failed'); return; }
             setState('ready');
+            markReady();
             if (widget.current !== null && renderedLang.current === lang) {
                 try { api.reset(widget.current); } catch { /* ignore */ }
                 onToken('');
