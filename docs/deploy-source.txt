@@ -1,0 +1,35 @@
+# Deploy source record
+
+live deploy    : (this commit)  2026-12-30 10:05 UTC
+live bundle    : index-Cj6TVfuS.js
+source commit  : 86ee1c23 (captcha: 45 s slow-load timeout, never send without a token, keep the box visible)
+source branch  : captcha-slowload-20261230, one commit on top of release/2026-12-28 8eb63ea70
+trial bundle   : index-BYkAnqEo.js
+trial source   : 86ee1c23
+trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
+
+What this build carries (newest first):
+  - captcha: slow load (45 s instead of 8 s), the verification box stays visible when the
+    load fails, and a failed widget no longer lets the sign-in go out without a token.
+    Everything else is release/2026-12-28 at 8eb63ea70, unchanged.
+  - faculty cards: approved building photos for the four faculties (3:2 list cards +
+    2.1:1 wide hero), soft 84px fade at the text edge, no diagonal.
+  - dict: each course shows its own terms (course name/code -> domain), no block for
+    non-science courses.
+  - ui: the arrow badge is back on the faculty cards.
+  - audit safe batch: GrantScope types + tsc gate in CI, chunk-error vs render-error
+    split, built output untracked, SEO loop skipped when AZU_SEO_INTERNAL is off,
+    frame guard in index.html, ESLint/Prettier + lint gate, 13 conditional hooks fixed.
+  - earlier: login captcha (load timeout, arm at idle, never submit without a token),
+    atomic file ordering via files_next_sort counter, IP login cap 600/h, offline file
+    storage in Cache Storage.
+
+Build:
+  cd web
+  AZU_LANE=live AZU_BASE=/website/ \
+    VITE_SUPA_URL=https://nhufspxzwbtvmamukpoa.supabase.co \
+    AZU_SUPA_KEY=<publishable key> \
+    npm run build
+
+Note: gh-pages root is built from release/2026-12-28 and pushed by hand; the live
+branch must stay identical and deploy-live.yml stays workflow_dispatch-only.
