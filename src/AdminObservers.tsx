@@ -3,8 +3,10 @@
    الأساس المعتمد من مصطفى: مقرر أسرة (نشر/تعديل/حذف/موافقة) · مقرر مساعد (نشر/تعديل بدون حذف)
    · أمين لجنة (لجنته بس) · أمين مساعد (يبعت للاعتماد). */
 import React from 'react';
-import { addGrant, myGrants, setGrantActivityFlags, setGrantPosition } from './admin';
+import { addGrant, myGrants, removeGrant, setGrantActivityFlags, setGrantPosition } from './admin';
 import { rest } from './api';
+import { getAuth } from './auth';
+import { ConfirmDialog } from './ConfirmDialog';
 import { TOOLS } from './tools';
 import type { Grant } from './admin';
 import { FACULTIES } from './data';
@@ -118,7 +120,9 @@ export function AdminObservers() {
                     email: email.trim().toLowerCase(),
                     kind: 'tab_admin',
                     scope: 'item',
-                    faculty: null as string | null,
+                    /* ٣٠ ديسمبر: العمود faculty مش بيقبل NULL على الحي ولا على التجريبي،
+                       والصفوف القديمة متسجلة '' — فبنبعت '' مش null. */
+                    faculty: '' as string,
                     committee: null as string | null,
                     section: 'tools',
                     item: toolDef.id,
@@ -135,7 +139,7 @@ export function AdminObservers() {
                 email: email.trim().toLowerCase(),
                 kind: 'tab_admin',
                 scope: 'section',
-                faculty: null as string | null,
+                faculty: '' as string,
                 committee: null as string | null,
                 section: duty,
                 item: null as string | null,
@@ -157,6 +161,20 @@ export function AdminObservers() {
     /* ٢٩ ديسمبر (بند ١٦): تعديل منصب بعد الإنشاء. */
     const [postEdit, setPostEdit] = React.useState<number | null>(null);
     const [postDraft, setPostDraft] = React.useState('');
+    /* ٣٠ ديسمبر: إزالة من المنصب. مفيش حد بيشيل منصبه هو — والقاعدة بترفضها كمان. */
+    const [rmId, setRmId] = React.useState(0);
+    const myEmail = (getAuth()?.user.email || '').trim().toLowerCase();
+    const removeRow = async (id: number) => {
+        setBusy(true); setErr(''); setOk('');
+        try {
+            await removeGrant(id);
+            setOk(pickLang('Removed from the position.', 'اتشال من المنصب.'));
+            setRmId(0);
+            reloadCurrent();
+        } catch {
+            setErr(pickLang('Could not remove. Try again.', 'مش قادرين نشيله. جرّب تاني.'));
+        } finally { setBusy(false); }
+    };
     /* القايمة محتاجة can_create/can_review/can_delete عشان تعرف المنصب الحالي،
        وmyGrants مش بتقراهم — بنقرا الصفوف كاملة هنا، ولو القاعدة قديمة نرجع لـmyGrants. */
     const reloadCurrent = React.useCallback(() => {
@@ -170,16 +188,45 @@ export function AdminObservers() {
     }, []);
     React.useEffect(() => { reloadCurrent(); }, [reloadCurrent]);
 
+    /* ٣٠ ديسمبر: منصب واحد لكل شخص. المفتاح هو نفس المفتاح اللي القاعدة بتمنع بيه
+       التكرار (فهرس admin_grants_one_position)، عشان الرسالة والمنع يبقوا حاجة واحدة. */
+    const positionKey = (g: Record<string, unknown>) => [
+        String(g.email ?? '').trim().toLowerCase(),
+        String(g.kind ?? ''), String(g.scope ?? ''),
+        String(g.faculty ?? ''), String(g.committee ?? ''),
+        String(g.section ?? ''), String(g.item ?? ''),
+    ].join('|');
+    const whereText = (g: Grant) => [
+        posName(posFor(g)),
+        g.committee ? committeeLabel(g.committee) : null,
+        g.faculty ? pickLang(facultyLabelEn(g.faculty), facultyLabelAr(g.faculty)) : null,
+    ].filter(Boolean).join(' · ');
+    const dupText = (g: Grant) => pickLang(
+        `${(g.email || '').trim()} already holds this exact position: ${whereText(g)}. It cannot be added twice. To change it, use «Change position» in the current positions list below.`,
+        `${(g.email || '').trim()} متضاف بالفعل على نفس المنصب: ${whereText(g)}. مش هينفع يتضاف مرتين. لو عايز تغيّره، استخدم «تعديل المنصب» في قائمة المناصب تحت.`,
+    );
+
     const add = async () => {
         if (!ready || busy) return;
         setErr(''); setOk(''); setBusy(true);
         try {
+            /* السؤال قبل الكتابة: نفس الشخص بنفس المنصب ميتضافش تاني. */
+            const key = positionKey(plan.row as unknown as Record<string, unknown>);
+            const rows = await rest('/admin_grants?select=id,email,kind,scope,faculty,committee,section,item&limit=1000').then((r) => r.json());
+            const dup = (Array.isArray(rows) ? rows as Grant[] : [])
+                .find((r) => positionKey(r as unknown as Record<string, unknown>) === key);
+            if (dup) { setErr(dupText(dup)); return; }
             await addGrant({ ...(plan.row as Record<string, unknown>), tabs: plan.tabs } as never);
             setOk(pickLang('Observer added.', 'المراقب اتضاف.'));
             setEmail('');
             reloadCurrent();
-        } catch {
-            setErr(pickLang('Could not add. Try again.', 'مش قادرين نضيف. جرّب تاني.'));
+        } catch (e) {
+            /* القاعدة بترفض التكرار بنفسها (فهرس فريد) — نفس الرسالة بالحرف. */
+            const raw = String(e).toLowerCase();
+            if (raw.includes('23505') || raw.includes('duplicate key')) {
+                const again = (current || []).find((r) => positionKey(r as unknown as Record<string, unknown>) === positionKey(plan.row as unknown as Record<string, unknown>));
+                setErr(again ? dupText(again) : pickLang('This email already holds this exact position. It cannot be added twice.', 'الإيميل ده متضاف بالفعل على نفس المنصب. مش هينفع يتضاف مرتين.'));
+            } else setErr(pickLang('Could not add. Try again.', 'مش قادرين نضيف. جرّب تاني.'));
         } finally { setBusy(false); }
     };
 
@@ -263,6 +310,10 @@ export function AdminObservers() {
                             catch { setErr(pickLang('Could not change publishing. Try again.', 'مش قادرين نغيّر صلاحية النشر. جرّب تاني.')); }
                             finally { setBusy(false); }
                         }}>{g.can_publish ? pickLang('Withdraw publishing', 'اسحب النشر') : pickLang('Allow publishing', 'اسمح بالنشر')}</button>
+                    {g.email.trim().toLowerCase() === myEmail
+                        ? <span className="azu-admin-note" style={{ margin: 0 }}>{pickLang('Your own position is not removed from here.', 'منصبك انت مش بيتشال من هنا.')}</span>
+                        : <button type="button" className="azu-btn azu-btn-danger azu-btn-sm" disabled={busy}
+                            onClick={() => { setRmId(g.id); setErr(''); setOk(''); }}>{pickLang('Remove from the position', 'إزالة من المنصب')}</button>}
                 </div>
                 {postEdit === g.id && <div className="azu-admin-card" style={{ marginTop: 10 }}>
                     <label className="azu-field">{pickLang('Position', 'المنصب')}
@@ -287,6 +338,21 @@ export function AdminObservers() {
                 </div>}
             </div>)}
         </div>}
+
+        {rmId !== 0 && (() => {
+            const row = (current || []).find((x) => x.id === rmId);
+            if (!row) return null;
+            return <ConfirmDialog
+                title={pickLang('Remove from the position', 'إزالة من المنصب')}
+                text={pickLang(
+                    `${row.email} will be removed from ${whereText(row)}. Their permissions are withdrawn immediately, and this cannot be undone.`,
+                    `${row.email} هيتشال من منصب ${whereText(row)}. صلاحياته هتتسحب فورًا، ومفيش رجوع بعد كده.`,
+                )}
+                confirmLabel={pickLang('Confirm removal', 'تأكيد الإزالة')}
+                busy={busy}
+                onConfirm={() => removeRow(rmId)}
+                onCancel={() => setRmId(0)} />;
+        })()}
 
     </div>;
 }
