@@ -2484,7 +2484,11 @@ export function AdminPage() {
     const pending = requests.filter((r) => r.status === 'pending').length;
     const mineFiles = files.filter((f) => canManage(g, !!isSuper, f.faculty, f.department, f.year));
     /* مشرف القسم بيشوف تاب قسمه بس — من غير ما ياخد صلاحيات نطاق كاملة. */
-    const sections = new Set(g.filter((x) => x.scope === 'section').map((x) => x.section || ''));
+    /* ٣١ ديسمبر: مناصب الأنشطة (مقرر الأسرة ومقرر مساعده وأمناء اللجان ومساعديهم)
+       بتتحفظ بـ scope='faculty' أو 'committee'، مش 'section' — فكانت بتقع من الحسبة
+       دي، والتاب ماكانش بيظهر أصلاً فكانوا بيشوفوا «نظرة عامة» وبس. أي صف section
+       بتاعه 'activities' بيدخل دلوقتي، والتاب نفسه بيتحكم فيه allowedTabSet. */
+    const sections = new Set(g.filter((x) => x.scope === 'section' || x.section === 'activities').map((x) => x.section || ''));
     const mgr = isSuper || isFacultyAdmin || isDeptAdmin;
     const teamTiers: Tier[] = [
         ...(isSuper ? ['super' as Tier, 'faculty' as Tier] : []),

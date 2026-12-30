@@ -216,7 +216,7 @@ export function fmtDate(iso: string | null | undefined): string {
 export function activityStatusText(s: ActivityStatus): string {
     return pickLang(
         ({ draft: 'Draft', pending: 'Waiting for review', published: 'Published', rejected: 'Rejected', archived: 'Archived' } as Record<ActivityStatus, string>)[s],
-        ({ draft: 'مسودة', pending: 'مستني المراجعة', published: 'منشور', rejected: 'مرفوض', archived: 'مؤرشف' } as Record<ActivityStatus, string>)[s],
+        ({ draft: 'مسودة', pending: 'مستني موافقة', published: 'منشور', rejected: 'مرفوض', archived: 'مؤرشف' } as Record<ActivityStatus, string>)[s],
     );
 }
 export function joinStatusText(s: JoinStatus): string {

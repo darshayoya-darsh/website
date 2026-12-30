@@ -296,8 +296,14 @@ export async function promoteGrant(id: number): Promise<void> {
     await rest('/rpc/promote_grant', { method: 'POST', body: JSON.stringify({ p_grant_id: id }) });
 }
 
+/* ٣١ ديسمبر: الحذف كان بيقول «اتشال» من غير ما يبص على الرد. لما القاعدة ترفض
+   الحذف أو تفلتر الصف بصمت، الصفحة كانت بتعلن نجاح والحساب بيفضل شايف لوحة
+   الإشراف. دلوقتي بنطلب الصفوف اللي اتحذفت فعلاً، ولو مفيش ولا صف بنرمي خطأ. */
 export async function removeGrant(id: number): Promise<void> {
-    await rest(`/admin_grants?id=eq.${id}`, { method: 'DELETE' });
+    const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
+    if (!r.ok) throw new Error('remove');
+    const gone = await r.json().catch(() => []);
+    if (Array.isArray(gone) && gone.length === 0) throw new Error('remove');
 }
 
 /* Faculty admins do not write grants; they send a request that the super

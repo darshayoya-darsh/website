@@ -61,6 +61,9 @@ export function AdminActivities() {
         myActivityPost(auth?.user.email).then((p) => { if (!dead) setPost(p); }).catch(() => setPost(null));
         return () => { dead = true; };
     }, []);
+    /* ٣١ ديسمبر: اللوحة بتفتح على كلية المنصب نفسه، مش على كلية حساب المشرف.
+       لو الاتنين مختلفين، صاحب المنصب كان بيشوف كلية غلط أول ما يفتح. */
+    React.useEffect(() => { if (post?.faculty && post.faculty !== fac) setFac(post.faculty); }, [post?.faculty]);
     const myCommittees = post && post.scope === 'committee' && post.committee
         ? COMMITTEES.filter((c) => c.id === post.committee) : COMMITTEES;
     const allowPublish = !post || post.publish;
