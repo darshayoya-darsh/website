@@ -31,6 +31,13 @@ const FACULTY_PHOTO: Record<string, string> = {
     'boys-cairo': photoBoysCairo, 'girls-cairo': photoGirlsCairo,
     'boys-assiut': photoBoysAssiut, 'girls-assiut': photoGirlsAssiut,
 };
+/* ٣٠ ديسمبر: سطر الأقسام والبرامج تحت كل كلية — قيمة لكل كلية، مش سطر واحد للأربعة. */
+const FACULTY_FACTS: Record<string, string> = {
+    'boys-cairo': 'acad.fac_facts_boys_cairo',
+    'girls-cairo': 'acad.fac_facts_girls_cairo',
+    'boys-assiut': 'acad.fac_facts_boys_assiut',
+    'girls-assiut': 'acad.fac_facts_girls_assiut',
+};
 const FACULTY_PHOTO_WIDE: Record<string, string> = {
     'boys-cairo': wideBoysCairo, 'girls-cairo': wideGirlsCairo,
     'boys-assiut': wideBoysAssiut, 'girls-assiut': wideGirlsAssiut,
@@ -55,6 +62,7 @@ function FacultyCard({ faculty, className = '' }: { faculty: Faculty; className?
         {/* ٣٠ ديسمبر: في الإنجليزي الاسم الكبير أصلاً فيه المدينة، فكانت بتطلع مرتين.
             السطر الملوّن بيفضل في العربي بس. */}
         {readLang() === 'ar' && <span className="azu-faculty-city">{cityLabel(faculty.city)}</span>}
+        <span className="azu-faculty-facts">{t(FACULTY_FACTS[faculty.id])}</span>
         <span className="azu-card-arrow"><Icon name="arrow" size={15} /></span>
     </Link>;
 }

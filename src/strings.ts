@@ -155,6 +155,12 @@ Object.assign(STRINGS, {
 Object.assign(STRINGS, {
     'acad.special_count': { en: '{n} credit-hour programs taught in English.', ar: '{n} برامج بالساعات المعتمدة تُدرَّس بالإنجليزية.' },
     'acad.coming_soon': { en: 'Coming soon.', ar: 'قريبًا.' },
+    /* ٣٠ ديسمبر: سطر الأقسام والبرامج تحت كل كلية — قيمة لكل كلية بطلب مصطفى.
+       بنات أسيوط من غير عدد برامج: «البرامج المميزة قريبًا». */
+    'acad.fac_facts_boys_cairo': { en: '4 core departments and 8 special programmes', ar: '4 أقسام أساسية و8 برامج متميزة' },
+    'acad.fac_facts_girls_cairo': { en: '3 core departments and 3 special programmes', ar: '3 أقسام أساسية و3 برامج متميزة' },
+    'acad.fac_facts_boys_assiut': { en: '4 core departments and 8 special programmes', ar: '4 أقسام أساسية و8 برامج متميزة' },
+    'acad.fac_facts_girls_assiut': { en: '3 core departments, special programmes coming soon', ar: '3 أقسام أساسية، والبرامج المميزة قريبًا' },
     'acad.basic_kicker': { en: 'BASIC DEPARTMENTS', ar: 'الأقسام الأساسية' },
     'acad.choose_dept': { en: 'Choose your department to reach the years and specializations.', ar: 'اختر قسمك للوصول إلى السنوات والشعب.' },
     'acad.provisional': { en: 'Provisional structure', ar: 'هيكل مبدئي' },
