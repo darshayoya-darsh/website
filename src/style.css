@@ -396,7 +396,6 @@ a.azu-stat:focus-visible { outline: 2px solid #bac6ba; outline-offset: 4px; bord
 .azu-faculty-ar { font-size: 21px; font-weight: 600; color: var(--azu-ink); }
 .azu-faculty-en { font-size: 12.5px; color: var(--azu-muted); }
 .azu-faculty-city { font-size: 13px; color: var(--azu-accent); font-weight: 600; margin-top: 8px; display: flex; align-items: center; gap: 8px; }
-.azu-faculty-facts { font-size: 12.5px; color: var(--azu-muted); margin-top: 3px; }
 
 .azu-choice-grid { display: grid; gap: 18px; grid-template-columns: 1fr; }
 @media (min-width: 700px) { .azu-choice-grid { grid-template-columns: 1fr 1fr; } }
