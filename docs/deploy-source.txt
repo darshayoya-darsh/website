@@ -2,8 +2,8 @@
 
 live deploy    : (this commit)  2026-12-30 10:12 UTC
 live bundle    : index-5tlGvtB1.js
-source commit  : (captcha: slow load is not failure; late arrival clears the message)
-source branch  : captcha-slowload-20261230, one commit on top of release/2026-12-28 8eb63ea70
+source commit  : 8144e973 (captcha: slow load is not failure; a late arrival clears the message)
+source branch  : captcha-slowload-20261230, two commits on top of release/2026-12-28 8eb63ea70
 trial bundle   : index-BCzfWpcl.js
 trial source   : 86ee1c23
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
