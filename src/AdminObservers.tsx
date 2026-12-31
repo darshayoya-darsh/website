@@ -196,7 +196,7 @@ export function AdminObservers() {
     /* القايمة محتاجة can_create/can_review/can_delete عشان تعرف المنصب الحالي،
        وmyGrants مش بتقراهم — بنقرا الصفوف كاملة هنا، ولو القاعدة قديمة نرجع لـmyGrants. */
     const reloadCurrent = React.useCallback(() => {
-        rest('/admin_grants?select=id,email,kind,scope,faculty,committee,can_create,can_publish,can_review,can_delete&order=created_at.desc&limit=200')
+        rest('/admin_grants?select=id,email,kind,scope,faculty,committee,section,item,can_create,can_publish,can_review,can_delete&order=created_at.desc&limit=200')
             .then((r) => r.json())
             .then((rows) => {
                 const list = (Array.isArray(rows) ? rows : []) as Grant[];
