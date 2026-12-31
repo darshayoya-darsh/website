@@ -4,11 +4,15 @@ live deploy    : (this commit)  2026-12-31 00:19 UTC
 live bundle    : index-hivd0shS.js
 source commit  : 344b93805 (two bells + admin notif scope; activities position panels fix)
 source branch  : captcha-slowload-20261230, two commits on top of release/2026-12-28 8eb63ea70
-trial bundle   : index-kXS_DTSP.js (source 70ce25fd3)
-trial source   : 70ce25fd3 (trial only; live untouched)
+trial bundle   : index-CuDsabBd.js (source b4a57f1cb)
+trial source   : b4a57f1cb (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - admin observers: remove button on the same panel, with a confirmation naming the
+    account and its duty; removal goes through removeGrant(id), not a UI delete button.
+    Scope names on the panel now read «الأدوات» and «الخريجين» instead of «تولز» and
+    «خريجين». Trial only.
   - admin observers: the tools observer's add button was gated by a condition that could
     never be true, so a tools position could not be created; the missing-field line now
     names the field instead of printing an empty list; raw scope ids (community, alumni,
