@@ -377,7 +377,6 @@ function Footer() {
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={20} /></span><em>{t('footer.soon')}</em></span>
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="YouTube"><BrandIcon name="youtube" size={20} /></span><em>{t('footer.soon')}</em></span>
                 </div>
-                <span className="azu-footer-line">{t('footer.line')}</span>
             </div>
         </div>
         <div className="azu-footer-bar">
@@ -477,10 +476,8 @@ function Home() {
         <section className="azu-hero">
             <div className="azu-hero-bg" ref={bgRef} style={{ backgroundImage: `url(${heroPhoto})` }} aria-hidden="true" />
             <div className="azu-hero-inner">
-                <div className="azu-eyebrow">{t('home.eyebrow')}</div>
                 <h1 className="azu-hero-title">AZU <span>Science</span></h1>
                 <div className="azu-hero-sub">{t('home.sub')}</div>
-                <p className="azu-hero-text">{t('home.text')}</p>
                 <div className="azu-hero-actions">
                     <Link to="/academic" className="azu-btn azu-btn-primary">{t('home.explore')} <Icon name="arrow" size={16} /></Link>
                     {auth?.user
@@ -489,7 +486,6 @@ function Home() {
                 </div>
                 <div className="azu-scroll"><Icon name="down" size={16} /> {t('home.scroll')}</div>
             </div>
-            <div className="azu-hero-quote">{t('home.quote_hero')}</div>
         </section>
 
         <MyPanel />
@@ -501,9 +497,7 @@ function Home() {
                 <div>
                     <div className="azu-kicker">{t('home.explore_kicker')}</div>
                     <h2 className="azu-title">{t('home.explore_title')}</h2>
-                    <p className="azu-lead">{t('home.explore_lead')}</p>
                 </div>
-                <div className="azu-words">{t('home.words')}</div>
             </div>
             <Reveal stagger className="azu-cards">
                 {CATEGORIES.map(c => <Link key={c.to} to={c.to} className="azu-card">
@@ -529,7 +523,6 @@ function Home() {
                 <div>
                     <div className="azu-kicker">{t('home.news_kicker')}</div>
                     <h2 className="azu-title">{t('home.news_title')}</h2>
-                    <p className="azu-lead">{t('home.news_lead')}</p>
                 </div>
                 <Link to="/news" className="azu-btn azu-btn-outline">{t('home.view_all')} <Icon name="arrow" size={15} /></Link>
             </div>
