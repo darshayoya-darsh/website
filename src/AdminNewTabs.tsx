@@ -172,7 +172,15 @@ export function AdminActivities() {
         if (fromUrl) window.setTimeout(() => focusAct(fromUrl), 300);
         const onGoto = (e: Event) => {
             const d = (e as CustomEvent).detail as { tab?: string; act?: number } | undefined;
-            if (d && d.act) window.setTimeout(() => focusAct(String(d.act)), 400);
+            if (!d || !d.act) return;
+            /* ٣١ ديسمبر: لو اللوحة مفتوحة أصلاً، التاب بيتغيّر بالحدث والصفوف بتترسم
+               بعده — فبنحاول كذا مرة بدل محاولة واحدة قبل ما الصف يكون موجود. */
+            let tries = 0;
+            const tick = () => {
+                if (document.getElementById(`act-${d.act}`)) { focusAct(String(d.act)); return; }
+                if (++tries < 12) window.setTimeout(tick, 300);
+            };
+            window.setTimeout(tick, 300);
         };
         window.addEventListener('azu-admin-goto', onGoto);
         return () => window.removeEventListener('azu-admin-goto', onGoto);
