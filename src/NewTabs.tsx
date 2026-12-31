@@ -52,9 +52,13 @@ const actTitle = (a: Activity) => L(a.title_en, a.title_ar || a.title_en);
 const actSummary = (a: Activity) => L(a.summary_en || '', a.summary_ar || a.summary_en || '');
 
 /* ٣١ ديسمبر: صورة النشاط لو صاحب النشاط رفعها، وإلا أيقونة اللجنة. */
-function ActCover({ a, size = 34 }: { a: Activity; size?: number }) {
+function ActCover({ a, size = 34, slim = false }: { a: Activity; size?: number; slim?: boolean }) {
     if (a.cover_path) return <img className="azu-news-img" src={activityImageUrl(a.cover_path)} alt={a.cover_alt || ''} loading="lazy" />;
-    return <div className="azu-news-img" style={{ display: 'grid', placeItems: 'center', aspectRatio: '16 / 9' }}>
+    /* من غير صورة: الكارت بياخد نسبة ١٦:٩، لكن صفحة النشاط بتاخد شريط قصير
+       عشان الأيقونة ماتسيبش فراغ طويل فوق العنوان. */
+    return <div className="azu-news-img" style={slim
+        ? { display: 'grid', placeItems: 'center', height: 132 }
+        : { display: 'grid', placeItems: 'center', aspectRatio: '16 / 9' }}>
         <Icon name={committeeIcon(a.committee)} size={size} />
     </div>;
 }
@@ -295,7 +299,7 @@ export function ActivityDetailPage() {
         </div>}
 
         {a && <article className="azu-news-card" style={{ marginTop: 12 }}>
-            <ActCover a={a} size={44} />
+            <ActCover a={a} size={44} slim />
             <div className="azu-news-body">
                 <div className="azu-news-meta">
                     <span className="azu-chip">{committeeLabel(a.committee)}</span>
