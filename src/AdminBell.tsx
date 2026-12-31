@@ -15,11 +15,21 @@ import { AdminNotifRow, AdminNotifState, adminNotifState, adminNotifFeed, adminN
    جرس إشعارات الطالب زي ما هو. الضغط على إشعار بيفتح لوحة الإشراف على التاب
    اللي المفروض يتاخد منه الإجراء. */
 
-function goAdminTab(tab: string): void {
+/* ٣١ ديسمبر: إشعار «نشاط مستني مراجعتك» لازم يوديه على النشاط نفسه، مش على
+   التاب بس. meta.activity_id هو اللي بيحدد النشاط. */
+function notifActivityId(r: AdminNotifRow): number {
+    const v = r.meta ? (r.meta as Record<string, unknown>).activity_id : null;
+    const n = typeof v === 'number' ? v : Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+}
+
+function goAdminTab(tab: string, act?: number): void {
     try { sessionStorage.setItem('azu_admin_tab', tab); } catch { /* storage blocked */ }
     /* لو اللوحة مفتوحة بالفعل، الحدث بيغيّر التاب من غير ما الصفحة تعيد التحميل. */
-    try { window.dispatchEvent(new CustomEvent('azu-admin-goto', { detail: { tab } })); } catch { /* بيئة بلا window */ }
+    try { window.dispatchEvent(new CustomEvent('azu-admin-goto', { detail: { tab, act } })); } catch { /* بيئة بلا window */ }
 }
+
+const adminUrl = (tab: string, act?: number) => `/admin?tab=${encodeURIComponent(tab)}${act ? `&act=${act}` : ''}`;
 
 export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
     useLang();
@@ -153,8 +163,9 @@ export function AdminBell({ initialUnread }: { initialUnread?: number } = {}) {
             adminNotifMarkRead([r.notif_key]).then(() => adminNotifChanged()).catch(() => { /* علامة القراءة مش حرجة */ });
         }
         setOpen(false);
-        goAdminTab(r.tab);
-        if (!window.location.hash.startsWith('#/admin')) nav(`/admin?tab=${encodeURIComponent(r.tab)}`);
+        const act = notifActivityId(r);
+        goAdminTab(r.tab, act);
+        if (!window.location.hash.startsWith('#/admin')) nav(adminUrl(r.tab, act));
     };
 
     if (!session) return null;
@@ -276,8 +287,9 @@ export function AdminNotifsPage() {
             setState((cur) => (cur ? { ...cur, unread: Math.max(0, cur.unread - 1) } : cur));
             adminNotifMarkRead([r.notif_key]).then(() => adminNotifChanged()).catch(() => { /* علامة القراءة مش حرجة */ });
         }
-        goAdminTab(r.tab);
-        nav(`/admin?tab=${encodeURIComponent(r.tab)}`);
+        const act = notifActivityId(r);
+        goAdminTab(r.tab, act);
+        nav(adminUrl(r.tab, act));
     };
 
     const head = <>

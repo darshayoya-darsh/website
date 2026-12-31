@@ -1,6 +1,7 @@
 import { ensureFreshToken, SUPA_URL, SUPA_KEY } from './auth';
 import { FACULTIES, DEPARTMENTS, PROGRAMS, YEAR_NAMES } from './data';
 import { pickLang } from './labels';
+import { COMMITTEES } from './newtabs';
 
 /* إشعارات لوحة الإشراف — طبقة الاتصال بالخادم.
    القائمة بتتحسب في قاعدة البيانات بصلاحيات كل أدمن (admin_notif_feed)،
@@ -157,6 +158,21 @@ export function adminNotifText(r: AdminNotifRow): AdminNotifText {
                     `${Number(m.reports) || 1} بلاغ`,
                 ),
             };
+        case 'activity_review': {
+            /* ٣١ ديسمبر: النشاط اللي اتبعت للمراجعة — الضغط عليه بيفتح تاب
+               الأنشطة على النشاط نفسه (meta.activity_id). */
+            const com = COMMITTEES.find((c) => c.id === str(m.committee));
+            return {
+                icon: 'megaphone',
+                tag: pickLang('Activity review', 'مراجعة نشاط'),
+                title: pickLang('An activity is waiting for your review', 'نشاط مستني مراجعتك'),
+                body: [
+                    str(m.title),
+                    com ? pickLang(com.en, com.ar) : '',
+                    str(m.owner) ? pickLang(`from ${str(m.owner)}`, `من ${str(m.owner)}`) : '',
+                ].filter(Boolean).join(' · '),
+            };
+        }
         case 'feedback_down':
             return {
                 icon: 'spark',

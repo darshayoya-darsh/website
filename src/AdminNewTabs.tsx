@@ -155,6 +155,29 @@ export function AdminActivities() {
         return act(`st${a.id}`, () => activityStatus(a.id, status, needsNote ? note : undefined), L('Status updated.', 'الحالة اتحدثت.'));
     };
 
+    /* ٣١ ديسمبر: إشعار «نشاط مستني مراجعتك» بيفتح التاب على النشاط نفسه (?act=ID)،
+       فبننزّل على الصف ونعلّمه لحظة. النداء بيجي كمان من حدث جرس الإدارة لو
+       اللوحة مفتوحة أصلاً. */
+    React.useEffect(() => {
+        const focusAct = (id: string) => {
+            const el = document.getElementById(`act-${id}`);
+            if (!el) return;
+            el.scrollIntoView({ block: 'center' });
+            el.style.outline = '2px solid var(--azu-accent, #0f766e)';
+            el.style.outlineOffset = '2px';
+            el.style.borderRadius = '12px';
+            window.setTimeout(() => { el.style.outline = ''; el.style.outlineOffset = ''; }, 4000);
+        };
+        const fromUrl = new URLSearchParams(window.location.search).get('act');
+        if (fromUrl) window.setTimeout(() => focusAct(fromUrl), 300);
+        const onGoto = (e: Event) => {
+            const d = (e as CustomEvent).detail as { tab?: string; act?: number } | undefined;
+            if (d && d.act) window.setTimeout(() => focusAct(String(d.act)), 400);
+        };
+        window.addEventListener('azu-admin-goto', onGoto);
+        return () => window.removeEventListener('azu-admin-goto', onGoto);
+    }, [rows]);
+
     return <div className="azu-comm-admin">
         <h3 className="azu-admin-h">{L('Student activities', 'الأنشطة الطلابية')}</h3>
         <p className="azu-admin-note">{L(
@@ -249,7 +272,7 @@ export function AdminActivities() {
                 if (!list.length) return null;
                 return <div key={c.id} className="azu-comm-block">
                     <h4 className="azu-comm-formh">{L(c.en, c.ar)}</h4>
-                    {list.map((a, i) => <div key={a.id} className="azu-comm-row">
+                    {list.map((a, i) => <div key={a.id} id={`act-${a.id}`} className="azu-comm-row">
                         <div className="azu-comm-rowhead">
                             <span className="azu-comm-label sm">{L(a.title_en, a.title_ar || a.title_en)}</span>
                             <span className={`azu-comm-pill is-${a.status === 'published' ? 'open' : a.status === 'rejected' ? 'full' : 'paused'}`}>{activityStatusText(a.status)}</span>
@@ -263,6 +286,8 @@ export function AdminActivities() {
                                 /* المرفوض لازم يرجع مسودة الأول: الـtrigger مسموح له draft/archived بس. */
                                 ? act(`st${a.id}`, async () => { await activityStatus(a.id, 'draft'); return activityStatus(a.id, 'pending'); }, L('Status updated.', 'الحالة اتحدثت.'))
                                 : decide(a, 'pending')}>{L('Send for review', 'ابعت للمراجعة')}</button>}
+                            {/* ٣١ ديسمبر: صاحب النشاط المرفوض بيرجّعه مسودة بنفسه ويعدّل ويبعت تاني — من غير صلاحية نشر. */}
+                            {a.status === 'rejected' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'draft')}>{L('Back to draft', 'إرجاع للمسودة')}</button>}
                             {allowPublish && (a.status === 'pending' || a.status === 'draft') && <button type="button" className="azu-cbtn sm primary" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'published')}>{L('Publish', 'انشر')}</button>}
                             {allowReview && a.status === 'pending' && <button type="button" className="azu-cbtn sm danger" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'rejected')}>{L('Reject', 'ارفض')}</button>}
                             {allowPublish && a.status === 'published' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'archived')}>{L('Archive', 'أرشف')}</button>}
