@@ -14,8 +14,14 @@ import {
     contactStatusText, committeeLabel, fmtDateTime, fmtDate, PURPOSE_LABELS,
     type Activity, type ActivityStatus, type JoinRow, type ContactRow, type JoinMode,
 } from './newtabs';
+import { POSITIONS } from './AdminObservers';
 
 const L = pickLang;
+/* ٣١ ديسمبر: اسم المنصب من الصف نفسه (position)، مش استنتاج من صلاحيات النشر.
+   قبل كده الأمين المساعد كان بيظهر باسم أمين اللجنة، والمقرر المساعد باسم المقرر. */
+const postName = (post: { position?: string | null; scope: string }) =>
+    POSITIONS.find((p) => p.id === (post.position || ''))?.ar
+    || (post.scope === 'faculty' ? 'مقرر الأسرة' : 'أمين اللجنة');
 const facultyLabel = (id: string | null | undefined) => {
     const f = FACULTIES.find((x) => x.id === id);
     return f ? `${pickLang(f.en, f.ar)} - ${cityLabel(f.city)}` : (id || '');
@@ -129,6 +135,9 @@ export function AdminActivities() {
             setForm({ ...blank, committee: form.committee });
             setOpenForm(false);
             return r;
+            /* ٣١ ديسمبر: الرسالة بتظهر فوق التاب، والفورم تحت — فالمشرف كان بيحفظ
+               ويشوف الفورم بيتقفل من غير أي تأكيد. بنرجّع الصفحة لفوق عشان يشوفها. */
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }, L('Activity saved as a draft.', 'النشاط اتحفظ كمسودة.'));
     };
 
@@ -155,9 +164,9 @@ export function AdminActivities() {
         {post && <p className="azu-admin-note" style={{ fontWeight: 600 }}>
             {post.scope === 'committee'
                 ? L(`Your position: secretary of the ${post.committee ? committeeLabel(post.committee) : ''}. You see and manage that committee only.`,
-                    `منصبك: أمين ${post.committee ? committeeLabel(post.committee) : ''}. بتشوف وتدير اللجنة دي بس.`)
-                : L('Your position: family head. You manage every committee in the faculty.',
-                    'منصبك: مقرر الأسرة. بتدير كل لجان الكلية.')}
+                    `منصبك: ${postName(post)}. بتشوف وتدير ${post.committee ? committeeLabel(post.committee) : 'لجنتك'} دي بس.`)
+                : L(`Your position: ${postName(post)}. You manage every committee in the faculty.`,
+                    `منصبك: ${postName(post)}. بتدير كل لجان الكلية.`)}
         </p>}
 
         {isSuper && <label className="azu-field">{L('Faculty', 'الكلية')}

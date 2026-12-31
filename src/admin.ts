@@ -220,6 +220,7 @@ export async function addGrant(g: Omit<Grant, 'id'>): Promise<void> {
    مفيهاش أعمدة kind/committee متكسرش اللوحة كلها. */
 export interface ActivityPost {
     faculty: string | null;
+    position?: string | null;
     /* null = كل لجان الكلية (مقرر/مقرر مساعد الأسرة). */
     committee: string | null;
     scope: 'faculty' | 'committee';
@@ -233,8 +234,12 @@ export async function myActivityPost(myEmail?: string | null): Promise<ActivityP
     const me = (myEmail || '').trim().toLowerCase();
     if (!me) return null;
     try {
-        const r = await rest('/admin_grants?select=email,kind,scope,faculty,committee,can_create,can_publish,can_review&order=created_at.desc&limit=50');
-        const rows = (await r.json()) as { email?: string; kind?: string; scope?: string; faculty?: string | null; committee?: string | null; can_create?: boolean; can_publish?: boolean; can_review?: boolean }[];
+        /* ٣١ ديسمبر: can_delete وposition بقوا أعمدة حقيقية (هجرة 2026-12-31).
+           لو القاعدة لسه مفيهاش العمود، بنقرا من غيره بدل ما الصفحة تتكسر. */
+        const sel = 'email,kind,scope,faculty,committee,can_create,can_publish,can_review,can_delete,position';
+        let r = await rest(`/admin_grants?select=${sel}&order=created_at.desc&limit=50`);
+        if (!r.ok) r = await rest('/admin_grants?select=email,kind,scope,faculty,committee,can_create,can_publish,can_review&order=created_at.desc&limit=50');
+        const rows = (await r.json()) as { email?: string; kind?: string; scope?: string; faculty?: string | null; committee?: string | null; can_create?: boolean; can_publish?: boolean; can_review?: boolean; can_delete?: boolean; position?: string | null }[];
         /* السوبر أدمن بيقرا كل الصفوف، فالفلترة بالإيميل مش اختيارية. */
         const mine = (Array.isArray(rows) ? rows : []).filter((x) => x.kind === 'family_officer' && (x.email || '').toLowerCase() === me);
         if (!mine.length) return null;
@@ -247,9 +252,10 @@ export async function myActivityPost(myEmail?: string | null): Promise<ActivityP
             create: mine.some((x) => !!x.can_create),
             publish: mine.some((x) => !!x.can_publish),
             review: mine.some((x) => !!x.can_review),
-            /* ٢٨ ديسمبر: عمود can_delete مش موجود في admin_grants أصلًا، وكان في
-               الـselect فبيرجّع 400 وmyActivityPost ترجع null دايمًا. الحذف بيتبع النشر. */
-            remove: mine.some((x) => !!x.can_publish),
+            /* ٣١ ديسمبر: الحذف بقى من can_delete نفسه، ولو العمود لسه مش موجود
+               (قاعدة قديمة) بنرجع لسلوك النشر القديم. */
+            remove: mine.some((x) => (x.can_delete === undefined ? !!x.can_publish : !!x.can_delete)),
+            position: (head.position as string | null) || null,
         };
     } catch { return null; }
 }
@@ -276,14 +282,19 @@ export async function setGrantActivityFlags(id: number, flags: { publish?: boole
 export interface GrantPositionPatch {
     scope?: 'faculty' | 'committee';
     committee?: string | null;
+    position?: string | null;
     can_create?: boolean;
     can_publish?: boolean;
     can_review?: boolean;
     can_delete?: boolean;
 }
 export async function setGrantPosition(id: number, patch: GrantPositionPatch): Promise<void> {
-    const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(patch) });
+    /* ٣١ ديسمبر: كان بيرجع 204 حتى لما مفيش ولا صف اتغير، فالصفحة تقول «اتحدث»
+       والصف زي ما هو. دلوقتي بنطلب الصف بعد التعديل ونتأكد إنه رجع فعلاً. */
+    const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'PATCH', headers: { Prefer: 'return=representation' }, body: JSON.stringify(patch) });
     if (!r.ok) throw new Error('position');
+    const rows = await r.json().catch(() => []);
+    if (Array.isArray(rows) && rows.length === 0) throw new Error('position');
 }
 
 export async function setGrantPublish(id: number, canPublish: boolean): Promise<void> {

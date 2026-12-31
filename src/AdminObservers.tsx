@@ -51,6 +51,9 @@ const posOptionsFor = (g: Grant): Position[] =>
     POSITIONS.filter((p) => (String(g.scope) === 'faculty' ? p.committee === null : p.committee === (g.committee || '')));
 const posFor = (g: Grant): Position => {
     const list = posOptionsFor(g);
+    /* ٣١ ديسمبر: لو الصف محفوظ بمعرّف المنصب، هو المصدر — مش استنتاج من الصلاحيات. */
+    const byId = list.find((p) => p.id === (g as Grant & { position?: string | null }).position);
+    if (byId) return byId;
     return list.find((p) => p.publish === !!g.can_publish && p.remove === !!g.can_delete && p.review === !!g.can_review)
         || list[0] || POSITIONS[0];
 };
@@ -71,7 +74,9 @@ const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; n
     { id: 'activities', ar: 'مراقب الأنشطة', en: 'Activities observer', tab: 'actadm', noteAr: 'أنشطة كليته، والمنصب بيحدد لجنته وصلاحياته.', noteEn: 'His faculty activities; the position sets his committee and rights.' },
     /* ٢٩ ديسمبر: التعيين موقوف بقرار مصطفى — تاب الأدوات في اللوحة عرض فقط،
        فمنصب من غير إجراء بيفتح باب صلاحيات وهمية. */
-    { id: 'tools', ar: 'مراقب الأدوات', en: 'Tools observer', tab: 'tools', blocked: true,
+    /* ٣١ ديسمبر: مصطفى قرر إن مراقب الأدوات شغال: أداة واحدة يختارها وبصلاحية كاملة
+       عليها. الفورم كان لسه مقفول عليه ومكتوب «موقوف مؤقتًا». */
+    { id: 'tools', ar: 'مراقب الأدوات', en: 'Tools observer', tab: 'tools',
       noteAr: 'موقوف مؤقتًا: تاب الأدوات في اللوحة للعرض بس، فمفيش إجراء للمراقب هنا لحد ما تتبني شاشات تحرير.',
       noteEn: 'Paused for now: the Tools tab in the panel is read-only, so there is nothing for an observer to do until editing screens exist.' },
 ];
@@ -104,6 +109,9 @@ export function AdminObservers() {
                     committee: c,
                     section: 'activities',
                     item: null as string | null,
+                    /* ٣١ ديسمبر: المنصب نفسه بيتحفظ بالمعرّف، عشان الاسم في اللوحة
+                       يبقى من المنصب مش من صلاحيات النشر. */
+                    position: pos.id,
                     perms: 'full' as const,
                     can_create: true,
                     can_review: pos.review,
@@ -118,7 +126,9 @@ export function AdminObservers() {
                     email: email.trim().toLowerCase(),
                     kind: 'tab_admin',
                     scope: 'item',
-                    faculty: null as string | null,
+                    /* ٣١ ديسمبر: العمود faculty مش بيقبل NULL، وكان بيرفض الإضافة
+                       كلها برسالة «مش قادرين نضيف». '' زي ما الصفوف القديمة متسجلة. */
+                    faculty: '' as string,
                     committee: null as string | null,
                     section: 'tools',
                     item: toolDef.id,
@@ -135,7 +145,7 @@ export function AdminObservers() {
                 email: email.trim().toLowerCase(),
                 kind: 'tab_admin',
                 scope: 'section',
-                faculty: null as string | null,
+                faculty: '' as string,
                 committee: null as string | null,
                 section: duty,
                 item: null as string | null,
@@ -277,7 +287,7 @@ export function AdminObservers() {
                             if (!p) return;
                             setBusy(true); setErr(''); setOk('');
                             try {
-                                await setGrantPosition(g.id, { scope: p.committee ? 'committee' : 'faculty', committee: p.committee, ...positionRights(p) });
+                                await setGrantPosition(g.id, { scope: p.committee ? 'committee' : 'faculty', committee: p.committee, position: p.id, ...positionRights(p) });
                                 setOk(pickLang('Position updated.', 'المنصب اتحدث.')); setPostEdit(null); reloadCurrent();
                             } catch { setErr(pickLang('Could not change the position. Try again.', 'مش قادرين نغيّر المنصب. جرّب تاني.')); }
                             finally { setBusy(false); }
