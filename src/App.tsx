@@ -497,6 +497,8 @@ function Home() {
                 <div>
                     <div className="azu-kicker">{t('home.explore_kicker')}</div>
                     <h2 className="azu-title">{t('home.explore_title')}</h2>
+                    {/* ١ يناير: «اختار قسم.» سطر وظيفي (بيقول للطالب يعمل إيه) — رجع مكانه. */}
+                    <p className="azu-lead">{t('home.explore_lead')}</p>
                 </div>
             </div>
             <Reveal stagger className="azu-cards">
