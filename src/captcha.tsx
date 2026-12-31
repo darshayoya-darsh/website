@@ -196,6 +196,14 @@ export function CaptchaBox({ onToken, resetKey }: { onToken: (t: string) => void
         });
         return () => { alive = false; };
     }, [resetKey, onToken, tries, lang]);
+    /* ١ يناير ٢٠٢٧ (ملاحظة مراجعة): السكربت اللي يوصل بعد الـ٤٥ ثانية بيصفّر الفشل
+       في الموديول، لكن حالة الصندوق نفسه كانت فاضلة 'failed' — فالرسالة تفضل معروضة
+       والصندوق ما بيتعادش رسمه. بنشترك في onCaptchaReady وقت الفشل بس، فالصندوق
+       يعيد المحاولة لوحده أول ما السكربت يوصل، والزرار اليدوي زي ما هو. */
+    React.useEffect(() => {
+        if (state !== 'failed') return;
+        return onCaptchaReady(() => { retryCaptcha(); setTries((n) => n + 1); });
+    }, [state]);
     if (!captchaOn()) return null;
     return <>
         {/* الصندوق بيفضل في مكانه حتى لو فشل تحميله: الرسالة بتقول «اضغط حاول تاني
