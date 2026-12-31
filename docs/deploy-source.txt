@@ -4,11 +4,13 @@ live deploy    : (this commit)  2026-12-31 23:37 UTC
 live bundle    : index-r_3wFj1o.js
 source commit  : live-login-fix-20270101 (login fix + six slogans removed)
 source branch  : live-login-fix-20270101 (not merged into release)
-trial bundle   : index-BVwHH-Bg.js (source 0183f6205)
+trial bundle   : index-C0Ol0E05.js (source: visual-clarity-20270101)
 trial source   : 0183f6205 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - trial (visual clarity, step 1): 72 duplicate eyebrow lines removed, card ghost icons and
+    round arrows removed, scroll-down hint removed, assistant star and stats star replaced/removed.
   - copy (live): six slogan/filler lines removed from the home page and footer.
   - cache note: old hashed assets are kept in gh-pages (index.html is cached ~10 min, so a
     stale page can still request its old bundle). index-vaaJouC2.js stays available.
