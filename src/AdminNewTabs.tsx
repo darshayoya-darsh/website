@@ -12,6 +12,7 @@ import {
     COMMITTEES, activitySave, activityStatus, activityReorder, joinList, joinDecide,
     alumniReview, alumniAdminAdd, contactList, contactDecide, newTabError, activityStatusText, joinStatusText,
     contactStatusText, committeeLabel, fmtDateTime, fmtDate, PURPOSE_LABELS,
+    activityImageUrl, validateActivityImage, uploadActivityImage,
     type Activity, type ActivityStatus, type JoinRow, type ContactRow, type JoinMode,
 } from './newtabs';
 import { POSITIONS } from './AdminObservers';
@@ -37,6 +38,8 @@ const blank = {
     body_en: '', body_ar: '', starts_at: '', ends_at: '', place: '', seats: '', join_mode: 'none' as JoinMode,
     join_url: '', all_day: false, is_online: false, meeting_url: '', contact_name: '', contact_email: '',
     is_shared: false,
+    /* ٣١ ديسمبر: مفتاح صورة النشاط في نفس مخزن صور الأخبار (activities/…)، ووصفها. */
+    cover_path: '', cover_alt: '',
 };
 
 const toLocal = (iso: string | null) => {
@@ -114,7 +117,7 @@ export function AdminActivities() {
             seats: a.seats === null ? '' : String(a.seats), join_mode: a.join_mode, join_url: a.join_url || '',
             all_day: a.all_day, is_online: a.is_online, meeting_url: a.meeting_url || '',
             contact_name: a.contact_name || '', contact_email: a.contact_email || '',
-            is_shared: a.is_shared,
+            is_shared: a.is_shared, cover_path: a.cover_path || '', cover_alt: a.cover_alt || '',
         });
         setOpenForm(true); setMsg(null);
     };
@@ -132,17 +135,33 @@ export function AdminActivities() {
             join_mode: form.join_mode, join_url: form.join_url.trim() || null,
             all_day: form.all_day, is_online: form.is_online, meeting_url: form.meeting_url.trim() || null,
             contact_name: form.contact_name.trim() || null, contact_email: form.contact_email.trim() || null,
-            is_shared: form.is_shared,
+            is_shared: form.is_shared, cover_path: form.cover_path || null, cover_alt: form.cover_alt.trim() || null,
         };
         act('save', async () => {
             const r = await activitySave(payload);
             setForm({ ...blank, committee: form.committee });
             setOpenForm(false);
-            return r;
-            /* ٣١ ديسمبر: الرسالة بتظهر فوق التاب، والفورم تحت — فالمشرف كان بيحفظ
-               ويشوف الفورم بيتقفل من غير أي تأكيد. بنرجّع الصفحة لفوق عشان يشوفها. */
+            /* ٣١ ديسمبر: الرسالة بتظهر فوق التاب، والفورم تحت — بنرجّع الصفحة لفوق
+               عشان المشرف يشوف التأكيد. (كانت بعد return فمكانتش بتتنفّذ أصلًا.) */
             window.scrollTo({ top: 0, behavior: 'smooth' });
+            return r;
         }, L('Activity saved as a draft.', 'النشاط اتحفظ كمسودة.'));
+    };
+
+    /* ٣١ ديسمبر: صورة النشاط — نفس قواعد صور الأخبار بالحرف (JPG/PNG/WebP · ٣ ميجا)،
+       وبتتحفظ في نفس المخزن تحت activities/. اللي بيتحفظ في الصف هو المفتاح. */
+    const pickCover = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const f = e.target.files && e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        const bad = validateActivityImage(f);
+        if (bad) { setMsg({ kind: 'err', text: bad }); return; }
+        setBusy('img'); setMsg(null);
+        try {
+            const key = await uploadActivityImage(f, fac);
+            setForm((cur) => ({ ...cur, cover_path: key }));
+        } catch (ex) { setMsg({ kind: 'err', text: newTabError(ex) }); }
+        finally { setBusy(''); }
     };
 
     const move = (a: Activity, dir: -1 | 1) => {
@@ -258,10 +277,45 @@ export function AdminActivities() {
                 <label className="azu-field">{L('Summary (Arabic)', 'الملخص (عربي)')}
                     <textarea className="azu-input" rows={2} value={form.summary_ar} onChange={(e) => setForm({ ...form, summary_ar: e.target.value })} maxLength={400} />
                 </label>
-                {(busy === 'save' || !form.title_en.trim()) && <p className="azu-admin-err" role="alert" style={{ marginBottom: 6 }}>
-                    {L('Still needed: ', 'لسه ناقص: ')}{!form.title_en.trim() && L('the English title', 'العنوان بالإنجليزي')}
+                <label className="azu-field">{L('Full description (English)', 'الوصف الكامل (إنجليزي)')}
+                    <textarea className="azu-input" dir="ltr" rows={4} value={form.body_en} onChange={(e) => setForm({ ...form, body_en: e.target.value })} maxLength={4000} />
+                </label>
+                <label className="azu-field">{L('Full description (Arabic)', 'الوصف الكامل (عربي)')}
+                    <textarea className="azu-input" rows={4} value={form.body_ar} onChange={(e) => setForm({ ...form, body_ar: e.target.value })} maxLength={4000} />
+                </label>
+                <p className="azu-comm-fine">{L(
+                    'This is what the activity page shows under the summary. The summary is the one-line version on the card.',
+                    'ده اللي صفحة النشاط بتعرضه تحت الملخص. الملخص هو السطر اللي على الكارت.',
+                )}</p>
+                <label className="azu-field">{L('Activity image (optional)', 'صورة النشاط (اختياري)')}
+                    <input className="azu-input" type="file" accept="image/jpeg,image/png,image/webp" disabled={busy === 'img'} onChange={pickCover} />
+                </label>
+                <p className="azu-comm-fine">{L(
+                    'JPG, PNG or WebP, up to 3 MB. It shows on the activity card and at the top of its page.',
+                    'JPG أو PNG أو WebP، لحد ٣ ميجابايت. بتظهر على كارت النشاط وفي أول صفحته.',
+                )}</p>
+                {form.cover_path && <>
+                    <label className="azu-field">{L('Image description (required with the image)', 'وصف الصورة (إجباري مع الصورة)')}
+                        <input className="azu-input" value={form.cover_alt} onChange={(e) => setForm({ ...form, cover_alt: e.target.value })} maxLength={200} />
+                    </label>
+                    <p className="azu-comm-fine">{L(
+                        'One short sentence that describes the image for someone who cannot see it.',
+                        'سطر قصير بيوصف الصورة لحد مش شايفها.',
+                    )}</p>
+                </>}
+                {form.cover_path && <div className="azu-comm-rowhead" style={{ alignItems: 'center', gap: 10 }}>
+                    <img className="azu-news-img" style={{ maxWidth: 240, borderRadius: 10 }} src={activityImageUrl(form.cover_path)} alt={form.cover_alt} />
+                    <button type="button" className="azu-cbtn sm" disabled={busy === 'img'} onClick={() => setForm({ ...form, cover_path: '', cover_alt: '' })}>
+                        {L('Remove the image', 'شيل الصورة')}
+                    </button>
+                </div>}
+                {(busy === 'save' || !form.title_en.trim() || (!!form.cover_path && !form.cover_alt.trim())) && <p className="azu-admin-err" role="alert" style={{ marginBottom: 6 }}>
+                    {L('Still needed: ', 'لسه ناقص: ')}{[
+                        !form.title_en.trim() && L('the English title', 'العنوان بالإنجليزي'),
+                        !!form.cover_path && !form.cover_alt.trim() && L('the image description', 'وصف الصورة'),
+                    ].filter(Boolean).join(L(' · ', ' · '))}
                 </p>}
-                <button type="submit" className="azu-cbtn primary" disabled={busy === 'save' || !form.title_en.trim()}>
+                <button type="submit" className="azu-cbtn primary" disabled={busy === 'save' || !form.title_en.trim() || (!!form.cover_path && !form.cover_alt.trim())}>
                     {busy === 'save' ? L('Saving…', 'بيحفظ…') : L('Save as draft', 'احفظ كمسودة')}
                 </button>
                 <p className="azu-comm-fine">{L('A published activity needs a start time, a place and a summary of 20 characters or more.',
@@ -286,6 +340,7 @@ export function AdminActivities() {
                     <h4 className="azu-comm-formh">{L(c.en, c.ar)}</h4>
                     {list.map((a, i) => <div key={a.id} id={`act-${a.id}`} className="azu-comm-row">
                         <div className="azu-comm-rowhead">
+                            {a.cover_path && <img className="azu-news-img" style={{ width: 64, height: 40, objectFit: 'cover', borderRadius: 8 }} src={activityImageUrl(a.cover_path)} alt={a.cover_alt || ''} loading="lazy" />}
                             <span className="azu-comm-label sm">{L(a.title_en, a.title_ar || a.title_en)}</span>
                             <span className={`azu-comm-pill is-${a.status === 'published' ? 'open' : a.status === 'rejected' ? 'full' : 'paused'}`}>{activityStatusText(a.status)}</span>
                             {a.is_shared && <span className="azu-comm-pill is-paused">{L('Shared', 'مشترك')}</span>}

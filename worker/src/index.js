@@ -1193,6 +1193,75 @@ async function handleNewsImage(request, url, env) {
     });
 }
 
+/* ---------- صور الأنشطة ----------
+   ٣١ ديسمبر: نفس مخزن صور الأخبار ونفس القواعد بالحرف (JPG/PNG/WebP · ٣ ميجا ·
+   فحص محتوى الملف)، بس المفتاح تحت activities/ عشان مايتلخبطش مع news/.
+   الرفع: أي حد عنده صلاحية إنشاء محتوى في الكلية (أمين لجنة/رئيس أسرة) أو السوبر.
+   العرض: زي صور الأخبار — أي حد عنده الرابط. */
+const ACT_KEY = /^activities\/[A-Za-z0-9._-]{1,120}$/;
+
+async function canCreateContent(env, token, faculty) {
+    const r = await fetch(`${env.SUPA_URL}/rest/v1/rpc/can_create_content`, {
+        method: 'POST',
+        headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_faculty: faculty }),
+    });
+    return r.ok && (await r.json()) === true;
+}
+
+async function activityImageAuth(request, env) {
+    const token = bearer(request);
+    if (!token) return { res: json({ error: 'سجّل دخولك أولًا.' }, 401) };
+    const user = await verifyUser(env, token);
+    if (!user) return { res: json({ error: 'انتهت الجلسة؛ سجّل دخولك من جديد.' }, 401) };
+    const g = await userRateGate(env, `${user.id}:actimg`, 40, 3_600_000, token);
+    if (g === 'down') return { res: json({ error: 'الخدمة مشغولة دلوقتي. جرّب تاني بعد لحظات.' }, 503) };
+    if (g === 'limited') return { res: json({ error: 'عدد الطلبات كبير الآن. جرّب بعد قليل.' }, 429) };
+    return { token, user };
+}
+
+async function handleActivityImageUpload(request, env) {
+    const a = await activityImageAuth(request, env);
+    if (a.res) return a.res;
+    let form;
+    try { form = await request.formData(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
+    const faculty = String(form.get('faculty') || '').trim();
+    const allowed = (await isSuperUser(env, a.token)) || (faculty ? await canCreateContent(env, a.token, faculty) : false);
+    if (!allowed) return json({ error: 'مالكش صلاحية تنشر نشاط في الكلية دي.' }, 403);
+    const file = form.get('file');
+    if (!file || typeof file === 'string') return json({ error: 'لا يوجد ملف.' }, 400);
+    const ext = ((file.name || '').match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+    if (!NEWS_MIME[ext] || (file.type && !NEWS_IMG_TYPES.has(file.type))) return json({ error: 'نوع الصورة غير مدعوم. JPG أو PNG أو WebP فقط.' }, 400);
+    if (file.size > NEWS_IMG_MAX) return json({ error: 'الصورة أكبر من 3 ميجابايت. صغّرها وأعد المحاولة.' }, 400);
+    if (!(await magicOk(file))) return json({ error: 'محتوى الملف لا يطابق نوعه. ارفع الصورة الأصلية.' }, 400);
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
+    const key = `activities/${Date.now()}-${rnd}.${ext}`;
+    try { await b2Upload(env, key, new File([await file.arrayBuffer()], key, { type: NEWS_MIME[ext] })); }
+    catch { return json({ error: 'تعذر رفع الصورة إلى التخزين. أعد المحاولة.' }, 502); }
+    return json({ ok: true, key });
+}
+
+async function handleActivityImage(request, url, env) {
+    const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
+    if (await kvLimit(env, `ai:${ip}`, 3000, 3600)) return json({ error: 'محاولات كتير دلوقتي.' }, 429);
+    const key = url.searchParams.get('key') || '';
+    if (!ACT_KEY.test(key)) return json({ error: 'not found' }, 404);
+    const ext = (key.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
+    if (!NEWS_MIME[ext]) return json({ error: 'not found' }, 404);
+    let r = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const a = await b2Authorize(env);
+        r = await fetch(`${a.downloadUrl}/file/${env.B2_BUCKET_NAME}/${key}`, { headers: { Authorization: a.token } });
+        if (r.status === 401) { b2auth = null; continue; }
+        break;
+    }
+    if (!r || !r.ok) return json({ error: 'not found' }, 404);
+    return new Response(r.body, {
+        status: 200,
+        headers: cors({ 'Content-Type': NEWS_MIME[ext], 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' }),
+    });
+}
+
 /* A hard ceiling for the whole project, not per visitor: the mailbox behind the
    forms must not be flooded, and the mail provider has its own daily limit.
    The counter lives in KV and resets with the UTC day. */
@@ -2365,6 +2434,8 @@ export default {
             if (url.pathname === '/files-list' && request.method === 'GET') return await handleFilesList(request, url, env);
             if (url.pathname === '/file-view' && request.method === 'GET') return await handleFileView(request, env, url);
             if (url.pathname === '/news-image-upload' && request.method === 'POST') return await handleNewsImageUpload(request, env);
+            if (url.pathname === '/activity-image-upload' && request.method === 'POST') return await handleActivityImageUpload(request, env);
+            if (url.pathname === '/activity-image' && request.method === 'GET') return await handleActivityImage(request, url, env);
             if (url.pathname === '/news-image-delete' && request.method === 'POST') return await handleNewsImageDelete(request, env);
             if (url.pathname === '/news-image' && request.method === 'GET') return await handleNewsImage(request, url, env);
             if (url.pathname === '/sugg-image-upload' && request.method === 'POST') return await handleSuggImageUpload(request, env);

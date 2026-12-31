@@ -1,6 +1,7 @@
 /* Activities + Alumni data layer. Every rule lives in the database; this file
    calls it and turns the codes it raises into the two sentences the site shows. */
 import { rpc, rest } from './api';
+import { ensureFreshToken, WORKER_BASE } from './auth';
 import { pickLang, currentLang } from './labels';
 import { plural } from './plural';
 
@@ -26,6 +27,10 @@ export interface Activity {
     is_online: boolean; meeting_url: string | null; seats: number | null; join_mode: JoinMode;
     join_url: string | null; contact_name: string | null; contact_email: string | null;
     status: ActivityStatus; review_note: string | null; sort_order: number; owner_id: string | null;
+    /* ٣١ ديسمبر: صورة النشاط — نفس مخزن صور الأخبار، والمفتاح هو اللي بيتحفظ. */
+    cover_path?: string | null;
+    /* ٣١ ديسمبر: وصف الصورة — إجباري لو فيه صورة، زي صور الأخبار. */
+    cover_alt?: string | null;
     is_shared: boolean; created_at: string;
 }
 
@@ -235,6 +240,37 @@ export const committeeLabel = (id: string) => {
     const c = COMMITTEES.find((x) => x.id === id);
     return c ? pickLang(c.en, c.ar) : id;
 };
+/* ------------------------- صور الأنشطة -------------------------
+   ٣١ ديسمبر: نفس قواعد صور الأخبار بالحرف (JPG/PNG/WebP · ٣ ميجا · نفس فحص
+   المحتوى)، وبتتحفظ في نفس المخزن تحت مسار activities/. الرفع بيمشي على
+   الـworker لأنه هو اللي بيكلم التخزين بمفاتيحه. */
+export const ACT_IMG_MAX = 3 * 1024 * 1024;
+export const activityImageUrl = (key: string) => `${WORKER_BASE}/activity-image?key=${encodeURIComponent(key)}`;
+export function validateActivityImage(f: File): string {
+    if (!/^image\/(jpeg|png|webp)$/.test(f.type) || !/\.(jpe?g|png|webp)$/i.test(f.name)) {
+        return pickLang('The image must be a JPG, PNG or WebP.', 'الصورة لازم تكون JPG أو PNG أو WebP.');
+    }
+    if (f.size > ACT_IMG_MAX) return pickLang('The image is larger than 3 MB. Make it smaller and try again.', 'الصورة أكبر من ٣ ميجابايت. صغّرها وجرّب تاني.');
+    if (f.size === 0) return pickLang('The file is empty.', 'الملف فاضي.');
+    return '';
+}
+export async function uploadActivityImage(f: File, faculty: string): Promise<string> {
+    const form = new FormData();
+    form.set('file', f);
+    form.set('faculty', faculty);
+    const at = await ensureFreshToken();
+    const r = await fetch(`${WORKER_BASE}/activity-image-upload`, { method: 'POST', headers: { Authorization: `Bearer ${at}` }, body: form });
+    const data = await r.json().catch(() => ({} as { error?: string; key?: string }));
+    if (!r.ok || !data.key) throw new Error(data.error || pickLang('The image could not be uploaded. Try again.', 'مش قادرين نرفع الصورة. جرّب تاني.'));
+    return data.key;
+}
+/* أيقونة كل لجنة — بتتستخدم لما النشاط مالوش صورة. */
+export const COMMITTEE_ICON: Record<string, string> = {
+    scientific: 'microscope', cultural: 'journal', artistic: 'spark',
+    sports: 'target', social: 'users', scouts: 'globe',
+};
+export const committeeIcon = (id: string) => COMMITTEE_ICON[id] || 'megaphone';
+
 /* القيم دي مطابقة لقيد acr_purpose_chk في القاعدة بالحرف. */
 export const PURPOSE_LABELS: { id: string; en: string; ar: string }[] = [
     { id: 'mentoring', en: 'Mentoring', ar: 'إرشاد' },

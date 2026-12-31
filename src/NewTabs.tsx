@@ -7,12 +7,15 @@ import { pickLang, cityLabel } from './labels';
 import { useLang } from './i18n';
 import { FACULTIES, DEPARTMENTS, PROGRAMS, programsFor } from './data';
 import { useAuth } from './auth';
+import { Link, useParams } from '@app/router';
+import { Icon } from './Icon';
 import { rest, rpc } from './api';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
     newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, alumniSetLinks, alumniSetNames, contactRequest,
     contactList, contactDecide,
     fmtDateTime, fmtDate, postOpportunity,
+    activityImageUrl, committeeIcon,
     PURPOSE_LABELS, type Activity, type AlumniPublic, type MyAlumni, type JoinStatus, type ContactRow,
 } from './newtabs';
 import { graduatesMatchLabel } from './newtabs';
@@ -42,6 +45,20 @@ const when = (iso: string | null) => fmtDateTime(iso);
 
 /* ------------------------------- Activities ------------------------------- */
 
+const ACT_COLS = 'id,faculty,committee,title_en,title_ar,summary_en,summary_ar,body_en,body_ar,starts_at,ends_at,all_day,place,is_online,meeting_url,seats,join_mode,join_url,contact_name,contact_email,status,review_note,sort_order,owner_id,is_shared,cover_path,cover_alt,created_at';
+const ACT_LIST = `/activities?select=${ACT_COLS}&status=eq.published&deleted_at=is.null&order=starts_at.asc&limit=60`;
+
+const actTitle = (a: Activity) => L(a.title_en, a.title_ar || a.title_en);
+const actSummary = (a: Activity) => L(a.summary_en || '', a.summary_ar || a.summary_en || '');
+
+/* ٣١ ديسمبر: صورة النشاط لو صاحب النشاط رفعها، وإلا أيقونة اللجنة. */
+function ActCover({ a, size = 34 }: { a: Activity; size?: number }) {
+    if (a.cover_path) return <img className="azu-news-img" src={activityImageUrl(a.cover_path)} alt={a.cover_alt || ''} loading="lazy" />;
+    return <div className="azu-news-img" style={{ display: 'grid', placeItems: 'center', aspectRatio: '16 / 9' }}>
+        <Icon name={committeeIcon(a.committee)} size={size} />
+    </div>;
+}
+
 export function ActivitiesPage() {
     useLang();
     const auth = useAuth();
@@ -50,51 +67,31 @@ export function ActivitiesPage() {
     const fac = (auth?.user.faculty || '').trim();
     const [rows, setRows] = React.useState<Activity[] | null>(null);
     const [err, setErr] = React.useState('');
-    const [open, setOpen] = React.useState<number | null>(null);
-    const [mine, setMine] = React.useState<Record<number, { id: number; status: JoinStatus }>>({});
-    const [busy, setBusy] = React.useState('');
-    const [msg, setMsg] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
-    const [note, setNote] = React.useState('');
 
-    const loadMine = React.useCallback(async () => {
-        if (!signedIn) return;
-        try {
-            const r = await rest('/activity_join_requests?select=id,activity_id,status');
-            const j = await r.json() as { id: number; activity_id: number; status: JoinStatus }[];
-            const map: Record<number, { id: number; status: JoinStatus }> = {};
-            if (Array.isArray(j)) for (const x of j) map[x.activity_id] = { id: x.id, status: x.status };
-            setMine(map);
-        } catch { /* the list still works without it */ }
+    React.useEffect(() => {
+        let live = true;
+        (async () => {
+            if (!signedIn) { setRows([]); return; }
+            setRows(null); setErr('');
+            try {
+                /* مفيش فلتر كلية في الطلب: سياسة القراءة في القاعدة بترجّع أنشطة كليته
+                   وأي نشاط متعلّم «مشترك» بس. الفلترة مش في الواجهة. */
+                const r = await rest(ACT_LIST);
+                const data = await r.json() as Activity[];
+                if (live) setRows(Array.isArray(data) ? data : []);
+            } catch (e) { if (live) { setRows([]); setErr(newTabError(e)); } }
+        })();
+        return () => { live = false; };
     }, [signedIn]);
 
-    const load = React.useCallback(async (_f: string) => {
-        setRows(null); setErr('');
-        if (!signedIn) { setRows([]); return; }
-        try {
-            /* مفيش فلتر كلية في الطلب: سياسة القراءة في القاعدة بترجّع أنشطة كليته
-               وأي نشاط متعلّم «مشترك» بس. الفلترة مش في الواجهة. */
-            const r = await rest(`/activities?select=id,faculty,committee,title_en,title_ar,summary_en,summary_ar,body_en,body_ar,starts_at,ends_at,all_day,place,is_online,meeting_url,seats,join_mode,join_url,contact_name,contact_email,status,review_note,sort_order,owner_id,is_shared,created_at&status=eq.published&deleted_at=is.null&order=starts_at.asc&limit=60`);
-            const data = await r.json() as Activity[];
-            setRows(Array.isArray(data) ? data : []);
-        } catch (e) { setRows([]); setErr(newTabError(e)); }
-    }, [signedIn]);
-
-    React.useEffect(() => { load(fac); }, [fac, load]);
-    React.useEffect(() => { loadMine(); }, [loadMine]);
-
-    const act = async (key: string, fn: () => Promise<unknown>, okText: string) => {
-        setBusy(key); setMsg(null);
-        try { await fn(); setMsg({ kind: 'ok', text: okText }); await loadMine(); }
-        catch (e) { setMsg({ kind: 'err', text: newTabError(e) }); }
-        finally { setBusy(''); }
-    };
+    const shared = (rows || []).filter((r) => r.is_shared);
 
     return <section className="azu-section azu-flow">
         <div className="azu-kicker">{L('ACTIVITIES', 'الأنشطة')}</div>
         <h2 className="azu-title">{L('Student activities', 'الأنشطة الطلابية')}</h2>
         <p className="azu-intro">{L(
-            'Six committees in your faculty. Everything here is your faculty’s activities.',
-            'ست لجان في كليتك. كل اللي هنا أنشطة كليتك انت.',
+            'Six committees in your faculty. Open a committee to see its activities, then open an activity for the full details.',
+            'ست لجان في كليتك. افتح لجنة تشوف أنشطتها، وبعدها افتح النشاط نفسه للتفاصيل الكاملة.',
         )}</p>
 
         {signedIn && fac && <div className="azu-comm-facrow">
@@ -118,7 +115,6 @@ export function ActivitiesPage() {
 
         {signedIn && fac && <>
             {err && <Err>{err}</Err>}
-            {msg && (msg.kind === 'ok' ? <Note>{msg.text}</Note> : <Err>{msg.text}</Err>)}
             {rows === null && <Note>{L('Loading…', 'بيحمّل…')}</Note>}
 
             {rows !== null && rows.length === 0 && <div className="azu-comm-card is-quiet">
@@ -132,73 +128,212 @@ export function ActivitiesPage() {
             {rows !== null && <div className="azu-comm-grid">
                 {COMMITTEES.map((c) => {
                     const list = rows.filter((r) => !r.is_shared && r.committee === c.id);
-                    return <div key={c.id} className={`azu-comm-card${list.length ? '' : ' is-quiet'}`}>
-                        <h3 className="azu-comm-h">{L(c.en, c.ar)}</h3>
+                    const first = list[0];
+                    return <Link key={c.id} to={`/activities/${c.id}`} className={`azu-comm-card${list.length ? '' : ' is-quiet'}`}>
+                        <span className="azu-comm-pill is-open" style={{ fontSize: 12, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                            <Icon name={committeeIcon(c.id)} size={14} /> {L(c.en, c.ar)}
+                        </span>
                         <p className="azu-comm-p">{L(c.blurbEn, c.blurbAr)}</p>
-                        {list.length === 0
-                            ? (rows.length > 0 ? <p className="azu-comm-fine">{L('Nothing announced yet.', 'لسه مفيش حاجة معلنة.')}</p> : null)
-                            : <ul className="azu-ticks">{list.map((r) => <li key={r.id}>
-                                <button type="button" className="azu-linkbtn" onClick={() => { setOpen(open === r.id ? null : r.id); setNote(''); setMsg(null); }}>
-                                    {L(r.title_en, r.title_ar || r.title_en)}
-                                </button>
-                                {r.starts_at ? <span className="azu-comm-fine"> · <span className="azu-date">{when(r.starts_at)}</span></span> : null}
-                                {mine[r.id] ? <span className={`azu-comm-pill is-${mine[r.id].status === 'approved' ? 'open' : 'paused'}`}> {joinStatusText(mine[r.id].status)}</span> : null}
-                            </li>)}</ul>}
-                    </div>;
+                        <p className="azu-comm-fine">
+                            {list.length
+                                ? L(`${list.length} ${list.length === 1 ? 'activity' : 'activities'}`, `${list.length} نشاط`)
+                                : L('Nothing announced yet.', 'لسه مفيش حاجة معلنة.')}
+                        </p>
+                        {first && <p className="azu-comm-fine">{actTitle(first)}{first.starts_at ? <> · <span className="azu-date">{when(first.starts_at)}</span></> : null}</p>}
+                        <span className="azu-linkbtn">{L('Open the committee', 'افتح اللجنة')} <Icon name="arrow" size={13} /></span>
+                    </Link>;
                 })}
             </div>}
 
-            {rows !== null && rows.some((r) => r.is_shared) && <div className="azu-comm-block">
+            {shared.length > 0 && <div className="azu-comm-block">
                 <h4 className="azu-comm-formh">{L('Shared activities', 'أنشطة مشتركة')}</h4>
                 <p className="azu-comm-fine">{L(
                     'Joint things that bring more than one faculty together, like a guest lecturer.',
                     'حاجات مشتركة بتجمع أكتر من كلية، زي محاضرة لمحاضر ضيف.',
                 )}</p>
-                <ul className="azu-ticks">{rows.filter((r) => r.is_shared).map((r) => <li key={r.id}>
-                    <button type="button" className="azu-linkbtn" onClick={() => { setOpen(open === r.id ? null : r.id); setNote(''); setMsg(null); }}>
-                        {L(r.title_en, r.title_ar || r.title_en)}
-                    </button>
+                <ul className="azu-ticks">{shared.map((r) => <li key={r.id}>
+                    <Link className="azu-linkbtn" to={`/activities/${r.committee}/${r.id}`}>{actTitle(r)}</Link>
                     <span className="azu-comm-fine"> · {facultyLabel(r.faculty)}{r.starts_at ? <> · <span className="azu-date">{when(r.starts_at)}</span></> : null}</span>
                 </li>)}</ul>
             </div>}
-
-            {rows !== null && open !== null && (() => {
-                const a = rows.find((r) => r.id === open);
-                if (!a) return null;
-                const j = mine[a.id];
-                return <div className="azu-comm-block">
-                    <h4 className="azu-comm-formh">{L(a.title_en, a.title_ar || a.title_en)}</h4>
-                    <p className="azu-comm-p">{L(a.summary_en || '', a.summary_ar || a.summary_en || '')}</p>
-                    <ul className="azu-ticks">
-                        <li>{committeeLabel(a.committee)}</li>
-                        {a.starts_at && <li><span className="azu-date">{when(a.starts_at)}</span>{a.ends_at ? <> — <span className="azu-date">{when(a.ends_at)}</span></> : null}</li>}
-                        {a.place && <li>{a.place}</li>}
-                        {a.seats !== null && <li>{L(`Seats: ${a.seats}`, `المقاعد: ${a.seats}`)}</li>}
-                        {a.is_online && a.meeting_url && <li><a href={a.meeting_url} target="_blank" rel="noreferrer">{L('Join online', 'انضم أونلاين')}</a></li>}
-                    </ul>
-                    {a.body_en || a.body_ar ? <p className="azu-comm-p">{L(a.body_en || '', a.body_ar || a.body_en || '')}</p> : null}
-
-                    {a.join_mode === 'request' && !j && <>
-                        <label className="azu-field">{L('Anything the organisers should know? (optional)', 'حاجة تحب المنظمين يعرفوها؟ (اختياري)')}
-                            <input className="azu-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
-                        </label>
-                        <button type="button" className="azu-cbtn primary" disabled={busy === `join${a.id}`}
-                            onClick={() => act(`join${a.id}`, () => joinRequest(a.id, note), L('Request sent. You will see the answer here.', 'الطلب اتبعت. هتشوف الرد هنا.'))}>
-                            {busy === `join${a.id}` ? L('Sending…', 'بيبعت…') : L('Ask to join', 'اطلب الانضمام')}
-                        </button>
-                    </>}
-                    {a.join_mode === 'link' && a.join_url && !j && <a className="azu-cbtn primary" href={a.join_url} target="_blank" rel="noreferrer">{L('Open the group link', 'افتح لينك الجروب')}</a>}
-                    {j && j.status === 'pending' && <button type="button" className="azu-cbtn sm" disabled={busy === `cancel${j.id}`}
-                        onClick={() => act(`cancel${j.id}`, () => joinCancel(j.id), L('Request withdrawn.', 'الطلب اتسحب.'))}>
-                        {L('Withdraw the request', 'اسحب الطلب')}
-                    </button>}
-                    {j && j.status !== 'pending' && <p className="azu-comm-fine">{L(
-                        'The organisers answered this request. Contact them if you need details.',
-                        'المنظمين ردّوا على الطلب ده. كلّمهم لو محتاج تفاصيل.',
-                    )}</p>}
-                </div>;
-            })()}
         </>}
+    </section>;
+}
+
+/* ---------------------- لجنة واحدة: أنشطتها ---------------------- */
+
+export function CommitteeActivitiesPage() {
+    useLang();
+    const auth = useAuth();
+    const signedIn = !!auth?.user?.id;
+    const { committee = '' } = useParams();
+    const def = COMMITTEES.find((c) => c.id === committee);
+    const [rows, setRows] = React.useState<Activity[] | null>(null);
+    const [err, setErr] = React.useState('');
+
+    React.useEffect(() => {
+        let live = true;
+        (async () => {
+            if (!signedIn || !def) { setRows([]); return; }
+            setRows(null); setErr('');
+            try {
+                const r = await rest(ACT_LIST);
+                const data = await r.json() as Activity[];
+                if (live) setRows((Array.isArray(data) ? data : []).filter((a) => a.committee === committee));
+            } catch (e) { if (live) { setRows([]); setErr(newTabError(e)); } }
+        })();
+        return () => { live = false; };
+    }, [signedIn, committee, def]);
+
+    if (!def) return <section className="azu-section azu-flow">
+        <h2 className="azu-title">{L('That committee is not there', 'اللجنة دي مش موجودة')}</h2>
+        <p className="azu-intro">{L('Go back to the activities page and pick one of the six committees.', 'ارجع لصفحة الأنشطة واختار واحدة من الست لجان.')}</p>
+        <Link className="azu-cbtn primary" to="/activities">{L('All committees', 'كل اللجان')}</Link>
+    </section>;
+
+    return <section className="azu-section azu-flow">
+        <div className="azu-comm-facrow" style={{ justifyContent: 'space-between' }}>
+            <Link className="azu-linkbtn" to="/activities"><Icon name="back" size={14} /> {L('All committees', 'كل اللجان')}</Link>
+        </div>
+        <div className="azu-kicker" style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+            <Icon name={committeeIcon(def.id)} size={14} /> {L('ACTIVITIES', 'الأنشطة')}
+        </div>
+        <h2 className="azu-title">{L(def.en, def.ar)}</h2>
+        <p className="azu-intro">{L(def.blurbEn, def.blurbAr)}</p>
+
+        {err && <Err>{err}</Err>}
+        {rows === null && <Note>{L('Loading…', 'بيحمّل…')}</Note>}
+        {rows !== null && rows.length === 0 && <div className="azu-comm-card is-quiet">
+            <h3 className="azu-comm-h">{L('Nothing announced in this committee yet', 'لسه مفيش حاجة معلنة في اللجنة دي')}</h3>
+            <p className="azu-comm-p">{L('As soon as this committee publishes an activity it shows here.', 'أول ما اللجنة دي تنشر نشاط هيظهر هنا.')}</p>
+        </div>}
+
+        {rows !== null && rows.length > 0 && <div className="azu-news-grid">
+            {rows.map((a) => <Link key={a.id} to={`/activities/${a.committee}/${a.id}`} className="azu-news-card" style={{ textDecoration: 'none' }}>
+                <ActCover a={a} />
+                <div className="azu-news-body">
+                    <div className="azu-news-meta">
+                        <span className="azu-chip">{committeeLabel(a.committee)}</span>
+                        {a.starts_at && <span className="azu-news-date azu-date">{when(a.starts_at)}</span>}
+                    </div>
+                    <div className="azu-news-title" dir="auto">{actTitle(a)}</div>
+                    {actSummary(a) && <p className="azu-news-text" dir="auto">{actSummary(a)}</p>}
+                    {a.place && <p className="azu-comm-fine" dir="auto">{a.place}</p>}
+                </div>
+            </Link>)}
+        </div>}
+    </section>;
+}
+
+/* ---------------------- نشاط واحد: التفاصيل ---------------------- */
+
+export function ActivityDetailPage() {
+    useLang();
+    const auth = useAuth();
+    const signedIn = !!auth?.user?.id;
+    const { committee = '', id = '' } = useParams();
+    const [a, setA] = React.useState<Activity | null>(null);
+    const [err, setErr] = React.useState('');
+    const [missing, setMissing] = React.useState(false);
+    const [mine, setMine] = React.useState<{ id: number; status: JoinStatus } | null>(null);
+    const [note, setNote] = React.useState('');
+    const [busy, setBusy] = React.useState('');
+    const [msg, setMsg] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+
+    const loadMine = React.useCallback(async () => {
+        if (!signedIn || !id) return;
+        try {
+            const r = await rest(`/activity_join_requests?select=id,activity_id,status&activity_id=eq.${encodeURIComponent(id)}`);
+            const j = await r.json() as { id: number; activity_id: number; status: JoinStatus }[];
+            setMine(Array.isArray(j) && j.length ? { id: j[0].id, status: j[0].status } : null);
+        } catch { /* التفاصيل بتشتغل من غيرها */ }
+    }, [signedIn, id]);
+
+    React.useEffect(() => {
+        let live = true;
+        (async () => {
+            setA(null); setErr(''); setMissing(false);
+            if (!signedIn || !id) return;
+            try {
+                const r = await rest(`/activities?select=${ACT_COLS}&id=eq.${encodeURIComponent(id)}&deleted_at=is.null&limit=1`);
+                const data = await r.json() as Activity[];
+                if (!live) return;
+                if (!Array.isArray(data) || !data.length) { setMissing(true); return; }
+                setA(data[0]);
+            } catch (e) { if (live) setErr(newTabError(e)); }
+        })();
+        return () => { live = false; };
+    }, [signedIn, id]);
+
+    React.useEffect(() => { void loadMine(); }, [loadMine]);
+
+    const act = async (key: string, fn: () => Promise<unknown>, okText: string) => {
+        setBusy(key); setMsg(null);
+        try { await fn(); setMsg({ kind: 'ok', text: okText }); await loadMine(); }
+        catch (e) { setMsg({ kind: 'err', text: newTabError(e) }); }
+        finally { setBusy(''); }
+    };
+
+    const back = `/activities/${committee || (a?.committee || '')}`;
+
+    if (!signedIn) return <section className="azu-section azu-flow">
+        <h2 className="azu-title">{L('Sign in to see this activity', 'سجّل الدخول عشان تشوف النشاط ده')}</h2>
+        <Link className="azu-cbtn primary" to="/activities">{L('All committees', 'كل اللجان')}</Link>
+    </section>;
+
+    return <section className="azu-section azu-flow">
+        <div className="azu-comm-facrow" style={{ justifyContent: 'space-between' }}>
+            <Link className="azu-linkbtn" to={back}><Icon name="back" size={14} /> {L('Back to the committee', 'رجوع للجنة')}</Link>
+        </div>
+
+        {err && <Err>{err}</Err>}
+        {!a && !err && !missing && <Note>{L('Loading…', 'بيحمّل…')}</Note>}
+        {missing && <div className="azu-comm-card is-quiet">
+            <h3 className="azu-comm-h">{L('This activity is not available', 'النشاط ده مش متاح')}</h3>
+            <p className="azu-comm-p">{L('It may have been taken down, or it is not published yet.', 'ممكن يكون اتشال، أو لسه متنشرش.')}</p>
+            <Link className="azu-cbtn primary" to="/activities">{L('All committees', 'كل اللجان')}</Link>
+        </div>}
+
+        {a && <article className="azu-news-card" style={{ marginTop: 12 }}>
+            <ActCover a={a} size={44} />
+            <div className="azu-news-body">
+                <div className="azu-news-meta">
+                    <span className="azu-chip">{committeeLabel(a.committee)}</span>
+                    {a.starts_at && <span className="azu-news-date azu-date">{when(a.starts_at)}</span>}
+                </div>
+                <h1 className="azu-news-title" dir="auto" style={{ fontSize: 24 }}>{actTitle(a)}</h1>
+                <ul className="azu-ticks">
+                    {a.starts_at && <li><span className="azu-date">{when(a.starts_at)}</span>{a.ends_at ? <> — <span className="azu-date">{when(a.ends_at)}</span></> : null}</li>}
+                    {a.place && <li>{a.place}</li>}
+                    {a.is_online && a.meeting_url && <li><a href={a.meeting_url} target="_blank" rel="noreferrer">{L('Join online', 'انضم أونلاين')}</a></li>}
+                    {a.seats !== null && <li>{L(`Seats: ${a.seats}`, `المقاعد: ${a.seats}`)}</li>}
+                </ul>
+                {actSummary(a) && <p className="azu-news-text" dir="auto">{actSummary(a)}</p>}
+                {(a.body_en || a.body_ar) && <p className="azu-comm-p" dir="auto">{L(a.body_en || '', a.body_ar || a.body_en || '')}</p>}
+
+                {msg && (msg.kind === 'ok' ? <Note>{msg.text}</Note> : <Err>{msg.text}</Err>)}
+
+                {a.join_mode === 'request' && !mine && <>
+                    <label className="azu-field">{L('Anything the organisers should know? (optional)', 'حاجة تحب المنظمين يعرفوها؟ (اختياري)')}
+                        <input className="azu-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
+                    </label>
+                    <button type="button" className="azu-cbtn primary" disabled={busy === `join${a.id}`}
+                        onClick={() => act(`join${a.id}`, () => joinRequest(a.id, note), L('Request sent. You will see the answer here.', 'الطلب اتبعت. هتشوف الرد هنا.'))}>
+                        {busy === `join${a.id}` ? L('Sending…', 'بيبعت…') : L('Ask to join', 'اطلب الانضمام')}
+                    </button>
+                </>}
+                {a.join_mode === 'link' && a.join_url && !mine && <a className="azu-cbtn primary" href={a.join_url} target="_blank" rel="noreferrer">{L('Open the group link', 'افتح لينك الجروب')}</a>}
+                {mine && mine.status === 'pending' && <button type="button" className="azu-cbtn sm" disabled={busy === `cancel${mine.id}`}
+                    onClick={() => act(`cancel${mine.id}`, () => joinCancel(mine.id), L('Request withdrawn.', 'الطلب اتسحب.'))}>
+                    {L('Withdraw the request', 'اسحب الطلب')}
+                </button>}
+                {mine && mine.status !== 'pending' && <p className="azu-comm-fine">{joinStatusText(mine.status)} · {L(
+                    'The organisers answered this request. Contact them if you need details.',
+                    'المنظمين ردّوا على الطلب ده. كلّمهم لو محتاج تفاصيل.',
+                )}</p>}
+                {a.join_mode === 'none' && <p className="azu-comm-fine">{L('No joining needed for this one — just come.', 'النشاط ده مش محتاج انضمام — تعالى بس.')}</p>}
+            </div>
+        </article>}
     </section>;
 }
 

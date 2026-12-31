@@ -116,6 +116,9 @@ import type { BatchLinks } from './batchLinks';
 import { MobileNav, SearchOverlay, TopNavLinks, SignInLink } from './nav';
 const CommunityPage = lazyChunk(() => import('./Community').then(m => ({ default: m.CommunityPage })));
 const ActivitiesPage = lazyChunk(() => import('./NewTabs').then(m => ({ default: m.ActivitiesPage })));
+/* ٣١ ديسمبر: اللجنة لوحدها، والنشاط لوحده — الضغط بيتنقل لصفحة مش بيفتح سطر. */
+const CommitteeActivitiesPage = lazyChunk(() => import('./NewTabs').then(m => ({ default: m.CommitteeActivitiesPage })));
+const ActivityDetailPage = lazyChunk(() => import('./NewTabs').then(m => ({ default: m.ActivityDetailPage })));
 const AlumniPage = lazyChunk(() => import('./NewTabs').then(m => ({ default: m.AlumniPage })));
 import { useSite, siteText, switchOn, progCfg, newsSeeded } from './siteStore';
 import { t, useLang, readLang } from './i18n';
@@ -1780,6 +1783,8 @@ export function MemberApp() {
                 <Route path="/experiences" element={<SectionGate k="experiences"><ExperiencesPage /></SectionGate>} />
                 <Route path="/community" element={<SectionGate k="community"><CommunityPage /></SectionGate>} />
                 <Route path="/activities" element={<SectionGate k="activities"><ActivitiesPage /></SectionGate>} />
+                <Route path="/activities/:committee" element={<SectionGate k="activities"><CommitteeActivitiesPage /></SectionGate>} />
+                <Route path="/activities/:committee/:id" element={<SectionGate k="activities"><ActivityDetailPage /></SectionGate>} />
                 <Route path="/alumni" element={<SectionGate k="alumni"><AlumniPage /></SectionGate>} />
                 <Route path="/about" element={<section className="azu-section azu-flow">
                     <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: t('nav.about') }]} />
