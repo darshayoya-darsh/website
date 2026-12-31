@@ -77,8 +77,8 @@ const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; n
     /* ٣١ ديسمبر: مصطفى قرر إن مراقب الأدوات شغال: أداة واحدة يختارها وبصلاحية كاملة
        عليها. الفورم كان لسه مقفول عليه ومكتوب «موقوف مؤقتًا». */
     { id: 'tools', ar: 'مراقب الأدوات', en: 'Tools observer', tab: 'tools',
-      noteAr: 'موقوف مؤقتًا: تاب الأدوات في اللوحة للعرض بس، فمفيش إجراء للمراقب هنا لحد ما تتبني شاشات تحرير.',
-      noteEn: 'Paused for now: the Tools tab in the panel is read-only, so there is nothing for an observer to do until editing screens exist.' },
+      noteAr: 'أداة واحدة: المراقب بيشرف على تاب الأداة اللي تختارها.',
+      noteEn: 'One tool: the observer looks after the tab of the tool you pick.' },
 ];
 
 export function AdminObservers() {
@@ -159,7 +159,14 @@ export function AdminObservers() {
 
     const needFaculty = duty === 'activities';
     const needCommittee = duty === 'activities' && !!pos.committee;
-    const ready = duty !== 'tools' && email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee);
+    /* ٣١ ديسمبر: الشرط `duty !== 'tools'` كان بيخلّي زرار الإضافة مقفول دايمًا لمراقب
+       الأدوات، والرسالة بتطلع «لسه ناقص:» من غير ما تسمّي حقل — لأن مفيش حقل ناقص فعلًا. */
+    const ready = email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee);
+    /* ٣١ ديسمبر: الرسالة لازم تسمّي الحقل دايمًا — لو مفيش حقل ناقص ما ينفعش تطلع فاضية. */
+    const missing = [
+        !email.includes('@') && pickLang('the observer email', 'إيميل المراقب'),
+        needFaculty && !faculty && pickLang('the faculty', 'الكلية'),
+    ].filter(Boolean) as string[];
 
     /* ٢٨ ديسمبر (بند ١٥): قايمة المناصب الحالية تحت الفورم، عشان السوبر أدمن يتأكد من
        الإضافة في نفس المكان بدل ما يروح شاشة تانية. */
@@ -243,10 +250,8 @@ export function AdminObservers() {
 
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-note" style={{ fontWeight: 600 }}>{ok}</p>}
-        {!ready && <p className="azu-admin-err" role="alert">{pickLang('Still needed: ', 'لسه ناقص: ')}{[
-            !email.includes('@') && pickLang('the observer email', 'إيميل المراقب'),
-            needFaculty && !faculty && pickLang('the faculty', 'الكلية'),
-        ].filter(Boolean).join(pickLang(' · ', ' · '))}</p>}
+        {!ready && <p className="azu-admin-err" role="alert">{pickLang('Still needed: ', 'لسه ناقص: ')}
+            {missing.length ? missing.join(pickLang(' · ', ' · ')) : pickLang('the observer email', 'إيميل المراقب')}</p>}
 
         <button type="button" className="azu-btn azu-btn-primary" disabled={!ready || busy} onClick={add}>
             {busy ? pickLang('Adding…', 'بيتضاف…') : pickLang('Add observer', 'إضافة مراقب')}

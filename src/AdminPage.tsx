@@ -56,6 +56,21 @@ const progName = (id: string) => { const p = PROGRAMS.find((x) => x.id === id); 
 const trackName = (category: string, id: string) => category === 'special' ? progName(id) : deptName(id);
 const trackKind = (category: string) => category === 'special' ? tr('adm.t.programme') : tr('adm.t.department');
 const kindName = (id: string) => { const c = getResCats().find((k) => k.id === id); if (c) return catLabel(c); const fallback = FILE_KINDS.find((k) => k.id === id); if (fallback && id !== 'other') return pickLang(fallback.en, fallback.ar); if (id === 'other') return pickLang('Other', 'أخرى'); if (id === 'sched_lecture') return pickLang('Lecture schedule', 'جدول المحاضرات'); if (id === 'sched_exam') return pickLang('Exam schedule', 'جدول الامتحانات'); return id; };
+/* ٣١ ديسمبر: أقسام بتيجي من «إضافة مراقب» ومش في SECTION_DEFS (زي community)،
+   فكانت بتطلع على الشاشة بالمعرّف الخام. الاسم العربي هنا للعرض بس — مش بيوسّع
+   اختيارات التعيين في SECTION_DEFS. */
+const SECTION_LABEL_FALLBACK: Record<string, { ar: string; en: string }> = {
+    community: { ar: 'المجتمع', en: 'Community' },
+    alumni: { ar: 'الخريجين', en: 'Alumni' },
+    activities: { ar: 'الأنشطة الطلابية', en: 'Activities' },
+    tools: { ar: 'الأدوات', en: 'Tools' },
+};
+const sectionName = (id: string) => {
+    const sec = SECTION_DEFS.find((x) => x.id === id);
+    if (sec) return pickLang(sec.en, sec.ar);
+    const fb = SECTION_LABEL_FALLBACK[id];
+    return fb ? pickLang(fb.en, fb.ar) : id;
+};
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
     /* القاعدة بتسمح بـ scope = committee / item / all، ونوع Scope في admin.ts
@@ -64,7 +79,7 @@ const scopeLabel = (g: Grant) => {
     if (g.scope === 'section') {
         const sec = SECTION_DEFS.find((x) => x.id === (g.section || ''));
         const it = sec?.items?.find((x) => x.id === (g.item || ''));
-        const secName = sec ? pickLang(sec.en, sec.ar) : (g.section || '');
+        const secName = sec ? pickLang(sec.en, sec.ar) : sectionName(g.section || '');
         return it ? `${secName} · ${pickLang(it.en, it.ar)}` : secName;
     }
     if (g.scope === 'faculty') return g.kind === 'family_officer'
@@ -76,7 +91,7 @@ const scopeLabel = (g: Grant) => {
     if (sc === 'item' || sc === 'all') {
         const sec = SECTION_DEFS.find((x) => x.id === (g.section || ''));
         const it = sec?.items?.find((x) => x.id === (g.item || ''));
-        const secName = sec ? pickLang(sec.en, sec.ar) : (g.section || '');
+        const secName = sec ? pickLang(sec.en, sec.ar) : sectionName(g.section || '');
         return it ? `${secName} · ${pickLang(it.en, it.ar)}` : secName;
     }
     if (g.scope === 'track') return `${trackKind(cat)} ${trackName(cat, g.track || '')} — ${facultyName(g.faculty)}`;
