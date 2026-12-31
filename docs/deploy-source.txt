@@ -4,11 +4,13 @@ live deploy    : (this commit)  2026-12-31 00:32 UTC
 live bundle    : index-CZmhf_qK.js
 source commit  : cda3c8c25 (admin observers: remove button, corrected scope labels, responsibility name)
 source branch  : release/2026-12-28 (cda3c8c25)
-trial bundle   : index-D0YQVA5D.js (source 1e6519a4d)
-trial source   : 1e6519a4d (trial only; live untouched)
+trial bundle   : index-iHpd3QWP.js (source 9320dcf67)
+trial source   : 9320dcf67 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - activities (trial): the bell item retries the row jump for a few seconds while the
+    panel renders the row, so it scrolls and highlights instead of only switching tab.
   - activities (trial): the owner reads his own rows (draft and rejected), a rejected
     activity goes back to draft by its owner without publish rights, the family head
     gets «نشاط مستني مراجعتك» in the admin bell computed from status, the bell opens the
