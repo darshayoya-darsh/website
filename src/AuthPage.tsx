@@ -146,12 +146,6 @@ export function AuthPage() {
            من غير كده submitRef.current كان بيتنادى على شاشة تانية. */
         capTimer.current = window.setTimeout(() => { capTimer.current = null; void submitRef.current?.(); }, 0);
     }, []);
-    /* ١ يناير ٢٠٢٧: capPending كان بيعدّي بين شاشة الدخول وشاشة استعادة كلمة السر
-       وشاشة الحساب الجديد، فكان ممكن يعمل إرسال مش في مكانه. بيتصفّر مع أي تبديل. */
-    React.useEffect(() => () => {
-        capPending.current = false;
-        if (capTimer.current !== null) { clearTimeout(capTimer.current); capTimer.current = null; }
-    }, [mode, reset]);
     /* الصندوق وصل متأخر: الرسالة اللي بتقول «مش عارف يتحمّل» بتتشال لوحدها. */
     React.useEffect(() => onCaptchaReady(() => {
         if (!capPending.current) return;
@@ -164,6 +158,14 @@ export function AuthPage() {
     React.useEffect(() => { if (confirmSent) setWait(60); }, [confirmSent]);
     /* Forgot password: 'email' -> 'code' -> 'new'. */
     const [reset, setReset] = React.useState<null | 'email' | 'code' | 'new'>(null);
+    /* ١ يناير ٢٠٢٧: capPending كان بيعدّي بين شاشة الدخول وشاشة استعادة كلمة السر
+       وشاشة الحساب الجديد، فكان ممكن يعمل إرسال مش في مكانه. بيتصفّر مع أي تبديل.
+       (المكان هنا بعد تعريف reset مش قبله — قبل كده كان بيكسر الصفحة كلها
+       بـReferenceError وقت الرسم، لأن reset لسه ما اتعرفش.) */
+    React.useEffect(() => () => {
+        capPending.current = false;
+        if (capTimer.current !== null) { clearTimeout(capTimer.current); capTimer.current = null; }
+    }, [mode, reset]);
     const [rTok, setRTok] = React.useState<{ at: string; rt: string } | null>(null);
     const [resetDone, setResetDone] = React.useState(false);
     const [otherSessions, setOtherSessions] = React.useState<'ok' | 'fail' | null>(null);
