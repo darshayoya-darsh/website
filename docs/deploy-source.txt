@@ -4,8 +4,8 @@ live deploy    : (this commit)  2026-12-31 23:15 UTC
 live bundle    : index-vaaJouC2.js
 source commit  : f9e4e3956 (ee236e869 + three login-fix commits + the ordering fix)
 source branch  : live-login-fix-20270101 (not merged into release)
-trial bundle   : index-BVwHH-Bg.js (source 1cb7f4a0f)
-trial source   : 1cb7f4a0f (trial only; live untouched)
+trial bundle   : index-BVwHH-Bg.js (source 0183f6205)
+trial source   : 0183f6205 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
