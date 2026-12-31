@@ -1,14 +1,17 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-31 23:15 UTC
-live bundle    : index-vaaJouC2.js
-source commit  : f9e4e3956 (ee236e869 + three login-fix commits + the ordering fix)
+live deploy    : (this commit)  2026-12-31 23:37 UTC
+live bundle    : index-r_3wFj1o.js
+source commit  : live-login-fix-20270101 (login fix + six slogans removed)
 source branch  : live-login-fix-20270101 (not merged into release)
 trial bundle   : index-BVwHH-Bg.js (source 0183f6205)
 trial source   : 0183f6205 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - copy (live): six slogan/filler lines removed from the home page and footer.
+  - cache note: old hashed assets are kept in gh-pages (index.html is cached ~10 min, so a
+    stale page can still request its old bundle). index-vaaJouC2.js stays available.
   - copy (trial): the home slogan line (STUDY · RESEARCH · GROW · BELONG / ادرس · ابحث ·
     انمُ · انتمِ), the hero quote, the eyebrow, the hero paragraph, the explore/news leads
     and the footer slogan are removed. "Pick a section." stays (it is an instruction).
