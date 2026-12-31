@@ -4,14 +4,14 @@ live deploy    : (this commit)  2026-12-31 23:15 UTC
 live bundle    : index-vaaJouC2.js
 source commit  : f9e4e3956 (ee236e869 + three login-fix commits + the ordering fix)
 source branch  : live-login-fix-20270101 (not merged into release)
-trial bundle   : index-CwhBKoP4.js (source 58c477551)
-trial source   : 58c477551 (trial only; live untouched)
+trial bundle   : index-BVwHH-Bg.js (source 1cb7f4a0f)
+trial source   : 1cb7f4a0f (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
   - copy (trial): the home slogan line (STUDY · RESEARCH · GROW · BELONG / ادرس · ابحث ·
     انمُ · انتمِ), the hero quote, the eyebrow, the hero paragraph, the explore/news leads
-    and the footer slogan are removed. Nothing else changed.
+    and the footer slogan are removed. "Pick a section." stays (it is an instruction).
   - live deploy (2027-01-01 23:15 UTC): rebuilt with the correct /website/ base after the
     previous copy went out with a root base (assets 404). Verify index.html points at
     /website/assets/ before pushing — this is the check that was missed.
