@@ -1,20 +1,14 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-31 23:06 UTC
-live bundle    : index-fhbmW_DM.js
-source commit  : b30792bea (release/2026-12-28 ee236e869 + the three login-fix commits)
-source branch  : live-login-fix-20270101 (not merged into release)
+live deploy    : (this commit)  2026-12-31 22:57 UTC
+live bundle    : index-DcjS95nV.js
+source commit  : ee236e869 (captcha 45 s + activities UI/detail/admin thumb, worker routes)
+source branch  : release/2026-12-28 (ee236e869)
 trial bundle   : index-DgtqlATy.js (source ee236e869)
 trial source   : ee236e869 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
-  - live deploy (2027-01-01): the three login-fix commits cherry-picked on top of
-    release/2026-12-28 ee236e869, so live keeps the activities work and gains the fix.
-  - auth (live): the pending captcha submit is dropped when the mode or the reset screen
-    changes, the reset flow says "press Send code again" instead of promising an automatic
-    continue, a script that arrives after the 45 s window clears the failure, and the box
-    re-renders itself when it arrives late.
   - live deploy (2027-01-01): worker azu-science-agent first (activity image routes,
     version 1997d03d), then this site build from release/2026-12-28 ee236e869.
   - auth (live): captcha slow-load window is 45 s (was 8 s), no sign-in is sent without a
