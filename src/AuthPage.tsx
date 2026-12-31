@@ -133,6 +133,7 @@ export function AuthPage() {
     /* ٣٠ ديسمبر ٢٠٢٦: الضغط على «دخول» والصندوق لسه بيحمّل مش فشل. بنطمّن الطالب،
        بنسيب الزرار شغال، وأول ما الصندوق يوصل والتوكن ييجي بنكمّل الدخول لوحده. */
     const capPending = React.useRef(false);
+    const capTimer = React.useRef<number | null>(null);
     const submitRef = React.useRef<null | (() => Promise<void>)>(null);
     const onCaptchaToken = React.useCallback((tk: string) => {
         capTokRef.current = tk;
@@ -141,8 +142,16 @@ export function AuthPage() {
         capPending.current = false;
         setErr('');
         setErrPair(null);
-        setTimeout(() => { void submitRef.current?.(); }, 0);
+        /* ١ يناير ٢٠٢٧: المؤقت محفوظ عشان يتلغي لو الشاشة اتغيّرت قبل ما يشتغل —
+           من غير كده submitRef.current كان بيتنادى على شاشة تانية. */
+        capTimer.current = window.setTimeout(() => { capTimer.current = null; void submitRef.current?.(); }, 0);
     }, []);
+    /* ١ يناير ٢٠٢٧: capPending كان بيعدّي بين شاشة الدخول وشاشة استعادة كلمة السر
+       وشاشة الحساب الجديد، فكان ممكن يعمل إرسال مش في مكانه. بيتصفّر مع أي تبديل. */
+    React.useEffect(() => () => {
+        capPending.current = false;
+        if (capTimer.current !== null) { clearTimeout(capTimer.current); capTimer.current = null; }
+    }, [mode, reset]);
     /* الصندوق وصل متأخر: الرسالة اللي بتقول «مش عارف يتحمّل» بتتشال لوحدها. */
     React.useEffect(() => onCaptchaReady(() => {
         if (!capPending.current) return;
@@ -182,8 +191,11 @@ export function AuthPage() {
                 const capState = await ensureCaptcha();
                 setBusy(false);
                 if (capState === 'failed') { setErr(pickLang('The verification box could not load. Check your connection and try again.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.')); return; }
-                if (capState === 'loading') { setErr(pickLang('The verification box is still loading. It will carry on by itself once it arrives.', 'صندوق التحقق لسه بيحمّل. هيكمّل لوحده أول ما يوصل.')); return; }
-                setErr(pickLang('The verification box is ready. Press again to continue.', 'صندوق التحقق جاهز. اضغط تاني عشان تكمّل.'));
+                /* ١ يناير ٢٠٢٧: في مسار استعادة كلمة السر مفيش إرسال تلقائي لما التوكن يوصل —
+                   كل ضغطة «ابعت الكود» بتبعت إيميل، فمش صح تتبعت لوحدها بعد ما المستخدم يمشي.
+                   فالرسالة هنا بتقول الحقيقة: استنى الضغط تاني، بدل ما توعد بحاجة مش بتحصل. */
+                if (capState === 'loading') { setErr(pickLang('The verification box is still loading. Press "Send code" again once it appears.', 'صندوق التحقق لسه بيحمّل. اضغط «ابعت الكود» تاني أول ما يظهر.')); return; }
+                setErr(pickLang('The verification box is ready. Press "Send code" again to continue.', 'صندوق التحقق جاهز. اضغط «ابعت الكود» تاني عشان تكمّل.'));
                 return;
             }
             setErr(captchaFailed()
