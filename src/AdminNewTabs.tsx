@@ -89,7 +89,7 @@ export function AdminActivities() {
     const load = React.useCallback(async (f: string) => {
         setRows(null); setErr('');
         try {
-            const r = await rest(`/activities?select=id,faculty,committee,title_en,title_ar,summary_en,summary_ar,body_en,body_ar,starts_at,ends_at,all_day,place,is_online,meeting_url,seats,join_mode,join_url,contact_name,contact_email,status,review_note,sort_order,owner_id,created_at&faculty=eq.${f}&deleted_at=is.null&order=committee.asc,sort_order.asc&limit=200`);
+            const r = await rest(`/activities?select=id,faculty,committee,title_en,title_ar,summary_en,summary_ar,body_en,body_ar,starts_at,ends_at,all_day,place,is_online,meeting_url,seats,join_mode,join_url,contact_name,contact_email,status,review_note,sort_order,owner_id,cover_path,cover_alt,created_at&faculty=eq.${f}&deleted_at=is.null&order=committee.asc,sort_order.asc&limit=200`);
             const j = await r.json() as Activity[];
             setRows(Array.isArray(j) ? j : []);
         } catch (e) { setErr(newTabError(e)); }
