@@ -4,7 +4,7 @@ live deploy    : (this commit)  2026-12-31 00:19 UTC
 live bundle    : index-hivd0shS.js
 source commit  : 344b93805 (two bells + admin notif scope; activities position panels fix)
 source branch  : captcha-slowload-20261230, two commits on top of release/2026-12-28 8eb63ea70
-trial bundle   : index-B6RsiETJ.js (source 344b93805)
+trial bundle   : index-uez6eOU1.js (source 021b0e0ff)
 trial source   : 86ee1c23
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
