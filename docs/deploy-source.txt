@@ -4,11 +4,14 @@ live deploy    : (this commit)  2026-12-31 00:32 UTC
 live bundle    : index-CZmhf_qK.js
 source commit  : cda3c8c25 (admin observers: remove button, corrected scope labels, responsibility name)
 source branch  : release/2026-12-28 (cda3c8c25)
-trial bundle   : index-iHpd3QWP.js (source 9320dcf67)
-trial source   : 9320dcf67 (trial only; live untouched)
+trial bundle   : index-BEQESQYH.js (source 79e02a756)
+trial source   : 79e02a756 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - i18n (trial): the position name in the English interface reads "Family head" /
+    "Committee secretary" instead of the Arabic label, and the activity bell title uses
+    the interface language (title_en / title_ar from the notification meta).
   - activities (trial): the bell item retries the row jump for a few seconds while the
     panel renders the row, so it scrolls and highlights instead of only switching tab.
   - activities (trial): the owner reads his own rows (draft and rejected), a rejected
