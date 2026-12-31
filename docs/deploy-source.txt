@@ -1,14 +1,21 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-31 00:32 UTC
-live bundle    : index-CZmhf_qK.js
-source commit  : cda3c8c25 (admin observers: remove button, corrected scope labels, responsibility name)
-source branch  : release/2026-12-28 (cda3c8c25)
+live deploy    : (this commit)  2026-12-31 22:57 UTC
+live bundle    : index-DcjS95nV.js
+source commit  : ee236e869 (captcha 45 s + activities UI/detail/admin thumb, worker routes)
+source branch  : release/2026-12-28 (ee236e869)
 trial bundle   : index-DgtqlATy.js (source ee236e869)
 trial source   : ee236e869 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - live deploy (2027-01-01): worker azu-science-agent first (activity image routes,
+    version 1997d03d), then this site build from release/2026-12-28 ee236e869.
+  - auth (live): captcha slow-load window is 45 s (was 8 s), no sign-in is sent without a
+    token, and a widget that arrives late clears the failure message.
+  - activities (live): committee cards open their activities, each activity shows its
+    photo and a detail page; admin form uploads a photo with a required description and
+    the admin list shows the thumbnail; a missing photo is a 132px block, not 600px.
   - admin activities (trial): the list select now asks for cover_path and cover_alt, so the
     row thumbnail shows.
   - activities (trial): an activity with no photo shows a 132px block instead of a
