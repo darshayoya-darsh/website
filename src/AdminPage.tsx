@@ -66,10 +66,12 @@ const SECTION_LABEL_FALLBACK: Record<string, { ar: string; en: string }> = {
     tools: { ar: 'الأدوات', en: 'Tools' },
 };
 const sectionName = (id: string) => {
-    const sec = SECTION_DEFS.find((x) => x.id === id);
-    if (sec) return pickLang(sec.en, sec.ar);
+    /* الأسماء هنا بتغلب SECTION_DEFS لأن أسماءها العربية كانت ناقلة صوتيًا
+       («تولز» · «خريجين»)، وده سطر النطاق اللي المراقب بيقراه. */
     const fb = SECTION_LABEL_FALLBACK[id];
-    return fb ? pickLang(fb.en, fb.ar) : id;
+    if (fb) return pickLang(fb.en, fb.ar);
+    const sec = SECTION_DEFS.find((x) => x.id === id);
+    return sec ? pickLang(sec.en, sec.ar) : id;
 };
 const scopeLabel = (g: Grant) => {
     const cat = g.category || 'basic';
@@ -79,7 +81,7 @@ const scopeLabel = (g: Grant) => {
     if (g.scope === 'section') {
         const sec = SECTION_DEFS.find((x) => x.id === (g.section || ''));
         const it = sec?.items?.find((x) => x.id === (g.item || ''));
-        const secName = sec ? pickLang(sec.en, sec.ar) : sectionName(g.section || '');
+        const secName = sectionName(g.section || '');
         return it ? `${secName} · ${pickLang(it.en, it.ar)}` : secName;
     }
     if (g.scope === 'faculty') return g.kind === 'family_officer'
@@ -91,7 +93,7 @@ const scopeLabel = (g: Grant) => {
     if (sc === 'item' || sc === 'all') {
         const sec = SECTION_DEFS.find((x) => x.id === (g.section || ''));
         const it = sec?.items?.find((x) => x.id === (g.item || ''));
-        const secName = sec ? pickLang(sec.en, sec.ar) : sectionName(g.section || '');
+        const secName = sectionName(g.section || '');
         return it ? `${secName} · ${pickLang(it.en, it.ar)}` : secName;
     }
     if (g.scope === 'track') return `${trackKind(cat)} ${trackName(cat, g.track || '')} — ${facultyName(g.faculty)}`;
