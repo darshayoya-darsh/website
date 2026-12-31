@@ -94,7 +94,13 @@ function loadCaptcha(): Promise<HCaptchaApi | null> {
     loader = new Promise((resolve) => {
         let settled = false;
         const done = () => {
-            if (settled) return;
+            /* ١ يناير ٢٠٢٧: لو السكربت وصل بعد الـ٤٥ ثانية، الحالة اتقفلت على «فشل».
+               قبل كده كان بيخرج هنا على طول، فالصندوق يشتغل والرسالة تفضل «مش عارف
+               يتحمّل». دلوقتي وصول متأخر بيمسح الفشل وبيبلّغ اللي مستني. */
+            if (settled) {
+                if (typeof window !== 'undefined' && window.hcaptcha) markReady();
+                return;
+            }
             settled = true;
             /* وصل متأخر = مش فشل. الفشل بيتعلّم بس لو السكربت ماوصلش خالص. */
             failed = !window.hcaptcha;
