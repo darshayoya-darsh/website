@@ -167,7 +167,8 @@ export function adminNotifText(r: AdminNotifRow): AdminNotifText {
                 tag: pickLang('Activity review', 'مراجعة نشاط'),
                 title: pickLang('An activity is waiting for your review', 'نشاط مستني مراجعتك'),
                 body: [
-                    str(m.title),
+                    /* ٣١ ديسمبر: عنوان النشاط بلغة الواجهة — meta فيها الاتنين. */
+                    pickLang(str(m.title_en) || str(m.title), str(m.title_ar) || str(m.title)),
                     com ? pickLang(com.en, com.ar) : '',
                     str(m.owner) ? pickLang(`from ${str(m.owner)}`, `من ${str(m.owner)}`) : '',
                 ].filter(Boolean).join(' · '),

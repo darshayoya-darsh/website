@@ -19,9 +19,13 @@ import { POSITIONS } from './AdminObservers';
 const L = pickLang;
 /* ٣١ ديسمبر: اسم المنصب من الصف نفسه (position)، مش استنتاج من صلاحيات النشر.
    قبل كده الأمين المساعد كان بيظهر باسم أمين اللجنة، والمقرر المساعد باسم المقرر. */
-const postName = (post: { position?: string | null; scope: string }) =>
-    POSITIONS.find((p) => p.id === (post.position || ''))?.ar
-    || (post.scope === 'faculty' ? 'مقرر الأسرة' : 'أمين اللجنة');
+/* ٣١ ديسمبر: الاسم بيتاخد من نفس مصدر باقي الواجهة (POSITIONS فيه en وar)،
+   فالواجهة الإنجليزية مبقيتش بتكتب «مقرر أسرة» جوه جملة إنجليزية. */
+const postName = (post: { position?: string | null; scope: string }) => {
+    const p = POSITIONS.find((x) => x.id === (post.position || ''));
+    if (p) return L(p.en, p.ar);
+    return post.scope === 'faculty' ? L('Family head', 'مقرر الأسرة') : L('Committee secretary', 'أمين اللجنة');
+};
 const facultyLabel = (id: string | null | undefined) => {
     const f = FACULTIES.find((x) => x.id === id);
     return f ? `${pickLang(f.en, f.ar)} - ${cityLabel(f.city)}` : (id || '');

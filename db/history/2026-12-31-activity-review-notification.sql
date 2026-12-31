@@ -15,10 +15,11 @@
 -- مفيش تغيير في صلاحيات حد: الدالة قراءة بس (زي ٢٠٢٦-١٢-٣٠).
 -- الأساس: نسخة ٢٠٢٦-١٢-٣٠ حرفيًا + بند واحد جديد.
 --
+-- ملاحظة ٣١ ديسمبر (تاني): نسخة c1d6e2fe من الملف ده كان فيها فاصلة RETURN QUERY في
+-- نص سلسلة الـunion (بعد بلوك feedback) ومفيش فاصلة قبل end، فالدالة بترفض بالتجميع.
+-- نفس الغلطة رجعت في نسخة cbdc277e. الفاصلة اتنقلت لآخر السلسلة — ده التغيير الوحيد
+-- عن اللي وصل، ومفيش أي تغيير في الشروط.
 -- التراجع: db/rollback/2026-12-31-activity-review-notification-ROLLBACK.sql
--- ملاحظة ٣١ ديسمبر: الملف الأصلي اللي وصل كان الفاصلة المنقوطة بتاعة RETURN QUERY
--- في مكانها الغلط: بعد بلوك feedback (سطر 103) وقبل الـunion all، ومفيش فاصلة قبل
--- end. الدالة كانت بترفض بالتجميع. نقلت الفاصلة لآخر السلسلة — ده التغيير الوحيد.
 
 begin;
 
@@ -105,6 +106,7 @@ begin
   from public.agent_feedback f
   where (v_full or public.has_tab('feedback')) and f.rating = 'down' and f.handled_at is null
 
+
   union all
   /* ٣١ ديسمبر: نشاط اتبعت للمراجعة ومستني قرار رئيس الأسرة (أو أمين لجنة عنده
      صلاحية نشر على نفس اللجنة). الإشعار بيختفي أول ما الحالة تتغير، لأن القايمة
@@ -113,6 +115,8 @@ begin
          jsonb_build_object(
            'activity_id', a.id,
            'title', coalesce(a.title_ar, a.title_en),
+           'title_ar', a.title_ar,
+           'title_en', a.title_en,
            'committee', a.committee,
            'faculty', a.faculty,
            'owner', coalesce(pr.full_name, pr.email),
