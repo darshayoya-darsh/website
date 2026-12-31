@@ -3,12 +3,13 @@
    الأساس المعتمد من مصطفى: مقرر أسرة (نشر/تعديل/حذف/موافقة) · مقرر مساعد (نشر/تعديل بدون حذف)
    · أمين لجنة (لجنته بس) · أمين مساعد (يبعت للاعتماد). */
 import React from 'react';
-import { addGrant, myGrants, setGrantActivityFlags, setGrantPosition } from './admin';
+import { addGrant, myGrants, setGrantActivityFlags, setGrantPosition, removeGrant } from './admin';
 import { rest } from './api';
 import { TOOLS } from './tools';
 import type { Grant } from './admin';
 import { FACULTIES } from './data';
 import { COMMITTEES, committeeLabel } from './newtabs';
+import { ConfirmDialog } from './ConfirmDialog';
 import { pickLang, cityLabel } from './labels';
 
 type Duty = 'community' | 'alumni' | 'activities' | 'tools';
@@ -67,6 +68,21 @@ const posRightsText = (p: Position) => [
     p.remove ? pickLang('deletes', 'يحذف') : null,
     p.review ? pickLang('approves join requests', 'يوافق على طلبات الانضمام') : null,
 ].filter(Boolean).join(' · ');
+
+/* ٣١ ديسمبر: اسم مسؤولية المراقب — تأكيد الإزالة لازم يقول هو مين ومسؤول عن إيه. */
+const OBSERVER_DUTY: Record<string, { ar: string; en: string }> = {
+    community: { ar: 'مراقب المجتمع', en: 'Community observer' },
+    alumni: { ar: 'مراقب الخريجين', en: 'Graduates observer' },
+    activities: { ar: 'مراقب الأنشطة', en: 'Activities observer' },
+    tools: { ar: 'مراقب الأدوات', en: 'Tools observer' },
+};
+const observerDuty = (g: Grant) => {
+    const sec = OBSERVER_DUTY[String(g.section || '')];
+    const base = sec ? pickLang(sec.en, sec.ar) : (String(g.section || '') || pickLang('Observer', 'مراقب'));
+    if (!g.item) return base;
+    const t = TOOL_ITEMS.find((x) => x.id === g.item);
+    return t ? `${base} · ${pickLang(t.en, t.ar)}` : `${base} · ${g.item}`;
+};
 
 const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; noteEn: string; blocked?: boolean }[] = [
     { id: 'community', ar: 'مراقب المجتمع', en: 'Community observer', tab: 'community', noteAr: 'جروبات المجتمع وروابطها والبلاغات.', noteEn: 'Community groups, their links and reports.' },
@@ -173,6 +189,9 @@ export function AdminObservers() {
     const [current, setCurrent] = React.useState<Grant[] | null>(null);
     /* ٢٩ ديسمبر (بند ١٦): تعديل منصب بعد الإنشاء. */
     const [postEdit, setPostEdit] = React.useState<number | null>(null);
+    /* ٣١ ديسمبر: إزالة مراقب — بتأكيد بيفتح ConfirmDialog باسم الحساب ومسؤوليته. */
+    const [rmId, setRmId] = React.useState<number | null>(null);
+    const [rmBusy, setRmBusy] = React.useState(false);
     const [postDraft, setPostDraft] = React.useState('');
     /* القايمة محتاجة can_create/can_review/can_delete عشان تعرف المنصب الحالي،
        وmyGrants مش بتقراهم — بنقرا الصفوف كاملة هنا، ولو القاعدة قديمة نرجع لـmyGrants. */
@@ -181,9 +200,11 @@ export function AdminObservers() {
             .then((r) => r.json())
             .then((rows) => {
                 const list = (Array.isArray(rows) ? rows : []) as Grant[];
-                setCurrent(list.filter((r) => r.kind === 'family_officer'));
+                /* ٣١ ديسمبر: بنحتفظ بكل الصفوف — مناصب الأنشطة والمراقبين — عشان
+                   المراقب يبان هنا ويتشال من نفس الشاشة اللي اتضاف منها. */
+                setCurrent(list);
             })
-            .catch(() => { myGrants().then((rows) => setCurrent(rows.filter((r) => r.kind === 'family_officer'))).catch(() => setCurrent([])); });
+            .catch(() => { myGrants().then((rows) => setCurrent(rows)).catch(() => setCurrent([])); });
     }, []);
     React.useEffect(() => { reloadCurrent(); }, [reloadCurrent]);
 
@@ -198,6 +219,20 @@ export function AdminObservers() {
         } catch {
             setErr(pickLang('Could not add. Try again.', 'مش قادرين نضيف. جرّب تاني.'));
         } finally { setBusy(false); }
+    };
+
+    const positions = (current || []).filter((r) => r.kind === 'family_officer');
+    const observers = (current || []).filter((r) => r.kind !== 'family_officer' && (r.scope === 'section' || r.scope === 'item'));
+
+    const removeObserver = async (id: number) => {
+        setRmBusy(true); setErr(''); setOk('');
+        try {
+            await removeGrant(id);
+            setOk(pickLang('The observer was removed.', 'المراقب اتشال.'));
+            setRmId(null);
+            reloadCurrent();
+        } catch { setErr(pickLang('Could not remove the observer. Try again.', 'مش قادرين نشيل المراقب. جرّب تاني.')); }
+        finally { setRmBusy(false); }
     };
 
     const rights = (p: Position) => [
@@ -257,9 +292,9 @@ export function AdminObservers() {
             {busy ? pickLang('Adding…', 'بيتضاف…') : pickLang('Add observer', 'إضافة مراقب')}
         </button>
 
-        {current && current.length > 0 && <div className="azu-admin-grants" style={{ marginTop: 16 }}>
-            <h4 className="azu-admin-h" style={{ fontSize: 15 }}>{pickLang('Current positions', 'المناصب الحالية')} ({current.length})</h4>
-            {current.map((g) => <div key={g.id} className="azu-admin-row">
+        {positions.length > 0 && <div className="azu-admin-grants" style={{ marginTop: 16 }}>
+            <h4 className="azu-admin-h" style={{ fontSize: 15 }}>{pickLang('Current positions', 'المناصب الحالية')} ({positions.length})</h4>
+            {positions.map((g) => <div key={g.id} className="azu-admin-row">
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
                     <span className="azu-admin-row-meta" dir="auto">
@@ -302,6 +337,37 @@ export function AdminObservers() {
                 </div>}
             </div>)}
         </div>}
+
+        {observers.length > 0 && <div className="azu-admin-grants" style={{ marginTop: 16 }}>
+            <h4 className="azu-admin-h" style={{ fontSize: 15 }}>{pickLang('Current observers', 'المراقبون الحاليون')} ({observers.length})</h4>
+            {observers.map((g) => <div key={g.id} className="azu-admin-row">
+                <div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
+                    <span className="azu-admin-row-meta" dir="auto">{observerDuty(g)}</span>
+                </div>
+                <div className="azu-admin-row-actions">
+                    <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy}
+                        onClick={() => { setRmId(g.id); setErr(''); setOk(''); }}>{pickLang('Remove the observer', 'إزالة المراقب')}</button>
+                </div>
+            </div>)}
+        </div>}
+
+        {rmId !== null && (() => {
+            const g = (current || []).find((x) => x.id === rmId);
+            const who = g ? g.email : '';
+            const dutyText = g ? observerDuty(g) : '';
+            return <ConfirmDialog
+                title={pickLang('Remove an observer', 'إزالة مراقب')}
+                text={pickLang(
+                    `«${who}» will lose the ${dutyText} responsibility right away and go back to a normal account.`,
+                    `«${who}» هيتشال من ${dutyText} على طول، وحسابه هيرجع عادي زي أي حساب.`,
+                )}
+                confirmLabel={pickLang('Confirm removal', 'تأكيد الإزالة')}
+                busy={rmBusy}
+                onConfirm={() => { if (rmId !== null) removeObserver(rmId); }}
+                onCancel={() => setRmId(null)}
+            />;
+        })()}
 
     </div>;
 }
