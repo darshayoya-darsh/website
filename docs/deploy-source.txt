@@ -5,7 +5,7 @@ live bundle    : index-CZmhf_qK.js
 source commit  : cda3c8c25 (admin observers: remove button, corrected scope labels, responsibility name)
 source branch  : release/2026-12-28 (cda3c8c25)
 trial bundle   : index-Dk2BIDoC.js (source cda3c8c25)
-trial source   : cda3c8c25 (trial only; live untouched)
+trial source   : cda3c8c25 (same source as live)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
