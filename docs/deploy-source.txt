@@ -1,14 +1,18 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-31 00:19 UTC
-live bundle    : index-hivd0shS.js
-source commit  : 344b93805 (two bells + admin notif scope; activities position panels fix)
-source branch  : captcha-slowload-20261230, two commits on top of release/2026-12-28 8eb63ea70
+live deploy    : (this commit)  2026-12-31 00:32 UTC
+live bundle    : index-CZmhf_qK.js
+source commit  : cda3c8c25 (admin observers: remove button, corrected scope labels, responsibility name)
+source branch  : release/2026-12-28 (cda3c8c25)
 trial bundle   : index-Dk2BIDoC.js (source cda3c8c25)
 trial source   : cda3c8c25 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - admin observers (live): remove button on the observer panel, confirmation names the
+    account and its duty, removal goes through removeGrant(id). Scope names read
+    «الأدوات» / «الخريجين», and the responsibility line names it («مراقب الأدوات ·
+    الميكروسكوب», «مراقب المجتمع»). Built from release/2026-12-28 cda3c8c25.
   - admin observers: the grants list now selects section and item, so the responsibility
     line and the removal confirmation say «مراقب المجتمع» / «مراقب الأدوات · الميكروسكوب»
     instead of a bare «مراقب». Trial only.
