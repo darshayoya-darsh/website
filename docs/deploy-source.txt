@@ -1,7 +1,7 @@
 # Deploy source record
 
-live deploy    : (this commit)  2026-12-31 23:12 UTC
-live bundle    : index-eWR9Upe8.js
+live deploy    : (this commit)  2026-12-31 23:15 UTC
+live bundle    : index-vaaJouC2.js
 source commit  : f9e4e3956 (ee236e869 + three login-fix commits + the ordering fix)
 source branch  : live-login-fix-20270101 (not merged into release)
 trial bundle   : index-DgtqlATy.js (source ee236e869)
@@ -9,6 +9,9 @@ trial source   : ee236e869 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - live deploy (2027-01-01 23:15 UTC): rebuilt with the correct /website/ base after the
+    previous copy went out with a root base (assets 404). Verify index.html points at
+    /website/assets/ before pushing — this is the check that was missed.
   - live deploy (2027-01-01 23:12 UTC): re-deploy after the ordering fix (f9e4e3956).
     The previous login-fix build crashed the page (reset referenced before declaration);
     live was reverted to index-DcjS95nV.js for ~4 minutes, then this build went out.
