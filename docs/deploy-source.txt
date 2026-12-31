@@ -4,11 +4,15 @@ live deploy    : (this commit)  2026-12-31 00:32 UTC
 live bundle    : index-CZmhf_qK.js
 source commit  : cda3c8c25 (admin observers: remove button, corrected scope labels, responsibility name)
 source branch  : release/2026-12-28 (cda3c8c25)
-trial bundle   : index-BstfVTWg.js (source 929c0a140)
-trial source   : 929c0a140 (trial only; live untouched)
+trial bundle   : index-BAhUHrUS.js (source 1e492a6e3)
+trial source   : 1e492a6e3 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - activities (trial): committee cards open that committee's activities, each activity
+    shows its photo, tapping one opens a full detail page; the admin form uploads a photo
+    with a required description (long Arabic and English), preview/change/remove; the
+    worker gains two activity-image routes (worker code only, not deployed).
   - auth (trial, captcha off on this lane): the two 30 Dec captcha commits are now in the
     source tree — 45 s slow-load window instead of 8 s, never send without a token, and a
     late arrival clears the message. Same code the live lane will ship after sign-off.
