@@ -1,7 +1,7 @@
 import React from 'react';
 import { Link } from '@app/router';
 import { useAuth, signIn, signUp, resendConfirmation, requestPasswordReset, verifyResetCode, setNewPasswordWithToken, signOutOtherDevices, verifyCode, mailCapHit, takeSessionEnded } from './auth';
-import { CaptchaBox, LazyCaptcha, captchaOn, captchaFailed, captchaRequired, captchaReady, armCaptcha, ensureCaptcha } from './captcha';
+import { CaptchaBox, LazyCaptcha, captchaOn, captchaFailed, captchaRequired, captchaReady, armCaptcha, ensureCaptcha, onCaptchaReady } from './captcha';
 import { pwnedCount } from './pwned';
 import { Acad, EMPTY_ACAD, acadCoreError, savePending } from './academicBasics';
 import { humanErr, humanErrPair } from './errs';
@@ -130,12 +130,42 @@ export function AuthPage() {
     const capTokRef = React.useRef('');
     const [capReset, setCapReset] = React.useState(0);
     const clearCaptcha = React.useCallback(() => { capTokRef.current = ''; setCapTok(''); setCapReset((n) => n + 1); }, []);
+    /* ٣٠ ديسمبر ٢٠٢٦: الضغط على «دخول» والصندوق لسه بيحمّل مش فشل. بنطمّن الطالب،
+       بنسيب الزرار شغال، وأول ما الصندوق يوصل والتوكن ييجي بنكمّل الدخول لوحده. */
+    const capPending = React.useRef(false);
+    const capTimer = React.useRef<number | null>(null);
+    const submitRef = React.useRef<null | (() => Promise<void>)>(null);
+    const onCaptchaToken = React.useCallback((tk: string) => {
+        capTokRef.current = tk;
+        setCapTok(tk);
+        if (!tk || !capPending.current) return;
+        capPending.current = false;
+        setErr('');
+        setErrPair(null);
+        /* ١ يناير ٢٠٢٧: المؤقت محفوظ عشان يتلغي لو الشاشة اتغيّرت قبل ما يشتغل —
+           من غير كده submitRef.current كان بيتنادى على شاشة تانية. */
+        capTimer.current = window.setTimeout(() => { capTimer.current = null; void submitRef.current?.(); }, 0);
+    }, []);
+    /* الصندوق وصل متأخر: الرسالة اللي بتقول «مش عارف يتحمّل» بتتشال لوحدها. */
+    React.useEffect(() => onCaptchaReady(() => {
+        if (!capPending.current) return;
+        setErr('');
+        setErrPair(null);
+    }), []);
     /* A session the Worker ended (30 days idle, or 90 days old) says why here, once. */
     React.useEffect(() => { if (takeSessionEnded()) setErr(pickLang('Your session has ended. Sign in again.', 'جلستك انتهت، سجّل دخول تاني.')); }, []);
     React.useEffect(() => { if (lock <= 0) return; const t = setTimeout(() => setLock((n) => n - 1), 1000); return () => clearTimeout(t); }, [lock]);
     React.useEffect(() => { if (confirmSent) setWait(60); }, [confirmSent]);
     /* Forgot password: 'email' -> 'code' -> 'new'. */
     const [reset, setReset] = React.useState<null | 'email' | 'code' | 'new'>(null);
+    /* ١ يناير ٢٠٢٧: capPending كان بيعدّي بين شاشة الدخول وشاشة استعادة كلمة السر
+       وشاشة الحساب الجديد، فكان ممكن يعمل إرسال مش في مكانه. بيتصفّر مع أي تبديل.
+       (المكان هنا بعد تعريف reset مش قبله — قبل كده كان بيكسر الصفحة كلها
+       بـReferenceError وقت الرسم، لأن reset لسه ما اتعرفش.) */
+    React.useEffect(() => () => {
+        capPending.current = false;
+        if (capTimer.current !== null) { clearTimeout(capTimer.current); capTimer.current = null; }
+    }, [mode, reset]);
     const [rTok, setRTok] = React.useState<{ at: string; rt: string } | null>(null);
     const [resetDone, setResetDone] = React.useState(false);
     const [otherSessions, setOtherSessions] = React.useState<'ok' | 'fail' | null>(null);
@@ -160,10 +190,14 @@ export function AuthPage() {
                بنفتحه فورًا ونطلب منه ثانية. القفل زي ما هو: من غير توكن مفيش دخول. */
             if (!captchaReady()) {
                 setBusy(true);
-                const okCap = await ensureCaptcha();
+                const capState = await ensureCaptcha();
                 setBusy(false);
-                if (!okCap) { setErr(pickLang('The verification box could not load. Check your connection and try again.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.')); return; }
-                setErr(pickLang('The verification box is ready. Press again to continue.', 'صندوق التحقق جاهز. اضغط تاني عشان تكمّل.'));
+                if (capState === 'failed') { setErr(pickLang('The verification box could not load. Check your connection and try again.', 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.')); return; }
+                /* ١ يناير ٢٠٢٧: في مسار استعادة كلمة السر مفيش إرسال تلقائي لما التوكن يوصل —
+                   كل ضغطة «ابعت الكود» بتبعت إيميل، فمش صح تتبعت لوحدها بعد ما المستخدم يمشي.
+                   فالرسالة هنا بتقول الحقيقة: استنى الضغط تاني، بدل ما توعد بحاجة مش بتحصل. */
+                if (capState === 'loading') { setErr(pickLang('The verification box is still loading. Press "Send code" again once it appears.', 'صندوق التحقق لسه بيحمّل. اضغط «ابعت الكود» تاني أول ما يظهر.')); return; }
+                setErr(pickLang('The verification box is ready. Press "Send code" again to continue.', 'صندوق التحقق جاهز. اضغط «ابعت الكود» تاني عشان تكمّل.'));
                 return;
             }
             setErr(captchaFailed()
@@ -242,7 +276,7 @@ export function AuthPage() {
                           two: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد ثانيتين.',
                           few: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثواني.',
                           many: 'بعتنالك كود على إيميلك قبل لحظات. تقدر تطلب كود جديد بعد {n} ثانية.' })}</p>}
-                    <LazyCaptcha onToken={(tk) => { capTokRef.current = tk; setCapTok(tk); }} resetKey={capReset} />
+                    <LazyCaptcha onToken={onCaptchaToken} resetKey={capReset} />
                     <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (rateHold && wait > 0)} onClick={() => sendCode(true)}>
                         {rateHold && wait > 0 ? pickLang(`Send a new code in ${wait} s`, `ابعت كود جديد بعد ${wait} ثانية`)
                             : busy ? pickLang('One moment…', ACC_AR.oneMoment) : pickLang('Send code', ACC_AR.sendCode)}
@@ -358,16 +392,24 @@ export function AuthPage() {
                ومفيش أي طلب بيتنشر من غير توكن — القفل زي ما هو. */
             if (!captchaReady()) {
                 setBusy(true);
-                const okCap = await ensureCaptcha();
+                const capState = await ensureCaptcha();
                 setBusy(false);
-                if (!okCap) { setErrPair({ en: 'The verification box could not load. Check your connection and try again.', ar: 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.' }); return; }
+                /* فشل حقيقي بس (اللودر جهّز «فشل» أو السكربت رجع خطأ). */
+                if (capState === 'failed') { setErrPair({ en: 'The verification box could not load. Check your connection and try again.', ar: 'صندوق التحقق مش عارف يتحمّل. اتأكد من النت وجرّب تاني.' }); return; }
+                /* لسه جوه مهلته: مش فشل، ومفيش طلب بيتنشر. بنطمّن الطالب ونستنى. */
+                if (capState === 'loading') {
+                    capPending.current = true;
+                    setErrPair({ en: 'The verification box is still loading. It will carry on by itself once it arrives.', ar: 'صندوق التحقق لسه بيحمّل. هيكمّل لوحده أول ما يوصل.' });
+                    return;
+                }
             }
             setBusy(true);
             const waited = Date.now();
             while (Date.now() - waited < 20000 && !capTokRef.current) await new Promise((r) => setTimeout(r, 250));
             setBusy(false);
-            if (!capTokRef.current) { setErrPair({ en: 'Complete the verification box, then press Sign in.', ar: 'كمّل صندوق التحقق، وبعدها اضغط «دخول».' }); return; }
+            if (!capTokRef.current) { capPending.current = false; setErrPair({ en: 'Complete the verification box, then press Sign in.', ar: 'كمّل صندوق التحقق، وبعدها اضغط «دخول».' }); return; }
         }
+        capPending.current = false;
         setBusy(true);
         try {
             /* A password seen in a breach is refused here, before anything is sent;
@@ -406,6 +448,7 @@ export function AuthPage() {
             if (notConfirmed && mode === 'in') { setErr(''); setCodeMsg(pickLang('Your account is not confirmed yet. Enter the code sent to your email, or press "New code".', ACC_AR.notConfirmed)); setConfirmSent(true); }
         } finally { setBusy(false); }
     };
+    submitRef.current = submit;
     const onEnter = (e: React.KeyboardEvent) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } };
 
     return <section className="azu-section azu-flow">
@@ -477,7 +520,7 @@ export function AuthPage() {
                     onClick={async () => { setBusy(true); setErr(''); try { await resendConfirmation(email.trim()); setExistsMail(false); setConfirmSent(true); setCode(''); setCodeMsg(pickLang('We sent a new confirmation code to your email. Check your Spam folder too.', ACC_AR.resendNew)); } catch (ex) { setErr(mailCapHit(ex) ? pickLang('Too many emails were sent just now. Try again a little later.', 'الإيميلات اتبعتت كتير دلوقتي. جرّب تاني بعد شوية.') : humanErr(ex, pickLang('Could not send right now. Try again in a moment.', ACC_AR.errSend))); } finally { setBusy(false); } }}>
                     {pickLang('Send me a new confirmation code', ACC_AR.existsSendCode)}
                 </button>}
-                <LazyCaptcha onToken={(tk) => { capTokRef.current = tk; setCapTok(tk); }} resetKey={capReset} />
+                <LazyCaptcha onToken={onCaptchaToken} resetKey={capReset} />
                 <button type="button" className="azu-btn azu-btn-primary" disabled={busy || (mode === 'in' && lock > 0)} onClick={submit}>
                     {mode === 'in' && lock > 0 ? pickLang(`Wait ${lock} s`, `استنى ${lock} ثانية`)
                         : busy ? pickLang('One moment…', ACC_AR.oneMoment) : mode === 'in' ? pickLang('Sign in', ACC_AR.signInTitle) : pickLang('Create account', ACC_AR.createAccount)}
