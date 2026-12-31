@@ -4,11 +4,15 @@ live deploy    : (this commit)  2026-12-31 00:32 UTC
 live bundle    : index-CZmhf_qK.js
 source commit  : cda3c8c25 (admin observers: remove button, corrected scope labels, responsibility name)
 source branch  : release/2026-12-28 (cda3c8c25)
-trial bundle   : index-BAhUHrUS.js (source 1e492a6e3)
-trial source   : 1e492a6e3 (trial only; live untouched)
+trial bundle   : index--Nnlwk9_.js (source 4fb0bab93)
+trial source   : 4fb0bab93 (trial only; live untouched)
 trial worker   : 1e29eb01-febd-47a1-b581-e228687d657f
 
 What this build carries (newest first):
+  - activities (trial): an activity with no photo shows a 132px block instead of a
+    600px empty one on its detail page.
+  - trial worker: azu-science-agent-test deployed with the activity-image routes
+    (version 29414dac, 2026-12-31 16:43 UTC). Live worker untouched.
   - activities (trial): committee cards open that committee's activities, each activity
     shows its photo, tapping one opens a full detail page; the admin form uploads a photo
     with a required description (long Arabic and English), preview/change/remove; the
