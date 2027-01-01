@@ -50,7 +50,10 @@ begin
      and course_code is not distinct from p_course_code
      and kind = p_kind;
   if v_max >= v_n then
-    update public.file_sort_seq set n = v_max + 1, updated_at = now()
+    /* greatest(...) مش v_max لوحده: لو اتنين نداءوا في نفس اللحظة على نطاق جديد،
+       الاتنين هيقروا نفس v_max — القفل على صف العدادة بيخلّي التاني يقرا الرقم
+       اللي الأول كتبه، فالنتيجة رقمين مختلفين مهما حصل تزامن. */
+    update public.file_sort_seq set n = greatest(public.file_sort_seq.n, v_max) + 1, updated_at = now()
      where scope_key = k
     returning public.file_sort_seq.n into v_n;
   end if;
