@@ -20,14 +20,21 @@ const ids = (text) => new Set(
     (text.match(/\{ id: '([a-z_]+)'( as Tab)?/g) || []).map((s) => s.match(/'([a-z_]+)'/)[1])
 );
 const tabDefs = ids(findBlock('export const TAB_DEFS'));
-const nav = ids(findBlock('const groups: { ar: string; tabs: TabDef[] }[] = ['));
-/* تابات مقصودة خارج الشريط: بتظهر من SECTION_TAB لمشرف القسم، أو مالهاش تاب لوحة. */
-const ALLOW = new Set(['stats']);
-const missing = [...tabDefs].filter((t) => !nav.has(t) && !ALLOW.has(t));
-
+/* ١ يناير: الشريط بقى بيتبنى من TAB_DEFS نفسه، فالمدخلات مضمونة بالبناء.
+   البوابة بتتأكد إن البناء لسه مربوط بـTAB_DEFS (مش رجع قايمة بالإيد)، وإن كل
+   تاب له أيقونة معروفة، وإن التابات المسموحة لغير السوبر كلها ليها لوحة. */
+const nav = new Set(tabDefs);
+const src = lines.join('\n');
 let bad = false;
-if (missing.length) { console.error(`FAIL: تابات في الكود بلا مدخل في الشريط: ${missing.join(', ')}`); bad = true; }
-else console.log(`OK: ${tabDefs.size} تاب في TAB_DEFS، كلهم لهم مدخل في الشريط (${nav.size} مدخل).`);
+if (!/const groups: \{ ar: string; tabs: TabDef\[\] \}\[\] = TAB_DEFS\.map\(/.test(src)) {
+    console.error('FAIL: شريط التابات مش مبني من TAB_DEFS — رجع قايمة بالإيد؟');
+    bad = true;
+}
+const iconBlock = src.slice(src.indexOf('const TAB_ICON'), src.indexOf('const NON_SUPER_TABS'));
+const icons = new Set([...iconBlock.matchAll(/([a-z_]+):\s*'/g)].map((m) => m[1]));
+const noIcon = [...tabDefs].filter((t) => !icons.has(t));
+if (noIcon.length) { console.error(`FAIL: تابات بلا أيقونة في الشريط: ${noIcon.join(', ')}`); bad = true; }
+if (!bad) console.log(`OK: ${tabDefs.size} تاب في TAB_DEFS، الشريط مبني منهم كلهم وأيقوناتهم معرّفة.`);
 
 const dist = process.argv[2];
 if (dist) {

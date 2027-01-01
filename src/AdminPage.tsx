@@ -735,6 +735,8 @@ export const TAB_DEFS: { group: string; groupEn: string; tabs: { id: string; ar:
         { id: 'feedback', ar: 'تقييمات المساعد', en: 'Assistant feedback' },
         { id: 'grades', ar: 'مقياس التقديرات', en: 'Grade scale' },
         { id: 'misses', ar: 'بحث بلا نتيجة', en: 'Searches with no result' },
+        { id: 'usage', ar: 'الاستخدام', en: 'What students open' },
+        { id: 'com', ar: 'المجتمع (تعليقات)', en: 'Community comments' },
         { id: 'trash', ar: 'سلة المحذوفات', en: 'Trash' },
         { id: 'audit', ar: 'سجل النشاط', en: 'Activity log' },
         { id: 'logins', ar: 'سجل الدخول', en: 'Sign-in log' },
@@ -2515,61 +2517,49 @@ export function AdminPage() {
         ...(isSuper ? ['committee' as Tier] : []),
     ];
     type TabDef = { id: Tab; ar: string; icon: string; badge?: number };
-    /* تاب «الأدوات» بيظهر لمالك/مدير اللوحة، ولأي مشرف متعيّن عليه في تاباتـه. */
-    const showToolsTab = mgr || sections.has('tools') || g.some((x) => (x.tabs || []).includes('tools'));
-    const groups: { ar: string; tabs: TabDef[] }[] = [
-        ...(showToolsTab ? [{ ar: pickLang('Tools', 'الأدوات'), tabs: [{ id: 'tools' as Tab, ar: pickLang('Tools', 'الأدوات'), icon: 'spark' }] }] : []),
-        { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }, ...(isSuper ? [{ id: 'stats' as Tab, ar: pickLang('Numbers board', 'لوحة الأرقام'), icon: 'target' }] : [])] },
-        ...((mgr || sections.has('community') || sections.has('activities') || sections.has('alumni')) ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
-            ...((mgr || sections.has('community')) ? [{ id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' }] : []),
-            ...((mgr || sections.has('activities')) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
-            ...((mgr || sections.has('alumni')) ? [{ id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap', badge: alumQueue }] : []),
-        ] }] : []),
-        /* مشرف القسم مالوش دعوة بالملفات والجداول: تاباته بتوهمه بصلاحيات مش عنده. */
-        ...((mgr || sections.size === 0) ? [{ ar: tr('adm.group.content'), tabs: [
-            { id: 'upload' as Tab, ar: tr('adm.tab.upload'), icon: 'upload' },
-            { id: 'files' as Tab, ar: tr('adm.tab.files'), icon: 'books' },
-            { id: 'schedule' as Tab, ar: tr('adm.tab.schedule'), icon: 'clock' },
-            { id: 'batch' as Tab, ar: tr('adm.tab.batch'), icon: 'users' },
-        ] }] : []),
-
-        ...(mgr ? [{ ar: tr('adm.group.team'), tabs: [
-            { id: 'admins' as Tab, ar: tr('adm.tab.admins'), icon: 'user' },
-            /* ٢٩ ديسمبر: شاشة «إضافة مراقب» كانت مبنية من غير مدخل في الشريط،
-               فكانت مستحيلة الفتح حتى للسوبر أدمن. سوبر أدمن بس. */
-            ...(isSuper ? [{ id: 'observers' as Tab, ar: pickLang('Add an observer', 'إضافة مراقب'), icon: 'user' }] : []),
-            { id: 'team' as Tab, ar: tr('adm.tab.team'), icon: 'users' },
-        ] }, { ar: tr('adm.group.requests'), tabs: [
-            { id: 'approvals' as Tab, ar: isSuper ? tr('adm.tab.approvals') : tr('adm.tab.my_requests'), icon: 'shield', badge: isSuper ? pending : 0 },
-            { id: 'changes' as Tab, ar: pickLang('Academic change requests', 'طلبات تغيير البيانات'), icon: 'cap' },
-        ] }] : []),
-        ...(isSuper ? [{ ar: tr('adm.group.system'), tabs: [
-            { id: 'grades' as Tab, ar: pickLang('Grade scale', 'مقياس التقديرات'), icon: 'target' },
-            { id: 'misses' as Tab, ar: pickLang('Searches with no result', 'بحث بلا نتيجة'), icon: 'search' },
-            { id: 'usage' as Tab, ar: pickLang('What students open', 'الاستخدام'), icon: 'target' },
-            { id: 'content' as Tab, ar: tr('adm.tab.content'), icon: 'journal' },
-            { id: 'news' as Tab, ar: tr('adm.tab.news'), icon: 'spark' },
-            { id: 'opps' as Tab, ar: tr('adm.tab.opps'), icon: 'briefcase' },
-            { id: 'sch' as Tab, ar: tr('adm.tab.sch'), icon: 'cap' },
-            { id: 'exp' as Tab, ar: tr('adm.tab.exp'), icon: 'users' },
-            { id: 'sugg' as Tab, ar: tr('adm.tab.sugg'), icon: 'megaphone' },
-            { id: 'msgs' as Tab, ar: tr('adm.tab.msgs'), icon: 'mail' },
-            { id: 'notifs' as Tab, ar: tr('adm.tab.notifs'), icon: 'bell' },
-            { id: 'acad' as Tab, ar: tr('adm.tab.acad'), icon: 'cap' },
-            { id: 'rescats' as Tab, ar: tr('adm.tab.rescats'), icon: 'books' },
-            { id: 'com' as Tab, ar: tr('adm.tab.com'), icon: 'users' },
-            { id: 'accounts' as Tab, ar: tr('adm.tab.accounts'), icon: 'users' },
-            { id: 'feedback' as Tab, ar: tr('adm.tab.feedback'), icon: 'users' },
-            { id: 'adocs' as Tab, ar: tr('adm.tab.adocs'), icon: 'books' },
-            { id: 'trash' as Tab, ar: pickLang('Trash', 'سلة المحذوفات'), icon: 'shield' },
-            { id: 'audit' as Tab, ar: tr('adm.tab.audit'), icon: 'shield' },
-            { id: 'logins' as Tab, ar: tr('adm.tab.logins'), icon: 'shield' },
-        ] }] : []),
-    ];
+    /* ١ يناير: شريط التابات بيتبنى من TAB_DEFS — مصدر حقيقة واحد — وبعدين بيتفلتر
+       بالتابات المسموحة في الداتابيز. قبل كده كان مبني بالإيد لكل دور، فكان ممكن
+       الداتابيز تسمح بتاب والشريط مايعرضهوش (الأكاديميك لمشرف الكلية، والأنشطة
+       لمراقب الأنشطة)، أو يعرض تاب مش من حقه. */
+    const TAB_ICON: Record<string, string> = {
+        overview: 'target', stats: 'target', upload: 'upload', files: 'books', schedule: 'clock',
+        batch: 'users', content: 'journal', news: 'spark', opps: 'briefcase', sch: 'cap',
+        exp: 'users', acad: 'cap', rescats: 'books', adocs: 'books', community: 'users',
+        actadm: 'spark', alumadm: 'cap', admins: 'user', observers: 'user', team: 'users',
+        approvals: 'shield', changes: 'cap', tools: 'spark', sugg: 'megaphone', msgs: 'mail',
+        notifs: 'bell', accounts: 'users', feedback: 'users', grades: 'target',
+        misses: 'search', usage: 'target', com: 'users', trash: 'shield', audit: 'shield', logins: 'shield',
+    };
+    /* تابات ليها لوحة بتترسم لغير السوبر أدمن. أي تاب تاني لوحته للسوبر بس،
+       فمش بنعرضه لمشرف محدود عشان مايبقاش تاب فاضي. */
+    const NON_SUPER_TABS = new Set<string>(['overview', 'upload', 'schedule', 'batch', 'files', 'admins', 'team', 'approvals', 'changes', 'tools', 'community', 'actadm', 'alumadm']);
+    /* «الأكاديميك» لمشرف الكلية/القسم/الدفعة معناه شغل المحتوى الأكاديمي بتاعه:
+       رفع الملفات والجدول وروابط الدفعة. محرر اللائحة نفسه للسوبر أدمن بس. */
+    const ACAD_WORK_TABS = ['upload', 'files', 'schedule', 'batch'];
+    const groups: { ar: string; tabs: TabDef[] }[] = TAB_DEFS.map((grp) => ({
+        ar: pickLang(grp.groupEn, grp.group),
+        tabs: grp.tabs.map((t) => ({
+            id: t.id as Tab,
+            ar: pickLang(t.en, t.ar),
+            icon: TAB_ICON[t.id] || 'target',
+            badge: t.id === 'approvals' && isSuper ? pending : t.id === 'alumadm' ? alumQueue : undefined,
+        })),
+    }));
 
 
     /* التابات المسموحة: null = كل التابات (الوضع القديم). «نظرة عامة» تفضل دايمًا. */
-    const allowed = allowedTabSet(g, (session?.user.email || '').toLowerCase(), root);
+    const allowedRaw = allowedTabSet(g, (session?.user.email || '').toLowerCase(), root);
+    /* غير السوبر: التابات اللي لوحتها مش موجودة له بتتشال، و«الأكاديميك» بتتحول
+       لتابات شغل المحتوى الأكاديمي اللي يقدر يفتحها فعلًا. */
+    const allowed = allowedRaw === null ? null : (() => {
+        const set = new Set<string>(allowedRaw);
+        if (!isSuper) {
+            if (set.has('acad')) ACAD_WORK_TABS.forEach((t) => set.add(t));
+            set.delete('acad');
+            [...set].forEach((t) => { if (!NON_SUPER_TABS.has(t)) set.delete(t); });
+        }
+        return set;
+    })();
     const visGroups = allowed === null ? groups : groups
         .map((gr) => ({ ...gr, tabs: gr.tabs.filter((t) => t.id === 'overview' || allowed.has(t.id)) }))
         .filter((gr) => gr.tabs.length > 0);
