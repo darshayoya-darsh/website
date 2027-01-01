@@ -50,7 +50,7 @@ begin
      and course_code is not distinct from p_course_code
      and kind = p_kind;
   if v_max >= v_n then
-    update public.file_sort_seq set n = m + 1, updated_at = now()
+    update public.file_sort_seq set n = v_max + 1, updated_at = now()
      where scope_key = k
     returning public.file_sort_seq.n into v_n;
   end if;
