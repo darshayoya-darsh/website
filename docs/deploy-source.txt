@@ -1,5 +1,19 @@
 # Deploy source record
 
+live deploy    : 2027-01-01 02:23 UTC
+live bundle    : index-VfUBFod1.js
+source branch  : live-login-fix-20270101 + nine home cards (uncommitted there; pushed as live-nine-cards-20270101)
+trial bundle   : index-tQhBa26-.js (unchanged by this deploy)
+
+What this deploy carries (newest first):
+  - home: the explore grid is nine cards in a 3x3 layout (academic, research, scholarships,
+    tools, news, opportunities, community, activities, alumni) with new AR/EN card copy for
+    community, activities and alumni; desktop grid is 3 columns instead of 4.
+  - live DB: public.activities.cover_alt was added (fixes HTTP 400 on the activities page and
+    the admin activities list).
+  - cache note: old hashed assets stay in gh-pages so a stale page can still load its bundle;
+    the service worker (sw.js) is re-stamped with this build, so a hard reload picks it up.
+
 live deploy    : (this commit)  2026-12-31 23:37 UTC
 live bundle    : index-r_3wFj1o.js
 source commit  : live-login-fix-20270101 (login fix + six slogans removed)
