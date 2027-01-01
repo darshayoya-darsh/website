@@ -1,17 +1,26 @@
 import puppeteer from 'puppeteer-core';
+
+/* بيانات حساب الاختبار من متغيرات البيئة — ممنوع أي كلمة سر أو إيميل حساب مكتوب في المستودع.
+   شوف .env.example: AZU_TEST_EMAIL / AZU_TEST_PASSWORD */
+const EMAIL = process.env.AZU_TEST_EMAIL;
+const PASSWORD = process.env.AZU_TEST_PASSWORD;
+if (!EMAIL || !PASSWORD) {
+  console.error('missing AZU_TEST_EMAIL / AZU_TEST_PASSWORD (see .env.example)');
+  process.exit(2);
+}
 const BASE = 'https://darshayoya-darsh.github.io/website/test/';
 const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
 const p = await b.newPage();
 await p.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
 await p.goto(BASE + '#/signin', { waitUntil: 'load' });
-await p.evaluate(() => {
+await p.evaluate((EMAIL, PASSWORD) => {
   const setV = (el, v) => { const d = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
   const ins = [...document.querySelectorAll('input')];
   const em = ins.find((i) => i.type === 'text' && i.placeholder !== 'Ask the assistant...');
   const pw = ins.find((i) => i.type === 'password');
-  if (em) setV(em, 'hdr.check@azu.test');
-  if (pw) setV(pw, 'HdrCheck!2026');
-});
+  if (em) setV(em, EMAIL);
+  if (pw) setV(pw, PASSWORD);
+}, EMAIL, PASSWORD);
 await new Promise((r) => setTimeout(r, 400));
 const btns = await p.$$('button'); let target = null;
 for (const btn of btns) { const t = await p.evaluate((e) => e.textContent.trim(), btn); if (/^(Sign in|تسجيل الدخول)$/.test(t)) target = btn; }

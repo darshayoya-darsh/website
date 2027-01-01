@@ -1,15 +1,24 @@
 import puppeteer from 'puppeteer-core';
+
+/* بيانات حساب الاختبار من متغيرات البيئة — ممنوع أي كلمة سر أو إيميل حساب مكتوب في المستودع.
+   شوف .env.example: AZU_TEST_EMAIL / AZU_TEST_PASSWORD */
+const EMAIL = process.env.AZU_TEST_EMAIL;
+const PASSWORD = process.env.AZU_TEST_PASSWORD;
+if (!EMAIL || !PASSWORD) {
+  console.error('missing AZU_TEST_EMAIL / AZU_TEST_PASSWORD (see .env.example)');
+  process.exit(2);
+}
 const B = 'https://darshayoya-darsh.github.io/website/';
 const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
 const p = await b.newPage();
 const errs = [];
 p.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 100)); });
 await p.goto(B + '#/signin', { waitUntil: 'networkidle2', timeout: 45000 });
-await p.evaluate(() => {
+await p.evaluate((EMAIL, PASSWORD) => {
   const setV = (el, v) => { const d = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
-  setV(document.querySelector('input[type=email]'), 'azu.pwacheck.1211@proton.me');
-  setV(document.querySelector('input[type=password]'), 'PwaCheck!2026');
-});
+  setV(document.querySelector('input[type=email]'), EMAIL);
+  setV(document.querySelector('input[type=password]'), PASSWORD);
+}, EMAIL, PASSWORD);
 await new Promise((r) => setTimeout(r, 400));
 const btns = await p.$$('button');
 let target = null;

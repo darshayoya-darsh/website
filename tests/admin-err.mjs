@@ -1,4 +1,13 @@
 import puppeteer from 'puppeteer-core';
+
+/* بيانات حساب الاختبار من متغيرات البيئة — ممنوع أي كلمة سر أو إيميل حساب مكتوب في المستودع.
+   شوف .env.example: AZU_TEST_EMAIL / AZU_TEST_PASSWORD */
+const EMAIL = process.env.AZU_TEST_EMAIL;
+const PASSWORD = process.env.AZU_TEST_PASSWORD;
+if (!EMAIL || !PASSWORD) {
+  console.error('missing AZU_TEST_EMAIL / AZU_TEST_PASSWORD (see .env.example)');
+  process.exit(2);
+}
 const BASE = process.env.BASE || 'https://darshayoya-darsh.github.io/website/test/';
 const SIM = process.env.SIM !== '0';
 const b = await puppeteer.launch({ executablePath: '/opt/google/chrome/chrome', headless: 'new', args: ['--no-sandbox'] });
@@ -20,11 +29,11 @@ if (SIM) {
   });
 }
 await p.goto(BASE + '#/signin', { waitUntil: 'load' });
-await p.evaluate(() => {
+await p.evaluate((EMAIL, PASSWORD) => {
   const setV = (el, v) => { const d = Object.getOwnPropertyDescriptor(el.constructor.prototype, 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
-  setV(document.querySelector('input[type=email]'), 'lab.shots@azu.test');
-  setV(document.querySelector('input[type=password]'), 'LabShots!2026');
-});
+  setV(document.querySelector('input[type=email]'), EMAIL);
+  setV(document.querySelector('input[type=password]'), PASSWORD);
+}, EMAIL, PASSWORD);
 await new Promise((r) => setTimeout(r, 400));
 for (const btn of await p.$$('button')) {
   const t = await p.evaluate((e) => e.textContent.trim(), btn);
