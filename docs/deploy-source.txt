@@ -1,5 +1,18 @@
 # Deploy source record
 
+trial deploy   : 2027-01-01 03:00 UTC
+trial bundle   : index-Bos2dJdj.js (source: live-nine-cards-20270101 + admin nav fix)
+live bundle    : index-VfUBFod1.js (unchanged by this deploy)
+
+What this deploy carries:
+  - admin panel: the tab strip is now built from TAB_DEFS and filtered by the tabs the
+    database allows, instead of a hand-written per-role list. A granted tab can no longer
+    be missing from the strip (academic for a faculty/dept/cohort supervisor, activities
+    for an activities observer, alumni for an alumni observer), and a role cannot show a
+    tab the database did not grant. For non-super roles "academic" opens the academic
+    content tools (upload, files, schedule, batch links); the catalog editor stays super only.
+  - scripts/check-admin-tabs.mjs now guards that invariant instead of the old list.
+
 live deploy    : 2027-01-01 02:23 UTC
 live bundle    : index-VfUBFod1.js
 source branch  : live-login-fix-20270101 + nine home cards (uncommitted there; pushed as live-nine-cards-20270101)
