@@ -172,7 +172,7 @@
 /* ===== Category cards ===== */
 .azu-cards { display: grid; gap: 18px; grid-template-columns: 1fr; }
 @media (min-width: 560px) { .azu-cards { grid-template-columns: 1fr 1fr; } }
-@media (min-width: 980px) { .azu-cards { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 980px) { .azu-cards { grid-template-columns: repeat(3, 1fr); } }
 .azu-card {
     position: relative; overflow: hidden;
     background: var(--azu-soft); border: 1px solid var(--azu-card);

@@ -399,9 +399,12 @@ const CATEGORIES = [
     { to: '/academic', icon: 'books', k: 'home.cat.academic' },
     { to: '/research', icon: 'microscope', k: 'home.cat.research' },
     { to: '/scholarships', icon: 'cap', k: 'home.cat.scholarships' },
-    { to: '/opportunities', icon: 'briefcase', k: 'home.cat.opportunities' },
-    { to: '/news', icon: 'megaphone', k: 'home.cat.news' },
     { to: '/tools', icon: 'calc', k: 'home.cat.tools' },
+    { to: '/news', icon: 'megaphone', k: 'home.cat.news' },
+    { to: '/opportunities', icon: 'briefcase', k: 'home.cat.opportunities' },
+    { to: '/community', icon: 'users', k: 'home.cat.community' },
+    { to: '/activities', icon: 'spark', k: 'home.cat.activities' },
+    { to: '/alumni', icon: 'crown', k: 'home.cat.alumni' },
 ];
 
 /* لوحة الطالب: أول حاجة بيقابلها الطالب المسجّل — هويته الأكاديمية وطريق سريع لمقرراته
