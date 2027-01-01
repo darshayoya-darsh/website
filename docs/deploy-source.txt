@@ -1,5 +1,18 @@
 # Deploy source record
 
+live deploy    : 2027-01-01 03:07 UTC
+live bundle    : index-DY26jbs_.js (source: live-nine-cards-20270101 + admin nav fix)
+trial bundle   : index-DnlFJnRw.js (same source, test lane)
+
+What this deploy carries (newest first):
+  - admin panel: the tab strip is built from TAB_DEFS and filtered by the tabs the database
+    allows, instead of a hand-written per-role list. A granted tab can no longer be missing
+    from the strip, and a role cannot show a tab the database did not grant. For non-super
+    roles "academic" opens the academic content tools (upload, files, schedule, batch links);
+    the catalog editor stays super only.
+  - scripts/check-admin-tabs.mjs guards that invariant.
+  - nine home cards in a 3x3 grid (kept from the previous deploy).
+
 trial deploy   : 2027-01-01 03:00 UTC
 trial bundle   : index-Bos2dJdj.js (source: live-nine-cards-20270101 + admin nav fix)
 live bundle    : index-VfUBFod1.js (unchanged by this deploy)
