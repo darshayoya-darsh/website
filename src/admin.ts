@@ -513,6 +513,16 @@ export function fmtSize(bytes: number): string {
 }
 
 /* Root (original) super admin only. The database enforces it. */
+/* تابات اللوحة المسموحة للحساب الحالي، من الداتابيز نفسها (my_admin_tabs) — نفس منطق
+   has_tab بالحرف. null = كل التابات، Set فاضية = مفيش تابات. الواجهة ما بتكررش المنطق. */
+export async function myAdminTabs(): Promise<Set<string> | null> {
+    const r = await rest('/rpc/my_admin_tabs', { method: 'POST', body: '{}' });
+    if (!r.ok) throw new Error('tabs');
+    const d = await r.json();
+    if (d == null) return null;
+    return new Set<string>(Array.isArray(d) ? d : []);
+}
+
 export async function isRoot(): Promise<boolean> {
     try {
         const r = await rest('/rpc/is_root', { method: 'POST', body: '{}' });

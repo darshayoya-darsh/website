@@ -10,7 +10,7 @@ import { useAuth, mfaStatus, mfaEnroll, mfaVerify, sessionAal } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
-import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, toolAccess, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
+import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, myAdminTabs, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, toolAccess, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { COMMITTEES, committeeLabel } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -2428,6 +2428,16 @@ export function AdminPage() {
     /* المالك شايف كل التابات دايمًا؛ غير المالك بيتقيد بالتابات المحددة له. */
     const [root, setRoot] = React.useState(false);
     React.useEffect(() => { if (isSuper) isRoot().then(setRoot).catch(() => setRoot(false)); }, [isSuper]);
+    /* undefined = لسه بنسأل الداتابيز؛ null = كل التابات؛ Set = التابات المتعيّنة. */
+    const [dbTabs, setDbTabs] = React.useState<Set<string> | null | undefined>(undefined);
+    const myId = session?.user.id;
+    React.useEffect(() => {
+        if (!myId) { setDbTabs(new Set<string>()); return; }
+        let live = true;
+        setDbTabs(undefined);
+        myAdminTabs().then((v) => { if (live) setDbTabs(v); }).catch(() => { if (live) setDbTabs(undefined); });
+        return () => { live = false; };
+    }, [myId, grants]);
 
     const [filesMore, setFilesMore] = React.useState(false);
     const loadMoreFiles = async () => {
@@ -2579,7 +2589,9 @@ export function AdminPage() {
 
 
     /* التابات المسموحة: null = كل التابات (الوضع القديم). «نظرة عامة» تفضل دايمًا. */
-    const allowed = allowedTabSet(g, (session?.user.email || '').toLowerCase(), root);
+    /* التابات من الداتابيز (my_admin_tabs) مش من منطق مكرر هنا: الجذر بيرجع null = كل التابات،
+       والحساب بلا جرانت بيرجع {} = مفيش تابات (SEC-009)، وغير كده التابات المتعيّنة. */
+    const allowed = dbTabs === undefined ? new Set<string>() : dbTabs;
     /* حساب من غير أي تاب متعيّن: بطاقة تقول ده بالاسم، بدل ٣٣ تاب كلها بترجع 403. */
     if (allowed !== null && allowed.size === 0) {
         return <section className="azu-section azu-flow">{head}
