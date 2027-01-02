@@ -124,8 +124,11 @@ export async function weeklyMissReport(): Promise<WeeklyMiss | null> {
     } catch { return null; }
 }
 export async function listSearchMisses(): Promise<SearchMissRow[]> {
-    const r = await rest('/search_misses?select=term,lang,faculty,created_at&order=created_at.desc&limit=500');
-    return (await r.json()) as SearchMissRow[];
+    /* نفس بوابة التقرير الأسبوعي (search_misses_list → is_super)، عشان العدّاد والتقرير
+       مايتناقضوش زي ما حصل: القايمة كانت بترجع ٠ من تحت RLS والتقرير يقول ١. */
+    const r = await rest('/rpc/search_misses_list', { method: 'POST', body: '{}' });
+    const d = await r.json();
+    return (Array.isArray(d) ? d : []) as SearchMissRow[];
 }
 
 export async function adminOverview(): Promise<OverviewCounts> {
