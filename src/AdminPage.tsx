@@ -2526,6 +2526,9 @@ export function AdminPage() {
        دي، والتاب ماكانش بيظهر أصلاً فكانوا بيشوفوا «نظرة عامة» وبس. أي صف section
        بتاعه 'activities' بيدخل دلوقتي، والتاب نفسه بيتحكم فيه allowedTabSet. */
     const sections = new Set(g.filter((x) => x.scope === 'section' || x.section === 'activities').map((x) => x.section || ''));
+    /* بند ١٠: صاحب منصب أنشطة جرانته ممكن يكون بـtabs=[actadm] وبلا section، فكان التاب
+       مايظهرش خالص ومالوش طريق للأنشطة. وجود actadm في تابات الجرانت كفاية. */
+    const hasActTab = g.some((x) => (x.tabs || []).includes('actadm')) || g.some((x) => isActivityGrant(x));
     const mgr = isSuper || isFacultyAdmin || isDeptAdmin;
     const teamTiers: Tier[] = [
         ...(isSuper ? ['super' as Tier, 'faculty' as Tier] : []),
@@ -2542,7 +2545,7 @@ export function AdminPage() {
         { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }, ...(isSuper ? [{ id: 'stats' as Tab, ar: pickLang('Numbers board', 'لوحة الأرقام'), icon: 'target' }] : [])] },
         ...((mgr || sections.has('community') || sections.has('activities') || sections.has('alumni')) ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
             ...((mgr || sections.has('community')) ? [{ id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' }] : []),
-            ...((mgr || sections.has('activities')) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
+            ...((mgr || sections.has('activities') || hasActTab) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
             ...((mgr || sections.has('alumni')) ? [{ id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap', badge: alumQueue }] : []),
         ] }] : []),
         /* مشرف القسم مالوش دعوة بالملفات والجداول: تاباته بتوهمه بصلاحيات مش عنده. */
