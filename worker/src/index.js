@@ -1680,9 +1680,12 @@ async function handleLogin(request, env, ctx) {
     const w2 = await guardWait(env, ipKey);
     if (w2 > 0) { log('locked_ip', 429); return json({ ok: false, code: 'locked', wait: w2 }, 429); }
 
+    /* ٢ يناير: GoTrue بيسجل في auth.sessions.ip الـIP اللي شايفه، وده كان IP الكلاودفلير
+       (أو فاضي) لأن الطلب بيخرج من الوركر. بنبعت IP المستخدم الحقيقي في X-Forwarded-For
+       عشان صف تسجيل الدخول في سجل الإشراف يبقى عليه IP حقيقي. */
     const r = await fetch(`${env.SUPA_URL}/auth/v1/token?grant_type=password`, {
         method: 'POST',
-        headers: { apikey: env.SUPA_KEY, 'Content-Type': 'application/json' },
+        headers: { apikey: env.SUPA_KEY, 'Content-Type': 'application/json', 'X-Forwarded-For': ip },
         body: JSON.stringify(withCaptcha({ email, password }, b?.captcha_token)),
     });
     const d = await r.json().catch(() => ({}));
