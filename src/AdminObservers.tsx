@@ -3,16 +3,17 @@
    الأساس المعتمد من مصطفى: مقرر أسرة (نشر/تعديل/حذف/موافقة) · مقرر مساعد (نشر/تعديل بدون حذف)
    · أمين لجنة (لجنته بس) · أمين مساعد (يبعت للاعتماد). */
 import React from 'react';
-import { addGrant, myGrants, setGrantActivityFlags, setGrantPosition, removeGrant, positionNames } from './admin';
+import { addGrant, addScopedSuper, myGrants, setGrantActivityFlags, setGrantPosition, removeGrant, positionNames } from './admin';
 import { rest } from './api';
 import { TOOLS } from './tools';
 import type { Grant } from './admin';
 import { FACULTIES } from './data';
 import { COMMITTEES, committeeLabel } from './newtabs';
 import { ConfirmDialog } from './ConfirmDialog';
+import { TAB_DEFS } from './AdminPage';
 import { pickLang, cityLabel } from './labels';
 
-type Duty = 'community' | 'alumni' | 'activities' | 'tools';
+type Duty = 'community' | 'alumni' | 'activities' | 'tools' | 'super';
 
 export type Position = {
     id: string;
@@ -99,6 +100,11 @@ const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; n
     { id: 'tools', ar: 'مراقب الأدوات', en: 'Tools observer', tab: 'tools',
       noteAr: 'أداة واحدة: المراقب بيشرف على تاب الأداة اللي تختارها.',
       noteEn: 'One tool: the observer looks after the tab of the tool you pick.' },
+    /* ٢ يناير: سوبر أدمن بصلاحيات محدودة — الحساب لازم يكون مسجّل، والتابات بتتحفظ
+       في admin_grants مع الصف. من غير الصف ده الحساب بيدخل على «مالكش نطاق متعيّن». */
+    { id: 'super', ar: 'سوبر أدمن', en: 'Super admin', tab: 'admins',
+      noteAr: 'تابات مختارة بس. الحساب لازم يكون مسجّل بالفعل.',
+      noteEn: 'Only the tabs you tick. The account must already be registered.' },
 ];
 
 export function AdminObservers() {
@@ -106,6 +112,12 @@ export function AdminObservers() {
     const [cat, setCat] = React.useState<Map<string, { ar: string; en: string }>>(new Map());
     React.useEffect(() => { positionNames().then(setCat).catch(() => { /* القايمة من الكود */ }); }, []);
     const [duty, setDuty] = React.useState<Duty>('community');
+    /* سوبر أدمن بصلاحيات محدودة: التابات والصلاحيات اللي هتتحفظ في admin_grants. */
+    const [superTabs, setSuperTabs] = React.useState<string[]>([]);
+    const [superCreate, setSuperCreate] = React.useState(true);
+    const [superPublish, setSuperPublish] = React.useState(false);
+    const [superReview, setSuperReview] = React.useState(false);
+    const [superDelete, setSuperDelete] = React.useState(false);
     const [email, setEmail] = React.useState('');
     const [faculty, setFaculty] = React.useState('');
     const [position, setPosition] = React.useState('head');
@@ -184,11 +196,12 @@ export function AdminObservers() {
     const needCommittee = duty === 'activities' && !!pos.committee;
     /* ٣١ ديسمبر: الشرط `duty !== 'tools'` كان بيخلّي زرار الإضافة مقفول دايمًا لمراقب
        الأدوات، والرسالة بتطلع «لسه ناقص:» من غير ما تسمّي حقل — لأن مفيش حقل ناقص فعلًا. */
-    const ready = email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee);
+    const ready = email.includes('@') && (!needFaculty || !!faculty) && (!needCommittee || !!pos.committee) && (duty !== 'super' || superTabs.length > 0);
     /* ٣١ ديسمبر: الرسالة لازم تسمّي الحقل دايمًا — لو مفيش حقل ناقص ما ينفعش تطلع فاضية. */
     const missing = [
         !email.includes('@') && pickLang('the observer email', 'إيميل المراقب'),
         needFaculty && !faculty && pickLang('the faculty', 'الكلية'),
+        duty === 'super' && !superTabs.length && pickLang('at least one tab', 'تاب واحد على الأقل'),
     ].filter(Boolean) as string[];
 
     /* ٢٨ ديسمبر (بند ١٥): قايمة المناصب الحالية تحت الفورم، عشان السوبر أدمن يتأكد من
@@ -219,8 +232,14 @@ export function AdminObservers() {
         if (!ready || busy) return;
         setErr(''); setOk(''); setBusy(true);
         try {
-            await addGrant({ ...(plan.row as Record<string, unknown>), tabs: plan.tabs } as never);
-            setOk(pickLang('Observer added.', 'المراقب اتضاف.'));
+            if (duty === 'super') {
+                await addScopedSuper({ email, tabs: superTabs, canCreate: superCreate, canPublish: superPublish, canReview: superReview, canDelete: superDelete });
+                setOk(pickLang(`${email.trim()} is now a super admin with the tabs you chose.`, `${email.trim()} بقى سوبر أدمن بالتابات اللي اخترتها.`));
+                setSuperTabs([]);
+            } else {
+                await addGrant({ ...(plan.row as Record<string, unknown>), tabs: plan.tabs } as never);
+                setOk(pickLang('Observer added.', 'المراقب اتضاف.'));
+            }
             setEmail('');
             reloadCurrent();
         } catch {
@@ -294,6 +313,26 @@ export function AdminObservers() {
                 {TOOL_ITEMS.map((x) => <option key={x.id} value={x.id}>{pickLang(x.en, x.ar)}</option>)}
             </select>
         </label>}
+
+        {duty === 'super' && <>
+            <div className="azu-minihead">{pickLang('Tabs this account opens', 'التابات اللي الحساب هيفتحها')}</div>
+            {TAB_DEFS.map((g) => <div key={g.group} style={{ marginBottom: 8 }}>
+                <div className="azu-admin-row-meta">{pickLang(g.groupEn, g.group)}</div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                    {g.tabs.map((t) => <label key={t.id} className="azu-check">
+                        <input type="checkbox" checked={superTabs.includes(t.id)} onChange={() => setSuperTabs((cur) => cur.includes(t.id) ? cur.filter((x) => x !== t.id) : [...cur, t.id])} />
+                        <span>{pickLang(t.en, t.ar)}</span>
+                    </label>)}
+                </div>
+            </div>)}
+            <div className="azu-minihead">{pickLang('Permissions', 'الصلاحيات')}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
+                <label className="azu-check"><input type="checkbox" checked={superCreate} onChange={(e) => setSuperCreate(e.target.checked)} /><span>{pickLang('Create and edit', 'إضافة وتعديل')}</span></label>
+                <label className="azu-check"><input type="checkbox" checked={superPublish} onChange={(e) => setSuperPublish(e.target.checked)} /><span>{pickLang('Publish', 'نشر')}</span></label>
+                <label className="azu-check"><input type="checkbox" checked={superReview} onChange={(e) => setSuperReview(e.target.checked)} /><span>{pickLang('Review', 'مراجعة')}</span></label>
+                <label className="azu-check"><input type="checkbox" checked={superDelete} onChange={(e) => setSuperDelete(e.target.checked)} /><span>{pickLang('Delete', 'حذف')}</span></label>
+            </div>
+        </>}
 
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {ok && <p className="azu-admin-note" style={{ fontWeight: 600 }}>{ok}</p>}
