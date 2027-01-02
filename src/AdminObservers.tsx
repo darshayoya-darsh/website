@@ -3,7 +3,7 @@
    الأساس المعتمد من مصطفى: مقرر أسرة (نشر/تعديل/حذف/موافقة) · مقرر مساعد (نشر/تعديل بدون حذف)
    · أمين لجنة (لجنته بس) · أمين مساعد (يبعت للاعتماد). */
 import React from 'react';
-import { addGrant, myGrants, setGrantActivityFlags, setGrantPosition, removeGrant } from './admin';
+import { addGrant, myGrants, setGrantActivityFlags, setGrantPosition, removeGrant, positionNames } from './admin';
 import { rest } from './api';
 import { TOOLS } from './tools';
 import type { Grant } from './admin';
@@ -61,7 +61,11 @@ const posFor = (g: Grant): Position => {
 const facOf = (id: string | null | undefined) => FACULTIES.find((f) => f.id === id);
 const facultyLabelEn = (id: string) => (facOf(id)?.en || id);
 const facultyLabelAr = (id: string) => (facOf(id)?.ar || id);
-const posName = (p: Position) => pickLang(p.en, p.ar);
+/* الاسم من الكتالوج لو موجود، وإلا من قايمة الكود. */
+const posName = (p: Position, cat?: Map<string, { ar: string; en: string }>) => {
+    const c = cat?.get(p.id);
+    return c ? pickLang(c.en, c.ar) : pickLang(p.en, p.ar);
+};
 const posRightsText = (p: Position) => [
     p.publish ? pickLang('publishes', 'ينشر') : pickLang('sends for approval', 'يبعت للاعتماد'),
     pickLang('edits', 'يعدل'),
@@ -98,6 +102,9 @@ const DUTIES: { id: Duty; ar: string; en: string; tab: string; noteAr: string; n
 ];
 
 export function AdminObservers() {
+    /* بند ١: أسماء المناصب من الكتالوج في الداتابيز، مع رجوع لقايمة الكود. */
+    const [cat, setCat] = React.useState<Map<string, { ar: string; en: string }>>(new Map());
+    React.useEffect(() => { positionNames().then(setCat).catch(() => { /* القايمة من الكود */ }); }, []);
     const [duty, setDuty] = React.useState<Duty>('community');
     const [email, setEmail] = React.useState('');
     const [faculty, setFaculty] = React.useState('');
@@ -231,7 +238,12 @@ export function AdminObservers() {
             setOk(pickLang('The observer was removed.', 'المراقب اتشال.'));
             setRmId(null);
             reloadCurrent();
-        } catch { setErr(pickLang('Could not remove the observer. Try again.', 'مش قادرين نشيل المراقب. جرّب تاني.')); }
+        } catch (e) {
+            /* بند ٢: الرفض من القاعدة (غير جذر) بيتقال صريح بدل «جرّب تاني». */
+            setErr(String((e as Error)?.message || '') === 'deletion_forbidden'
+                ? pickLang('Removing a position is for the root admin only.', 'مسح منصب للسوبر الأساسي بس.')
+                : pickLang('Could not remove the observer. Try again.', 'مش قادرين نشيل المراقب. جرّب تاني.'));
+        }
         finally { setRmBusy(false); }
     };
 
@@ -298,7 +310,7 @@ export function AdminObservers() {
                 <div className="azu-admin-row-main">
                     <span className="azu-admin-row-title" dir="ltr">{g.email}</span>
                     <span className="azu-admin-row-meta" dir="auto">
-                        {posName(posFor(g))}
+                        {posName(posFor(g), cat)}
                         {g.committee ? ` · ${committeeLabel(g.committee)}` : ''}{g.faculty ? ` — ${pickLang(facultyLabelEn(g.faculty), facultyLabelAr(g.faculty))}` : ''}
                     </span>
                     <span className="azu-admin-row-meta" dir="auto">{posRightsText(posFor(g))}</span>
@@ -317,7 +329,7 @@ export function AdminObservers() {
                 {postEdit === g.id && <div className="azu-admin-card" style={{ marginTop: 10 }}>
                     <label className="azu-field">{pickLang('Position', 'المنصب')}
                         <select className="azu-input" value={postDraft} onChange={(e) => setPostDraft(e.target.value)}>
-                            {posOptionsFor(g).map((p) => <option key={p.id} value={p.id}>{posName(p)}</option>)}
+                            {posOptionsFor(g).map((p) => <option key={p.id} value={p.id}>{posName(p, cat)}</option>)}
                         </select>
                     </label>
                     <p className="azu-admin-note">{pickLang('Permissions from this position: ', 'صلاحيات المنصب ده: ')}{posRightsText(POSITIONS.find((p) => p.id === postDraft) || posFor(g))}</p>

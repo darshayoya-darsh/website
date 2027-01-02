@@ -315,9 +315,11 @@ export async function promoteGrant(id: number): Promise<void> {
    الإشراف. دلوقتي بنطلب الصفوف اللي اتحذفت فعلاً، ولو مفيش ولا صف بنرمي خطأ. */
 export async function removeGrant(id: number): Promise<void> {
     const r = await rest(`/admin_grants?id=eq.${id}`, { method: 'DELETE', headers: { Prefer: 'return=representation' } });
-    if (!r.ok) throw new Error('remove');
+    /* بند ٢: RLS بترفض المسح لغير الجذر وبترجع 200 مع مصفوفة فاضية، فالصفحة كانت
+       بتقول «تم» من غير ما يتمسح حاجة. الرسالة دي بتفرّق بين الرفض وبين خطأ شبكة. */
+    if (!r.ok) throw new Error('deletion_forbidden');
     const gone = await r.json().catch(() => []);
-    if (Array.isArray(gone) && gone.length === 0) throw new Error('remove');
+    if (Array.isArray(gone) && gone.length === 0) throw new Error('deletion_forbidden');
 }
 
 /* Faculty admins do not write grants; they send a request that the super
@@ -524,6 +526,23 @@ export async function myAdminTabs(): Promise<Set<string> | null> {
     const d = await r.json();
     if (d == null) return null;
     return new Set<string>(Array.isArray(d) ? d : []);
+}
+
+/* بند ١: أسماء المناصب من كتالوج الداتابيز (position_catalog) مع رجوع لقايمة الكود
+   لو الصف مش موجود، فمنصب جديد يتضاف من غير تعديل كود. */
+export type PositionName = { id: string; ar: string; en: string; sort: number };
+let posCache: Map<string, PositionName> | null = null;
+export async function positionNames(): Promise<Map<string, PositionName>> {
+    if (posCache) return posCache;
+    const m = new Map<string, PositionName>();
+    try {
+        const r = await rest('/position_catalog?select=id,name_ar,name_en,sort_order&order=sort_order');
+        for (const x of (await r.json()) as { id: string; name_ar: string; name_en: string; sort_order: number }[]) {
+            m.set(x.id, { id: x.id, ar: x.name_ar, en: x.name_en, sort: x.sort_order });
+        }
+    } catch { /* الكتالوج مش متاح: نرجع لقايمة الكود */ }
+    posCache = m;
+    return m;
 }
 
 export async function isRoot(): Promise<boolean> {

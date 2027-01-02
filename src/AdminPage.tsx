@@ -1223,7 +1223,13 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                 }
             }
             await reloadAll();
-        } catch (ex) { setErr(humanErr(ex, 'Could not complete.')); }
+        } catch (ex) {
+            /* بند ٢: رفض المسح له رسالة صريحة، مش «تم» ولا خطأ عام. */
+            const msg = String((ex as Error)?.message || '');
+            setErr(msg === 'deletion_forbidden'
+                ? pickLang('Removing a supervisor is for the root admin only.', 'مسح مشرف للسوبر الأساسي بس.')
+                : humanErr(ex, 'Could not complete.'));
+        }
         finally { setBusy(false); setAsk(null); }
     };
 
@@ -2009,11 +2015,17 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
             </div>
             {/* بند ١١: الأرقام تتبع نطاق الجرانت. صاحب منصب أنشطة مالوش ملفات مقررات،
                 فمايشوفش «٣ ملف جوه نطاقك» و«٠ مرفوع في آخر ٧ أيام» وهي أرقام مالهاش معنى له. */}
+            {/* بند ٤+٥: كل رقم مكتوب جنبه بيعدّ إيه، وبنفس قواعد الجمع المركزية (plural.ts)،
+                ومن نفس المصدر اللي التاب اللي جنبه بيقرأ منه. */}
             <div className="azu-admin-stats">
-                {showFileStats && <div className="azu-admin-stat"><strong>{scopeCount}</strong><span>{tr('adm.t.a_file_within_your_scope')}</span></div>}
-                {showFileStats && <div className="azu-admin-stat"><strong>{week}</strong><span>{tr('adm.t.uploaded_in_the_last_7_days')}</span></div>}
-                {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{teamCount}</strong><span>{tr('adm.t.supervisor')}</span></div>}
-                {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>{tr('adm.t.a_request_waiting_for_your_approval')}</span></div>}
+                {showFileStats && <div className="azu-admin-stat"><strong>{plural(scopeCount,
+                    { one: '{n} file', other: '{n} files' }, { one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</strong><span>{pickLang('within your scope', 'جوه نطاقك')}</span></div>}
+                {showFileStats && <div className="azu-admin-stat"><strong>{plural(week,
+                    { one: '{n} file', other: '{n} files' }, { one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</strong><span>{pickLang('uploaded in the last 7 days', 'اترفعوا في آخر 7 أيام')}</span></div>}
+                {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{plural(teamCount,
+                    { one: '{n} supervisor', other: '{n} supervisors' }, { one: 'مشرف واحد', two: 'مشرفين', few: '{n} مشرفين', many: '{n} مشرف' })}</strong><span>{pickLang('registered accounts', 'حسابات مسجّلة')}</span></div>}
+                {isSuper && <div className="azu-admin-stat"><strong>{plural(pending,
+                    { one: '{n} request', other: '{n} requests' }, { one: 'طلب واحد', two: 'طلبين', few: '{n} طلبات', many: '{n} طلب' })}</strong><span>{pickLang('waiting for your approval', 'مستنية موافقتك')}</span></div>}
             </div>
             {isSuper && pending > 0 && <div className="azu-admin-alert" role="status">
                 <span>{plural(pending,
@@ -2155,6 +2167,20 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     shown.forEach((a: AccountRow) => buckets[groupOf(a)].push(a));
     const visible = GROUPS.filter((g) => (grp === 'all' || grp === g.id) && (buckets[g.id].length > 0 || grp === g.id));
 
+    /* بند ٧: صلاحيات مربوطة بإيميل من غير حساب مسجّل — تتعرض للعرض بس، ومفيش أي
+       تعديل عليها من هنا (المصدر admin_grants، والحسابات من profiles). */
+    const orphanGrants = React.useMemo(() => {
+        if (!accounts) return [] as { email: string; count: number }[];
+        const have = new Set(accounts.map((a) => (a.email || '').toLowerCase()));
+        const map = new Map<string, number>();
+        for (const g of grants) {
+            const e = (g.email || '').toLowerCase();
+            if (!e || have.has(e)) continue;
+            map.set(e, (map.get(e) || 0) + 1);
+        }
+        return [...map.entries()].map(([email, count]) => ({ email, count })).sort((a, b) => a.email.localeCompare(b.email));
+    }, [accounts, grants]);
+
     const renderRow = (a: AccountRow) => {
         const gs = myGrants(a);
         return <div key={a.id} className="azu-admin-row">
@@ -2191,6 +2217,22 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!accounts && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {orphanGrants.length > 0 && <section className="azu-acc-group" aria-label={pickLang('Permissions without an account', 'صلاحيات من غير حساب')}>
+            <header className="azu-acc-head">
+                <span className="azu-acc-ico" aria-hidden="true"><Icon name="shield" size={18} /></span>
+                <span className="azu-acc-ttl">
+                    <h4 className="azu-admin-h">{pickLang('Permissions without an account', 'صلاحيات من غير حساب')}</h4>
+                    <small>{pickLang('These emails hold a supervisor permission but no account has registered with them. Nothing here is changed: the row stays until someone removes it.', 'الإيميلات دي عليها صلاحية إشراف بس مفيش حساب مسجّل بيها. مفيش حاجة بتتغير هنا: الصف بيفضل لحد ما حد يشيله.')}</small>
+                </span>
+                <span className="azu-acc-count">{orphanGrants.length}</span>
+            </header>
+            {orphanGrants.map((o) => <div className="azu-admin-row" key={o.email}>
+                <div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title" dir="ltr">{o.email}</span>
+                    <span className="azu-admin-row-meta">{plural(o.count, { one: '{n} permission row', other: '{n} permission rows' }, { one: 'صف صلاحية واحد', two: 'صفين صلاحية', few: '{n} صفوف صلاحية', many: '{n} صف صلاحية' })}</span>
+                </div>
+            </div>)}
+        </section>}
         {accounts && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={pickLang(g.en, g.ar)}>
             <header className="azu-acc-head">
                 <span className="azu-acc-ico" aria-hidden="true"><Icon name={g.icon} size={18} /></span>

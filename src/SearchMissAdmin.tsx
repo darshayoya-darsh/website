@@ -2,6 +2,7 @@ import React from 'react';
 import { useLang } from './i18n';
 import { pickLang } from './labels';
 import { listSearchMisses, weeklyMissReport, type SearchMissRow } from './admin';
+import { plural } from './plural';
 
 /* تاب «بحث بلا نتيجة» — مفصول من AdminPage.tsx (تفكيك تدريجي، نفس السلوك بالحرف). */
 export function SearchMissAdmin() {
@@ -25,7 +26,12 @@ export function SearchMissAdmin() {
     const top = [...groups.values()].sort((a, b) => b.n - a.n).slice(0, 50);
     return <div className="azu-admin-card">
         <h3 className="azu-admin-h">{L('Searches with no result', 'بحث بلا نتيجة')}</h3>
-        <p className="azu-admin-note">{L(`${rows.length} misses recorded, ${groups.size} different words. Showing the ${top.length} most frequent.`, `${rows.length} تسجيل، ${groups.size} كلمة مختلفة. بنعرض أكتر ${top.length} كلمة.`)}</p>
+        {/* بند ٥: نفس قواعد الجمع المركزية بدل نص مكتوب بالإيد. */}
+        <p className="azu-admin-note">
+            {plural(rows.length, { one: '{n} search with no result', other: '{n} searches with no result' }, { one: 'بحث واحد بلا نتيجة', two: 'بحثين بلا نتيجة', few: '{n} عمليات بحث بلا نتيجة', many: '{n} بحث بلا نتيجة' })}
+            {' · '}
+            {plural(groups.size, { one: '{n} different word', other: '{n} different words' }, { one: 'كلمة واحدة مختلفة', two: 'كلمتين مختلفتين', few: '{n} كلمات مختلفة', many: '{n} كلمة مختلفة' })}
+        </p>
         {weekly && <p className="azu-admin-row-meta" dir="auto">{L(`Weekly report (from ${weekly.week_start}): ${weekly.total} misses.`, `التقرير الأسبوعي (من ${weekly.week_start}): ${weekly.total} بحث بلا نتيجة.`)}{weekly.top.length ? ' · ' + weekly.top.slice(0, 5).map((t) => `${t.term} (${t.n})`).join(' · ') : ''}</p>}
         {top.length === 0 && <p className="azu-admin-note">{L('Nothing yet. A word is recorded when a student searches and gets no result.', 'لسه مفيش. الكلمة بتتسجل لما الطالب يدوّر ومالقاش نتيجة.')}</p>}
         <div className="azu-admin-bars">
