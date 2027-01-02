@@ -35,6 +35,18 @@ const BASE = LANE === 'test'
 const LS_KEY = LANE === 'test' ? 'azu_test_auth_v1' : 'azu_auth_v1';
 const OTHER_PAGE = LANE === 'test' ? '#/academic' : '#/academic';
 
+/* جلسة منتهية مش «مفيش تابات»: كانت بتطلع كفشل غامض. بنقولها صريحة قبل ما نفتح متصفح. */
+if (SESSION_FILE && fs.existsSync(SESSION_FILE)) {
+    try {
+        const raw = JSON.parse(fs.readFileSync(SESSION_FILE, 'utf8'));
+        const p = JSON.parse(Buffer.from(String(raw.access_token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+        if (Number(p.exp) && Number(p.exp) * 1000 < Date.now()) {
+            console.error(`✗ جلسة الاختبار منتهية (${SESSION_FILE}). جدّدها: node scripts/session-refresh.mjs ${SESSION_FILE}`);
+            process.exit(4);
+        }
+    } catch { /* ملف غريب: نكمّل والمتصفح يقول */ }
+}
+
 const { default: puppeteer } = await import('puppeteer-core');
 const sess = SESSION_FILE && fs.existsSync(SESSION_FILE) ? fs.readFileSync(SESSION_FILE, 'utf8') : '';
 

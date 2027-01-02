@@ -27,7 +27,7 @@ SMOKE="/tmp/livework/scripts/admin-tabs-smoke.mjs"
 #   grade_scale      : قاعدة التجريبي بأسماء الأعمدة القديمة (pts/min_pct) والكود بيجرّب
 #                      الأسماء الجديدة الأول ويرجع للقديمة — الطلب الأول بيرجّع 400 وده متوقع.
 #   /auth/refresh    : جلسة الاختبار بتتسحب من تاب شغّال، فالتوكن بيتجدد وبيبقى 400 مرة واحدة.
-IGNORE=(--ignore 'content/site-bundle.json' --ignore 'content/news.json' --ignore 'rest/v1/grade_scale' --ignore '/auth/refresh')
+IGNORE=(--ignore 'content/site-bundle.json' --ignore 'content/news.json' --ignore 'rest/v1/grade_scale' --ignore 'grant_type=refresh_token')
 
 if [ -z "$DIST" ] || [ ! -d "$DIST" ]; then
   echo "✗ محتاج مجلد البناء: scripts/deploy-gate.sh <dist> [رسالة]" >&2
@@ -38,6 +38,14 @@ fail() { echo "✗ $1" >&2; exit "${2:-1}"; }
 
 for f in /tmp/sess-test-super.json /tmp/sess-test-limited.json; do
   [ -s "$f" ] || fail "ملف الجلسة ناقص: $f — مفيش رفع على الحي من غير اختبار بحسابين على التجريبي" 3
+done
+
+# الجلسة بتموت بعد ساعة. قبل كده كانت البوابة تكمل بجلسة ميتة وتفشل برسالة
+# «session expired» جوّه تقرير الفحص، والسبب الحقيقي مايبانش. بنجدّدها الأول،
+# ولو التجديد مش ممكن بنقولها صريحة ومبنرفعش.
+echo "٠) تجديد جلستي الاختبار"
+for f in /tmp/sess-test-super.json /tmp/sess-test-limited.json; do
+  node scripts/session-refresh.mjs "$f" || fail "جلسة الاختبار منتهية ومش بتتجدد: $f — ادخل بالحساب على التجريبي واحفظ جلسة جديدة، وبعدها شغّل البوابة تاني" 3
 done
 
 echo "١) اختبار اللوحة على التجريبي — سوبر أدمن"
