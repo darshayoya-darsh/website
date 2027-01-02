@@ -10,7 +10,7 @@ import { useAuth, mfaStatus, mfaEnroll, mfaVerify, sessionAal } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
-import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, myAdminTabs, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, toolAccess, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
+import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addScopedSuper, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, myAdminTabs, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, toolAccess, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { COMMITTEES, committeeLabel } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -897,6 +897,8 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
     return <div className="azu-admin-card" dir="auto">
         <h3 className="azu-admin-h">{tr('adm.t.manage_supervisors')}</h3>
         <p className="azu-admin-note">{pickLang('Appoint a supervisor by email, even if they have not signed up yet; their permission applies at first sign-in.', 'عيّن مشرف بالإيميل، حتى لو لسه مسجلش؛ صلاحيته بتشتغل أول ما يدخل.')}</p>
+        {/* ٢ يناير: سوبر أدمن بتابات مختارة — الخيار الرابع في نفس الشاشة. */}
+        <AddScopedSuperCard onDone={() => { void reload(); }} />
         <label className="azu-field">{pickLang('Student email', 'إيميل الطالب')}
             <input className="azu-input" type="email" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={enter} placeholder="student@example.com" />
         </label>
@@ -2084,6 +2086,58 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
         </div>}
     </>;
 }
+
+/* إضافة سوبر أدمن بصلاحيات محدودة: الحساب لازم يكون مسجّل، والتابات بتتحفظ في
+   admin_grants مع الصف — من غيرها الحساب بيدخل على «مالكش نطاق متعيّن» ويعمل صفر حاجة. */
+function AddScopedSuperCard({ onDone }: { onDone: () => void }) {
+    const [email, setEmail] = React.useState('');
+    const [tabs, setTabs] = React.useState<string[]>([]);
+    const [canCreate, setCanCreate] = React.useState(true);
+    const [canPublish, setCanPublish] = React.useState(false);
+    const [canReview, setCanReview] = React.useState(false);
+    const [canDelete, setCanDelete] = React.useState(false);
+    const [busy, setBusy] = React.useState(false);
+    const [msg, setMsg] = React.useState<{ kind: 'ok' | 'err'; text: string } | null>(null);
+    const toggle = (id: string) => setTabs((t) => (t.includes(id) ? t.filter((x) => x !== id) : [...t, id]));
+    const submit = async () => {
+        if (!email.trim() || !tabs.length || busy) return;
+        setBusy(true); setMsg(null);
+        try {
+            await addScopedSuper({ email, tabs, canCreate, canPublish, canReview, canDelete });
+            setMsg({ kind: 'ok', text: pickLang(`${email.trim()} is now a super admin with the tabs you chose.`, `${email.trim()} بقى سوبر أدمن بالتابات اللي اخترتها.`) });
+            setEmail(''); setTabs([]); onDone();
+        } catch (e) { setMsg({ kind: 'err', text: humanErr(e, pickLang('Could not add the super admin.', 'مش قادرين نضيف السوبر أدمن.')) }); }
+        setBusy(false);
+    };
+    return <div className="azu-admin-card" dir="auto">
+        <h3 className="azu-admin-h">{pickLang('Add a super admin with chosen tabs', 'إضافة سوبر أدمن بتابات مختارة')}</h3>
+        <p className="azu-admin-note">{pickLang('The account must already be registered. Only the tabs you tick open for them; everything else stays closed.', 'الحساب لازم يكون مسجّل بالفعل. اللي هتعلّم عليه بس هو اللي هيفتح له؛ الباقي مقفول.')}</p>
+        <label className="azu-field">{pickLang('Account email', 'إيميل الحساب')}
+            <input className="azu-input" dir="ltr" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="name@example.com" />
+        </label>
+        <div className="azu-minihead">{pickLang('Tabs', 'التابات')}</div>
+        {TAB_DEFS.map((g) => <div key={g.group} style={{ marginBottom: 8 }}>
+            <div className="azu-admin-row-meta">{pickLang(g.groupEn, g.group)}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {g.tabs.map((t) => <label key={t.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
+                    <input type="checkbox" checked={tabs.includes(t.id)} onChange={() => toggle(t.id)} /> {pickLang(t.en, t.ar)}
+                </label>)}
+            </div>
+        </div>)}
+        <div className="azu-minihead">{pickLang('Permissions', 'الصلاحيات')}</div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 8 }}>
+            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={canCreate} onChange={(e) => setCanCreate(e.target.checked)} /> {pickLang('Create and edit', 'إضافة وتعديل')}</label>
+            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={canPublish} onChange={(e) => setCanPublish(e.target.checked)} /> {pickLang('Publish', 'نشر')}</label>
+            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={canReview} onChange={(e) => setCanReview(e.target.checked)} /> {pickLang('Review', 'مراجعة')}</label>
+            <label style={{ display: 'inline-flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={canDelete} onChange={(e) => setCanDelete(e.target.checked)} /> {pickLang('Delete', 'حذف')}</label>
+        </div>
+        {msg && (msg.kind === 'ok' ? <p className="azu-admin-note" role="status">{msg.text}</p> : <p className="azu-admin-err" role="alert">{msg.text}</p>)}
+        <button type="button" className="azu-btn azu-btn-primary" disabled={busy || !email.trim() || !tabs.length} onClick={() => void submit()}>
+            {busy ? pickLang('Adding…', 'بيضيف…') : pickLang('Add super admin', 'ضيف سوبر أدمن')}
+        </button>
+    </div>;
+}
+
 
 /* الحسابات المسجلة: للسوبر أدمن فقط. القراءة محمية بسياسة RLS
    (profiles_select_super)؛ غير السوبر لا تصله البيانات أصلًا. */
