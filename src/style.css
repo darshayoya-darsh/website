@@ -1793,6 +1793,9 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 
 
 .azu-news-img { display: block; width: 100%; height: auto; background: var(--azu-soft); }
+/* صفحة تفاصيل النشاط: صورة مربعة ٦٤×٦٤ كانت بتتعرض ١١٧٥×١١٧٥ وتزقّ العنوان تحت الشاشة.
+   حد أقصى ٤٥٪ من ارتفاع الشاشة مع قصّ مركزي، فالغلاف بيفضل غلاف مش الصفحة كلها. */
+.azu-news-img.is-detail { max-height: 45vh; height: 45vh; object-fit: cover; object-position: center; border-radius: 14px; }
 .azu-news-card { overflow: hidden; }
 .azu-news-points { margin: 0 0 14px; font-size: 13px; }
 .azu-news-points li { margin-bottom: 6px; }

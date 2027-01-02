@@ -28,3 +28,8 @@ insert into public.position_catalog (id, name_ar, name_en, sort_order) values
   ('scouts_lead',     'أمين لجنة الجوالة',     'Scouts Committee secretary',      210),
   ('scouts_dep',      'أمين مساعد لجنة الجوالة', 'Scouts Committee assistant secretary', 220)
 on conflict (id) do update set name_ar = excluded.name_ar, name_en = excluded.name_en, sort_order = excluded.sort_order;
+
+/* الجدول الجديد مش واخد grants تلقائي على anon/authenticated، فنداء REST كان بيرجع
+   permission denied والواجهة كانت بترجع لقايمة الكود في صمت. القراءة بس، والكتابة
+   للسيرفر. */
+grant select on public.position_catalog to anon, authenticated;
