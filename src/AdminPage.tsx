@@ -746,7 +746,10 @@ export const TAB_DEFS: { group: string; groupEn: string; tabs: { id: string; ar:
 function allowedTabSet(grants: Grant[], myEmail: string, isRootUser: boolean): Set<string> | null {
     if (isRootUser) return null;
     const mine = grants.filter((x) => (x.email || '').toLowerCase() === myEmail);
-    if (mine.length === 0) return null;
+    /* SEC-009: الحساب اللي مالوش صف جرانت مالوش تابات — نفس قاعدة has_tab في الداتابيز.
+       زمان كان بيرجع null («كل التابات»)، فكان أي role=admin بلا جرانت يشوف اللوحة كلها
+       والداتابيز ترفض كل نداءاته: 403 على السلة، «٠ ملف»، وعدّادات متضاربة. */
+    if (mine.length === 0) return new Set<string>();
     if (mine.some((x) => x.tabs == null)) return null;
     const set = new Set<string>();
     mine.forEach((x) => (x.tabs || []).forEach((t) => set.add(t)));
@@ -2468,6 +2471,9 @@ export function AdminPage() {
         <h1 className="azu-title">{tr('adm.title')}</h1>
     </>;
 
+    /* بند ٩: البانل كان بيتركب في الـDOM قبل خطوة التحقق، فالإيميل وبيانات اللوحة
+       كانوا بيبانوا من تحت المودال لجلسة aal1. البانل مالوش وجود قبل aal2. */
+    if (session && sessionAal() !== 'aal2') return null;
     if (!session) {
         return <section className="azu-section azu-flow">{head}
             <p dir="auto">{tr('adm.need_signin')}</p>
@@ -2574,6 +2580,15 @@ export function AdminPage() {
 
     /* التابات المسموحة: null = كل التابات (الوضع القديم). «نظرة عامة» تفضل دايمًا. */
     const allowed = allowedTabSet(g, (session?.user.email || '').toLowerCase(), root);
+    /* حساب من غير أي تاب متعيّن: بطاقة تقول ده بالاسم، بدل ٣٣ تاب كلها بترجع 403. */
+    if (allowed !== null && allowed.size === 0) {
+        return <section className="azu-section azu-flow">{head}
+            <div className="azu-admin-card" dir="auto" role="status">
+                <h3 className="azu-admin-h">{pickLang('No scope assigned', 'مالكش نطاق متعيّن')}</h3>
+                <p>{pickLang('This account can sign in, but no admin tabs have been assigned to it, so the panel stays closed. Ask the platform owner to set the tabs you may open.', 'الحساب ده يقدر يسجّل دخول، بس مفيش تابات إشراف متعيّنة له، فاللوحة مقفولة. اطلب من مالك المنصة يحددلك التابات اللي تفتحها.')}</p>
+            </div>
+        </section>;
+    }
     const visGroups = allowed === null ? groups : groups
         .map((gr) => ({ ...gr, tabs: gr.tabs.filter((t) => t.id === 'overview' || allowed.has(t.id)) }))
         .filter((gr) => gr.tabs.length > 0);
