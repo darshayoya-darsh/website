@@ -3537,7 +3537,7 @@ CREATE FUNCTION public.has_any_tab(p_tabs text[]) RETURNS boolean
     AS $$
   select case
     when public.is_root() then true
-    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_super()
+    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_root()
     when exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs is null) then true
     else exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs && p_tabs)
   end
@@ -3601,7 +3601,7 @@ CREATE FUNCTION public.has_tab(p_tab text) RETURNS boolean
     AS $$
   select case
     when public.is_root() then true
-    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_super()
+    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_root()
     when exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs is null) then true
     else exists (select 1 from public.admin_grants g where g.email = public.my_email() and p_tab = any(g.tabs))
   end
