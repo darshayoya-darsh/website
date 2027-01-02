@@ -513,6 +513,23 @@ function aalOf(token) {
     } catch { return ''; }
 }
 
+/* الرسالة «محتاج تأكيد بخطوتين» تخص الأدمن اللي ناقصه التأكيد بس. is_super() بيرجع false
+   في الحالة دي، فبنسأل البروفايل عن الدور: أي حد تاني (طالب/مشرف بجرانت) يشوف رسالة الصلاحية
+   العادية، مش رسالة تأكيد مالهاش معنى بالنسبة له. */
+async function adminNeedsMfa(env, token, user) {
+    if (aalOf(token) === 'aal2') return false;
+    const uid = user && user.id;
+    if (!uid) return false;
+    try {
+        const r = await fetch(`${env.SUPA_URL}/rest/v1/profiles?id=eq.${encodeURIComponent(uid)}&select=role`, {
+            headers: { apikey: env.SUPA_KEY, Authorization: `Bearer ${token}` },
+        });
+        if (!r.ok) return false;
+        const rows = await r.json();
+        return Array.isArray(rows) && !!rows[0] && rows[0].role === 'admin';
+    } catch { return false; }
+}
+
 /* Magic-byte check. Signature families: PDF, OOXML/zip, legacy OLE Office, JPEG, PNG, WebP. */
 /* SEC-002: نفس فحص البايتات لكن على مصفوفة بايتات — الرفع بالتذكرة بيوصل كـstream
    فمفيش File object نفحصه قبل ما يتبعت للتخزين. */
@@ -787,9 +804,9 @@ async function handleUploadTicket(request, env) {
         return json({ error: 'أكمل كل الحقول المطلوبة.' }, 400);
     }
     if (!(await canManage(env, token, faculty, department, year, 'can_manage_cat', category))) {
-        /* aal1: التوكن صالح والجلسة قايمة، بس مش متأكدة بخطوتين — لازم رسالة تقول ده،
-           مش «انتهت الجلسة» ومش «مالكش صلاحية» (المشرف عنده صلاحية، ناقصه تأكيد). */
-        if (aalOf(token) !== 'aal2') return json({ error: 'AAL2_REQUIRED' }, 403);
+        /* aal1: التوكن صالح والجلسة قايمة، بس مش متأكدة بخطوتين — الرسالة دي للأدمن
+           اللي ناقصه التأكيد بس، مش لأي حد مالوش صلاحية أصلًا. */
+        if (await adminNeedsMfa(env, token, user)) return json({ error: 'AAL2_REQUIRED' }, 403);
         return json({ error: 'ليس لديك صلاحية على هذا النطاق.' }, 403);
     }
     /* SEC-003: كل مقطع في مفتاح التخزين بيتعقم بعد فك الترميز — أي / أو \ أو .. أو بايت تحكم = رفض. */
@@ -1303,9 +1320,9 @@ async function handleActivityImageUpload(request, env) {
     const faculty = String(form.get('faculty') || '').trim();
     const allowed = (await isSuperUser(env, a.token)) || (faculty ? await canCreateContent(env, a.token, faculty) : false);
     if (!allowed) {
-        /* نفس سلوك مسار /upload-ticket: السوبر اللي لسه ما كمّلش التحقق بخطوتين
-           لازم يشوف «محتاج تأكيد» مش «مالكش صلاحية». */
-        if (aalOf(a.token) !== 'aal2') return json({ error: 'AAL2_REQUIRED' }, 403);
+        /* نفس سلوك مسار /upload-ticket: الأدمن اللي لسه ما كمّلش التحقق بخطوتين
+           يشوف «محتاج تأكيد»، وأي حد تاني يشوف رسالة الصلاحية العادية. */
+        if (await adminNeedsMfa(env, a.token, a.user)) return json({ error: 'AAL2_REQUIRED' }, 403);
         return json({ error: 'مالكش صلاحية تنشر نشاط في الكلية دي.' }, 403);
     }
     const file = form.get('file');
