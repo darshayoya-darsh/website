@@ -2444,7 +2444,10 @@ export default {
            المحتوى بس، من غير إشعارات ولا ملخصات. */
         if (env.CONTENT_ONLY === '1') { ctx.waitUntil(contentTick(env).catch(() => {})); ctx.waitUntil(pushTick(env).catch(() => {})); return; }
         /* كل دقيقتين: إرسال إشعارات الموبايل. الأحد 5ص UTC: الملخص الأسبوعي. */
-        if (event.cron === '0 5 * * 0') { ctx.waitUntil(digestTick(env)); return; }
+        /* BUG-018: wrangler.toml بتكتب الأحد باسمه (SUN) والكود كان بيقارن بالرقم (0)،
+           فالملخص الأسبوعي عمره ما اشتغل. بنقبل الشكلين. */
+        const digestCron = event.cron === '0 5 * * 0' || event.cron === '0 5 * * SUN';
+        if (digestCron) { ctx.waitUntil(digestTick(env)); return; }
         ctx.waitUntil(healthTick(env).catch(() => {}));
         /* ملفات المحتوى المشترك: بتتولد هنا كل دقيقتين وبتتقدم من /content/*.json. */
         ctx.waitUntil(contentTick(env).catch(() => {}));
