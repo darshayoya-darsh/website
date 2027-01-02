@@ -1982,6 +1982,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
     const week = ov ? ov.files_week : mineFiles.filter((f) => f.created_at && Date.now() - new Date(f.created_at).getTime() < 7 * 86400000).length;
     const teamCount = ov ? ov.team : (isSuper ? g.length : g.filter((x) => facultyIds.includes(x.faculty) && x.scope !== 'faculty').length);
     const scopeCount = ov ? ov.files_scope : mineFiles.length;
+    const showFileStats = canTab('files') || canTab('upload') || canTab('schedule') || isSuper;
     const byKind = ov
         ? ov.by_kind.map((k) => ({ label: kindName(k.kind), n: k.n }))
         : FILE_KINDS.map((k) => ({ label: kindName(k.id), n: mineFiles.filter((f) => f.kind === k.id).length })).filter((x) => x.n > 0);
@@ -2006,9 +2007,11 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                 <h3 className="azu-admin-h">{tr('adm.t.welcome')} {role}</h3>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={refresh} disabled={spin}>{spin ? tr('adm.t.updating') : tr('adm.t.update_data')}</button>
             </div>
+            {/* بند ١١: الأرقام تتبع نطاق الجرانت. صاحب منصب أنشطة مالوش ملفات مقررات،
+                فمايشوفش «٣ ملف جوه نطاقك» و«٠ مرفوع في آخر ٧ أيام» وهي أرقام مالهاش معنى له. */}
             <div className="azu-admin-stats">
-                <div className="azu-admin-stat"><strong>{scopeCount}</strong><span>{tr('adm.t.a_file_within_your_scope')}</span></div>
-                <div className="azu-admin-stat"><strong>{week}</strong><span>{tr('adm.t.uploaded_in_the_last_7_days')}</span></div>
+                {showFileStats && <div className="azu-admin-stat"><strong>{scopeCount}</strong><span>{tr('adm.t.a_file_within_your_scope')}</span></div>}
+                {showFileStats && <div className="azu-admin-stat"><strong>{week}</strong><span>{tr('adm.t.uploaded_in_the_last_7_days')}</span></div>}
                 {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{teamCount}</strong><span>{tr('adm.t.supervisor')}</span></div>}
                 {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>{tr('adm.t.a_request_waiting_for_your_approval')}</span></div>}
             </div>
@@ -2023,13 +2026,19 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                         : '.')}</span>
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => go('approvals')}>{tr('adm.t.review_the_requests')}</button>
             </div>}
-            <div className="azu-minihead">{tr('adm.t.shortcuts')}</div>
-            <div className="azu-admin-chips">
-                {canTab('upload') && <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>{tr('adm.t.file_upload')}</button>}
-                {canTab('files') && <button type="button" className="azu-admin-chip" onClick={() => go('files')}>{tr('adm.t.files')}</button>}
-                {canTab('schedule') && <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>{tr('adm.t.schedule_upload')}</button>}
-                {isSuper && canTab('audit') && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>{tr('adm.t.activity_log')}</button>}
-            </div>
+            {/* بند ١١: عنوان «اختصارات» بعنوان فاضي كان بيظهر لصاحب منصب أنشطة لأن كل
+                الاختصارات كانت ملفات/جداول. الاختصارات بقت من التابات المتاحة، والعنوان
+                نفسه مايظهرش لو مفيش ولا اختصار. */}
+            {(canTab('upload') || canTab('files') || canTab('schedule') || canTab('actadm') || (isSuper && canTab('audit'))) && <>
+                <div className="azu-minihead">{tr('adm.t.shortcuts')}</div>
+                <div className="azu-admin-chips">
+                    {canTab('upload') && <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>{tr('adm.t.file_upload')}</button>}
+                    {canTab('files') && <button type="button" className="azu-admin-chip" onClick={() => go('files')}>{tr('adm.t.files')}</button>}
+                    {canTab('schedule') && <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>{tr('adm.t.schedule_upload')}</button>}
+                    {canTab('actadm') && <button type="button" className="azu-admin-chip" onClick={() => go('actadm')}>{pickLang('Student activities', 'الأنشطة الطلابية')}</button>}
+                    {isSuper && canTab('audit') && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>{tr('adm.t.activity_log')}</button>}
+                </div>
+            </>}
             {!isSuper && <><div className="azu-minihead">{tr('adm.t.your_permission_scope')}</div>
                 <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
         </div>

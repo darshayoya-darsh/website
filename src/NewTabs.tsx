@@ -10,6 +10,7 @@ import { useAuth } from './auth';
 import { Link, useParams } from '@app/router';
 import { Icon } from './Icon';
 import { rest, rpc } from './api';
+import { myAdminTabs } from './admin';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
     newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, alumniSetLinks, alumniSetNames, contactRequest,
@@ -71,6 +72,15 @@ export function ActivitiesPage() {
     const fac = (auth?.user.faculty || '').trim();
     const [rows, setRows] = React.useState<Activity[] | null>(null);
     const [err, setErr] = React.useState('');
+    /* بند ١٠: صاحب منصب أنشطة مالوش أي طريق للشغل من صفحة الأنشطة. لو تاباتـه فيها
+       actadm (أو هو جذر) بيظهر له زر يوديه على تاب الأنشطة في اللوحة. */
+    const [canAct, setCanAct] = React.useState(false);
+    React.useEffect(() => {
+        if (!signedIn) { setCanAct(false); return; }
+        let live = true;
+        myAdminTabs().then((t) => { if (live) setCanAct(t === null || t.has('actadm')); }).catch(() => { /* بلا صلاحية: مفيش زر */ });
+        return () => { live = false; };
+    }, [signedIn]);
 
     React.useEffect(() => {
         let live = true;
@@ -97,6 +107,9 @@ export function ActivitiesPage() {
             'Six committees in your faculty. Open a committee to see its activities, then open an activity for the full details.',
             'ست لجان في كليتك. افتح لجنة تشوف أنشطتها، وبعدها افتح النشاط نفسه للتفاصيل الكاملة.',
         )}</p>
+        {canAct && <p style={{ marginTop: 0 }}>
+            <Link to="/admin?tab=actadm" className="azu-btn azu-btn-primary azu-btn-sm">{L('Add or manage an activity', 'أضف أو أدر نشاط')}</Link>
+        </p>}
 
         {signedIn && fac && <div className="azu-comm-facrow">
             <span className="azu-comm-pill is-open" style={{ fontSize: 12 }}>{facultyLabel(fac)}</span>
