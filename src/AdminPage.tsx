@@ -2021,9 +2021,9 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                 ومن نفس المصدر اللي التاب اللي جنبه بيقرأ منه. */}
             <div className="azu-admin-stats">
                 {showFileStats && <div className="azu-admin-stat"><strong>{plural(scopeCount,
-                    { one: '{n} file', other: '{n} files' }, { one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</strong><span>{pickLang('within your scope', 'جوه نطاقك')}</span></div>}
+                    { one: '{n} file', other: '{n} files' }, { zero: 'مفيش ملفات', one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</strong><span>{pickLang('within your scope', 'جوه نطاقك')}</span></div>}
                 {showFileStats && <div className="azu-admin-stat"><strong>{plural(week,
-                    { one: '{n} file', other: '{n} files' }, { one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</strong><span>{pickLang('uploaded in the last 7 days', 'اترفعوا في آخر 7 أيام')}</span></div>}
+                    { one: '{n} file', other: '{n} files' }, { zero: 'مفيش ملفات', one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</strong><span>{pickLang('uploaded in the last 7 days', 'اترفعت في آخر 7 أيام')}</span></div>}
                 {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{plural(teamCount,
                     { one: '{n} supervisor', other: '{n} supervisors' }, { one: 'مشرف واحد', two: 'مشرفين', few: '{n} مشرفين', many: '{n} مشرف' })}</strong><span>{pickLang('registered accounts', 'حسابات مسجّلة')}</span></div>}
                 {isSuper && <div className="azu-admin-stat"><strong>{plural(pending,
@@ -2478,6 +2478,16 @@ function AdminTabNav({ groups, cur, pick, label }: { groups: { ar: string; tabs:
         const rtl = getComputedStyle(n).direction === 'rtl';
         n.scrollBy({ left: 240 * (next ? 1 : -1) * (rtl ? -1 : 1), behavior: 'smooth' });
     };
+    /* ٢ يناير: على الموبايل الشريط رول أفقي — التاب المختار لازم يبان دايمًا،
+       فبنسحبه لنص الشريط أول ما يفتح أو يتغيّر. */
+    React.useEffect(() => {
+        const nav = navRef.current;
+        if (!nav) return;
+        const on = nav.querySelector('.azu-admin-tab.is-on') as HTMLElement | null;
+        if (on && nav.scrollWidth > nav.clientWidth) {
+            try { on.scrollIntoView({ inline: 'center', block: 'nearest' }); } catch { /* متصفح قديم */ }
+        }
+    }, [cur]);
     return <div className={`azu-admin-navwrap${edges.start ? ' is-start' : ''}${edges.end ? ' is-end' : ''}`}>
         <nav ref={navRef} className="azu-admin-nav" dir="auto" aria-label={label} onScroll={sync}>
             {groups.map((gr, gi) => <React.Fragment key={gi}>
