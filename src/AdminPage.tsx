@@ -1982,7 +1982,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
     const week = ov ? ov.files_week : mineFiles.filter((f) => f.created_at && Date.now() - new Date(f.created_at).getTime() < 7 * 86400000).length;
     const teamCount = ov ? ov.team : (isSuper ? g.length : g.filter((x) => facultyIds.includes(x.faculty) && x.scope !== 'faculty').length);
     const scopeCount = ov ? ov.files_scope : mineFiles.length;
-    const showFileStats = canTab('files') || canTab('upload') || canTab('schedule') || isSuper;
+    const showFileStats = canTab('files') || canTab('upload') || canTab('schedule');
     const byKind = ov
         ? ov.by_kind.map((k) => ({ label: kindName(k.kind), n: k.n }))
         : FILE_KINDS.map((k) => ({ label: kindName(k.id), n: mineFiles.filter((f) => f.kind === k.id).length })).filter((x) => x.n > 0);
