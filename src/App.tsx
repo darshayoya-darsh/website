@@ -1344,10 +1344,10 @@ function CourseView({ faculty, dept, year, term, trackIdx, track, tracks, base, 
                 <span className="azu-res-count">{t('acad.items_n', { n: live.rows.filter(f => !resCats.some(r => r.id === f.kind)).length })}</span>
             </button>}
         </div>}
-        {cat && <div dir="auto">
+        {(cat || catId === '__other') && <div dir="auto">
             <div className="azu-items-head">
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setCatId(null); window.scrollTo(0, 0); }}>{t('acad.back_categories')}</button>
-                <h2 className="azu-items-title">{catLabel(cat)}</h2>
+                <h2 className="azu-items-title">{cat ? catLabel(cat) : t('subj.other_files')}</h2>
             </div>
             {live.loading && <p className="azu-admin-note" role="status">{t('gate.one_moment')}</p>}
             <div className="azu-items-grid">
@@ -1355,7 +1355,7 @@ function CourseView({ faculty, dept, year, term, trackIdx, track, tracks, base, 
                     <span className="azu-item-badge">{pickLang('Link','رابط')}</span>
                     <span className="azu-item-title">{f.title}</span>
                 </a>)}
-                {(cat.id === '__other' ? sortLive(live.rows.filter(f => !resCats.some(r => r.id === f.kind))) : catLive).map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
+                {(catId === '__other' ? sortLive(live.rows.filter(f => !resCats.some(r => r.id === f.kind))) : catLive).map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
                     <span className="azu-item-badge">{(f.ext || 'File').toUpperCase()}</span>
                     <span className="azu-item-title">{f.title}</span>
                     <span className="azu-item-meta">{sizeText(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · ' + t('files.opens_in_site') : ' · ' + t('files.download')}</span>

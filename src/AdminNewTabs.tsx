@@ -489,13 +489,10 @@ export function AdminAlumni() {
                 grad_year: addForm.grad_year ? Number(addForm.grad_year) : null,
                 job_title: addForm.job_title || null, employer: addForm.employer || null,
                 city: addForm.city || null, email: addForm.email.trim(), consent: true,
+                /* BUG-009: الاسم بلغتين بيتكتب جوه نفس الـRPC — كان PATCH مباشر على
+                   alumni_profiles وده مرفوض بـRLS (مفيش سياسة UPDATE للجدول). */
+                full_name_ar: ar, full_name_en: en,
             });
-            /* الاسم بلغتين: العربي والإنجليزي مطلوبين زي فورم تسجيل الخريج نفسه. */
-            if (res && (res as { id?: number }).id) {
-                await rest(`/alumni_profiles?id=eq.${(res as { id: number }).id}`, {
-                    method: 'PATCH', body: JSON.stringify({ full_name_ar: ar, full_name_en: en }),
-                });
-            }
             setAddForm({ ...emptyAdd });
         }, L('Added as a draft. Publish it from the list below.', 'اتضاف كمسودة. انشره من القائمة تحت.'));
     };

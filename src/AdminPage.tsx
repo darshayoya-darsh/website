@@ -511,7 +511,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         setBulkBusy(true); setErr(''); setOk('');
         const done: number[] = []; let fail = 0; let lastErr = '';
         for (const f of selList) {
-            try { await deleteFile(f.id); done.push(f.id); }
+            /* BUG-010: الحذف الجماعي كان بيمسح نهائي — بقى يروح السلة زي الحذف الفردي. */
+            try { await trashItem('file', String(f.id)); done.push(f.id); }
             catch (ex) { fail++; lastErr = humanErr(ex, ''); }
         }
         const gone = new Set(done);
@@ -519,8 +520,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         setSel(new Set());
         setBulkBusy(false); setBulkAsk(false);
         if (done.length) setOk(plural(done.length,
-            { one: 'Deleted {n} file.', other: 'Deleted {n} files.' },
-            { one: 'اتحذف ملف واحد.', two: 'اتحذف ملفين.', few: 'اتحذف {n} ملفات.', many: 'اتحذف {n} ملف.' }));
+            { one: 'Moved {n} file to the trash.', other: 'Moved {n} files to the trash.' },
+            { one: 'الملف راح سلة المحذوفات.', two: 'الملفين راحوا السلة.', few: '{n} ملفات راحوا السلة.', many: '{n} ملف راحوا السلة.' }));
         if (fail) setErr(plural(fail,
             { one: 'Could not delete {n} file', other: 'Could not delete {n} files' },
             { one: 'مش قادر أحذف ملف واحد', two: 'مش قادر أحذف ملفين', few: 'مش قادر أحذف {n} ملفات', many: 'مش قادر أحذف {n} ملف' })
@@ -977,8 +978,10 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 </div>
                 <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={async () => {
-                        setErr(''); setOk(''); setBusy(true);
+                        setErr(''); setOk('');
+                        /* BUG-002: الفحص قبل setBusy(true) — وإلا الزرار يفضل مقفول للأبد. */
                         if (!canPublishColumn()) return;
+                        setBusy(true);
                         try { await setGrantPublish(g.id, !g.can_publish); await reload(); }
                         catch { setErr(pickLang('Could not change publishing. Try again.', 'مش قادرين نغيّر صلاحية النشر. جرّب تاني.')); }
                         finally { setBusy(false); }
@@ -993,10 +996,11 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                     <p className="azu-admin-note">{pickLang('At least one tab is required. A supervisor with no tabs can be removed instead.', 'لازم تاب واحد على الأقل. المشرف اللي مالوش تابات يتشال بدل ما يتساب فاضي.')}</p>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={async () => {
-                            setBusy(true); setErr(''); setOk('');
+                            setErr(''); setOk('');
                             if (tabsDraft !== null && tabsDraft.length === 0) {
                                 setErr(pickLang('Pick at least one tab. To keep every tab, leave the tabs unchanged.', 'اختار تاب واحد على الأقل. لو عايز تسيبه على كل التابات، سيبه زي ما هو.')); return;
                             }
+                            setBusy(true);
                             try {
                                 await setGrantTabs(g.id, tabsDraft);
                                 setOk(pickLang('Tabs updated.', 'التابات اتحدثت.')); setTabsEdit(null); await reload();

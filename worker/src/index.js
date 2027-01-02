@@ -514,6 +514,36 @@ function aalOf(token) {
 }
 
 /* Magic-byte check. Signature families: PDF, OOXML/zip, legacy OLE Office, JPEG, PNG, WebP. */
+/* SEC-002: نفس فحص البايتات لكن على مصفوفة بايتات — الرفع بالتذكرة بيوصل كـstream
+   فمفيش File object نفحصه قبل ما يتبعت للتخزين. */
+function magicBytes(b, extRaw) {
+    const ext = String(extRaw || '').toLowerCase();
+    const at = (sig, o = 0) => sig.every((v, i) => b[o + i] === v);
+    const pdf = (() => { const t = new TextDecoder('latin1').decode(b); return t.includes('%PDF-'); })();
+    const zip = at([0x50, 0x4b, 0x03, 0x04]);
+    const ole = at([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
+    const jpg = at([0xff, 0xd8, 0xff]);
+    const png = at([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const webp = at([0x52, 0x49, 0x46, 0x46]) && at([0x57, 0x45, 0x42, 0x50], 8);
+    switch (ext) {
+        case 'pdf': return pdf;
+        case 'jpg': case 'jpeg': return jpg;
+        case 'png': return png;
+        case 'webp': return webp;
+        case 'docx': case 'pptx': case 'xlsx': return zip;
+        case 'doc': case 'ppt': case 'xls': return ole || zip;
+        default: return false;
+    }
+}
+
+/* SEC-003: تنظيف مقطع من مفتاح التخزين بعد فك الترميز — ممنوع / \ .. أو بايت تحكم. */
+function seg(v, max = 120) {
+    const s = String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, '').trim();
+    if (!s || s.length > max) return '';
+    if (s === '.' || s === '..' || s.includes('/') || s.includes('\\') || s.includes('..')) return '';
+    return s;
+}
+
 async function magicOk(file) {
     const b = new Uint8Array(await file.slice(0, 1024).arrayBuffer());
     const at = (sig, o = 0) => sig.every((v, i) => b[o + i] === v);
@@ -762,8 +792,14 @@ async function handleUploadTicket(request, env) {
         if (aalOf(token) !== 'aal2') return json({ error: 'AAL2_REQUIRED' }, 403);
         return json({ error: 'ليس لديك صلاحية على هذا النطاق.' }, 403);
     }
+    /* SEC-003: كل مقطع في مفتاح التخزين بيتعقم بعد فك الترميز — أي / أو \ أو .. أو بايت تحكم = رفض. */
+    const sFaculty = seg(faculty, 50), sCategory = seg(category, 20), sDept = seg(department, 100);
+    const sCourse = seg(course, 150), sKind = seg(kind, 40), sExt = seg(ext, 10);
+    if (!sFaculty || !sCategory || !sDept || !sCourse || !sKind || !sExt) {
+        return json({ error: 'بيانات الملف فيها حروف غير مسموحة.' }, 400);
+    }
     const rnd = Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
-    const key = `${faculty}/${category}/${department}/y${year}/${course}/${kind}/${Date.now()}-${rnd}.${ext}`;
+    const key = `${sFaculty}/${sCategory}/${sDept}/y${year}/${sCourse}/${sKind}/${Date.now()}-${rnd}.${sExt}`;
     const ticket = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
     await env.AZU_CACHE.put(`up:${ticket}`, JSON.stringify({
         key, uid: user.id, exp: Date.now() + UPLOAD_TICKET_TTL * 1000, size, mime,
@@ -795,6 +831,32 @@ async function handleUploadRaw(request, env, url) {
     const t = got.t;
     const len = Number(request.headers.get('Content-Length') || 0);
     if (!len || len !== Number(t.size)) return json({ error: 'حجم الملف مش مطابق. أعد المحاولة.' }, 400);
+    /* SEC-003 (تكملة): المفتاح اللي جاي من التذكرة بيتفحص تاني قبل أي استخدام. */
+    if (!String(t.key || '').split('/').every((p) => seg(p) === p)) return json({ error: 'طلب غير صالح.' }, 400);
+    /* SEC-006: التذكرة بتتحجز (بتتشال) قبل ما نقبل أي بايت — مش بعد نهاية الرفع.
+       (KV مفيش فيها حجز ذري حقيقي؛ ده أقرب ضمان متاح: أول طلب بياخدها، والتاني بيلاقيها اتشالت.) */
+    await env.AZU_CACHE.delete(`up:${got.ticket}`);
+    /* SEC-002: نقرا أول جزء من البث ونتأكد إن بايتاته فعلاً من نوع الملف المسجل في التذكرة. */
+    const reader = request.body.getReader();
+    let first;
+    try { first = await reader.read(); } catch { return json({ error: 'الرفع اتقطع قبل ما يخلص. جرّب تاني.' }, 400); }
+    const headBytes = first && first.value ? first.value.slice(0, 1024) : new Uint8Array(0);
+    if (!magicBytes(headBytes, t.meta && t.meta.ext ? t.meta.ext : '')) {
+        await reader.cancel().catch(() => {});
+        return json({ error: 'محتوى الملف لا يطابق نوعه.' }, 400);
+    }
+    const body = new ReadableStream({
+        start(controller) {
+            if (first && first.value && first.value.length) controller.enqueue(first.value);
+            if (first && first.done) { controller.close(); return; }
+            const pump = () => reader.read().then(({ done, value }) => {
+                if (done) { controller.close(); return; }
+                controller.enqueue(value); pump();
+            }).catch(() => controller.close());
+            pump();
+        },
+        cancel(reason) { reader.cancel(reason).catch(() => {}); },
+    });
     const up = await b2Call(env, 'b2_get_upload_url', { bucketId: env.B2_BUCKET_ID });
     const r = await fetch(up.uploadUrl, {
         method: 'POST',
@@ -805,7 +867,7 @@ async function handleUploadRaw(request, env, url) {
             'X-Bz-Content-Sha1': 'do_not_verify',
             'Content-Length': String(len),
         },
-        body: request.body,
+        body,
     });
     if (!r.ok) return json({ error: 'الرفع اتقطع قبل ما يخلص. جرّب تاني.' }, 502);
     return await finishUploadedObject(env, token, user, got.ticket, t);
@@ -901,6 +963,19 @@ async function handleFileDownload(request, env, url, ctx) {
     if (!ticket.exp || Date.now() > Number(ticket.exp)) return json({ error: 'انتهت صلاحية الرابط. افتح الملف من جديد.' }, 410);
     const id = Number(ticket.id);
     if (!id || !ticket.key) return json({ error: 'رابط غير صالح.' }, 400);
+    /* SEC-012: التحميل بيتأكد إن الملف لسه منشور فعلاً — مش بيعتمد على مسح الكاش.
+       (الحذف للسلة بيحط status='hidden' وdeleted_at، والكاش ممكن يفضل لحد ساعة.) */
+    try {
+        const fr = await fetch(`${env.SUPA_URL}/rest/v1/files?id=eq.${id}&select=status,deleted_at`, {
+            headers: { apikey: env.SUPA_SERVICE_KEY, Authorization: `Bearer ${env.SUPA_SERVICE_KEY}` },
+        });
+        if (fr.ok) {
+            const rows = await fr.json();
+            if (Array.isArray(rows) && (!rows[0] || rows[0].status !== 'live' || rows[0].deleted_at)) {
+                return json({ error: 'الملف مش متاح.' }, 404);
+            }
+        }
+    } catch { /* لو الاستعلام نفسه وقع، منمنعش التحميل بسبب مشكلة شبكة */ }
     const ext = (String(ticket.key).match(/\.([A-Za-z0-9]+)$/) || [])[1]?.toLowerCase() || '';
     const mime = DL_MIME[ext] || 'application/octet-stream';
     const range = request.headers.get('Range');
