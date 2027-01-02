@@ -2444,6 +2444,8 @@ export function AdminPage() {
     useLang();
     const session = useAuth();
     const [grants, setGrants] = React.useState<Grant[] | null>(null);
+    /* aal2 ولا لأ، وهل الحساب عنده فاكتور أصلاً — عشان الرسالة تبقى صح مش صفحة فاضية. */
+    const [aalState, setAalState] = React.useState<'ok' | 'need' | 'nofactor'>('ok');
     const [files, setFiles] = React.useState<FileRow[]>([]);
     const [requests, setRequests] = React.useState<AdminRequest[]>([]);
     const [loadErr, setLoadErr] = React.useState('');
@@ -2517,6 +2519,14 @@ export function AdminPage() {
        (RLS بترفض is_super قبل التحقق)، فالبانل كان بيفضل على صورة aal1 بعد ما المستخدم
        يخلّص التحقق ويبان إن مفيش صفوف. بنعيد التحميل لما aal يتغيّر. */
     const aal = sessionAal();
+    React.useEffect(() => {
+        if (!session?.user.id) return;
+        if (aal === 'aal2') { setAalState('ok'); return; }
+        let live = true;
+        mfaStatus().then((m) => { if (live) setAalState(m.factorId ? 'need' : 'nofactor'); })
+            .catch(() => { if (live) setAalState('need'); });
+        return () => { live = false; };
+    }, [session?.user.id, aal]);
     React.useEffect(() => { if (uid) reload(); }, [uid, aal, reload]);
     React.useEffect(() => {
         if (!session) { setAlumQueue(0); return; }
@@ -2536,9 +2546,21 @@ export function AdminPage() {
         <h1 className="azu-title">{tr('adm.title')}</h1>
     </>;
 
-    /* بند ٩: البانل كان بيتركب في الـDOM قبل خطوة التحقق، فالإيميل وبيانات اللوحة
-       كانوا بيبانوا من تحت المودال لجلسة aal1. البانل مالوش وجود قبل aal2. */
-    if (session && sessionAal() !== 'aal2') return null;
+    /* بند ٩: البانل مايتركبش قبل aal2 (كان بيبان من تحت مودال التحقق).
+       وبند «صفحة فاضية»: بدل ما نرجع null ونسب المستخدم قدام صفحة فاضية، بنقول له
+       السبب بالظبط — ناقصه تأكيد بخطوتين، ولا الحساب مالوش فاكتور أصلاً. */
+    if (session && sessionAal() !== 'aal2') {
+        return <section className="azu-section azu-flow">{head}
+            <div className="azu-admin-card" dir="auto" role="status">
+                <h3 className="azu-admin-h">{aalState === 'nofactor'
+                    ? pickLang('No authenticator on this account', 'مفيش فاكتور أوثنتيكيتر على الحساب ده')
+                    : pickLang('Two-step verification needed', 'محتاج تأكيد بخطوتين')}</h3>
+                <p>{aalState === 'nofactor'
+                    ? pickLang('This account is an admin but has no authenticator factor yet. Add one from your account page, then open the panel again.', 'الحساب ده إشرافي بس مفيش عليه فاكتور أوثنتيكيتر لسه. ضيف واحد من صفحة حسابك، وبعدها افتح اللوحة تاني.')
+                    : pickLang('Enter the current code from your authenticator app to open the panel.', 'اكتب الكود الحالي من تطبيق المصادقة عشان تفتح اللوحة.')}</p>
+            </div>
+        </section>;
+    }
     if (!session) {
         return <section className="azu-section azu-flow">{head}
             <p dir="auto">{tr('adm.need_signin')}</p>
