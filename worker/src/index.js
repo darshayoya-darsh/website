@@ -1302,7 +1302,12 @@ async function handleActivityImageUpload(request, env) {
     try { form = await request.formData(); } catch { return json({ error: 'طلب غير صالح.' }, 400); }
     const faculty = String(form.get('faculty') || '').trim();
     const allowed = (await isSuperUser(env, a.token)) || (faculty ? await canCreateContent(env, a.token, faculty) : false);
-    if (!allowed) return json({ error: 'مالكش صلاحية تنشر نشاط في الكلية دي.' }, 403);
+    if (!allowed) {
+        /* نفس سلوك مسار /upload-ticket: السوبر اللي لسه ما كمّلش التحقق بخطوتين
+           لازم يشوف «محتاج تأكيد» مش «مالكش صلاحية». */
+        if (aalOf(a.token) !== 'aal2') return json({ error: 'AAL2_REQUIRED' }, 403);
+        return json({ error: 'مالكش صلاحية تنشر نشاط في الكلية دي.' }, 403);
+    }
     const file = form.get('file');
     if (!file || typeof file === 'string') return json({ error: 'لا يوجد ملف.' }, 400);
     const ext = ((file.name || '').match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || '';
