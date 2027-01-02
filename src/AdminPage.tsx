@@ -2513,7 +2513,11 @@ export function AdminPage() {
        (جرانتس + ٣٠٠ ملف + الطلبات + عدّاد الخريجين) مع كل تجديد توكن، لأن التجديد
        بيعمل كائن جلسة جديد بنفس المستخدم. الهوية بس هي اللي بتغيّر الصلاحيات. */
     const uid = session?.user.id;
-    React.useEffect(() => { if (uid) reload(); }, [uid, reload]);
+    /* مستوى التأكيد جزء من الهوية بالنسبة للصلاحيات: الجرانتس اللي بتتقري في aal1 ناقصة
+       (RLS بترفض is_super قبل التحقق)، فالبانل كان بيفضل على صورة aal1 بعد ما المستخدم
+       يخلّص التحقق ويبان إن مفيش صفوف. بنعيد التحميل لما aal يتغيّر. */
+    const aal = sessionAal();
+    React.useEffect(() => { if (uid) reload(); }, [uid, aal, reload]);
     React.useEffect(() => {
         if (!session) { setAlumQueue(0); return; }
         let dead = false;
