@@ -1410,17 +1410,12 @@ async function contentTick(env) {
 async function refreshContent(request, env) {
     const tok = (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, '');
     if (!tok) return json({ error: 'forbidden' }, 401);
-    let claims = {};
-    try {
-        const part = tok.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        claims = JSON.parse(atob(part));
-    } catch { return json({ error: 'forbidden' }, 401); }
-    if (claims.aal !== 'aal2' || !claims.sub) return json({ error: 'mfa required' }, 401);
-    const pr = await fetch(`${env.SUPA_URL}/rest/v1/profiles?id=eq.${claims.sub}&select=role`, {
-        headers: { apikey: env.SUPA_SERVICE_KEY, Authorization: `Bearer ${env.SUPA_SERVICE_KEY}` },
-    });
-    const rows = await pr.json().catch(() => []);
-    if (!Array.isArray(rows) || !rows[0] || rows[0].role !== 'admin') return json({ error: 'forbidden' }, 403);
+    /* التوكن بيتحقق منه عند Supabase (توقيع + انتهاء صلاحية) قبل أي قراءة، وصلاحية
+       السوبر بتتأكد من القاعدة نفسها عبر is_super (aal2 + TOTP حديث) — مفيش فك حمولة
+       محلي ولا قراءة بمفتاح الخدمة قبل التحقق. */
+    const user = await verifyUser(env, tok);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    if (!(await isSuperUser(env, tok))) return json({ error: 'forbidden' }, 403);
     if (!env.AZU_CACHE || !env.SUPA_SERVICE_KEY) return json({ error: 'not configured' }, 503);
     const body = await request.json().catch(() => ({}));
     const want = Array.isArray(body && body.names) ? body.names.filter((n) => typeof n === 'string') : [];
