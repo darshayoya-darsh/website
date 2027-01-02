@@ -39,10 +39,31 @@ export function InstallPrompt() {
     }, [onTools]);
 
     /* شريط التثبيت ثابت في آخر الشاشة، فلازم الصفحة تحجز مساحته: من غير كده بيغطي
-       آخر محتوى الصفحة (كان بيغطي أول إشعار في صفحة الإشعارات). */
+       آخر محتوى الصفحة (كان بيغطي أول إشعار في صفحة الإشعارات).
+       المساحة المحجوزة بتتقاس من ارتفاع الشريط نفسه، مش رقم ثابت: على موبايل ٣٩٠
+       النص العربي بيلف تلات سطور فالشريط بيعدّي ١٠٤px، وآخر سطر في «تواصل معنا»
+       و«أبلغ عن مشكلة» كان بيتغطى. */
+    const barRef = React.useRef<HTMLDivElement | null>(null);
     React.useEffect(() => {
         const on = shown && !!ev && !onTools;
         document.body.classList.toggle('azu-install-open', on);
+        const el = barRef.current;
+        const set = () => {
+            if (el) document.body.style.setProperty('--azu-install-h', `${Math.ceil(el.getBoundingClientRect().height)}px`);
+        };
+        if (on) {
+            set();
+            const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(set) : null;
+            if (ro && el) ro.observe(el);
+            window.addEventListener('resize', set);
+            return () => {
+                ro?.disconnect();
+                window.removeEventListener('resize', set);
+                document.body.classList.remove('azu-install-open');
+                document.body.style.removeProperty('--azu-install-h');
+            };
+        }
+        document.body.style.removeProperty('--azu-install-h');
         return () => document.body.classList.remove('azu-install-open');
     }, [shown, ev, onTools]);
 
@@ -62,7 +83,7 @@ export function InstallPrompt() {
         : { title: 'ثبّت AZU Science', body: 'ضيف المنصة على موبايلك وافتحها زي أي تطبيق، وتشتغل حتى من غير نت.', yes: 'تثبيت', no: 'مش دلوقتي' };
 
     /* شريط رفيع تحت بدل كارت كبير: بيقول نفس الكلام من غير ما يغطي المحتوى. */
-    return <div dir={en ? 'ltr' : 'rtl'} style={{
+    return <div ref={barRef} dir={en ? 'ltr' : 'rtl'} style={{
         position: 'fixed', insetInline: 0, bottom: 0, zIndex: 9000,
         display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
         background: '#243a3a', color: '#f4edda', borderTop: '1px solid #3c5350',

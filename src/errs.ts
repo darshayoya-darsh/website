@@ -48,6 +48,17 @@ const WORKER_EN: Record<string, string> = {
     'خطأ داخلي.': 'Something went wrong on our side. Try again.',
     'حصل خطأ، حاول تاني.': 'Something went wrong. Try again.',
 };
+/* رسائل خدمة المصادقة إنجليزي دايمًا، وكانت بتظهر إنجليزي وسط واجهة عربية
+   (مودال «خطوة تحقق إضافية» بيقول Invalid TOTP code entered). */
+const AUTH_AR: Record<string, string> = {
+    'the code is wrong or has expired. enter the current code from your authenticator app.': 'الكود غلط أو انتهت صلاحيته. اكتب الكود الحالي من تطبيق المصادقة وجرّب تاني.',
+    'invalid totp code entered': 'الكود غلط. اتأكد من الكود الحالي في تطبيق المصادقة وجرّب تاني.',
+    'invalid totp code': 'الكود غلط. اتأكد من الكود الحالي في تطبيق المصادقة وجرّب تاني.',
+    'invalid mfa code': 'الكود غلط. اتأكد من الكود الحالي في تطبيق المصادقة وجرّب تاني.',
+    'token has expired or is invalid': 'انتهت صلاحية الكود. اطلب كود جديد وجرّب تاني.',
+    'too many requests. please try again later.': 'محاولات كتير دلوقتي. جرّب بعد شوية.',
+    'user already has a verified factor': 'الحساب عليه فاكتور متأكد بالفعل.',
+};
 const GENERIC_AR = 'حصلت مشكلة، جرّب تاني.';
 const GENERIC_EN = 'Something went wrong. Try again.';
 
@@ -90,6 +101,14 @@ export function humanErr(e: unknown, fallback?: string): string {
     if (TECH.test(m) || INTERNAL.test(m) || IDENT.test(m) || m.length > 160) {
         /* التفاصيل للمطورين بس — مش على الشاشة. */
         try { console.warn('[azu] hidden error:', m); } catch { /* no console */ }
+        return fb;
+    }
+    /* واجهة عربي ورسالة إنجليزي: نترجم المعروف، والمش معروف يقع على الاحتياطية
+       بلغة الواجهة بدل ما يبان إنجليزي وسط صفحة عربية. */
+    if (readLang() === 'ar' && !AR.test(m)) {
+        const known = AUTH_AR[m.replace(/\s+/g, ' ').trim().toLowerCase()] || arFor(m);
+        if (known) return known;
+        try { console.warn('[azu] untranslated english error:', m); } catch { /* no console */ }
         return fb;
     }
     return m;

@@ -5502,10 +5502,13 @@ html.pal-new .azu-pl-form input[type=time]::-webkit-calendar-picker-indicator { 
 
 /* ===== شريط التثبيت: مساحة محجوزة ===== */
 /* The install bar is fixed at the bottom of the screen. While it is up, the page keeps
-   that height free and the chat button sits above it, so nothing on the page is covered. */
-body.azu-install-open { padding-bottom: 104px; }
-body.azu-install-open .azu-agent-fab { bottom: 112px; }
-@media (max-width: 859px) { body.azu-install-open .azu-agent-fab { bottom: 108px; } }
+   that height free and the chat button sits above it, so nothing on the page is covered.
+   The height comes from the bar itself (--azu-install-h, set by InstallPrompt): on a
+   390px phone the Arabic text wraps to three lines and the bar is taller than 104px,
+   which is how the last line of Contact us / Report an issue was covered. */
+body.azu-install-open { padding-bottom: calc(var(--azu-install-h, 104px) + 14px + env(safe-area-inset-bottom, 0px)); }
+body.azu-install-open .azu-agent-fab { bottom: calc(var(--azu-install-h, 104px) + 22px); }
+@media (max-width: 859px) { body.azu-install-open .azu-agent-fab { bottom: calc(var(--azu-install-h, 104px) + 18px); } }
 
 
 /* ---- two-row navigation (13 tabs) ---- */

@@ -322,9 +322,11 @@ export function AdminActivities() {
                     'النشاط المنشور محتاج وقت بداية ومكان وملخص ٢٠ حرف أو أكتر.')}</p>
             </form>}
 
-            <label className="azu-field">{L('Reason for rejecting (used when you reject)', 'سبب الرفض (بيتسخدم وقت الرفض)')}
+            {/* حقل «سبب الرفض» مالوش لازمة لحد مالوش حق الرفض: أمين اللجنة اللي
+                صلاحيته نشر وتعديل بس كان بيشوفه. */}
+            {allowReview && <label className="azu-field">{L('Reason for rejecting (used when you reject)', 'سبب الرفض (بيتسخدم وقت الرفض)')}
                 <input className="azu-input" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />
-            </label>
+            </label>}
 
             {rows === null && <p className="azu-admin-note" role="status">{L('Loading…', 'بيحمّل…')}</p>}
             {shown !== null && shown.length === 0 && <div className="azu-comm-card is-quiet">

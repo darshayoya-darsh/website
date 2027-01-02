@@ -6,6 +6,7 @@ import { t, useLang } from './i18n';
 import { pickLang } from './labels';
 import { useSite, siteText } from './siteStore';
 import { msgSend } from './msg';
+import { CONTACT_EMAIL } from './data';
 
 export function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
     useLang();
@@ -21,7 +22,9 @@ export function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         } catch { return ''; }
     });
     const site = useSite();
-    const mail = siteText(site, 'contact.email').trim();
+    /* بيانات التواصل عامة ومفروض تبان للزائر كمان؛ قبل كده كانت بتظهر للمسجل بس،
+       والإيميل كان بيطلع فاضي لو المحتوى المنشور مالوش قيمة، فيبقى البلوك فاضي. */
+    const mail = (siteText(site, 'contact.email').trim() || CONTACT_EMAIL);
     const wa = siteText(site, 'contact.whatsapp').trim();
     const waLabel = siteText(site, 'contact.whatsapp_label').trim();
     const fb = siteText(site, 'contact.facebook').trim();
@@ -86,15 +89,17 @@ export function MessagePage({ kind }: { kind: 'contact' | 'report' }) {
         <Crumb items={[{ label: t('crumb.home'), to: '/' }, { label: isReport ? t('nav.report') : t('nav.contact') }]} />
         <div className="azu-kicker">{isReport ? t('msg.k_report') : t('msg.k_contact')}</div>
         <h1 className="azu-title" dir="auto">{isReport ? t('msg.t_report') : t('msg.t_contact')}</h1>
-        {ready && <div className="azu-contact-lines" dir="auto">
+        {mail !== '' && <div className="azu-contact-lines" dir="auto">
             <p className="azu-contact-line"><Icon name="mail" size={16} /> <span>{t('msg.email')}</span> <a href={`mailto:${mail}`} dir="ltr">{mail}</a></p>
             {wa !== '' && <p className="azu-contact-line"><Icon name="whatsapp" size={16} /> <span>{t('msg.wa')}</span> <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" dir="ltr">{waLabel || wa}</a></p>}
             {fb !== '' && <p className="azu-contact-line"><BrandIcon name="facebook" size={16} /> <span>{t('msg.fb')}</span> <a href={fb} target="_blank" rel="noopener noreferrer" dir="ltr">{fbLabel || fb}</a></p>}
         </div>}
         {note !== '' && <p className="azu-note" dir="auto">{note}</p>}
         <div className="azu-form" dir="auto">
+            {/* الحقل ده مصيدة بوتات: مخفي عن الناس وقارئ الشاشة، ومفيهوش أي نص مرئي
+                (كلمة Website كانت بتظهر وسط الصفحة العربية). */}
             <div aria-hidden="true" style={{ position: 'absolute', left: '-9999px', top: 'auto', width: 1, height: 1, overflow: 'hidden' }}>
-                <label>Website<input tabIndex={-1} autoComplete="off" value={hp} onChange={e => setHp(e.target.value)} /></label>
+                <input tabIndex={-1} autoComplete="off" aria-hidden="true" value={hp} onChange={e => setHp(e.target.value)} />
             </div>
             <label className="azu-field">{t('msg.name')}
                 <input className="azu-input" value={name} onChange={e => setName(e.target.value)} onKeyDown={enter} disabled={!ready} />

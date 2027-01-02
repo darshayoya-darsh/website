@@ -552,6 +552,20 @@ export async function isRoot(): Promise<boolean> {
     } catch { return false; }
 }
 
+/* سوبر أدمن بصلاحيات محدودة: القاعدة بتعمل صف admin_grants بالتابات المختارة
+   (وإلا الحساب هيدخل يلاقي «مالكش نطاق متعيّن»). */
+export async function addScopedSuper(p: { email: string; tabs: string[]; canCreate: boolean; canPublish: boolean; canReview: boolean; canDelete: boolean }): Promise<void> {
+    const r = await rest('/rpc/add_scoped_super', { method: 'POST', body: JSON.stringify({
+        p_email: p.email.trim(), p_tabs: p.tabs,
+        p_can_create: p.canCreate, p_can_publish: p.canPublish, p_can_review: p.canReview, p_can_delete: p.canDelete,
+    }) });
+    if (!r.ok) {
+        let m = 'add_scoped_super';
+        try { const j = await r.json(); m = j.message || j.hint || j.details || m; } catch { /* ignore */ }
+        throw new Error(m);
+    }
+}
+
 export async function setSuper(email: string, on: boolean): Promise<void> {
     await rest('/rpc/set_super', { method: 'POST', body: JSON.stringify({ p_email: email, p_on: on }) });
 }
