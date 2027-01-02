@@ -377,6 +377,7 @@ function Footer() {
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="LinkedIn"><BrandIcon name="linkedin" size={20} /></span><em>{t('footer.soon')}</em></span>
                     <span className="azu-social-soon"><span className="azu-social-link is-off" aria-label="YouTube"><BrandIcon name="youtube" size={20} /></span><em>{t('footer.soon')}</em></span>
                 </div>
+                <span className="azu-footer-line">{t('footer.line')}</span>
             </div>
         </div>
         <div className="azu-footer-bar">
@@ -476,8 +477,10 @@ function Home() {
         <section className="azu-hero">
             <div className="azu-hero-bg" ref={bgRef} style={{ backgroundImage: `url(${heroPhoto})` }} aria-hidden="true" />
             <div className="azu-hero-inner">
+                <div className="azu-eyebrow">{t('home.eyebrow')}</div>
                 <h1 className="azu-hero-title">AZU <span>Science</span></h1>
                 <div className="azu-hero-sub">{t('home.sub')}</div>
+                <p className="azu-hero-text">{t('home.text')}</p>
                 <div className="azu-hero-actions">
                     <Link to="/academic" className="azu-btn azu-btn-primary">{t('home.explore')} <Icon name="arrow" size={16} /></Link>
                     {auth?.user
@@ -486,6 +489,7 @@ function Home() {
                 </div>
                 <div className="azu-scroll"><Icon name="down" size={16} /> {t('home.scroll')}</div>
             </div>
+            <div className="azu-hero-quote">{t('home.quote_hero')}</div>
         </section>
 
         <MyPanel />
@@ -497,9 +501,9 @@ function Home() {
                 <div>
                     <div className="azu-kicker">{t('home.explore_kicker')}</div>
                     <h2 className="azu-title">{t('home.explore_title')}</h2>
-                    {/* ١ يناير: «اختار قسم.» سطر وظيفي (بيقول للطالب يعمل إيه) — رجع مكانه. */}
                     <p className="azu-lead">{t('home.explore_lead')}</p>
                 </div>
+                <div className="azu-words">{t('home.words')}</div>
             </div>
             <Reveal stagger className="azu-cards">
                 {CATEGORIES.map(c => <Link key={c.to} to={c.to} className="azu-card">
@@ -525,6 +529,7 @@ function Home() {
                 <div>
                     <div className="azu-kicker">{t('home.news_kicker')}</div>
                     <h2 className="azu-title">{t('home.news_title')}</h2>
+                    <p className="azu-lead">{t('home.news_lead')}</p>
                 </div>
                 <Link to="/news" className="azu-btn azu-btn-outline">{t('home.view_all')} <Icon name="arrow" size={15} /></Link>
             </div>
@@ -1339,10 +1344,10 @@ function CourseView({ faculty, dept, year, term, trackIdx, track, tracks, base, 
                 <span className="azu-res-count">{t('acad.items_n', { n: live.rows.filter(f => !resCats.some(r => r.id === f.kind)).length })}</span>
             </button>}
         </div>}
-        {cat && <div dir="auto">
+        {(cat || catId === '__other') && <div dir="auto">
             <div className="azu-items-head">
                 <button type="button" className="azu-btn azu-btn-outline" onClick={() => { setCatId(null); window.scrollTo(0, 0); }}>{t('acad.back_categories')}</button>
-                <h2 className="azu-items-title">{catLabel(cat)}</h2>
+                <h2 className="azu-items-title">{cat ? catLabel(cat) : t('subj.other_files')}</h2>
             </div>
             {live.loading && <p className="azu-admin-note" role="status">{t('gate.one_moment')}</p>}
             <div className="azu-items-grid">
@@ -1350,7 +1355,7 @@ function CourseView({ faculty, dept, year, term, trackIdx, track, tracks, base, 
                     <span className="azu-item-badge">{pickLang('Link','رابط')}</span>
                     <span className="azu-item-title">{f.title}</span>
                 </a>)}
-                {(cat.id === '__other' ? sortLive(live.rows.filter(f => !resCats.some(r => r.id === f.kind))) : catLive).map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
+                {(catId === '__other' ? sortLive(live.rows.filter(f => !resCats.some(r => r.id === f.kind))) : catLive).map(f => <button key={f.id} type="button" className="azu-item" onClick={() => openItem(f)}>
                     <span className="azu-item-badge">{(f.ext || 'File').toUpperCase()}</span>
                     <span className="azu-item-title">{f.title}</span>
                     <span className="azu-item-meta">{sizeText(f.size_bytes)}{f.ext && VIEWABLE.has(f.ext) ? ' · ' + t('files.opens_in_site') : ' · ' + t('files.download')}</span>

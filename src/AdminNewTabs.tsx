@@ -357,7 +357,8 @@ export function AdminActivities() {
                             {a.status === 'rejected' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'draft')}>{L('Back to draft', 'إرجاع للمسودة')}</button>}
                             {allowPublish && (a.status === 'pending' || a.status === 'draft') && <button type="button" className="azu-cbtn sm primary" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'published')}>{L('Publish', 'انشر')}</button>}
                             {allowReview && a.status === 'pending' && <button type="button" className="azu-cbtn sm danger" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'rejected')}>{L('Reject', 'ارفض')}</button>}
-                            {allowPublish && a.status === 'published' && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'archived')}>{L('Archive', 'أرشف')}</button>}
+                            {/* بند ٣: الأرشفة متاحة للحالات اللي ليها معنى، ومنها «مستني موافقة». */}
+                            {allowPublish && (a.status === 'published' || a.status === 'pending') && <button type="button" className="azu-cbtn sm" disabled={busy === `st${a.id}`} onClick={() => decide(a, 'archived')}>{L('Archive', 'أرشف')}</button>}
                             {a.join_mode === 'request' && <button type="button" className="azu-cbtn sm" onClick={() => openReqs(a.id)}>{L('Join requests', 'طلبات الانضمام')}</button>}
                             {i > 0 && <button type="button" className="azu-cbtn sm ghost" aria-label={L('Move up', 'حرّك لفوق')} disabled={busy === `mv${a.id}`} onClick={() => move(a, -1)}>↑</button>}
                             {i < list.length - 1 && <button type="button" className="azu-cbtn sm ghost" aria-label={L('Move down', 'حرّك لتحت')} disabled={busy === `mv${a.id}`} onClick={() => move(a, 1)}>↓</button>}
@@ -489,13 +490,10 @@ export function AdminAlumni() {
                 grad_year: addForm.grad_year ? Number(addForm.grad_year) : null,
                 job_title: addForm.job_title || null, employer: addForm.employer || null,
                 city: addForm.city || null, email: addForm.email.trim(), consent: true,
+                /* BUG-009: الاسم بلغتين بيتكتب جوه نفس الـRPC — كان PATCH مباشر على
+                   alumni_profiles وده مرفوض بـRLS (مفيش سياسة UPDATE للجدول). */
+                full_name_ar: ar, full_name_en: en,
             });
-            /* الاسم بلغتين: العربي والإنجليزي مطلوبين زي فورم تسجيل الخريج نفسه. */
-            if (res && (res as { id?: number }).id) {
-                await rest(`/alumni_profiles?id=eq.${(res as { id: number }).id}`, {
-                    method: 'PATCH', body: JSON.stringify({ full_name_ar: ar, full_name_en: en }),
-                });
-            }
             setAddForm({ ...emptyAdd });
         }, L('Added as a draft. Publish it from the list below.', 'اتضاف كمسودة. انشره من القائمة تحت.'));
     };
@@ -626,7 +624,7 @@ export function AdminAlumni() {
                     <div className="azu-comm-rowacts">
                         {(r.status === 'pending' || r.status === 'draft') && <button type="button" className="azu-cbtn sm primary" disabled={busy === `r${r.id}`} onClick={() => decide(r, 'published')}>{L('Publish', 'انشر')}</button>}
                         {(r.status === 'pending' || r.status === 'draft') && <button type="button" className="azu-cbtn sm danger" disabled={busy === `r${r.id}`} onClick={() => decide(r, 'rejected')}>{L('Reject', 'ارفض')}</button>}
-                        {r.status === 'published' && <button type="button" className="azu-cbtn sm" disabled={busy === `r${r.id}`} onClick={() => decide(r, 'archived')}>{L('Archive', 'أرشف')}</button>}
+                        {(r.status === 'published' || r.status === 'pending') && <button type="button" className="azu-cbtn sm" disabled={busy === `r${r.id}`} onClick={() => decide(r, 'archived')}>{L('Archive', 'أرشف')}</button>}
                         <button type="button" className="azu-cbtn sm" onClick={() => openInbox(r.id)}>{L('Contact requests', 'طلبات التواصل')}</button>
                     </div>
                     {inboxFor === r.id && <div className="azu-comm-inline" style={{ display: 'block' }}>

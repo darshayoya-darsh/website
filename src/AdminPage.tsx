@@ -10,7 +10,7 @@ import { useAuth, mfaStatus, mfaEnroll, mfaVerify, sessionAal } from './auth';
 import { DEPARTMENTS, PROGRAMS, programsFor, FACULTIES, YEAR_NAMES, TERM_NAMES } from './data';
 import { bylawTracksFor } from './bylaw';
 import { ScheduleAdmin, BatchLinksAdmin } from './ScheduleTool';
-import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, toolAccess, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
+import { Grant, FileRow, Scope, AdminRequest, FILE_KINDS, COURSE_BUTTONS, courseLabel, AccountRow, myGrants, addGrant, removeGrant, promoteGrant, listFiles, FILES_FETCH, listAccounts, ACCOUNTS_PAGE, canManage, canDelete, canPublishColumn, listRequests, requestAdd, requestRemove, approveRequest, rejectRequest, isRoot, myAdminTabs, setSuper, setGrantTabs, uploadCourseFile, deleteFile, trashItem, patchFile, moveFile, shareCreate, shareRevoke, setGrantPublish, toolAccess, openFileTab, validateUpload, fmtSize, listAgentFeedback, agentFeedbackCounts, handleAgentFeedback, AgentFeedbackRow, trashList, trashRestore, TrashKind, TrashRow, adminOverview, OverviewCounts, adminStats, StatRow, listGradeScale, saveGradeScale, GradeRow, listSearchMisses, SearchMissRow, listAudit, AuditRow, listSignIns, SignInRow, acadSearch, NEWS_CHIPS, chipLabel, NEWS_CHIP_AR, listNewsAdmin, saveNews, deleteNews, uploadNewsImage, deleteNewsImage, validateNewsImage, NewsInput, logAdminRead, weeklyMissReport } from './admin';
 import { NewsRow, newsImageUrl, fmtNewsDate } from './news';
 import { COMMITTEES, committeeLabel } from './newtabs';
 import { OPP_SECTIONS, OPP_STATE_AR, oppState, isHttps, todayCairo, type OppRow, type OppInput } from './opportunities';
@@ -511,7 +511,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         setBulkBusy(true); setErr(''); setOk('');
         const done: number[] = []; let fail = 0; let lastErr = '';
         for (const f of selList) {
-            try { await deleteFile(f.id); done.push(f.id); }
+            /* BUG-010: الحذف الجماعي كان بيمسح نهائي — بقى يروح السلة زي الحذف الفردي. */
+            try { await trashItem('file', String(f.id)); done.push(f.id); }
             catch (ex) { fail++; lastErr = humanErr(ex, ''); }
         }
         const gone = new Set(done);
@@ -519,8 +520,8 @@ function FilesList({ grants, isSuper, files, setFiles, hasMore, onMore }: {
         setSel(new Set());
         setBulkBusy(false); setBulkAsk(false);
         if (done.length) setOk(plural(done.length,
-            { one: 'Deleted {n} file.', other: 'Deleted {n} files.' },
-            { one: 'اتحذف ملف واحد.', two: 'اتحذف ملفين.', few: 'اتحذف {n} ملفات.', many: 'اتحذف {n} ملف.' }));
+            { one: 'Moved {n} file to the trash.', other: 'Moved {n} files to the trash.' },
+            { one: 'الملف راح سلة المحذوفات.', two: 'الملفين راحوا السلة.', few: '{n} ملفات راحوا السلة.', many: '{n} ملف راحوا السلة.' }));
         if (fail) setErr(plural(fail,
             { one: 'Could not delete {n} file', other: 'Could not delete {n} files' },
             { one: 'مش قادر أحذف ملف واحد', two: 'مش قادر أحذف ملفين', few: 'مش قادر أحذف {n} ملفات', many: 'مش قادر أحذف {n} ملف' })
@@ -745,7 +746,10 @@ export const TAB_DEFS: { group: string; groupEn: string; tabs: { id: string; ar:
 function allowedTabSet(grants: Grant[], myEmail: string, isRootUser: boolean): Set<string> | null {
     if (isRootUser) return null;
     const mine = grants.filter((x) => (x.email || '').toLowerCase() === myEmail);
-    if (mine.length === 0) return null;
+    /* SEC-009: الحساب اللي مالوش صف جرانت مالوش تابات — نفس قاعدة has_tab في الداتابيز.
+       زمان كان بيرجع null («كل التابات»)، فكان أي role=admin بلا جرانت يشوف اللوحة كلها
+       والداتابيز ترفض كل نداءاته: 403 على السلة، «٠ ملف»، وعدّادات متضاربة. */
+    if (mine.length === 0) return new Set<string>();
     if (mine.some((x) => x.tabs == null)) return null;
     const set = new Set<string>();
     mine.forEach((x) => (x.tabs || []).forEach((t) => set.add(t)));
@@ -977,8 +981,10 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                 </div>
                 <div className="azu-admin-row-actions">
                     <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" disabled={busy} onClick={async () => {
-                        setErr(''); setOk(''); setBusy(true);
+                        setErr(''); setOk('');
+                        /* BUG-002: الفحص قبل setBusy(true) — وإلا الزرار يفضل مقفول للأبد. */
                         if (!canPublishColumn()) return;
+                        setBusy(true);
                         try { await setGrantPublish(g.id, !g.can_publish); await reload(); }
                         catch { setErr(pickLang('Could not change publishing. Try again.', 'مش قادرين نغيّر صلاحية النشر. جرّب تاني.')); }
                         finally { setBusy(false); }
@@ -993,10 +999,11 @@ function GrantsManager({ grants, reload }: { grants: Grant[]; reload: () => Prom
                     <p className="azu-admin-note">{pickLang('At least one tab is required. A supervisor with no tabs can be removed instead.', 'لازم تاب واحد على الأقل. المشرف اللي مالوش تابات يتشال بدل ما يتساب فاضي.')}</p>
                     <div className="azu-admin-row-actions">
                         <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" disabled={busy} onClick={async () => {
-                            setBusy(true); setErr(''); setOk('');
+                            setErr(''); setOk('');
                             if (tabsDraft !== null && tabsDraft.length === 0) {
                                 setErr(pickLang('Pick at least one tab. To keep every tab, leave the tabs unchanged.', 'اختار تاب واحد على الأقل. لو عايز تسيبه على كل التابات، سيبه زي ما هو.')); return;
                             }
+                            setBusy(true);
                             try {
                                 await setGrantTabs(g.id, tabsDraft);
                                 setOk(pickLang('Tabs updated.', 'التابات اتحدثت.')); setTabsEdit(null); await reload();
@@ -1216,7 +1223,13 @@ function TierList({ tier, grants, requests, isSuper, isFacultyAdmin, reloadAll, 
                 }
             }
             await reloadAll();
-        } catch (ex) { setErr(humanErr(ex, 'Could not complete.')); }
+        } catch (ex) {
+            /* بند ٢: رفض المسح له رسالة صريحة، مش «تم» ولا خطأ عام. */
+            const msg = String((ex as Error)?.message || '');
+            setErr(msg === 'deletion_forbidden'
+                ? pickLang('Removing a supervisor is for the root admin only.', 'مسح مشرف للسوبر الأساسي بس.')
+                : humanErr(ex, 'Could not complete.'));
+        }
         finally { setBusy(false); setAsk(null); }
     };
 
@@ -1975,6 +1988,7 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
     const week = ov ? ov.files_week : mineFiles.filter((f) => f.created_at && Date.now() - new Date(f.created_at).getTime() < 7 * 86400000).length;
     const teamCount = ov ? ov.team : (isSuper ? g.length : g.filter((x) => facultyIds.includes(x.faculty) && x.scope !== 'faculty').length);
     const scopeCount = ov ? ov.files_scope : mineFiles.length;
+    const showFileStats = canTab('files') || canTab('upload') || canTab('schedule');
     const byKind = ov
         ? ov.by_kind.map((k) => ({ label: kindName(k.kind), n: k.n }))
         : FILE_KINDS.map((k) => ({ label: kindName(k.id), n: mineFiles.filter((f) => f.kind === k.id).length })).filter((x) => x.n > 0);
@@ -1999,11 +2013,19 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                 <h3 className="azu-admin-h">{tr('adm.t.welcome')} {role}</h3>
                 <button type="button" className="azu-btn azu-btn-outline azu-btn-sm" onClick={refresh} disabled={spin}>{spin ? tr('adm.t.updating') : tr('adm.t.update_data')}</button>
             </div>
+            {/* بند ١١: الأرقام تتبع نطاق الجرانت. صاحب منصب أنشطة مالوش ملفات مقررات،
+                فمايشوفش «٣ ملف جوه نطاقك» و«٠ مرفوع في آخر ٧ أيام» وهي أرقام مالهاش معنى له. */}
+            {/* بند ٤+٥: كل رقم مكتوب جنبه بيعدّ إيه، وبنفس قواعد الجمع المركزية (plural.ts)،
+                ومن نفس المصدر اللي التاب اللي جنبه بيقرأ منه. */}
             <div className="azu-admin-stats">
-                <div className="azu-admin-stat"><strong>{scopeCount}</strong><span>{tr('adm.t.a_file_within_your_scope')}</span></div>
-                <div className="azu-admin-stat"><strong>{week}</strong><span>{tr('adm.t.uploaded_in_the_last_7_days')}</span></div>
-                {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{teamCount}</strong><span>{tr('adm.t.supervisor')}</span></div>}
-                {isSuper && <div className="azu-admin-stat"><strong>{pending}</strong><span>{tr('adm.t.a_request_waiting_for_your_approval')}</span></div>}
+                {showFileStats && <div className="azu-admin-stat"><strong>{plural(scopeCount,
+                    { one: '{n} file', other: '{n} files' }, { one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</strong><span>{pickLang('within your scope', 'جوه نطاقك')}</span></div>}
+                {showFileStats && <div className="azu-admin-stat"><strong>{plural(week,
+                    { one: '{n} file', other: '{n} files' }, { one: 'ملف واحد', two: 'ملفين', few: '{n} ملفات', many: '{n} ملف' })}</strong><span>{pickLang('uploaded in the last 7 days', 'اترفعوا في آخر 7 أيام')}</span></div>}
+                {(isSuper || isFacultyAdmin) && <div className="azu-admin-stat"><strong>{plural(teamCount,
+                    { one: '{n} supervisor', other: '{n} supervisors' }, { one: 'مشرف واحد', two: 'مشرفين', few: '{n} مشرفين', many: '{n} مشرف' })}</strong><span>{pickLang('registered accounts', 'حسابات مسجّلة')}</span></div>}
+                {isSuper && <div className="azu-admin-stat"><strong>{plural(pending,
+                    { one: '{n} request', other: '{n} requests' }, { one: 'طلب واحد', two: 'طلبين', few: '{n} طلبات', many: '{n} طلب' })}</strong><span>{pickLang('waiting for your approval', 'مستنية موافقتك')}</span></div>}
             </div>
             {isSuper && pending > 0 && <div className="azu-admin-alert" role="status">
                 <span>{plural(pending,
@@ -2016,13 +2038,19 @@ function OverviewPanel({ role, g, files, mineFiles, isSuper, isFacultyAdmin, fac
                         : '.')}</span>
                 <button type="button" className="azu-btn azu-btn-primary azu-btn-sm" onClick={() => go('approvals')}>{tr('adm.t.review_the_requests')}</button>
             </div>}
-            <div className="azu-minihead">{tr('adm.t.shortcuts')}</div>
-            <div className="azu-admin-chips">
-                {canTab('upload') && <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>{tr('adm.t.file_upload')}</button>}
-                {canTab('files') && <button type="button" className="azu-admin-chip" onClick={() => go('files')}>{tr('adm.t.files')}</button>}
-                {canTab('schedule') && <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>{tr('adm.t.schedule_upload')}</button>}
-                {isSuper && canTab('audit') && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>{tr('adm.t.activity_log')}</button>}
-            </div>
+            {/* بند ١١: عنوان «اختصارات» بعنوان فاضي كان بيظهر لصاحب منصب أنشطة لأن كل
+                الاختصارات كانت ملفات/جداول. الاختصارات بقت من التابات المتاحة، والعنوان
+                نفسه مايظهرش لو مفيش ولا اختصار. */}
+            {(canTab('upload') || canTab('files') || canTab('schedule') || canTab('actadm') || (isSuper && canTab('audit'))) && <>
+                <div className="azu-minihead">{tr('adm.t.shortcuts')}</div>
+                <div className="azu-admin-chips">
+                    {canTab('upload') && <button type="button" className="azu-admin-chip" onClick={() => go('upload')}>{tr('adm.t.file_upload')}</button>}
+                    {canTab('files') && <button type="button" className="azu-admin-chip" onClick={() => go('files')}>{tr('adm.t.files')}</button>}
+                    {canTab('schedule') && <button type="button" className="azu-admin-chip" onClick={() => go('schedule')}>{tr('adm.t.schedule_upload')}</button>}
+                    {canTab('actadm') && <button type="button" className="azu-admin-chip" onClick={() => go('actadm')}>{pickLang('Student activities', 'الأنشطة الطلابية')}</button>}
+                    {isSuper && canTab('audit') && <button type="button" className="azu-admin-chip" onClick={() => go('audit')}>{tr('adm.t.activity_log')}</button>}
+                </div>
+            </>}
             {!isSuper && <><div className="azu-minihead">{tr('adm.t.your_permission_scope')}</div>
                 <ul className="azu-ticks">{g.map((x) => <li key={x.id}>{scopeLabel(x)} · {permLabel(x.perms)}</li>)}</ul></>}
         </div>
@@ -2139,6 +2167,20 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
     shown.forEach((a: AccountRow) => buckets[groupOf(a)].push(a));
     const visible = GROUPS.filter((g) => (grp === 'all' || grp === g.id) && (buckets[g.id].length > 0 || grp === g.id));
 
+    /* بند ٧: صلاحيات مربوطة بإيميل من غير حساب مسجّل — تتعرض للعرض بس، ومفيش أي
+       تعديل عليها من هنا (المصدر admin_grants، والحسابات من profiles). */
+    const orphanGrants = React.useMemo(() => {
+        if (!accounts) return [] as { email: string; count: number }[];
+        const have = new Set(accounts.map((a) => (a.email || '').toLowerCase()));
+        const map = new Map<string, number>();
+        for (const g of grants) {
+            const e = (g.email || '').toLowerCase();
+            if (!e || have.has(e)) continue;
+            map.set(e, (map.get(e) || 0) + 1);
+        }
+        return [...map.entries()].map(([email, count]) => ({ email, count })).sort((a, b) => a.email.localeCompare(b.email));
+    }, [accounts, grants]);
+
     const renderRow = (a: AccountRow) => {
         const gs = myGrants(a);
         return <div key={a.id} className="azu-admin-row">
@@ -2175,6 +2217,22 @@ function AccountsSection({ grants }: { grants: Grant[] }) {
         </div>
         {err && <p className="azu-admin-err" role="alert">{err}</p>}
         {!accounts && !err && <p className="azu-admin-note">{tr('adm.t.one_moment')}</p>}
+        {orphanGrants.length > 0 && <section className="azu-acc-group" aria-label={pickLang('Permissions without an account', 'صلاحيات من غير حساب')}>
+            <header className="azu-acc-head">
+                <span className="azu-acc-ico" aria-hidden="true"><Icon name="shield" size={18} /></span>
+                <span className="azu-acc-ttl">
+                    <h4 className="azu-admin-h">{pickLang('Permissions without an account', 'صلاحيات من غير حساب')}</h4>
+                    <small>{pickLang('These emails hold a supervisor permission but no account has registered with them. Nothing here is changed: the row stays until someone removes it.', 'الإيميلات دي عليها صلاحية إشراف بس مفيش حساب مسجّل بيها. مفيش حاجة بتتغير هنا: الصف بيفضل لحد ما حد يشيله.')}</small>
+                </span>
+                <span className="azu-acc-count">{orphanGrants.length}</span>
+            </header>
+            {orphanGrants.map((o) => <div className="azu-admin-row" key={o.email}>
+                <div className="azu-admin-row-main">
+                    <span className="azu-admin-row-title" dir="ltr">{o.email}</span>
+                    <span className="azu-admin-row-meta">{plural(o.count, { one: '{n} permission row', other: '{n} permission rows' }, { one: 'صف صلاحية واحد', two: 'صفين صلاحية', few: '{n} صفوف صلاحية', many: '{n} صف صلاحية' })}</span>
+                </div>
+            </div>)}
+        </section>}
         {accounts && visible.map((g) => <section key={g.id} className="azu-acc-group" aria-label={pickLang(g.en, g.ar)}>
             <header className="azu-acc-head">
                 <span className="azu-acc-ico" aria-hidden="true"><Icon name={g.icon} size={18} /></span>
@@ -2386,6 +2444,8 @@ export function AdminPage() {
     useLang();
     const session = useAuth();
     const [grants, setGrants] = React.useState<Grant[] | null>(null);
+    /* aal2 ولا لأ، وهل الحساب عنده فاكتور أصلاً — عشان الرسالة تبقى صح مش صفحة فاضية. */
+    const [aalState, setAalState] = React.useState<'ok' | 'need' | 'nofactor'>('ok');
     const [files, setFiles] = React.useState<FileRow[]>([]);
     const [requests, setRequests] = React.useState<AdminRequest[]>([]);
     const [loadErr, setLoadErr] = React.useState('');
@@ -2421,6 +2481,16 @@ export function AdminPage() {
     /* المالك شايف كل التابات دايمًا؛ غير المالك بيتقيد بالتابات المحددة له. */
     const [root, setRoot] = React.useState(false);
     React.useEffect(() => { if (isSuper) isRoot().then(setRoot).catch(() => setRoot(false)); }, [isSuper]);
+    /* undefined = لسه بنسأل الداتابيز؛ null = كل التابات؛ Set = التابات المتعيّنة. */
+    const [dbTabs, setDbTabs] = React.useState<Set<string> | null | undefined>(undefined);
+    const myId = session?.user.id;
+    React.useEffect(() => {
+        if (!myId) { setDbTabs(new Set<string>()); return; }
+        let live = true;
+        setDbTabs(undefined);
+        myAdminTabs().then((v) => { if (live) setDbTabs(v); }).catch(() => { if (live) setDbTabs(undefined); });
+        return () => { live = false; };
+    }, [myId, grants]);
 
     const [filesMore, setFilesMore] = React.useState(false);
     const loadMoreFiles = async () => {
@@ -2445,7 +2515,19 @@ export function AdminPage() {
        (جرانتس + ٣٠٠ ملف + الطلبات + عدّاد الخريجين) مع كل تجديد توكن، لأن التجديد
        بيعمل كائن جلسة جديد بنفس المستخدم. الهوية بس هي اللي بتغيّر الصلاحيات. */
     const uid = session?.user.id;
-    React.useEffect(() => { if (uid) reload(); }, [uid, reload]);
+    /* مستوى التأكيد جزء من الهوية بالنسبة للصلاحيات: الجرانتس اللي بتتقري في aal1 ناقصة
+       (RLS بترفض is_super قبل التحقق)، فالبانل كان بيفضل على صورة aal1 بعد ما المستخدم
+       يخلّص التحقق ويبان إن مفيش صفوف. بنعيد التحميل لما aal يتغيّر. */
+    const aal = sessionAal();
+    React.useEffect(() => {
+        if (!session?.user.id) return;
+        if (aal === 'aal2') { setAalState('ok'); return; }
+        let live = true;
+        mfaStatus().then((m) => { if (live) setAalState(m.factorId ? 'need' : 'nofactor'); })
+            .catch(() => { if (live) setAalState('need'); });
+        return () => { live = false; };
+    }, [session?.user.id, aal]);
+    React.useEffect(() => { if (uid) reload(); }, [uid, aal, reload]);
     React.useEffect(() => {
         if (!session) { setAlumQueue(0); return; }
         let dead = false;
@@ -2464,6 +2546,21 @@ export function AdminPage() {
         <h1 className="azu-title">{tr('adm.title')}</h1>
     </>;
 
+    /* بند ٩: البانل مايتركبش قبل aal2 (كان بيبان من تحت مودال التحقق).
+       وبند «صفحة فاضية»: بدل ما نرجع null ونسب المستخدم قدام صفحة فاضية، بنقول له
+       السبب بالظبط — ناقصه تأكيد بخطوتين، ولا الحساب مالوش فاكتور أصلاً. */
+    if (session && sessionAal() !== 'aal2') {
+        return <section className="azu-section azu-flow">{head}
+            <div className="azu-admin-card" dir="auto" role="status">
+                <h3 className="azu-admin-h">{aalState === 'nofactor'
+                    ? pickLang('No authenticator on this account', 'مفيش فاكتور أوثنتيكيتر على الحساب ده')
+                    : pickLang('Two-step verification needed', 'محتاج تأكيد بخطوتين')}</h3>
+                <p>{aalState === 'nofactor'
+                    ? pickLang('This account is an admin but has no authenticator factor yet. Add one from your account page, then open the panel again.', 'الحساب ده إشرافي بس مفيش عليه فاكتور أوثنتيكيتر لسه. ضيف واحد من صفحة حسابك، وبعدها افتح اللوحة تاني.')
+                    : pickLang('Enter the current code from your authenticator app to open the panel.', 'اكتب الكود الحالي من تطبيق المصادقة عشان تفتح اللوحة.')}</p>
+            </div>
+        </section>;
+    }
     if (!session) {
         return <section className="azu-section azu-flow">{head}
             <p dir="auto">{tr('adm.need_signin')}</p>
@@ -2506,6 +2603,9 @@ export function AdminPage() {
        دي، والتاب ماكانش بيظهر أصلاً فكانوا بيشوفوا «نظرة عامة» وبس. أي صف section
        بتاعه 'activities' بيدخل دلوقتي، والتاب نفسه بيتحكم فيه allowedTabSet. */
     const sections = new Set(g.filter((x) => x.scope === 'section' || x.section === 'activities').map((x) => x.section || ''));
+    /* بند ١٠: صاحب منصب أنشطة جرانته ممكن يكون بـtabs=[actadm] وبلا section، فكان التاب
+       مايظهرش خالص ومالوش طريق للأنشطة. وجود actadm في تابات الجرانت كفاية. */
+    const hasActTab = g.some((x) => (x.tabs || []).includes('actadm')) || g.some((x) => isActivityGrant(x));
     const mgr = isSuper || isFacultyAdmin || isDeptAdmin;
     const teamTiers: Tier[] = [
         ...(isSuper ? ['super' as Tier, 'faculty' as Tier] : []),
@@ -2522,7 +2622,7 @@ export function AdminPage() {
         { ar: '', tabs: [{ id: 'overview', ar: tr('adm.tab.overview'), icon: 'target' }, ...(isSuper ? [{ id: 'stats' as Tab, ar: pickLang('Numbers board', 'لوحة الأرقام'), icon: 'target' }] : [])] },
         ...((mgr || sections.has('community') || sections.has('activities') || sections.has('alumni')) ? [{ ar: pickLang('Community', 'المجتمع'), tabs: [
             ...((mgr || sections.has('community')) ? [{ id: 'community' as Tab, ar: pickLang('Community groups', 'جروبات المجتمع'), icon: 'users' }] : []),
-            ...((mgr || sections.has('activities')) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
+            ...((mgr || sections.has('activities') || hasActTab) ? [{ id: 'actadm' as Tab, ar: pickLang('Student activities', 'الأنشطة الطلابية'), icon: 'spark' }] : []),
             ...((mgr || sections.has('alumni')) ? [{ id: 'alumadm' as Tab, ar: pickLang('Graduates', 'الخريجين'), icon: 'cap', badge: alumQueue }] : []),
         ] }] : []),
         /* مشرف القسم مالوش دعوة بالملفات والجداول: تاباته بتوهمه بصلاحيات مش عنده. */
@@ -2569,7 +2669,18 @@ export function AdminPage() {
 
 
     /* التابات المسموحة: null = كل التابات (الوضع القديم). «نظرة عامة» تفضل دايمًا. */
-    const allowed = allowedTabSet(g, (session?.user.email || '').toLowerCase(), root);
+    /* التابات من الداتابيز (my_admin_tabs) مش من منطق مكرر هنا: الجذر بيرجع null = كل التابات،
+       والحساب بلا جرانت بيرجع {} = مفيش تابات (SEC-009)، وغير كده التابات المتعيّنة. */
+    const allowed = dbTabs === undefined ? new Set<string>() : dbTabs;
+    /* حساب من غير أي تاب متعيّن: بطاقة تقول ده بالاسم، بدل ٣٣ تاب كلها بترجع 403. */
+    if (allowed !== null && allowed.size === 0) {
+        return <section className="azu-section azu-flow">{head}
+            <div className="azu-admin-card" dir="auto" role="status">
+                <h3 className="azu-admin-h">{pickLang('No scope assigned', 'مالكش نطاق متعيّن')}</h3>
+                <p>{pickLang('This account can sign in, but no admin tabs have been assigned to it, so the panel stays closed. Ask the platform owner to set the tabs you may open.', 'الحساب ده يقدر يسجّل دخول، بس مفيش تابات إشراف متعيّنة له، فاللوحة مقفولة. اطلب من مالك المنصة يحددلك التابات اللي تفتحها.')}</p>
+            </div>
+        </section>;
+    }
     const visGroups = allowed === null ? groups : groups
         .map((gr) => ({ ...gr, tabs: gr.tabs.filter((t) => t.id === 'overview' || allowed.has(t.id)) }))
         .filter((gr) => gr.tabs.length > 0);

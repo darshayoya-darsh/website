@@ -1483,7 +1483,9 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 /* Admin dashboard shell */
 .azu-admin-shell { display: grid; grid-template-columns: 220px 1fr; gap: 22px; align-items: start; margin-top: 18px; }
 .azu-admin-navmore { display: none; }
-.azu-admin-nav { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 84px; }
+/* بند ٨: ٣٥ تاب في عمود واحد = شريط أطول من الشاشة (2307px مع viewport 720)، وكان بيمشي
+   مع الصفحة بدل ما يفضل جوه الشاشة. بقى بيسكرول جوه نفسه وارتفاعه محصور بالشاشة. */
+.azu-admin-nav { display: flex; flex-direction: column; gap: 6px; position: sticky; top: 84px; max-height: calc(100vh - 104px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .azu-admin-tab { display: flex; align-items: center; gap: 10px; border: 1px solid transparent; background: transparent; color: var(--azu-ink); padding: 11px 14px; border-radius: 12px; font: inherit; cursor: pointer; text-align: start; }
 .azu-admin-tab:hover { background: #f3ecda; }
 .azu-admin-tab.is-on { background: var(--azu-ink); color: var(--azu-soft); }
@@ -1791,6 +1793,9 @@ a.azu-social-link:hover { background: #f3ecda; transform: translateY(-2px); }
 
 
 .azu-news-img { display: block; width: 100%; height: auto; background: var(--azu-soft); }
+/* صفحة تفاصيل النشاط: صورة مربعة ٦٤×٦٤ كانت بتتعرض ١١٧٥×١١٧٥ وتزقّ العنوان تحت الشاشة.
+   حد أقصى ٤٥٪ من ارتفاع الشاشة مع قصّ مركزي، فالغلاف بيفضل غلاف مش الصفحة كلها. */
+.azu-news-img.is-detail { max-height: 45vh; height: 45vh; object-fit: cover; object-position: center; border-radius: 14px; }
 .azu-news-card { overflow: hidden; }
 .azu-news-points { margin: 0 0 14px; font-size: 13px; }
 .azu-news-points li { margin-bottom: 6px; }

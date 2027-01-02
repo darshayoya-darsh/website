@@ -10,6 +10,7 @@ import { useAuth } from './auth';
 import { Link, useParams } from '@app/router';
 import { Icon } from './Icon';
 import { rest, rpc } from './api';
+import { myAdminTabs } from './admin';
 import {
     COMMITTEES, activityStatusText, joinStatusText, contactStatusText, committeeLabel,
     newTabError, joinRequest, joinCancel, alumniRegister, alumniVerify, alumniSave, alumniSetLinks, alumniSetNames, contactRequest,
@@ -52,8 +53,8 @@ const actTitle = (a: Activity) => L(a.title_en, a.title_ar || a.title_en);
 const actSummary = (a: Activity) => L(a.summary_en || '', a.summary_ar || a.summary_en || '');
 
 /* ٣١ ديسمبر: صورة النشاط لو صاحب النشاط رفعها، وإلا أيقونة اللجنة. */
-function ActCover({ a, size = 34, slim = false }: { a: Activity; size?: number; slim?: boolean }) {
-    if (a.cover_path) return <img className="azu-news-img" src={activityImageUrl(a.cover_path)} alt={a.cover_alt || ''} loading="lazy" />;
+function ActCover({ a, size = 34, slim = false, detail = false }: { a: Activity; size?: number; slim?: boolean; detail?: boolean }) {
+    if (a.cover_path) return <img className={`azu-news-img${detail ? ' is-detail' : ''}`} src={activityImageUrl(a.cover_path)} alt={a.cover_alt || ''} loading="lazy" />;
     /* من غير صورة: الكارت بياخد نسبة ١٦:٩، لكن صفحة النشاط بتاخد شريط قصير
        عشان الأيقونة ماتسيبش فراغ طويل فوق العنوان. */
     return <div className="azu-news-img" style={slim
@@ -71,6 +72,15 @@ export function ActivitiesPage() {
     const fac = (auth?.user.faculty || '').trim();
     const [rows, setRows] = React.useState<Activity[] | null>(null);
     const [err, setErr] = React.useState('');
+    /* بند ١٠: صاحب منصب أنشطة مالوش أي طريق للشغل من صفحة الأنشطة. لو تاباتـه فيها
+       actadm (أو هو جذر) بيظهر له زر يوديه على تاب الأنشطة في اللوحة. */
+    const [canAct, setCanAct] = React.useState(false);
+    React.useEffect(() => {
+        if (!signedIn) { setCanAct(false); return; }
+        let live = true;
+        myAdminTabs().then((t) => { if (live) setCanAct(t === null || t.has('actadm')); }).catch(() => { /* بلا صلاحية: مفيش زر */ });
+        return () => { live = false; };
+    }, [signedIn]);
 
     React.useEffect(() => {
         let live = true;
@@ -97,6 +107,9 @@ export function ActivitiesPage() {
             'Six committees in your faculty. Open a committee to see its activities, then open an activity for the full details.',
             'ست لجان في كليتك. افتح لجنة تشوف أنشطتها، وبعدها افتح النشاط نفسه للتفاصيل الكاملة.',
         )}</p>
+        {canAct && <p style={{ marginTop: 0 }}>
+            <Link to="/admin?tab=actadm" className="azu-btn azu-btn-primary azu-btn-sm">{L('Add or manage an activity', 'أضف أو أدر نشاط')}</Link>
+        </p>}
 
         {signedIn && fac && <div className="azu-comm-facrow">
             <span className="azu-comm-pill is-open" style={{ fontSize: 12 }}>{facultyLabel(fac)}</span>
@@ -299,15 +312,14 @@ export function ActivityDetailPage() {
         </div>}
 
         {a && <article className="azu-news-card" style={{ marginTop: 12 }}>
-            <ActCover a={a} size={44} slim />
+            <ActCover a={a} size={44} slim detail />
             <div className="azu-news-body">
                 <div className="azu-news-meta">
                     <span className="azu-chip">{committeeLabel(a.committee)}</span>
-                    {a.starts_at && <span className="azu-news-date azu-date">{when(a.starts_at)}</span>}
+                    {a.starts_at && <span className="azu-news-date azu-date">{when(a.starts_at)}{a.ends_at ? ` — ${when(a.ends_at)}` : ''}</span>}
                 </div>
                 <h1 className="azu-news-title" dir="auto" style={{ fontSize: 24 }}>{actTitle(a)}</h1>
                 <ul className="azu-ticks">
-                    {a.starts_at && <li><span className="azu-date">{when(a.starts_at)}</span>{a.ends_at ? <> — <span className="azu-date">{when(a.ends_at)}</span></> : null}</li>}
                     {a.place && <li>{a.place}</li>}
                     {a.is_online && a.meeting_url && <li><a href={a.meeting_url} target="_blank" rel="noreferrer">{L('Join online', 'انضم أونلاين')}</a></li>}
                     {a.seats !== null && <li>{L(`Seats: ${a.seats}`, `المقاعد: ${a.seats}`)}</li>}

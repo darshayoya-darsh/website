@@ -304,7 +304,9 @@ begin
   end if;
   select * into r from public.activity_join_requests where id = p_id;
   if not found then raise exception 'not_found' using errcode='P0002'; end if;
-  if r.status <> 'pending' then
+  /* BUG-016: طلب اتحط في قائمة الانتظار كان بيتقفل للأبد — مينفعش يتقبل لو فضى مكان.
+     بقى مسموح نقرر على pending أو waitlisted. */
+  if r.status not in ('pending','waitlisted') then
     raise exception 'already_decided' using errcode='22000';
   end if;
   select * into a from public.activities where id = r.activity_id;
@@ -1564,11 +1566,12 @@ begin
   end if;
   -- بيدخل مسودة دايماً: النشر من القائمة، وبيعدي على نفس حارس المحتوى.
   insert into public.alumni_profiles (
-    full_name, faculty, department, grad_year, job_title, employer, city, country,
+    full_name, full_name_ar, full_name_en, faculty, department, grad_year, job_title, employer, city, country,
     linkedin_url, portfolio_url, email, phone, owner_id, status,
     consent_at, consent_version, visibility, open_to_mentoring, open_to_contact)
   values (
-    p_payload->>'full_name', v_faculty, nullif(p_payload->>'department',''),
+    p_payload->>'full_name', nullif(p_payload->>'full_name_ar',''), nullif(p_payload->>'full_name_en',''),
+    v_faculty, nullif(p_payload->>'department',''),
     nullif(p_payload->>'grad_year','')::smallint, nullif(p_payload->>'job_title',''),
     nullif(p_payload->>'employer',''), nullif(p_payload->>'city',''),
     coalesce(nullif(p_payload->>'country',''),'Egypt'), nullif(p_payload->>'linkedin_url',''),
@@ -3534,7 +3537,7 @@ CREATE FUNCTION public.has_any_tab(p_tabs text[]) RETURNS boolean
     AS $$
   select case
     when public.is_root() then true
-    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_super()
+    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_root()
     when exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs is null) then true
     else exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs && p_tabs)
   end
@@ -3598,7 +3601,7 @@ CREATE FUNCTION public.has_tab(p_tab text) RETURNS boolean
     AS $$
   select case
     when public.is_root() then true
-    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_super()
+    when not exists (select 1 from public.admin_grants g where g.email = public.my_email()) then public.is_root()
     when exists (select 1 from public.admin_grants g where g.email = public.my_email() and g.tabs is null) then true
     else exists (select 1 from public.admin_grants g where g.email = public.my_email() and p_tab = any(g.tabs))
   end
@@ -4636,7 +4639,9 @@ CREATE FUNCTION public.notif_send(p_title text, p_body text, p_link text, p_facu
     AS $$
 declare new_id bigint;
 begin
-  if auth.uid() is distinct from '48eea8eb-97a9-4a22-be5a-76f3307049ee'::uuid then raise exception 'forbidden'; end if;
+  /* SEC-010: كان بيقارن auth.uid() بـ UUID ثابت — أي حساب بيعرف الرقم ده كان بيبعت إشعارات.
+     بقى نفس شرط السوبر في باقي النظام (aal2 + TOTP حديث). */
+  if not public.is_super() then raise exception 'forbidden'; end if;
   if char_length(coalesce(trim(p_title),'')) < 2 then raise exception 'title_required'; end if;
   insert into public.notifications(source, event_key, title, body, link, faculty, department, year, created_by)
   values ('manual', 'manual.send', trim(p_title), coalesce(trim(p_body),''),

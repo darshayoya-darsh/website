@@ -76,6 +76,7 @@ export function MyAcademicChange() {
     const [track, setTrack] = React.useState(u?.track || '');
     const [note, setNote] = React.useState('');
     const [busy, setBusy] = React.useState(false);
+    const [catMode, setCatMode] = React.useState<'basic' | 'special'>(PROGRAMS.some((x) => x.id === (u?.department || '')) ? 'special' : 'basic');
     const [err, setErr] = React.useState('');
     const [ok, setOk] = React.useState('');
 
@@ -89,7 +90,9 @@ export function MyAcademicChange() {
     const pending = (rows || []).find((r) => r.status === 'pending');
     const last = (rows || [])[0];
     const isProg = !!u.department && PROGRAMS.some((x) => x.id === u.department);
-    const category: 'basic' | 'special' = PROGRAMS.some((x) => x.id === dept) ? 'special' : 'basic';
+    /* BUG-004: النوع كان بيتحسب من القيمة المختارة نفسها، فلما تختار «برنامج مميز»
+       بنكتب dept='' فترجع «قسم أساسي» تاني. بقى حالة مستقلة. */
+    const category: 'basic' | 'special' = catMode;
     const depts = DEPARTMENTS.filter((d) => !d.onlyFaculties || d.onlyFaculties.includes(faculty));
     const options = category === 'special' ? programsFor(faculty) : depts;
     const bylawTracks = category === 'basic' && dept && year ? bylawTracksFor(faculty, dept, Number(year)) : [];
@@ -176,7 +179,7 @@ export function MyAcademicChange() {
                 </select>
             </label>
             <label className="azu-field">{pickLang('Type', 'النوع')}
-                <select className="azu-input" value={category} onChange={(e) => { const v = e.target.value as 'basic' | 'special'; setDept(''); setTrack(''); setDept(v === 'special' ? '' : ''); }}>
+                <select className="azu-input" value={category} onChange={(e) => { const v = e.target.value as 'basic' | 'special'; setCatMode(v); setDept(''); setTrack(''); }}>
                     <option value="basic">{pickLang('Core department', 'قسم أساسي')}</option>
                     <option value="special">{pickLang('Special programme', 'برنامج مميز')}</option>
                 </select>

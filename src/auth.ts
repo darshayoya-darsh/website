@@ -50,7 +50,20 @@ try {
 
 const listeners = new Set<() => void>();
 function emit() { listeners.forEach((l) => l()); }
+/* مستوى تأكيد التوكن من الحمولة (بدون تحقق — التحقق عند السيرفر؛ ده للمقارنة بس). */
+function aalOfToken(t?: string | null): string {
+    try {
+        const part = String(t || '').split('.')[1] || '';
+        const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+        const p = JSON.parse(atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4)));
+        return p && p.aal ? String(p.aal) : '';
+    } catch { return ''; }
+}
 function setSession(s: AuthSession | null) {
+    /* ممنوع النزول من aal2 لـaal1: تاب قديم (أو نداء تجديد بتوكن ما قبل التحقق) كان
+       بيستبدل جلسة متحققة بخطوتين بجلسة عادية، فبعد ما المشرف يخلّص خطوة التحقق
+       الصلاحيات بتتقفل فجأة ويرجع 403 على الرفع. */
+    if (s && session && aalOfToken(session.access_token) === 'aal2' && aalOfToken(s.access_token) !== 'aal2') return;
     session = s;
     try {
         if (s) {
